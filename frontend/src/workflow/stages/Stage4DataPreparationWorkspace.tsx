@@ -61,6 +61,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
     setSourceSurvey(survey);
     if(survey){
       if(state.role==='PIC Balai / Pengguna Jasa')setCurrentTab('bertahap');
+      if(state.role==='Penyedia Jasa / Ketua Tim')setCurrentTab('mutu');
       if(state.role==='Direktorat / Pusat'){setCurrentTab('monitor');setSourceDetailsOpen(true);}
     }
   },[state.project.id,state.role]);
@@ -89,7 +90,8 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
   const pciManual=state.productionTests.PCI.pciManual!==false;
   const stagedHasSource=(type:(typeof state.project.surveyTypes)[number])=>stagedSurveyReviewMode(type,pciManual)==='source-form';
   const stagedSourceTypes=state.project.surveyTypes.filter(stagedHasSource);
-  const stagedFallbackTypes=state.project.surveyTypes.filter(type=>!stagedHasSource(type));
+  const prioritizeSurvey=(types:SurveyType[])=>sourceSurvey&&types.includes(sourceSurvey)?[sourceSurvey,...types.filter(type=>type!==sourceSurvey)]:types;
+  const stagedFallbackTypes=prioritizeSurvey(state.project.surveyTypes.filter(type=>!stagedHasSource(type)));
   const stagedTypeReady=(type:(typeof state.project.surveyTypes)[number])=>stagedHasSource(type)
     ?sourceInspectionStatus(state.project.id,type,'staged',pciManual,state.project).complete
     :stagedFallbackReviewReady(state,type);
@@ -337,7 +339,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
   );
   const stagedResultsSummary = (
     <Panel title="Hasil V&V Bertahap per Survei" icon={ClipboardCheck}>
-      {state.project.surveyTypes.map(type => {
+      {prioritizeSurvey(state.project.surveyTypes).map(type => {
         const hasSource = stagedHasSource(type);
         const complete = stagedTypeReady(type);
         const fallbackDecision = state.submission.stagedReviews?.[type]?.decision;
@@ -420,6 +422,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
           <Panel title="Pemeriksaan mutu paket" icon={ClipboardCheck}>
             {qualityChecks.map((item,i)=><div className="stage4-summary-row" key={item.label} data-testid={`stage4-quality-${i}`}><span>{item.label}<small>{item.detail}</small></span><Badge tone={item.ready?'good':'warn'}>{item.ready?'Siap':'Periksa'}</Badge></div>)}
           </Panel>
+          {stagedResultsSummary}
           {documentReview}
         </>}
         {canPrepare && tab==='penyerahan' && <>

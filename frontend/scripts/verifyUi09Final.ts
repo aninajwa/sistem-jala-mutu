@@ -28,13 +28,15 @@ const output =
   fileURLToPath(new URL("../test-artifacts/ui09-final", import.meta.url));
 fs.mkdirSync(output + "/screenshots", { recursive: true });
 fs.mkdirSync(output + "/ba-samples", { recursive: true });
+const port = Number(process.env.TEST_PORT || 5173);
+const baseUrl = `http://127.0.0.1:${port}`;
 const server = await createServer({
   configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
-  server: { host: "127.0.0.1", port: 5173, strictPort: true },
+  server: { host: "127.0.0.1", port, strictPort: true },
 });
 await server.listen();
 try {
-  const response = await fetch("http://127.0.0.1:5173", {signal: AbortSignal.timeout(15000)});
+  const response = await fetch(baseUrl, {signal: AbortSignal.timeout(15000)});
   assert.ok(response.ok && (await response.text()).includes('id="root"'), "Vite entry point unavailable");
   console.log("Vite HTTP ready");
 } catch (error) {
@@ -110,7 +112,7 @@ fixture.productionTests.PCI.pciManual = true;
 fixture.corrections = [];
 const navigate = async (page: any, selection: string) => {
   await navigateReady(page, 
-    `http://127.0.0.1:5173${selection.split(":")[0]}?testRoles=1&submodule=${encodeURIComponent(selection)}`,
+    `${baseUrl}${selection.split(":")[0]}?testRoles=1&submodule=${encodeURIComponent(selection)}`,
   );
   await openFilterPanels(page);
   await page
@@ -190,9 +192,9 @@ async function setup(role: WorkflowRole, custom = fixture, sourceAnswers:Record<
     acceptDownloads: true,
   });
   await context.addInitScript(
-    ({ key, state, role, sourceAnswers }) => {
+    ({ key, state, role, sourceAnswers, origin }) => {
       if (
-        location.origin !== "http://127.0.0.1:5173" ||
+        location.origin !== origin ||
         sessionStorage.getItem("cp09seed")
       )
         return;
@@ -208,7 +210,7 @@ async function setup(role: WorkflowRole, custom = fixture, sourceAnswers:Record<
       localStorage.setItem("jala-mutu-demo-session-v1", "active");
       for (const [key,value] of Object.entries(sourceAnswers)) localStorage.setItem(key,value);
     },
-    { key: PACKAGE_STORE_KEY, state, role, sourceAnswers },
+    { key: PACKAGE_STORE_KEY, state, role, sourceAnswers, origin: baseUrl },
   );
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
@@ -369,7 +371,7 @@ try {
           check:
             "keyboard contextual stepper Enter navigates acceptance and preparation",
         });
-        await navigateReady(page, "http://127.0.0.1:5173/documents?testRoles=1");
+        await navigateReady(page, `${baseUrl}/documents?testRoles=1`);
         await openFilterPanels(page);
         await page
           .getByText("Grafik status & cakupan dokumen", { exact: true })
@@ -390,7 +392,7 @@ try {
           result: "pass",
           check: "Dokumen Mutu empty denominator and responsive",
         });
-        await navigateReady(page, "http://127.0.0.1:5173/actions?testRoles=1");
+        await navigateReady(page, `${baseUrl}/actions?testRoles=1`);
         await openFilterPanels(page);
         await page.locator(".corr-dashboard").waitFor();
         assert.equal(
@@ -481,7 +483,7 @@ try {
     for (const role of roles.slice(0, 2)) {
       const { page, context } = await setup(role);
       await page.setViewportSize({ width, height: 844 });
-      await navigateReady(page, "http://127.0.0.1:5173/actions?testRoles=1");
+      await navigateReady(page, `${baseUrl}/actions?testRoles=1`);
       await openFilterPanels(page);
       await openCase(page,role,"UI09-CASE",role===roles[0]?"Tugas Saya":"Antrian Verifikasi");
       assert.equal(await page.evaluate(() => window.scrollY), 0);
@@ -564,7 +566,7 @@ try {
     ];
     const { page, context } = await setup(roles[1], custom);
     await page.setViewportSize({ width: 360, height: 844 });
-    await navigateReady(page, "http://127.0.0.1:5173/actions?testRoles=1");
+    await navigateReady(page, `${baseUrl}/actions?testRoles=1`);
     await openFilterPanels(page);
     await openCase(page,roles[1],"UI09-REVISION","Antrian Verifikasi");
     await page.getByRole("button",{name:"Lanjut ke usulan",exact:true}).click();
@@ -699,7 +701,7 @@ try {
           await form.waitFor({state:'visible'});
           assert.equal(await form.count(),1,`${doc.id}: source identity must not be duplicated`);
           assert.ok(await form.locator('[data-source-field],[data-source-table]').count()>0,`${doc.id}: form has no mapped source fields/tables`);
-          const response=await context.request.get(`http://127.0.0.1:5173/${doc.asset}`);
+          const response=await context.request.get(`${baseUrl}/${doc.asset}`);
           assert.ok(response.ok(),`${doc.id}: original asset HTTP ${response.status()}`);
           assert.equal(createHash('sha256').update(await response.body()).digest('hex'),doc.sha256,`${doc.id}: original asset mismatch`);
           await noOverflow(page,`source-${doc.id}`);
@@ -819,7 +821,7 @@ try {
     }
     const { page, context } = await setup(roles[0], custom, sourceAnswers);
     const url =
-      "http://127.0.0.1:5173/documents?testRoles=1&submodule=" +
+      `${baseUrl}/documents?testRoles=1&submodule=` +
       encodeURIComponent("/documents:BA & dokumen workflow");
     async function openDocument() {
       await navigateReady(page, url);
@@ -939,7 +941,7 @@ try {
   // Real filtered document graph, including live notifications after draft edits.
   {
     const { page, context } = await setup(roles[1]);
-    await navigateReady(page, "http://127.0.0.1:5173/documents?testRoles=1");
+    await navigateReady(page, `${baseUrl}/documents?testRoles=1`);
     await openFilterPanels(page);
     await page
       .getByText("Grafik status & cakupan dokumen", { exact: true })
@@ -1040,7 +1042,7 @@ try {
       },
     ];
     const { page, context } = await setup(roles[2], custom);
-    await navigateReady(page, "http://127.0.0.1:5173/actions?testRoles=1");
+    await navigateReady(page, `${baseUrl}/actions?testRoles=1`);
     await openFilterPanels(page);
     await openCase(page,roles[2],"CP09-CASE","Verifikasi Ulang");
     await page

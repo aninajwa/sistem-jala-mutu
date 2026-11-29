@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {planOverdueCase,type FollowUpSnapshot} from './overdueCasePolicy';
+import type {Obligation} from './notificationEvents';
+const o:Obligation={id:'term:1',packageId:'PK-A',title:'Termin 1',kind:'long-term',dueDate:'2026-12-01',completed:false,cancelled:false,role:'Penyedia Jasa / Ketua Tim',duty:'lead',target:{module:'workflow',packageId:'PK-A',selection:'acceptance'},subject:{kind:'submission',id:'1'},reference:'Fixture jadwal resmi'};
+const now=new Date('2026-12-01T01:00:00Z');
+const e:FollowUpSnapshot={packageId:o.packageId,obligationId:o.id,dueDate:o.dueDate,observedAt:'2026-12-01T00:00:00Z',state:'none',reference:'Fixture status sumber'};
+const plan=(patch:Partial<Obligation>={},ev:FollowUpSnapshot|undefined=e,keys=new Set<string>(),at=now)=>planOverdueCase({...o,...patch},ev,at,keys);
+test('H+0 with matching evidence yields administrative request without fabricated technical data',()=>{const r=plan()!;assert.equal(r.source,'Notifikasi H+0');assert.equal(r.originalDueDate,o.dueDate);for(const key of ['severity','road','stationing','surveyType','dueDate'])assert.equal(key in r,false);});
+test('unknown or started follow-up cannot open case',()=>{assert.equal(planOverdueCase(o,undefined,now,new Set()),undefined);for(const state of ['unknown','started'] as const)assert.equal(plan({}, {...e,state}),undefined);});
+test('inactive and unsupported obligations rejected',()=>{for(const patch of [{completed:true},{cancelled:true},{suspended:true},{kind:'calibration' as const},{kind:'appointment' as const}])assert.equal(plan(patch),undefined);});
+test('stale, future or mismatched evidence rejected',()=>{for(const patch of [{dueDate:'2026-11-30'},{packageId:'PK-B'},{obligationId:'other'},{observedAt:'2026-11-30T00:00:00Z'},{observedAt:'2026-12-01T02:00:00Z'},{reference:''}])assert.equal(plan({}, {...e,...patch}),undefined);});
+test('before deadline, invalid dates and demo package rejected',()=>{assert.equal(plan({},e,new Set(),new Date('2026-11-30T01:00:00Z')),undefined);assert.equal(plan({dueDate:'2026-02-30'}),undefined);assert.equal(plan({packageId:'PAKET-DEMO-1',target:{...o.target,packageId:'PAKET-DEMO-1'}},{...e,packageId:'PAKET-DEMO-1'}),undefined);});
+test('stable key prevents repeat request; changed deadline requires fresh evidence',()=>{const r=plan()!;assert.equal(plan({},e,new Set([r.idempotencyKey])),undefined);assert.equal(plan({dueDate:'2026-11-30'}),undefined);assert.notEqual(plan({dueDate:'2026-11-30'},{...e,dueDate:'2026-11-30'})?.idempotencyKey,r.idempotencyKey);});
+test('overdue existing correction links original case instead of recursive creation',()=>{const r=plan({kind:'correction',target:{module:'correction',packageId:o.packageId,caseId:'K1'}});assert.equal(r?.existingCaseId,'K1');assert.equal(plan({kind:'correction'}),undefined);});

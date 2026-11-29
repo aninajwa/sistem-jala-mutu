@@ -250,7 +250,15 @@ export type AuditSamplingCoverage = {
   sampledKm?: number;
 };
 
+export type AuditClarification = {
+  id: string;
+  requestedAt: string;
+  note: string;
+  response?: { note: string; reference: string; respondedAt: string; actor: WorkflowRole };
+};
+
 export type AuditLevel = {
+  clarifications?: AuditClarification[];
   requiresReview?: boolean;
   reviewReason?: string;
   history?: Omit<AuditLevel, "history">[];

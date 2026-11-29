@@ -1,4 +1,5 @@
 import "./stage5-redesign.css";
+import {activeClarification,clarificationRespondent,clarificationReady,requestAuditClarification,respondAuditClarification,CLARIFICATION_RESPONSE_ACTION} from "../auditClarification";
 import {sourceInspectionStatus} from '../repository/sourceChecklistRepository';
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
 import {
@@ -16,21 +17,18 @@ import { useCorrectionSelection } from "./useCorrectionSelection";
 import { AuditReadOnlySummary } from "../AuditReadOnlySummary";
 import { auditSampleIntegrity } from "../auditSampleIntegrity";
 import { reviseAuditSampleUnit } from "../auditSampleRevisions";
-import { auditReviewEligibility } from "../auditReviewEligibility";
+import { auditReviewEligibility, auditPackagePrepared } from "../auditReviewEligibility";
 import { resolveAuditRejectionRecords, hasOpenAuditRejectionCase } from "../auditRejectionCases";
 import {applyAuditRejection,auditRejectionAction} from "../auditRejectionTransition";
 import { buildAuditSamplePlan, buildDirectorateScopePlan } from "../auditSamplePlan";
 import {buildAuditPopulation} from "../auditSampleUnits";
 import { EvidenceAttachment } from "../EvidenceAttachment";
-import { fieldReadiness } from "../flowRules";
 import { auditChecksForScope, auditStatusForDisplay } from "../auditChecklistPolicy";
 import {
   AuditLevel,
   AuditSampleUnit,
-  evaluateLrsGate,
   OperationalWorkflowState,
   samplingRule,
-  SUBMISSION_DOCUMENTS,
   WorkflowRole,
 } from "../model";
 import { SourceAlignmentChecklist } from "../SourceAlignmentChecklist";
@@ -58,11 +56,14 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
   type Stage5Tab = "ringkasan" | "sampel" | "formulir" | "keputusan" | "dokumen";
   const [activeTab, setActiveTab] = useState<Stage5Tab>("ringkasan");
   const [auditLevel, setAuditLevel] = useState<1 | 2 | 3>(()=>{const key=`jala-notification-audit:${state.project.id}`,level=Number(sessionStorage.getItem(key));sessionStorage.removeItem(key);return [1,2,3].includes(level)?level as 1|2|3:state.role==='PIC Balai / Pengguna Jasa'?2:state.role==='Direktorat / Pusat'?3:1;});
-  const lrs = evaluateLrsGate(state.submission, state.simulationDate);
   const saveText = (key: string, value: string) =>
     setDraft((old) => ({ ...old, [key]: value }));
 
   const audit = state.audits[auditLevel - 1];
+  const clarification=activeClarification(audit);
+  const canRespondClarification=auditLevel!==1&&state.role===clarificationRespondent(auditLevel)&&!!clarification&&!clarification.response&&clarificationReady(state,auditLevel);
+  const levelHasResponseWork=(level:1|2|3)=>level!==1&&state.role===clarificationRespondent(level)&&!!activeClarification(state.audits[level-1])&&!activeClarification(state.audits[level-1])?.response&&clarificationReady(state,level);
+  const clarificationDraftKey=`clarification-${auditLevel}-${clarification?.id??"none"}`;
   const presentation = AUDIT_LEVEL_PRESENTATION[auditLevel];
   const requiredRole = presentation.actor as WorkflowRole;
   const canEditAudit = state.role === requiredRole;
@@ -80,14 +81,7 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
     routes: state.project.routes,
   });
   const sampleCount = audit.sampleUnits?.length ?? audit.sampleIds.length;
-  const stage4Ready =
-    fieldReadiness(state).length === 0 &&
-    lrs.passed &&
-    SUBMISSION_DOCUMENTS.every(
-      (key) => state.submission.requiredDocuments[key],
-    ) &&
-    !!state.submission.rawFileName.trim() &&
-    !!state.submission.cleanedFileName.trim();
+  const stage4Ready = auditPackagePrepared(state);
   const eligibility = auditReviewEligibility(state, auditLevel, stage4Ready);
   const previousAuditPassed = eligibility.previous;
   const uploadReady = eligibility.handover;
@@ -231,7 +225,15 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
     if (patch.status === 'Klarifikasi' && !(draft[`audit-note-${auditLevel}`] ?? audit.decisionNote).trim()) {
       setNotice('Catatan klarifikasi wajib diisi. Klarifikasi belum menjadi temuan penolakan.'); return;
     }
-    if (patch.status === 'Klarifikasi') patch={...patch,decisionNote:draft[`audit-note-${auditLevel}`]??audit.decisionNote};
+    if (patch.status === 'Klarifikasi') {
+      const note=(draft[`audit-note-${auditLevel}`]??audit.decisionNote).trim();
+      patch={...patch,decisionNote:note};
+      if(auditLevel!==1){
+        const requests=requestAuditClarification(state,auditLevel,note,crypto.randomUUID(),new Date().toISOString());
+        if(!requests){setNotice('Permintaan klarifikasi menunggu kesiapan pemeriksaan dan catatan yang lengkap.');return;}
+        patch={...patch,clarifications:requests};
+      }
+    }
     if (patch.status === "Lulus") {
       if(auditLevel===3 && scopedTypes.some(type=>type!=='Jembatan') && !audit.samplingBasisReference?.trim()) {setNotice('Referensi penetapan cakupan audit Direktorat wajib tersedia sebelum keputusan lulus.');return;}
       const inspections=scopedTypes.map(type=>sourceInspectionStatus(`${state.project.id}::audit-${auditLevel}`,type,'audit',state.productionTests.PCI.pciManual!==false,state.project));
@@ -396,18 +398,18 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
       <div className="stage5-levels" aria-label="Tingkat audit">
         {([1, 2, 3] as const).map(level => (
           <button key={level} type="button" data-testid={`button-audit-level-${level}`}
-            className={`stage5-level ${auditLevel === level ? "active" : ""} ${ownAuditLevel === level ? "own" : "readonly"}`}
+            className={`stage5-level ${auditLevel === level ? "active" : ""} ${ownAuditLevel === level || levelHasResponseWork(level) ? "own" : "readonly"}`}
             aria-pressed={auditLevel === level}
-            aria-label={`Audit tingkat ${level}, ${level === 1 ? "Penyedia" : level === 2 ? "Balai" : "Direktorat"}, ${ownAuditLevel === level ? 'pekerjaan saya' : 'lihat saja'}`}
+            aria-label={`Audit tingkat ${level}, ${level === 1 ? "Penyedia" : level === 2 ? "Balai" : "Direktorat"}, ${ownAuditLevel === level || levelHasResponseWork(level) ? 'pekerjaan saya' : 'lihat saja'}`}
             onClick={() => {setAuditLevel(level);setActiveTab("ringkasan");}}>
-            <span className="stage5-level-main"><strong>Tingkat {level} · {level === 1 ? "Penyedia" : level === 2 ? "Balai" : "Direktorat"}</strong><small>{ownAuditLevel === level ? "Pekerjaan saya" : isAdmin ? "Pemantauan" : "Lihat saja"}</small></span>
+            <span className="stage5-level-main"><strong>Tingkat {level} · {level === 1 ? "Penyedia" : level === 2 ? "Balai" : "Direktorat"}</strong><small>{ownAuditLevel === level || levelHasResponseWork(level) ? "Pekerjaan saya" : isAdmin ? "Pemantauan" : "Lihat saja"}</small></span>
             <span className="stage5-level-status">{auditStatusForDisplay(state.audits[level - 1])}</span>
           </button>
         ))}
       </div>
       <div className="stage5-scope" data-testid="stage5-role-scope">
-        <span><strong>{isAdmin ? 'Pemantauan administratif' : selectedLevelIsOwn ? 'Pekerjaan saya' : 'Mode lihat saja'}</strong> · Audit Tingkat {auditLevel}</span>
-        {!isAdmin && !selectedLevelIsOwn && ownAuditLevel && (
+        <span><strong>{isAdmin ? 'Pemantauan administratif' : selectedLevelIsOwn || canRespondClarification ? 'Pekerjaan saya' : 'Mode lihat saja'}</strong> · Audit Tingkat {auditLevel}</span>
+        {!isAdmin && !selectedLevelIsOwn && !canRespondClarification && ownAuditLevel && (
           <button type="button" className="stage5-return" onClick={() => {setAuditLevel(ownAuditLevel);setActiveTab('ringkasan');}}>Kembali ke audit saya</button>
         )}
       </div>
@@ -473,6 +475,27 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
         }}
       />
         </section>
+      )}
+      {activeTab === "ringkasan" && !isAdmin && clarification && auditLevel!==1 && (state.role===requiredRole||state.role===clarificationRespondent(auditLevel)) && (
+        <Panel title={`Klarifikasi Audit Tingkat ${auditLevel}`} icon={ClipboardList}>
+          <div className="stage5-summary-line"><span>Permintaan pemeriksa</span><strong>{clarification.note}</strong></div>
+          <div className="stage5-summary-line"><span>Pihak yang menanggapi</span><strong>{clarificationRespondent(auditLevel)}</strong></div>
+          <div className="stage5-summary-line"><span>Permintaan</span><strong>{new Date(clarification.requestedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB</strong></div>
+          {clarification.response ? <>
+            <div className="stage5-summary-line"><span>Tanggapan</span><strong>{clarification.response.note}</strong></div>
+            <div className="stage5-summary-line"><span>Referensi bukti</span><strong>{clarification.response.reference}</strong></div>
+            <div className="stage5-summary-line"><span>Status</span><strong>Menunggu peninjauan pemeriksa</strong></div>
+            {canEditAudit&&<Button id="review-clarification" onClick={()=>setActiveTab('keputusan')}>Tinjau keputusan audit</Button>}
+          </> : canRespondClarification ? <>
+            <Field label="Tanggapan klarifikasi" full><textarea aria-label="Tanggapan klarifikasi" value={draft[`${clarificationDraftKey}-note`]??''} onChange={e=>saveText(`${clarificationDraftKey}-note`,e.target.value)}/></Field>
+            <Field label="Referensi bukti" full><input aria-label="Referensi bukti klarifikasi" value={draft[`${clarificationDraftKey}-reference`]??''} onChange={e=>saveText(`${clarificationDraftKey}-reference`,e.target.value)}/></Field>
+            <div className="wf-toolbar"><Button id="submit-clarification-response" kind="primary" onClick={()=>{
+              const note=(draft[`${clarificationDraftKey}-note`]??'').trim(),reference=(draft[`${clarificationDraftKey}-reference`]??'').trim(),at=new Date().toISOString();
+              if(!respondAuditClarification(state,auditLevel,clarification.id,note,reference,at)){setNotice('Tanggapan dan referensi bukti wajib diisi. Periksa kembali status permintaan.','error');return;}
+              commit(CLARIFICATION_RESPONSE_ACTION,`Audit tingkat ${auditLevel}`,current=>respondAuditClarification(current,auditLevel,clarification.id,note,reference,at)??current);
+            }}>Kirim tanggapan</Button></div>
+          </> : <div className="wf-callout">Menunggu tanggapan atau kesiapan pemeriksaan.</div>}
+        </Panel>
       )}
       {activeTab === "ringkasan" && (
         <section className="stage5-section">

@@ -1,3 +1,4 @@
+import {clarificationMutation,CLARIFICATION_RESPONSE_ACTION} from '../auditClarification';
 import {applySubmissionEdit} from "../submissionEdit";
 import {stagedSurveyReviewMode} from "../stagedReviewPolicy";
 import {isAuditRejectionCascade} from "./auditRejectionCascade";
@@ -56,6 +57,9 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
    if(after.events.length<before.events.length || (before.events.length>0&&differs(after.events.slice(-before.events.length),before.events)))return 'Riwayat aktivitas tidak boleh diubah.';
    return;
  }
+ const clarification=clarificationMutation(before,after);
+ if(clarification.kind==='invalid')return 'Perubahan riwayat klarifikasi audit tidak sah.';
+ if(clarification.kind==='response')return matchesJournaledTransition(before,clarification.expected!,after,[CLARIFICATION_RESPONSE_ACTION],`Audit tingkat ${clarification.level}`)?undefined:forbidden;
  // Never rewrite historical audit decisions or recorded events through UI mutations.
  if(after.events.length<before.events.length || (before.events.length>0&&differs(after.events.slice(-before.events.length),before.events)))return 'Jejak aktivitas lama tidak boleh dihapus atau diubah.';
  if((before.balaiDecisionHistory??[]).length>(after.balaiDecisionHistory??[]).length || (before.balaiDecisionHistory??[]).some((event,i)=>differs(event,(after.balaiDecisionHistory??[])[i])))return 'Riwayat keputusan Balai tidak boleh diubah.';

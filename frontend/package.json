@@ -24,7 +24,7 @@
     "test:checkpoint09:states": "node --import tsx scripts/verifyCheckpoint09States.ts",
     "test:ui09": "node --import tsx scripts/verifyUi09Final.ts",
     "test:ui09:states": "node --import tsx scripts/verifyUi09States.ts",
-    "test:notifications": "node --import tsx --test src/workflow/notifications/notificationRules.test.ts",
+    "test:notifications": "node --import tsx --test src/workflow/notifications/notificationRules.test.ts src/workflow/notifications/reminderPolicy.test.ts src/workflow/notifications/escalationPolicy.test.ts src/workflow/notifications/correctionTasks.test.ts src/workflow/notifications/currentTasks.test.ts src/workflow/notifications/overdueCasePolicy.test.ts src/workflow/notifications/overdueCaseTransaction.test.ts src/workflow/notifications/demoOverdueRepository.test.ts src/workflow/notifications/demoOverdueScenario.test.ts src/workflow/notifications/demoOverdueWorkflow.test.ts src/workflow/notifications/overduePageAdapter.test.ts src/workflow/notifications/overdueInbox.test.ts src/workflow/notifications/auditClarification.test.ts scripts/notificationManualFixture.test.ts src/workflow/notifications/inboxPresentation.test.ts",
     "test:notifications:browser": "node --import tsx scripts/verifyNotifications.ts",
     "test:patch02": "node --import tsx --test src/workflow/balaiReviewQueue.test.ts",
     "test:patch02:e2e": "node --import tsx scripts/verifyPatch02.ts",
@@ -34,7 +34,8 @@
     "test:all": "node --import tsx scripts/verifyAll.ts",
     "test:unit": "node --import tsx scripts/verifyAll.ts --unit",
     "test:operational:all": "node --import tsx scripts/verifyAll.ts --browser",
-    "test:ba-source": "node --import tsx --test src/workflow/ba/sourceReviewRegression.test.ts"
+    "test:ba-source": "node --import tsx --test src/workflow/ba/sourceReviewRegression.test.ts",
+    "test:notifications:manual": "node --import tsx scripts/openNotificationManual.ts"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",

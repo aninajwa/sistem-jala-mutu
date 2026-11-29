@@ -128,6 +128,25 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     setReviewError('');
     setReviewFormOpen(true);
   };
+  useEffect(() => {
+    const key=`jala-notification-calibration:${state.project.id}`;
+    const raw=sessionStorage.getItem(key);
+    if(!raw)return;
+    let requested:{survey?:SurveyType;subject?:CalibrationReviewSubject};
+    try { requested=JSON.parse(raw); } catch { sessionStorage.removeItem(key);return; }
+    if(!requested || !requested.survey || !scopedSurveyTypes.includes(requested.survey)){sessionStorage.removeItem(key);return;}
+    if(activeSurvey!==requested.survey){setCalibrationSurvey(requested.survey);return;}
+    sessionStorage.removeItem(key);
+    const subject=requested.subject;
+    if(!subject||!CALIBRATION_REVIEW_SUBJECTS.includes(subject))return;
+    if(state.role==='PIC Balai / Pengguna Jasa')openReview(subject);
+    else if(canEditCalibration){
+      const entry=activeEntries[subject];
+      if(entry?.sourceSignature===activeSignature&&canRespondToCalibrationReview(entry)&&!entry.response&&!pendingCalibrationFinding(state,activeSurvey,subject)){
+        setResponseSubject(subject);setResponseNote('');setResponseReference('');setResponseError('');
+      }
+    }
+  },[state.project.id,state.role,activeSurvey]);
   const saveReview=()=>{
     if(state.role!=='PIC Balai / Pengguna Jasa')return;
     if(!reviewNote.trim()){setReviewError('Isi catatan pemeriksaan sebelum menyimpan.');return;}

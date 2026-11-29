@@ -1,3 +1,8 @@
+import {useLocation} from "wouter";
+import {useOverduePageCases} from "../workflow/notifications/useOverduePageCases";
+import {overdueInbox,markOverdueInboxRead,type OverdueInboxItem} from "../workflow/notifications/overdueInbox";
+import {overduePageCases,overduePageActor,overduePageTab} from "../workflow/notifications/overduePageAdapter";
+import {demoActions} from "../workflow/notifications/demoOverdueWorkflow";
 import { FilterPanel } from "../design/b/FilterPanel";
 import { useEffect, useState } from "react";
 import type { PageProps } from "../types";
@@ -13,6 +18,7 @@ import {
 } from "../workflow/notifications/notificationRepository";
 import {
   accessibleAgenda,
+  currentWorkflowTasks,
   notificationView,
   notificationError,
   NOTIFICATION_ERROR,
@@ -22,6 +28,9 @@ import {
   days,
 } from "../workflow/notifications/notificationSchedule";
 import { viewerMember } from "../workflow/notifications/notificationRules";
+import { inboxScope, reminderDueLabel } from "../workflow/notifications/inboxPresentation";
+import { obligationTasks } from "../workflow/notifications/obligationTasks";
+import { correctionTasks } from "../workflow/notifications/correctionTasks";
 import NotificationCalendar from "../workflow/notifications/NotificationCalendar";
 import AdminNotificationSettings from "./AdminNotificationSettings";
 import NotificationRow, { type RowTone } from "./NotificationRow";
@@ -121,6 +130,8 @@ const Icon = ({
   return <svg {...common}>{paths[name]}</svg>;
 };
 export default function NotificationsPage(p: Props) {
+  const [,navigate] = useLocation();
+  const overdue = useOverduePageCases(p.principal);
   const [, refresh] = useState(0),
     [query, setQuery] = useState(""),
     [pkg, setPkg] = useState(""),
@@ -174,15 +185,23 @@ export default function NotificationsPage(p: Props) {
         : p.activeTab === "Tugas"
           ? "Tugas"
           : "Semua";
+  const demoEnabled=import.meta.env.DEV&&import.meta.env.VITE_NOTIFICATION_DEMO==='true';
+  let demoInbox:OverdueInboxItem[]=[];
+  try { demoInbox=overdueInbox(window.localStorage,p.principal,demoEnabled,overdue.cases); } catch(e){storageError=String(e);}
+  const scopedInbox = inboxScope(all, demoInbox, historical);
+  const visibleDemoInbox=menu==='Semua'?scopedInbox.demo.filter(n=>(!unread||!n.read)&&(!pkg||pkg===n.packageId)&&(!from||jakartaDay(new Date(n.at))>=from)&&(!to||jakartaDay(new Date(n.at))<=to)&&`${n.title} ${n.packageId} ${packages[n.packageId]?.project.packageName??''}`.toLowerCase().includes(query.toLowerCase())):[];
   const active = all.filter((n) => n.relevance === "active"),
-    tasks = active.filter((n) => n.actionRequired),
-    unreadCount = all.filter((n) => !n.readAt).length,
+    liveCorrections = correctionTasks(packages, config, p.principal),
+    baseWorkflow = currentWorkflowTasks(packages, config, p.principal),
+    scheduledTasks = obligationTasks(packages, config, p.principal, jakartaDay(), baseWorkflow),
+    liveWorkflow = [...baseWorkflow, ...scheduledTasks],
+    visibleWorkflow = menu === "Tugas" ? liveWorkflow.filter((t) => (!pkg || t.packageId === pkg) && `${t.title} ${t.packageId} ${packages[t.packageId]?.project.packageName}`.toLowerCase().includes(query.toLowerCase())) : [],
+    visibleCorrections = menu === "Tugas" ? liveCorrections.filter((t) => (!pkg || t.packageId === pkg) && `${t.title} ${t.packageId} ${packages[t.packageId]?.project.packageName}`.toLowerCase().includes(query.toLowerCase())) : [],
+    unreadCount = scopedInbox.unreadCount,
     agendaCount = agenda.filter((o) => !o.completed && !o.cancelled).length;
-  const list = all.filter(
+  const list = scopedInbox.records.filter(
     (n) =>
-      (historical || n.relevance === "active") &&
-      (menu !== "Tugas" ||
-        (!isAdmin && n.actionRequired && n.relevance === "active")) &&
+      menu !== "Tugas" &&
       (menu !== "Jadwal" || !!n.obligationId) &&
       (!unread || !n.readAt) &&
       (!pkg || n.packageId === pkg) &&
@@ -204,7 +223,9 @@ export default function NotificationsPage(p: Props) {
     : isProvider
       ? "Perlu ditindaklanjuti"
       : "Menunggu pemeriksaan";
-  const actionCount = tasks.length;
+  const overdueTasks = overdue.actor ? overdue.cases.filter(c=>demoActions(c,overdue.actor!).length>0) : [];
+  const visibleOverdue = menu === "Tugas" ? overdueTasks.filter(c=>(!pkg||pkg===c.packageId)&&`${c.title} ${c.packageId} ${packages[c.packageId]?.project.packageName??""}`.toLowerCase().includes(query.toLowerCase())) : [];
+  const actionCount = liveCorrections.length + liveWorkflow.length + overdueTasks.length;
   const reminderCount = active.filter((n) => !!n.obligationId).length;
   const today = jakartaDay();
   // KPI antrean: hanya kewajiban yang benar-benar dapat diakses, bukan notifikasi global.
@@ -212,7 +233,7 @@ export default function NotificationsPage(p: Props) {
     (o) =>
       !o.completed &&
       !o.cancelled &&
-      tasks.some((n) => n.obligationId === o.id),
+      (scheduledTasks.some((t) => t.obligation.id === o.id) || (o.kind === "correction" && liveCorrections.some((t) => t.packageId === o.packageId && t.caseId === o.subject.id))),
   );
   const taskDueSoon = taskObligations.filter(
     (o) => days(today, o.dueDate) >= 0 && days(today, o.dueDate) <= 7,
@@ -237,6 +258,8 @@ export default function NotificationsPage(p: Props) {
       setError(e instanceof Error ? e.message : String(e));
     }
   }
+  function readDemo(ids:string[]){markOverdueInboxRead(window.localStorage,p.principal,demoEnabled,ids,new Date());refresh(n=>n+1);}
+  function openDemo(id:string,notificationId?:string){run(()=>{const actor=overduePageActor(p.principal,demoEnabled);const c=overduePageCases(window.localStorage,p.principal,demoEnabled,new Date()).find(c=>c.id===id);if(!actor||!c)throw new Error('Kasus tidak tersedia untuk akun ini.');if(notificationId)readDemo([notificationId]);navigate(`/actions?${new URLSearchParams({tab:overduePageTab(c,actor),overdueCase:c.id,package:c.packageId,testRoles:'1'})}`);});}
   function openNotification(n: Notification) {
     run(() => {
       p.onOpen(n.target, n.id);
@@ -272,6 +295,7 @@ export default function NotificationsPage(p: Props) {
         </div>
       )}
 
+      {overdue.error && <div role="alert" className="notif-warning">{overdue.error}</div>}
       {!(isAdmin && menu === "Tugas") && (
         <div className="notif-summary" aria-label="Ringkasan notifikasi">
           {menu === "Tugas" ? (
@@ -427,6 +451,7 @@ export default function NotificationsPage(p: Props) {
                   <strong>{n.title}</strong>
                   <small>
                     {packages[n.packageId]?.project.packageName || n.packageId}
+                    {reminderDueLabel(n) && ` · Tenggat: ${reminderDueLabel(n)}`}
                   </small>
                   <button onClick={() => openNotification(n)}>
                     Lihat pengingat <Icon name="arrow" />
@@ -445,32 +470,22 @@ export default function NotificationsPage(p: Props) {
           </section>
         </div>
       ) : (
-        <div className={isProvider ? "notif-layout notif-layout-inbox" : "notif-layout"}>
+        <div className="notif-layout notif-layout-inbox">
           <section className="notif-inbox">
             <div className="notif-panel-title">
               <div>
                 <span className="notif-section-kicker">
                   {menu === "Tugas" ? "ANTREAN PEKERJAAN" : "KOTAK NOTIFIKASI"}
                 </span>
-                <h2>{menu === "Tugas" ? taskLabel : "Semua notifikasi"}</h2>
-                <p>
-                  {menu === "Tugas"
-                    ? "Prioritaskan pekerjaan yang masih memerlukan tindakan."
-                    : "Pembaruan dan informasi terkait paket yang Anda tangani."}
-                </p>
+                <h2>{menu === "Tugas" ? "Daftar pekerjaan" : "Kotak masuk"}</h2>
+
               </div>
               {menu === "Semua" && (
                 <button
                   className="notif-outline-btn"
                   disabled={!unreadCount}
                   onClick={() =>
-                    run(() =>
-                      markRead(
-                        all.map((n) => n.id),
-                        p.principal,
-                        packages,
-                      ),
-                    )
+                    run(() => { if(scopedInbox.records.length)markRead(scopedInbox.records.map(n=>n.id),p.principal,packages); if(scopedInbox.demo.length)readDemo(scopedInbox.demo.map(n=>n.id)); })
                   }
                 >
                   <Icon name="check" /> Tandai semua dibaca
@@ -483,10 +498,7 @@ export default function NotificationsPage(p: Props) {
               activeCount={
                 Number(!!query) +
                 Number(!!pkg) +
-                Number(unread) +
-                Number(historical) +
-                Number(!!from) +
-                Number(!!to)
+                (menu === "Tugas" ? 0 : Number(unread) + Number(historical) + Number(!!from) + Number(!!to))
               }
               onReset={() => {
                 setQuery("");
@@ -528,13 +540,14 @@ export default function NotificationsPage(p: Props) {
                 </select>
                 <button
                   className={`notif-filter-btn ${advanced ? "is-active" : ""}`}
+                  style={menu === "Tugas" ? { display: "none" } : undefined}
                   aria-expanded={advanced}
                   onClick={() => setAdvanced((v) => !v)}
                 >
                   <Icon name="filter" /> Filter {advanced ? "−" : "+"}
                 </button>
               </div>
-              {advanced && (
+              {advanced && menu !== "Tugas" && (
                 <div className="notif-advanced">
                   <label>
                     <input
@@ -587,15 +600,15 @@ export default function NotificationsPage(p: Props) {
               )}
               <div className="notif-results">
                 <span>
-                  {list.length} {menu === "Tugas" ? "pekerjaan" : "notifikasi"}
+                  {list.length + visibleDemoInbox.length + visibleCorrections.length + visibleWorkflow.length + visibleOverdue.length} {menu === "Tugas" ? "pekerjaan" : "notifikasi"}
                 </span>
-                {!member && (
+                {menu === "Semua" && !member && !demoInbox.length && !visibleOverdue.length && (
                   <span className="notif-muted">
                     Belum ada notifikasi untuk akun ini
                   </span>
                 )}
               </div>
-              {!list.length && (
+              {!list.length && !visibleDemoInbox.length && !visibleCorrections.length && !visibleWorkflow.length && !visibleOverdue.length && (
                 <div className="notif-empty">
                   <span className="notif-empty-icon">
                     <Icon name={menu === "Tugas" ? "check" : "inbox"} />
@@ -608,12 +621,40 @@ export default function NotificationsPage(p: Props) {
                   <p>
                     {menu === "Tugas"
                       ? "Pekerjaan yang membutuhkan tindakan akan ditampilkan di sini."
-                      : "Informasi terbaru mengenai paket Anda akan muncul di sini."}
+                      : "Informasi terbaru akan muncul di sini."}
                   </p>
                 </div>
               )}
             </FilterPanel>
             <div className="notif-real-list">
+              {visibleOverdue.map(c=><NotificationRow key={c.id} title={c.title} subtitle={packages[c.packageId]?.project.packageName||c.packageId} meta={c.status} category="Tindakan Perbaikan" tone="action" onView={()=>openDemo(c.id)} />)}
+              {visibleDemoInbox.map(n=><NotificationRow key={n.id} title={n.title} subtitle={`${packages[n.packageId]?.project.packageName||n.packageId} · ${overdue.cases.find(c=>c.id===n.caseId)?.title??"Tindakan perbaikan"}`} meta={`${new Date(n.at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})} · ${n.resolved?'Selesai':n.read?'Sudah dibaca':'Belum dibaca'}`} category="Tindakan Perbaikan" tone={n.resolved?'success':'info'} unread={!n.read} onRead={()=>run(()=>readDemo([n.id]))} onView={()=>openDemo(n.caseId,n.id)}/>)}
+              {visibleWorkflow.map((t) => (
+                <NotificationRow key={t.id} title={t.title}
+                  subtitle={packages[t.packageId]?.project.packageName || t.packageId}
+                  meta={t.status} category={t.category} tone="action"
+                  onView={() => run(() => {
+                    const fresh = readConfig().config;
+                    const base = currentWorkflowTasks(packages, fresh, p.principal);
+                    const current = [...base, ...obligationTasks(packages, fresh, p.principal, jakartaDay(), base)].find((x) => x.id === t.id);
+                    if (!current) throw new Error("Pekerjaan tidak lagi tersedia untuk akun ini.");
+                    p.onOpen(current.target);
+                  })}
+                  actionLabel={isProvider ? "Tindak" : "Periksa"}
+                />
+              ))}
+              {visibleCorrections.map((t) => (
+                <NotificationRow key={t.id} title={t.title}
+                  subtitle={packages[t.packageId]?.project.packageName || t.packageId}
+                  meta={t.status} category="Tindakan Perbaikan" tone="action"
+                  onView={() => run(() => {
+                    const current = correctionTasks(packages, readConfig().config, p.principal).find((x) => x.id === t.id);
+                    if (!current) throw new Error("Pekerjaan tidak lagi tersedia untuk akun ini.");
+                    p.onOpen(current.target);
+                  })}
+                  actionLabel={isProvider ? "Tindak" : "Periksa"}
+                />
+              ))}
               {list.map((n) => (
                 <NotificationRow
                   key={n.id}
@@ -632,7 +673,7 @@ export default function NotificationsPage(p: Props) {
                         : "Informasi"
                   }
                   tone={toneFor(n)}
-                  unread={!n.readAt}
+                  unread={menu !== "Tugas" && !n.readAt}
                   onRead={() =>
                     run(() => markRead([n.id], p.principal, packages))
                   }
@@ -640,14 +681,6 @@ export default function NotificationsPage(p: Props) {
                     n.relevance === "unavailable"
                       ? undefined
                       : () => openNotification(n)
-                  }
-                  onAct={
-                    n.relevance === "active" && n.actionRequired
-                      ? () => openNotification(n)
-                      : undefined
-                  }
-                  actionLabel={
-                    isProvider ? "Tindak" : isAdmin ? "Buka" : "Periksa"
                   }
                   details={
                     <details className="notif-details">
@@ -659,19 +692,7 @@ export default function NotificationsPage(p: Props) {
               ))}
             </div>
           </section>
-          {!isProvider && (
-          <aside className="notif-side-panel">
-            <div className="notif-side-heading">
-              <span className="notif-section-kicker">JADWAL</span>
-              <h2>Kalender kegiatan</h2>
-              <p>Agenda dan tenggat terdekat</p>
-            </div>
-            <NotificationCalendar
-              agenda={agenda}
-              onOpen={(target) => run(() => p.onOpen(target))}
-            />
-          </aside>
-          )}
+
         </div>
       )}
     </div>

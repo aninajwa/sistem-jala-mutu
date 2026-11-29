@@ -1,3 +1,4 @@
+import {clarificationMutation} from './auditClarification';
 import {isAuditRejectionCascade} from "./access/auditRejectionCascade";
 import { submitPeriodicResults } from './periodicSubmission';
 import {isBalaiVervalCascade,isBalaiPeriodDecision} from './access/balaiVervalCascade';
@@ -24,6 +25,10 @@ export function workflowMutationError(
   if (selection === "/audit:Peran & backup")
     return allow("administration.manage") ? undefined : denied;
   if (role === "Admin") return denied;
+  const clarification=clarificationMutation(before,after);
+  if(clarification.kind==='invalid')return 'Perubahan riwayat klarifikasi audit tidak sah.';
+  if(clarification.kind==='response')return selection==='/verification:Audit tingkat 1–3'&&!changed(clarification.expected,after)?undefined:denied;
+
   if (isAuditRejectionCascade(before,after)) return undefined;
   if (selection === "/verification:Verval 14 hari") {
     const submission = submitPeriodicResults(before);

@@ -1,3 +1,6 @@
+import OverdueCaseRecord from "./OverdueCaseRecord";
+import {useOverduePageCases} from "../../workflow/notifications/useOverduePageCases";
+import {overduePageTab} from "../../workflow/notifications/overduePageAdapter";
 import { FilterPanel } from "../../design/b/FilterPanel";
 import {
   WorkspaceHeading,
@@ -114,6 +117,7 @@ export default function CorrectionDashboard(p: CorrectionPageProps) {
 
 function CorrectionDashboardContent(p: CorrectionPageProps) {
   const role = p.workflow.role;
+  const overdue = useOverduePageCases(p.principal);
   const tabs = ROLE_TABS[role];
   const currentTab = tabs.includes(p.activeTab) ? p.activeTab : tabs[0];
 
@@ -143,6 +147,8 @@ function CorrectionDashboardContent(p: CorrectionPageProps) {
     priority: priorityFilter, status: statusFilter, balai: balaiFilter, query });
 
 
+  const selectedOverdue = new URLSearchParams(window.location.search).get("overdueCase");
+  const overdueRows = overdue.actor ? overdue.cases.filter(c=>overduePageTab(c,overdue.actor!)===currentTab && (!packageFilter||packageFilter===c.packageId) && !surveyFilter && !priorityFilter && (!statusFilter||statusFilter===c.status) && (!balaiFilter||p.packages[c.packageId]?.project.balai===balaiFilter) && `${c.title} ${c.packageId}`.toLowerCase().includes(query.toLowerCase())) : [];
   const overviewTab = [
     "Tugas Saya",
     "Temuan Lintas Paket",
@@ -155,7 +161,7 @@ function CorrectionDashboardContent(p: CorrectionPageProps) {
   const compactMetrics = overviewTab
     ? metrics
     : [
-        { label: "Kasus pada halaman", value: filtered.length, tone: "blue" },
+        { label: "Kasus pada halaman", value: filtered.length + overdueRows.length, tone: "blue" },
         currentTab === "Riwayat"
           ? {
               label: "Prioritas mayor/kritis",
@@ -295,16 +301,18 @@ function CorrectionDashboardContent(p: CorrectionPageProps) {
         </FilterPanel>
       )}
 
+      {overdue.error && <p role="alert">{overdue.error}</p>}
+      {overdueRows.map(c=><OverdueCaseRecord key={c.id} item={c} actor={overdue.actor!} advance={overdue.advance} selected={selectedOverdue===c.id}/>)}
       {role === "Penyedia Jasa / Ketua Tim" ? (
         <section aria-label="Daftar kasus" className="provider-correction-worklist">
           <div className="corr-metrics">{(currentTab === "Tugas Saya" ? [
-            { label: "Tugas pada halaman", value: filtered.length, tone: "teal" },
+            { label: "Tugas pada halaman", value: filtered.length + overdueRows.length, tone: "teal" },
             { label: "Perlu revisi", value: filtered.filter(r => r.approval === "Perlu Revisi" || r.retest === "Gagal").length, tone: "amber" },
             { label: "Siap dilaksanakan", value: filtered.filter(r => r.status === "Disetujui").length, tone: "teal" },
             { label: "Melewati tenggat", value: filtered.filter(item => isOverdue(item)).length, tone: "amber" },
           ] : compactMetrics).map((item,index) => <SummaryCard key={item.label} item={item} index={index} />)}</div>
           <label className="corr-search provider-case-search"><Search size={16}/><span className="sr-only">Cari kasus</span><input aria-label="Cari kasus" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ID, ruas, paket atau temuan" /></label>
-          <ProviderCaseQueue rows={filtered} tab={currentTab} onOpen={p.onOpenCorrection} filtered={activeCount > 0} onReset={resetFilters} />
+          {(filtered.length > 0 || !overdueRows.length) && <ProviderCaseQueue rows={filtered} tab={currentTab} onOpen={p.onOpenCorrection} filtered={activeCount > 0} onReset={resetFilters} />}
         </section>
       ) : <>
       {overviewTab && <h2 className="corr-metric-scope">Ringkasan seluruh kasus sesuai filter</h2>}
@@ -316,14 +324,14 @@ function CorrectionDashboardContent(p: CorrectionPageProps) {
         </div>
       )}
 
-      <div className="corr-main-grid corr-main-grid-full">
+      {(filtered.length > 0 || !overdueRows.length) && <div className="corr-main-grid corr-main-grid-full">
         <CorrectionSubmodule
           role={role} tab={currentTab} rows={filtered} query={query}
           onQuery={setQuery}
           hasFilters={activeCount > 0} onReset={resetFilters}
           onOpen={p.onOpenCorrection}
         />
-      </div>
+      </div>}
       </>}
     </div>
   );

@@ -21,6 +21,10 @@ export function documentActors(identity:BaIdentity){
  const joint=identity.kind==='duaMingguan'||identity.kind==='bertahap';
  return {authors:joint?[PROVIDER,BALAI]:[owner],reviewer:joint?BALAI:owner};
 }
+/** Collaboration permits drafting, not submitting on behalf of the provider. */
+export function documentSubmitters(identity:BaIdentity):WorkflowRole[]{
+ return identity.kind==='duaMingguan'||identity.kind==='bertahap'?[PROVIDER]:documentActors(identity).authors;
+}
 export function documentFingerprint(state:OperationalWorkflowState,identity:BaIdentity){
  const cycle=identity.period===(state.activeCyclePeriod??1)?state.cycle:state.cycleHistory?.[String(identity.period)];
  const data={linkedChecklist:documentSourceSnapshot(state,identity),project:state.project,calibrations:state.calibrations.filter(x=>x.surveyType===identity.survey),

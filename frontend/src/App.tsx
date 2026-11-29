@@ -369,6 +369,10 @@ function App() {
         `jala-notification-audit:${checked.packageId}`,
         String(checked.auditLevel),
       );
+    if (checked.survey && checked.selection === "/entry:Gerbang RNI/LRS")
+      sessionStorage.setItem(`jala-stage4-review-survey:${checked.packageId}`, checked.survey);
+    if (checked.survey && checked.selection === "/documents:Kalibrasi & personel")
+      sessionStorage.setItem(`jala-notification-calibration:${checked.packageId}`, JSON.stringify({survey:checked.survey,subject:checked.calibrationSubject}));
     navigateSubmodule(checked.selection);
   };
 
@@ -678,6 +682,7 @@ function App() {
                   <Route path="/actions">
                     <ActionsPage
                       {...pageProps}
+                      principal={principal}
                       onOpenCorrection={openCorrection}
                     />
                   </Route>
