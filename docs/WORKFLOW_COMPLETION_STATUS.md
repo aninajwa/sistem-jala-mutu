@@ -98,7 +98,7 @@ Skrip Playwright frontend (`test:browser`, `test:journey`, dan lainnya) tidak di
 
   `App.tsx` memilih jalurnya berdasarkan `authenticatedRole`.
 - **Komponen yang terlalu besar:** `ServerPackageWorkspace.tsx` 1.284 baris, `App.tsx` 617 baris.
-- **File cadangan yang ikut ter-commit:** `frontend/src/workflow/OperationalWorkflowWorkspace.tsx.backup-20261015-091606`.
+- ~~File cadangan yang ikut ter-commit~~ (dihapus 2026-11-29).
 - **`backend/openapi.yaml` (31 path) tidak lengkap** dibanding ~110 handler route. `backend/API-INTEGRASI-FRONTEND.md` juga hanya mencakup sebagian.
 - **`backend/migrations/` hanya berisi satu file** (`Migration_4E_4G_QAQC.sql`). Riwayat skema yang sebenarnya tersebar di `db-reference/` dan `proposals/`.
 
@@ -276,3 +276,11 @@ Sisa: performa (sekitar 10 RPC per halaman paket), dan RPC lama yang masih memak
 - **PT409.** Migrasi `20261125070000_stale_version_pt409_semua` mengganti `errcode '40001'` menjadi `'PT409'` di 17 fungsi lama. Tidak ada lagi fungsi yang memakai 40001; 26 fungsi kini memakai PT409.
   - Uji di database nyata: simpan LRS dengan versi usang mendapat 409 dalam 0,9 detik. Sebelumnya request menggantung sekitar 20 detik lalu 503.
 - **Data uji.** Kasus koreksi uji #1, #2, dan #4 ditutup lewat SQL yang disetujui pemilik proyek. Riwayat status tetap tercatat. Sekarang tidak ada kasus terbuka.
+
+## 12. Beranda memakai data server sepenuhnya (2026-11-29)
+
+- **Beranda Admin.** Panel "Aktivitas administratif terbaru" membaca 6 kejadian terbaru dari `GET /admin/audit-trail` (`AdminRecentActivity`). Sebelumnya panel ini kosong dengan catatan "audit trail server belum terhubung". Panel "Usulan akun" tetap draf sesi lokal karena tidak ada API pembuatan akun.
+- **Tampilan "Status koreksi server".** KPI "Rekaman survei" dan "Penerimaan akhir", grafik "Aktivitas survei menurut jenis" dan "Tren pencatatan per bulan", serta panel "Langkah selanjutnya" kini dihitung dari `GET /paket-tahap` (`summarizeServerStages`). Tidak ada lagi teks "Belum tersedia dari server" di tampilan ini.
+- **Rail Tahap 0.** Pembacaan checklist, dokumen, dan pengajuan persiapan di `ServerPackageWorkspace` hanya menunggu paket termuat, bukan setiap perubahan objek `contract`. Sebelumnya scope survei yang datang belakangan membatalkan dan mengulang request itu, sehingga Tahap 0 sempat tampak belum selesai. Sekarang 2 request, bukan 4.
+- **Rail Tahap 6 PIC.** Diperiksa di browser dan tampil normal. Laporan "rail kosong" sebelumnya berasal dari screenshot yang diambil sebelum data selesai dimuat.
+- **Bersih-bersih.** Dua file `*.backup-20261015-091606` dihapus dari repo.

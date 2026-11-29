@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { serverAdminReviewRows } from './serverAdminMonitoring';
+import { recentAdminActivity, serverAdminReviewRows } from './serverAdminMonitoring';
 
 const pkg = (id: string) => ({ project: { id, packageName: `Paket ${id}`, balai: 'Balai A' } });
 const status = (rows: ReturnType<typeof serverAdminReviewRows>, id: string, stage: string) => rows.find(r => r.packageId === id && r.stage === stage)?.status;
@@ -29,4 +29,17 @@ test('Tahap 4 submission status maps to review and correction states', () => {
 
 test('package without server stage facts produces no rows', () => {
   assert.equal(serverAdminReviewRows({ '9': pkg('9') }, {}).length, 0);
+});
+
+test('recent admin activity keeps the newest safe audit events only',()=>{
+ const ev=(id:string,waktu:string|null)=>({trail_id:id,waktu,pengguna_id:7,tabel:'pengguna_peran',aksi:'INSERT',ringkasan:'Peran ditambahkan'});
+ const rows=recentAdminActivity([ev('a','2026-11-25T10:00:00'),ev('b',null),ev('c','2026-11-26T09:30:00')],2);
+ assert.equal(rows.length,2);
+ assert.deepEqual(rows[0],{id:'a',title:'Peran ditambahkan',meta:'2026-11-25 10:00:00 · aktor #7',detail:'INSERT · pengguna_peran'});
+ assert.equal(rows[1].meta,'— · aktor #7');
+});
+
+test('recent admin activity shows wall-clock time to the second',()=>{
+ const rows=recentAdminActivity([{trail_id:'x',waktu:'2026-11-25T02:52:27.052299',pengguna_id:3,tabel:'t',aksi:'a',ringkasan:'r'}]);
+ assert.equal(rows[0].meta,'2026-11-25 02:52:27 · aktor #3');
 });
