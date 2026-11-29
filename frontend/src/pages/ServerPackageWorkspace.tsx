@@ -192,6 +192,10 @@ export function ServerPackageWorkspace({
   const [stage3aProgressLoading, setStage3aProgressLoading] = useState(true);
   const [stage3aProgressError, setStage3aProgressError] = useState(false);
 
+  // Reads below wait for the package itself, not for every later merge into `contract`
+  // (the survey scope arrives afterwards and used to abort and restart them).
+  const contractLoaded = contract?.paket_id != null && String(contract.paket_id) === packageId;
+
   async function readPreparationState() {
     const [checkResult, submissionResult] = await Promise.all([
       apiRequest<{ data: ServerChecklist }>(`/paket/${encodeURIComponent(packageId)}/checklist-persiapan`),
@@ -299,7 +303,7 @@ export function ServerPackageWorkspace({
   }, [packageId, revision]);
 
   useEffect(() => {
-    if (!contract) return;
+    if (!contractLoaded) return;
     const controller = new AbortController();
     setCheckLoading(true);
     setCheckError('');
@@ -325,10 +329,10 @@ export function ServerPackageWorkspace({
         if (!controller.signal.aborted) setCheckLoading(false);
       });
     return () => controller.abort();
-  }, [contract, packageId, checkRevision]);
+  }, [contractLoaded, packageId, checkRevision]);
 
   useEffect(() => {
-    if (!contract) return;
+    if (!contractLoaded) return;
     const controller = new AbortController();
     setDocumentLoading(true);
     setDocumentError('');
@@ -354,10 +358,10 @@ export function ServerPackageWorkspace({
         if (!controller.signal.aborted) setDocumentLoading(false);
       });
     return () => controller.abort();
-  }, [contract, packageId, documentRevision]);
+  }, [contractLoaded, packageId, documentRevision]);
 
   useEffect(() => {
-    if (!contract) return;
+    if (!contractLoaded) return;
     const controller = new AbortController();
     setSubmissionLoading(true);
     setSubmissionError('');
@@ -381,7 +385,7 @@ export function ServerPackageWorkspace({
         if (!controller.signal.aborted) setSubmissionLoading(false);
       });
     return () => controller.abort();
-  }, [contract, packageId, submissionRevision]);
+  }, [contractLoaded, packageId, submissionRevision]);
 
   useEffect(() => {
     const handler = (e: Event) => {

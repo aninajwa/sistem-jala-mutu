@@ -146,6 +146,9 @@
 .ds-quality-notice strong,.ds-action-panel strong{font-size:14px;color:#163d5b}
 .ds-quality-notice p,.ds-action-panel p{font-size:12px;line-height:1.7;color:#5b7588;margin:8px 0}
 .ds-action-panel{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:20px!important;min-height:155px}
+.ds-next-steps{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:8px}
+.ds-next-steps li{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid #dce7ed;border-radius:8px;background:#f8fbfd}
+.ds-next-steps small{font-size:12px;color:#5b7588}
 @media(max-width:650px){.ds-inspection{padding:12px!important}.ds-inspection-intro{gap:12px}.ds-quality-notice{padding:14px!important}}
 
 /* Decision provenance on the survey review matrix */

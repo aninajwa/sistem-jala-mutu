@@ -1,12 +1,14 @@
 import { CreatePackageDialog } from "./CreatePackageDialog";
+import { AdminRecentActivity } from "./AdminAuditTrailPage";
 import {
   aggregateServerCorrections,
   filterServerPackages,
   serverCorrectionEmptyCopy,
+  summarizeServerStages,
   type ResourceState,
 } from "./serverDashboard";
 import { useServerDashboard } from "./useServerDashboard";
-import { serverStageText, type ServerPackageStage } from "./useServerPackageStages";
+import { serverStageText, useServerPackageStages, type ServerPackageStage } from "./useServerPackageStages";
 import { useServerEnrichedPackages } from "./useServerEnrichedPackages";
 import { FilterPanel } from "../design/b/FilterPanel";
 import { DirectorateMap } from "../design/b/geo/DirectorateMap";
@@ -1150,8 +1152,17 @@ function DashboardPageContent(p: DashboardProps) {
                 />
               )}
             </WorkPanel>
-            <WorkPanel title="Aktivitas administratif terbaru">
-              {logs.length ? (
+            <WorkPanel
+              title="Aktivitas administratif terbaru"
+              action={p.dashboardAuthenticated ? (
+                <Link className="b-text-action" href="/audit">
+                  Lihat semua <ArrowRight size={16} />
+                </Link>
+              ) : undefined}
+            >
+              {p.dashboardAuthenticated ? (
+                <AdminRecentActivity />
+              ) : logs.length ? (
                 logs.slice(0, 6).map((l) => (
                   <div className="b-timeline-item" key={l.id}>
                     <span />
@@ -1171,13 +1182,15 @@ function DashboardPageContent(p: DashboardProps) {
                   description="Aktivitas contoh tidak ditampilkan sebagai audit trail nyata."
                 />
               )}
-              <details className="b-note">
-                <summary>Status integrasi</summary>
-                <p>
-                  Identitas, audit trail server dan telemetri belum terhubung.
-                  Tidak ada klaim uptime atau akun aktif.
-                </p>
-              </details>
+              {!p.dashboardAuthenticated && (
+                <details className="b-note">
+                  <summary>Status integrasi</summary>
+                  <p>
+                    Mode demo: audit trail server tidak dibaca.
+                    Tidak ada klaim uptime atau akun aktif.
+                  </p>
+                </details>
+              )}
             </WorkPanel>
           </div>
         </>
@@ -1653,13 +1666,15 @@ function AuthenticatedDashboard({p}:{p:DashboardProps}) {
  const filteredIds=new Set(filtered.map(pkg=>pkg.id));
  const errorForFiltered=Object.entries(data.correctionErrors).filter(([id])=>filteredIds.has(id));
  const correctionPartial=errorForFiltered.length>0;
+ const stages=useServerPackageStages(true);
+ const stageSummary=summarizeServerStages(filtered.map(x=>x.id),stages);
+ const stageState:ResourceState<unknown>=stages?{status:'ready',data:stages}:{status:'loading'};
  const packageLabel=role==='Penyedia Jasa / Ketua Tim'?'Paket saya':role==='PIC Balai / Pengguna Jasa'?'Paket kewenangan':'Paket monitoring';
- const chartUnavailable={status:'unavailable',message:'Sumber rekaman harian yang tepat belum disediakan.'} as const;
  const kpis:[[typeof FileText,string,ResourceState<unknown>],[typeof BarChart3,string,ResourceState<unknown>],[typeof AlertTriangle,string,ResourceState<unknown>],[typeof CheckCircle2,string,ResourceState<unknown>]]=[
    [FileText,packageLabel,data.packages],
-   [BarChart3,'Rekaman survei',chartUnavailable],
+   [BarChart3,'Rekaman survei',stageState],
    [AlertTriangle,'Koreksi terbuka',data.corrections],
-   [CheckCircle2,'Penerimaan akhir',{status:'unavailable',message:'Belum tersedia dari server.'}],
+   [CheckCircle2,'Penerimaan akhir',stageState],
  ];
  const valueFor=(label:string,resource:ResourceState<unknown>)=> {
    if(resource.status==='loading')return 'Memuat…';
@@ -1667,6 +1682,8 @@ function AuthenticatedDashboard({p}:{p:DashboardProps}) {
    if(resource.status==='unavailable')return 'Tidak tersedia';
    if(label===packageLabel)return String(filtered.length);
    if(label==='Koreksi terbuka')return correctionReady?`${open.length}${correctionPartial?'*':''}`:'—';
+   if(label==='Rekaman survei')return String(stageSummary.sessions);
+   if(label==='Penerimaan akhir')return `${stageSummary.finished}/${filtered.length}`;
    return 'Belum tersedia';
  };
  const correctionUnavailable:ResourceState<unknown>=data.corrections;
@@ -1680,11 +1697,11 @@ function AuthenticatedDashboard({p}:{p:DashboardProps}) {
    <button className="btn sm" type="button" onClick={()=>{setPackageFilter('Semua paket');setBalaiFilter('Semua Balai')}}>Atur ulang</button>
    <button className="btn sm" type="button" onClick={reload}>Muat ulang</button>
   </div></div>
-  <div className="kpi-grid ds-kpi-grid">{kpis.map(([Icon,label,resourceState])=>{const note=resourceState.status==='ready'&&label===packageLabel?'Hasil daftar paket server':resourceState.status==='ready'&&label==='Koreksi terbuka'?(correctionPartial?'Sebagian paket gagal dibaca':'Kasus server; selain Ditutup'):resourceState.status==='unavailable'?'Belum tersedia dari server':resourceState.status==='error'?'Gagal dimuat':'Sedang dimuat';return <KPI key={label} icon={Icon} label={label} value={valueFor(label,resourceState)} note={note} tone={label.includes('Koreksi')?'amber':'blue'} testId={`kpi-dashboard-${label.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`}/>;})}</div>
-  <div className="grid-two"><Section id="dashboard-compliance" title="Aktivitas survei menurut jenis" icon={BarChart3}><ResourceMessage state={chartUnavailable}/></Section><Section title="Komposisi kasus koreksi" icon={AlertTriangle}>{correctionReady?(correctionPartial?<DashboardEmpty title="Komposisi belum lengkap" detail="Sebahagian paket gagal dibaca. Carta tidak dipaparkan supaya jumlah separa tidak disalah anggap sebagai jumlah keseluruhan."/>:rows.length?<Donut open={open.length} closed={closed.length}/>:<DashboardEmpty {...correctionEmptyCopy.composition!}/>):<ResourceMessage state={correctionUnavailable}/>}</Section></div>
-  <div className="grid-two"><Section id="dashboard-trend" title="Tren pencatatan per bulan" icon={TrendingUp}><ResourceMessage state={chartUnavailable}/></Section><Section title="Koreksi terbuka menurut paket" icon={AlertTriangle}>{correctionReady?(correctionPartial?<DashboardEmpty title="Agihan belum lengkap" detail="Sebahagian paket gagal dibaca; agihan paket tidak dipaparkan sehingga semua respons tersedia."/>:open.length?<Bars rows={correctionMetrics.byPackage.filter(x=>x.open>0).map(x=>({name:x.name,value:x.open}))} unit="koreksi terbuka"/>:<DashboardEmpty {...correctionEmptyCopy.openByPackage!}/>):<ResourceMessage state={correctionUnavailable}/>}</Section></div>
-  <div className="grid-two ds-overview-secondary"><Section title="Progres penyelesaian" icon={ShieldCheck}>{correctionReady&&!correctionPartial?<div className="panel-body ds-progress-summary"><div className="ds-progress-top"><div><span>Paket dalam cakupan</span><strong>{filtered.length}</strong></div><div><span>Audit</span><strong>Belum tersedia</strong></div><div><span>Penerimaan akhir</span><strong>Belum tersedia</strong></div></div><div className="ds-progress-meter"><div><span>Kasus koreksi ditutup</span><strong>{rows.length?`${Math.round(closed.length/rows.length*100)}%`:'—'}</strong></div><div className="ds-progress-track"><span style={{width:`${rows.length?closed.length/rows.length*100:0}%`}}/></div><small>{closed.length} dari {rows.length} kasus</small></div><p className="ds-chart-note">Audit dan penerimaan akhir belum tersedia dari server.</p></div>:<ResourceMessage state={correctionReady?{status:'unavailable',message:'Peratus penutupan tidak dipaparkan kerana sebahagian paket gagal dimuat.'}:correctionUnavailable}/>}</Section>
-   <Section title="Langkah selanjutnya" icon={ClipboardCheck}><div className="panel-body ds-action-panel"><strong>Belum tersedia dari server</strong><p>Data status workflow/next action belum mempunyai sumber dashboard yang disahkan.</p><Link className="btn sm" href="/packages">Buka paket</Link></div></Section></div>
+  <div className="kpi-grid ds-kpi-grid">{kpis.map(([Icon,label,resourceState])=>{const note=resourceState.status==='ready'&&label===packageLabel?'Hasil daftar paket server':resourceState.status==='ready'&&label==='Koreksi terbuka'?(correctionPartial?'Sebagian paket gagal dibaca':'Kasus server; selain Ditutup'):resourceState.status==='ready'&&label==='Rekaman survei'?'Sesi survei tercatat di server':resourceState.status==='ready'&&label==='Penerimaan akhir'?'Paket berstatus SELESAI':resourceState.status==='unavailable'?'Belum tersedia dari server':resourceState.status==='error'?'Gagal dimuat':'Sedang dimuat';return <KPI key={label} icon={Icon} label={label} value={valueFor(label,resourceState)} note={note} tone={label.includes('Koreksi')?'amber':'blue'} testId={`kpi-dashboard-${label.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`}/>;})}</div>
+  <div className="grid-two"><Section id="dashboard-compliance" title="Aktivitas survei menurut jenis" icon={BarChart3}>{!stages?<ResourceMessage state={stageState}/>:stageSummary.byType.length?<Bars rows={stageSummary.byType} unit="sesi"/>:<DashboardEmpty title="Belum ada sesi survei" detail="Belum ada sesi survei tercatat pada paket dalam cakupan."/>}</Section><Section title="Komposisi kasus koreksi" icon={AlertTriangle}>{correctionReady?(correctionPartial?<DashboardEmpty title="Komposisi belum lengkap" detail="Sebahagian paket gagal dibaca. Carta tidak dipaparkan supaya jumlah separa tidak disalah anggap sebagai jumlah keseluruhan."/>:rows.length?<Donut open={open.length} closed={closed.length}/>:<DashboardEmpty {...correctionEmptyCopy.composition!}/>):<ResourceMessage state={correctionUnavailable}/>}</Section></div>
+  <div className="grid-two"><Section id="dashboard-trend" title="Tren pencatatan per bulan" icon={TrendingUp}>{!stages?<ResourceMessage state={stageState}/>:stageSummary.byMonth.length?<Columns rows={stageSummary.byMonth} unit="sesi"/>:<DashboardEmpty title="Belum ada pencatatan" detail="Belum ada sesi survei bertanggal pada paket dalam cakupan."/>}</Section><Section title="Koreksi terbuka menurut paket" icon={AlertTriangle}>{correctionReady?(correctionPartial?<DashboardEmpty title="Agihan belum lengkap" detail="Sebahagian paket gagal dibaca; agihan paket tidak dipaparkan sehingga semua respons tersedia."/>:open.length?<Bars rows={correctionMetrics.byPackage.filter(x=>x.open>0).map(x=>({name:x.name,value:x.open}))} unit="koreksi terbuka"/>:<DashboardEmpty {...correctionEmptyCopy.openByPackage!}/>):<ResourceMessage state={correctionUnavailable}/>}</Section></div>
+  <div className="grid-two ds-overview-secondary"><Section title="Progres penyelesaian" icon={ShieldCheck}>{correctionReady&&!correctionPartial?<div className="panel-body ds-progress-summary"><div className="ds-progress-top"><div><span>Paket dalam cakupan</span><strong>{filtered.length}</strong></div><div><span>Audit tingkat 3 lulus</span><strong>{stages?stageSummary.audit3Passed:'Memuat…'}</strong></div><div><span>Penerimaan akhir</span><strong>{stages?stageSummary.finished:'Memuat…'}</strong></div></div><div className="ds-progress-meter"><div><span>Kasus koreksi ditutup</span><strong>{rows.length?`${Math.round(closed.length/rows.length*100)}%`:'—'}</strong></div><div className="ds-progress-track"><span style={{width:`${rows.length?closed.length/rows.length*100:0}%`}}/></div><small>{closed.length} dari {rows.length} kasus</small></div><p className="ds-chart-note">Audit dan penerimaan akhir dibaca dari tahap paket di server.</p></div>:<ResourceMessage state={correctionReady?{status:'unavailable',message:'Peratus penutupan tidak dipaparkan kerana sebahagian paket gagal dimuat.'}:correctionUnavailable}/>}</Section>
+   <Section title="Langkah selanjutnya" icon={ClipboardCheck}><div className="panel-body ds-action-panel">{!stages?<p>Memuat tahap paket…</p>:stageSummary.next.length?<ul className="ds-next-steps">{stageSummary.next.slice(0,6).map(item=><li key={item.packageId}><strong>{filtered.find(x=>x.id===item.packageId)?.name??`Paket #${item.packageId}`}</strong><small>{item.text}</small></li>)}</ul>:<p>Semua paket dalam cakupan sudah selesai.</p>}<Link className="btn sm" href="/packages">Buka paket</Link></div></Section></div>
   {errorForFiltered.length>0&&<p className="panel-body ds-partial-warning" role="alert"><AlertTriangle size={17}/>Data koreksi belum lengkap: {errorForFiltered.length} daripada {filtered.length} paket gagal dibaca. KPI bertanda * ialah jumlah separa; carta jumlah disembunyikan.</p>}
   {data.packages.status==='ready'&&balaiCounts.length>0&&<Section title="Sebaran paket lintas Balai" icon={Building2}><div className="ds-ranking"><div className="ds-ranking-toolbar"><label>Jumlah Balai <select value={balaiLimit} onChange={e=>setBalaiLimit(e.target.value)}><option value="5">Top 5</option><option value="10">Top 10</option><option value="Semua">Semua</option></select></label><small>Data paket daripada server</small></div><Columns rows={visibleBalai} unit="paket"/></div></Section>}
   {data.packages.status!=='ready'&&<Section title="Data paket" icon={Database}><ResourceMessage state={data.packages}/></Section>}

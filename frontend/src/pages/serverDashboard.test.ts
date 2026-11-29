@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateServerCorrections, collectServerPackages, filterServerPackages, loadServerCorrections, normalizeCorrectionResponse, packageFailureState, scopePackagesToIdentity, serverCorrectionEmptyCopy, type PackagePage, type ServerDashboardPackage } from './serverDashboard';
+import type { ServerPackageStage } from './useServerPackageStages';
+import { summarizeServerStages, aggregateServerCorrections, collectServerPackages, filterServerPackages, loadServerCorrections, normalizeCorrectionResponse, packageFailureState, scopePackagesToIdentity, serverCorrectionEmptyCopy, type PackagePage, type ServerDashboardPackage } from './serverDashboard';
 
 const page=(number:number,data:PackagePage['data']):PackagePage=>({data,page:number,page_size:50});
 const pkg=(id:number)=>({paket_id:id,nama_paket:`Paket ${id}`,balai_id:id%2?10:20});
@@ -89,4 +90,32 @@ test('authenticated dashboard repository has only GET requests and no browser pe
  assert.match(hook,/AbortController/);
  assert.match(app,/dashboardAuthenticated=\{Boolean\(authenticatedRole\)\}/);
  assert.match(app,/useDemoStore\(packageStore\.activeRole, !authenticatedRole\)/);
+});
+
+test('summarizes server stage facts for the packages in scope only',()=>{
+ const st=(id:number,extra:Partial<ServerPackageStage>):ServerPackageStage=>({paket_id:id,status_paket:'DRAFT',tahap:'Tahap 2',keterangan:'Validasi produksi',...extra});
+ const stages={
+  '1':st(1,{jumlah_sesi:3,audit:{'3':'Lulus'}}),
+  '2':st(2,{status_paket:'SELESAI',tahap:'Selesai',keterangan:'Paket selesai',jumlah_sesi:5,audit:{'3':'Lulus'}}),
+  '3':st(3,{jumlah_sesi:7}),
+ };
+ const s=summarizeServerStages(['1','2'],stages);
+ assert.equal(s.sessions,8);assert.equal(s.finished,1);assert.equal(s.audit3Passed,2);assert.equal(s.known,2);
+ assert.deepEqual(s.next,[{packageId:'1',text:'Tahap 2 · Validasi produksi'}],'finished packages have no next step');
+});
+
+test('server stage summary reports nothing known when stages are missing',()=>{
+ const s=summarizeServerStages(['1'],null);
+ assert.equal(s.known,0);assert.equal(s.sessions,0);assert.deepEqual(s.next,[]);
+});
+
+test('groups recorded survey sessions by survey type and by month',()=>{
+ const ses=(id:number,tanggal:string|null,jenis:string|null)=>({sesi_id:id,tanggal,jam_mulai:null,jenis_kode:jenis,ruas:null,panjang_km:null,lajur:null,arah:null,cuaca:null});
+ const stages:Record<string,ServerPackageStage>={
+  '1':{paket_id:1,status_paket:'DRAFT',tahap:'Tahap 3A',keterangan:'Survei harian',sesi:[ses(1,'2026-11-19','IRI'),ses(2,'2026-11-20','IRI'),ses(3,'2026-10-02','PCI')]},
+  '9':{paket_id:9,status_paket:'DRAFT',tahap:'Tahap 3A',keterangan:'Survei harian',sesi:[ses(4,'2026-11-01','IRI')]},
+ };
+ const s=summarizeServerStages(['1'],stages);
+ assert.deepEqual(s.byType,[{name:'IRI',value:2},{name:'PCI',value:1}]);
+ assert.deepEqual(s.byMonth,[{name:'2026-10',value:1},{name:'2026-11',value:2}]);
 });

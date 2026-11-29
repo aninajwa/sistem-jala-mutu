@@ -1,6 +1,7 @@
 import type { BalaiReviewItem, ReviewStatus } from '../workflow/balaiReviewQueue';
 import type { ServerPackageStage } from './useServerPackageStages';
 import { PACKAGE_WORKFLOW_ITEMS } from '../workflow/roleNavigation';
+import type { AdminAuditEvent } from './AdminAuditTrailPage';
 
 type PackageInfo = { project: { id: string; packageName: string; balai: string } };
 
@@ -37,4 +38,17 @@ export function serverAdminReviewRows(packages: Record<string, PackageInfo>, sta
       return { id: `${project.id}:${stage}`, packageId: project.id, packageName: project.packageName, balai: project.balai, stage, kind, status, reason, note, selection };
     });
   });
+}
+
+export type AdminActivityRow = { id: string; title: string; meta: string; detail: string };
+
+/** The first `limit` events of GET /admin/audit-trail (server order, newest first) as timeline rows. */
+export function recentAdminActivity(events: AdminAuditEvent[], limit = 6): AdminActivityRow[] {
+  return events.slice(0, limit).map(event => ({
+    id: event.trail_id,
+    title: event.ringkasan,
+    // `waktu` has no time zone: show its wall-clock text unchanged.
+    meta: `${event.waktu ? event.waktu.replace('T', ' ').replace(/\.\d+$/, '') : '—'} · aktor #${event.pengguna_id ?? '—'}`,
+    detail: `${event.aksi} · ${event.tabel}`,
+  }));
 }

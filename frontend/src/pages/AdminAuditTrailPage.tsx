@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Activity, Search } from 'lucide-react';
 import { apiRequest } from '../auth/client';
 import { PageHeading, Section } from '../components/app/AppComponents';
+import { recentAdminActivity } from './serverAdminMonitoring';
 import './AdminUsersPage.css';
 
 export type AdminAuditEvent = {
@@ -28,6 +29,28 @@ export function AdminAuditTrailResults({ state, events, error }: { state: LoadSt
       </tr>)}</tbody>
     </table>
   </div>;
+}
+
+/** The newest admin audit events (GET /admin/audit-trail), for the Admin home timeline. */
+export function AdminRecentActivity({ limit = 6 }: { limit?: number }) {
+  const [events, setEvents] = useState<AdminAuditEvent[]>([]);
+  const [state, setState] = useState<LoadState>('loading');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest<Listing>(`/admin/audit-trail?page=1&page_size=${limit}`, { signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted) { setEvents(result.data ?? []); setState('ready'); } })
+      .catch(reason => { if (!controller.signal.aborted) { setError(reason instanceof Error ? reason.message : 'Jejak aktivitas belum dapat dimuat.'); setState('error'); } });
+    return () => controller.abort();
+  }, [limit]);
+  if (state === 'loading') return <p role="status">Memuat aktivitas terbaru…</p>;
+  if (state === 'error') return <p role="alert">{error || 'Jejak aktivitas belum dapat dimuat.'}</p>;
+  const rows = recentAdminActivity(events, limit);
+  if (!rows.length) return <p role="status">Belum ada aktivitas tercatat di server.</p>;
+  return <>{rows.map(row => <div className="b-timeline-item" key={row.id}>
+    <span />
+    <div><strong>{row.title}</strong><small>{row.meta}</small><p>{row.detail}</p></div>
+  </div>)}</>;
 }
 
 function formatEventTime(value: string | null) {

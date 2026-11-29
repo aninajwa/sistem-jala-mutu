@@ -1,5 +1,6 @@
 import type { WorkflowRole } from '../workflow/model';
 import { apiRequest } from '../auth/client';
+import { serverStageText, type ServerPackageStage } from './useServerPackageStages';
 
 export type ServerPackageRow = {
   paket_id: number;
@@ -191,4 +192,47 @@ export function packageFailureState(error: unknown): ResourceState<ServerDashboa
   return isForbidden(error)
     ? { status: 'unavailable', message: 'Daftar paket tidak tersedia untuk peran/cakupan ini.' }
     : { status: 'error', message: error instanceof Error ? error.message : 'Paket gagal dimuat.' };
+}
+
+export type ServerStageSummary = {
+  /** Packages in scope whose stage the server returned. */
+  known: number;
+  /** Survey sessions recorded across those packages. */
+  sessions: number;
+  /** Packages whose final acceptance is recorded (status SELESAI). */
+  finished: number;
+  /** Packages whose Audit tingkat 3 passed. */
+  audit3Passed: number;
+  /** Current stage of every unfinished package, in scope order. */
+  next: Array<{ packageId: string; text: string }>;
+  /** Recorded sessions per survey type, most first. */
+  byType: Array<{ name: string; value: number }>;
+  /** Recorded sessions per month (YYYY-MM), oldest first. */
+  byMonth: Array<{ name: string; value: number }>;
+};
+
+/** Server stage facts (GET /paket-tahap) summarized for the packages in scope only. */
+export function summarizeServerStages(packageIds: string[], stages: Record<string, ServerPackageStage> | null): ServerStageSummary {
+  const summary: ServerStageSummary = { known: 0, sessions: 0, finished: 0, audit3Passed: 0, next: [], byType: [], byMonth: [] };
+  if (!stages) return summary;
+  const types = new Map<string, number>(), months = new Map<string, number>();
+  for (const id of packageIds) {
+    const stage = stages[id];
+    if (!stage) continue;
+    summary.known += 1;
+    summary.sessions += stage.jumlah_sesi ?? 0;
+    for (const session of stage.sesi ?? []) {
+      if (session.jenis_kode) types.set(session.jenis_kode, (types.get(session.jenis_kode) ?? 0) + 1);
+      if (session.tanggal && /^\d{4}-\d{2}/.test(session.tanggal)) {
+        const month = session.tanggal.slice(0, 7);
+        months.set(month, (months.get(month) ?? 0) + 1);
+      }
+    }
+    if (stage.audit?.['3'] === 'Lulus') summary.audit3Passed += 1;
+    if (stage.status_paket === 'SELESAI' || stage.tahap === 'Selesai') summary.finished += 1;
+    else summary.next.push({ packageId: id, text: serverStageText(stage) });
+  }
+  summary.byType = [...types].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+  summary.byMonth = [...months].map(([name, value]) => ({ name, value })).sort((a, b) => a.name.localeCompare(b.name));
+  return summary;
 }
