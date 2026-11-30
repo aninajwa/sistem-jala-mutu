@@ -75,7 +75,8 @@ function numberOrNull(value: string): number | null {
   return number;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+// Local calendar date (YYYY-MM-DD); toISOString() is UTC and gives yesterday before 07:00 WIB.
+const today = () => new Date().toLocaleDateString('sv-SE');
 
 export function ServerStage2Workspace({ packageId, role, onNavigate }: { packageId: string; role: WorkflowRole; onNavigate?: (selection: string) => void }) {
   const provider = role === 'Penyedia Jasa / Ketua Tim';

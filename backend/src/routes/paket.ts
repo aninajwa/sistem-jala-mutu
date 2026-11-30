@@ -24,6 +24,8 @@ import { parsePackageScopeIds, readPackageSurveyScopes } from '../services/packa
 import { parseDeclaredScopePackageIds, readDeclaredSurveyScopes, saveDeclaredSurveyScope } from '../services/package-declared-survey-scope';
 const router = Router();
 router.use(requireAuth);
+// Admin is read-only on every workflow write below and in every sub-router mounted here.
+router.use(denyAdminWorkflowWrites);
 router.get('/me', (_req, res) => {
   const { profile, roles, assignments } = res.locals.identity;
   res.json({ data: { ...profile, peran: roles, penugasan: assignments } });
@@ -50,7 +52,7 @@ router.get('/paket', async (req, res) => {
   const data = await supabaseRequest(`/rest/v1/paket_kontrak?select=paket_id,nama_paket,nomor_kontrak,tahun_anggaran,balai_id,status,created_by,created_at&order=paket_id.desc&limit=50&offset=${(page - 1) * 50}`, res.locals.identity.token);
   res.json({ data, page, page_size: 50 });
 });
-router.post('/paket', denyAdminWorkflowWrites, async (req, res) => {
+router.post('/paket', async (req, res) => {
   const { identity } = res.locals;
   if (!identity.roles.some(role => role.nama === 'penyedia_jasa')) throw new ApiError(403, 'Hanya Penyedia Jasa boleh mencipta draft');
   const result = paketDraftSchema.safeParse(req.body);
@@ -89,7 +91,7 @@ router.get('/paket/:id', async (req, res) => {
   if (!rows.length) throw new ApiError(404, 'Paket tidak ditemukan atau tidak boleh diakses');
   res.json({ data: rows[0] });
 });
-router.patch('/paket/:id', denyAdminWorkflowWrites, async (req, res) => {
+router.patch('/paket/:id', async (req, res) => {
   const { identity } = res.locals;
   if (!identity.roles.some(role => role.nama === 'penyedia_jasa')) throw new ApiError(403, 'Hanya Penyedia Jasa boleh mengubah draft');
   const id = paketIdSchema.safeParse(req.params.id);
@@ -134,7 +136,7 @@ router.get('/paket/:id/checklist-persiapan', async (req, res) => {
   });
   res.json({ data });
 });
-router.patch('/paket/:id/checklist-persiapan', denyAdminWorkflowWrites, async (req, res) => {
+router.patch('/paket/:id/checklist-persiapan', async (req, res) => {
   const { identity } = res.locals;
   if (!identity.roles.some(role => role.nama === 'penyedia_jasa')) throw new ApiError(403, 'Hanya Penyedia Jasa boleh mengisi checklist');
   const id = paketIdSchema.safeParse(req.params.id);
@@ -173,7 +175,7 @@ router.patch('/paket/:id/checklist-kalibrasi', async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   res.json({ data });
 });
-router.patch('/paket/:id/checklist-persiapan/bukti', denyAdminWorkflowWrites, async (req, res) => {
+router.patch('/paket/:id/checklist-persiapan/bukti', async (req, res) => {
   const { identity } = res.locals;
   if (!identity.roles.some(role => role.nama === 'penyedia_jasa')) throw new ApiError(403, 'Hanya Penyedia Jasa boleh mengubah bukti checklist');
   const id = paketIdSchema.safeParse(req.params.id);
@@ -194,7 +196,7 @@ router.get('/paket/:id/pengajuan-persiapan', async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   res.json({ data });
 });
-router.post('/paket/:id/pengajuan-persiapan', denyAdminWorkflowWrites, async (req, res) => {
+router.post('/paket/:id/pengajuan-persiapan', async (req, res) => {
   const { identity } = res.locals;
   if (!identity.roles.some(role => role.nama === 'penyedia_jasa')) throw new ApiError(403, 'Hanya Penyedia Jasa boleh menghantar persiapan');
   const id = paketIdSchema.safeParse(req.params.id);
@@ -207,7 +209,7 @@ router.post('/paket/:id/pengajuan-persiapan', denyAdminWorkflowWrites, async (re
   res.setHeader('Cache-Control', 'private, no-store');
   res.status(201).json({ data });
 });
-router.post('/paket/:id/pengajuan-persiapan/review', denyAdminWorkflowWrites, async (req, res) => {
+router.post('/paket/:id/pengajuan-persiapan/review', async (req, res) => {
   const { identity } = res.locals;
   if (!identity.roles.some(role => role.nama === 'pic_balai')) throw new ApiError(403, 'Hanya PIC Balai boleh menyemak persiapan');
   const id = paketIdSchema.safeParse(req.params.id);
