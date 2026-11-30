@@ -1118,13 +1118,20 @@ function DashboardPageContent(p: DashboardProps) {
           </div>
           <div className="b-grid">
             <WorkPanel
-              title="Usulan akun"
+              title={p.dashboardAuthenticated ? "Akun dan peran" : "Usulan akun"}
               action={
                 <Link className="b-text-action" href="/audit">
                   Buka administrasi <ArrowRight size={16} />
                 </Link>
               }
             >
+              {p.dashboardAuthenticated ? (
+                <Feedback
+                  kind="empty"
+                  title="Akun baru dibuat di Supabase"
+                  description="Akun pengguna dibuat oleh pengelola melalui undangan di dashboard Supabase (Authentication → Invite user). Setelah akun ada, Admin menetapkan peran dan cakupannya di Administrasi & Akses."
+                />
+              ) : <>
               <div className="b-admin-proposal-summary">
                 <span>
                   Usulan akun sesi ini <b>{drafts.length}</b>
@@ -1151,6 +1158,7 @@ function DashboardPageContent(p: DashboardProps) {
                   description="Buat usulan melalui Administrasi & Akses. Usulan tidak mengaktifkan hak pengguna."
                 />
               )}
+              </>}
             </WorkPanel>
             <WorkPanel
               title="Aktivitas administratif terbaru"

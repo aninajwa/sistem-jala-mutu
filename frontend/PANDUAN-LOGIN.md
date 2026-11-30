@@ -8,20 +8,19 @@
 - Satu peran: langsung masuk. Beberapa peran: pilih hanya dari peran akun.
 - Sesi dipulihkan dan identitas diverifikasi ulang setelah refresh. SDK memperbarui token.
 - Logout, pesan salah password, backend tidak terhubung, akun terkunci, dan profil tanpa peran.
-- Penyedia Jasa, PIC Balai, validator, dan Admin memakai tampilan yang sudah ada.
-- Pimpinan mendapat daftar paket server baca saja, maksimal 50 paket pertama; belum dashboard lengkap.
-- Data pratinjau lokal dipisahkan per akun agar tidak tercampur saat berganti akun.
+- Empat peran memakai data server: Penyedia Jasa, PIC Balai, Direktorat (baca saja), dan Admin (baca saja untuk alur kerja, kelola peran).
+- Pengguna yang login tidak pernah melihat data demo lokal. Mode demo hanya lewat `?testRoles=1` saat development.
 
-## Batas pekerjaan ini
+## Cakupan saat ini (2026-11-30)
 
-Login sudah diimplementasikan. Workspace workflow untuk empat peran lama MASIH LOKAL, dengan banner penjelasan. Daftar paket, checklist, dokumen, pengajuan, dan review pada workspace tersebut belum dihubungkan ke endpoint backend. Mengeditnya belum mengubah database. Adapter HTTP lama masih berupa rancangan dan tidak diaktifkan; kontraknya perlu disesuaikan sebelum integrasi workflow.
+Semua workspace paket Tahap 0–6, Koreksi, Dokumen, Notifikasi, Laporan, Kepatuhan, Data Master, dan halaman Admin membaca dan menulis lewat `/api`, yang memanggil RPC Supabase dengan token pengguna. Backend tetap memeriksa hak akses setiap endpoint; status login di UI tidak menggantikan pemeriksaan itu. Rincian per tahap ada di `docs/WORKFLOW_COMPLETION_STATUS.md`.
 
-Tidak ada perubahan backend, database, RLS, akun, atau password dalam pembaruan ini. Backend tetap wajib memeriksa hak akses setiap endpoint. Status login UI tidak menggantikan pemeriksaan backend.
+Akun baru dibuat lewat undangan di dashboard Supabase (Authentication → Invite user). Setelah itu Admin menetapkan peran dan cakupan di halaman Administrasi & Akses.
 
 ## Pasang pada proyek komputer kamu
 
-1. Backup atau commit perubahan frontend kamu dahulu.
-2. Salin file frontend dari ZIP ini ke frontend proyek kamu. Jangan hapus `.env` lokal yang sudah ada. Folder backend tidak berubah.
+1. Ambil kode terbaru: `git pull origin integrasi-backend`.
+2. Jangan hapus `.env` lokal yang sudah ada.
 3. Di terminal folder frontend, jalankan `npm install`.
 4. Jika belum ada `frontend/.env`, salin `.env.example` menjadi `.env`.
 5. Isi/tambahkan:

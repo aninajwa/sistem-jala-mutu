@@ -6,6 +6,11 @@ import { pemeriksaanHarianAlatPrototypeSchema, sesiSurveiCreateSchema } from '..
 import { dataSegmenCreateSchema, dataSegmenIdSchema } from '../schemas/data-segmen';
 import { assertStage2PicConfirmation } from '../services/stage1-confirmation-policy';
 
+// Daily equipment checks are a TEST/QA prototype: the check items are not confirmed by the KAK and
+// the RPCs are not installed. Fail closed until both are done.
+const dailyEquipmentCheckEnabled = () => process.env.DAILY_EQUIPMENT_CHECK_RPCS === 'true';
+const DAILY_EQUIPMENT_CHECK_OFF = 'Pemeriksaan harian alat belum diaktifkan (menunggu item pemeriksaan dari KAK).';
+
 const router = Router();
 router.use(denyAdminWorkflowWrites);
 
@@ -70,6 +75,7 @@ router.get('/paket/:id/sesi-survei', async (req, res) => {
 });
 
 router.get('/paket/:id/pemeriksaan-harian-alat', async (req, res) => {
+  if (!dailyEquipmentCheckEnabled()) throw new ApiError(503, DAILY_EQUIPMENT_CHECK_OFF);
   const packageId = parseId(req.params.id, 'ID paket');
   const page = parsePage(req.query.page);
   const data = await supabaseRequest(
@@ -81,6 +87,7 @@ router.get('/paket/:id/pemeriksaan-harian-alat', async (req, res) => {
 });
 
 router.post('/paket/:id/pemeriksaan-harian-alat', async (req, res) => {
+  if (!dailyEquipmentCheckEnabled()) throw new ApiError(503, DAILY_EQUIPMENT_CHECK_OFF);
   const { identity } = res.locals;
   if (!identity.roles.some(role => role.nama === 'penyedia_jasa')) {
     throw new ApiError(403, 'Hanya Penyedia Jasa boleh mencatat pemeriksaan harian alat TEST/QA');
