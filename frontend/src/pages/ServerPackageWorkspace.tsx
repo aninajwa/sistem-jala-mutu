@@ -17,7 +17,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
-import { ApiError, apiRequest } from '../auth/client';
+import { apiRequest } from '../auth/client';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -82,6 +82,7 @@ import { OperationalWorkflowWorkspace } from '../workflow/OperationalWorkflowWor
 import { serverDetailToDirahState, type ServerBalaiRow } from './serverPackageView';
 import { getStage1Confirmation, type Stage1Confirmation } from './stage1ConfirmationData';
 import { PackageScopeAmendmentPanel } from './PackageScopeAmendmentPanel';
+import { date, dateTime, display, errorMessage } from './serverPackageFormat';
 
 const OVERVIEW = '/packages:Ringkasan Paket';
 const PREPARATION = '/entry:Persiapan & SPMK';
@@ -90,37 +91,6 @@ const STAGE2 = '/entry:Validasi produksi';
 const CORRECTIONS = '/actions:Koreksi berbukti';
 const AUDIT = '/verification:Audit tingkat 1–3';
 const ACCEPTANCE = '/reports:Penerimaan & termin';
-
-function display(value: unknown): string {
-  return value === null || value === undefined || value === '' ? 'Belum diisi' : String(value);
-}
-
-function date(value: string | null): string {
-  if (!value) return 'Belum diisi';
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime())
-    ? value
-    : new Intl.DateTimeFormat('id-ID', {
-        day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-      }).format(parsed);
-}
-
-function dateTime(value: string | null | undefined): string {
-  if (!value) return 'Belum tersedia';
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime())
-    ? value
-    : new Intl.DateTimeFormat('id-ID', {
-        day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
-      }).format(parsed);
-}
-
-function errorMessage(error: unknown, fallback: string): string {
-  if (error instanceof ApiError && error.status === 409) {
-    return `${error.message} Data mungkin telah berubah. Muat ulang sebelum mencoba lagi.`;
-  }
-  return error instanceof Error ? error.message : fallback;
-}
 
 export function ServerPackageWorkspace({
   packageId,
