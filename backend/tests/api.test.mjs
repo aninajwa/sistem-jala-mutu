@@ -777,6 +777,7 @@ test('Admin and Admin multi-role are denied before workflow RPC or Storage on al
     ['POST', '/paket'], ['PATCH', '/paket/3'],
     ['PATCH', '/paket/3/checklist-persiapan'], ['PATCH', '/paket/3/checklist-persiapan/bukti'],
     ['POST', '/paket/3/pengajuan-persiapan'], ['POST', '/paket/3/pengajuan-persiapan/review'],
+    ['PUT', '/paket/3/survey-scope'], ['PATCH', '/paket/3/checklist-kalibrasi'],
     ['POST', '/paket/3/dokumen'], ['POST', '/paket/3/dokumen/51/versi'],
     ['POST', '/penyedia'], ['POST', '/paket/3/tim'], ['POST', '/paket/3/tim/1/alat'],
     ['POST', '/paket/3/kalibrasi-alat'], ['PATCH', '/paket/3/kalibrasi-alat/17'], ['POST', '/paket/3/kalibrasi-alat/17/sertifikat'],

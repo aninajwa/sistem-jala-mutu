@@ -41,7 +41,8 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Permintaan ke server gagal.';
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+// Local calendar date (YYYY-MM-DD); toISOString() is UTC and gives yesterday before 07:00 WIB.
+const today = () => new Date().toLocaleDateString('sv-SE');
 const emptySession = () => ({ tanggal: today(), jam_mulai: '', jam_selesai: '', lajur: '', arah: '', cuaca: '', kondisi_permukaan: '', panjang_tercapai_km: '', link_video: '' });
 const emptySegment = () => ({ sta_awal: '', sta_akhir: '', lajur: '', nilai_utama: '', lat: '', lon: '' });
 

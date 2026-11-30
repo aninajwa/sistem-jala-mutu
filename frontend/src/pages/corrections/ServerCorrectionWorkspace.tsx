@@ -16,7 +16,8 @@ const LABEL: Record<CorrectionAction, string> = {
   verify_balai: 'Verifikasi bukti (Balai)', approve: 'Setujui tindakan', revise: 'Minta revisi', execute: 'Catat pelaksanaan',
   retest: 'Catat uji ulang', close: 'Tutup kasus',
 };
-const today = () => new Date().toISOString().slice(0, 10);
+// Local calendar date (YYYY-MM-DD); toISOString() is UTC and gives yesterday before 07:00 WIB.
+const today = () => new Date().toLocaleDateString('sv-SE');
 
 /** Server-backed correction case workspace (Dirah styling); every action is validated again by the server. */
 export function ServerCorrectionWorkspace({ packageId, role, correctionId, onBack }: {
