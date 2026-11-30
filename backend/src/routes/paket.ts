@@ -29,7 +29,7 @@ router.get('/me', (_req, res) => {
   res.json({ data: { ...profile, peran: roles, penugasan: assignments } });
 });
 router.get('/balai', async (_req, res) => {
-  const data = await supabaseRequest('/rest/v1/balai?select=balai_id,kode,nama,aktif&aktif=eq.true&order=nama', res.locals.identity.token);
+  const data = await supabaseRequest('/rest/v1/balai?select=balai_id,kode,nama,aktif,lat,lon&aktif=eq.true&order=nama', res.locals.identity.token);
   res.json({ data });
 });
 router.get('/paket/survey-scope', async (req, res) => {
