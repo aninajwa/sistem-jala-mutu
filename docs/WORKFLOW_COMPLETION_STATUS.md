@@ -239,3 +239,10 @@ Sisa: performa (sekitar 10 RPC per halaman paket), dan RPC lama yang masih memak
 - **Rail Tahap 0.** Pembacaan checklist, dokumen, dan pengajuan persiapan di `ServerPackageWorkspace` hanya menunggu paket termuat, bukan setiap perubahan objek `contract`. Sebelumnya scope survei yang datang belakangan membatalkan dan mengulang request itu, sehingga Tahap 0 sempat tampak belum selesai. Sekarang 2 request, bukan 4.
 - **Rail Tahap 6 PIC.** Diperiksa di browser dan tampil normal. Laporan "rail kosong" sebelumnya berasal dari screenshot yang diambil sebelum data selesai dimuat.
 - **Bersih-bersih.** Dua file `*.backup-20261015-091606` dihapus dari repo.
+
+## 13. Perapian teknis (2026-11-30)
+
+- **Pemeriksaan harian alat** ditutup gate `DAILY_EQUIPMENT_CHECK_RPCS` (default mati). Sebelumnya endpoint memanggil RPC yang tidak terpasang dan menjawab 503 dengan pesan database.
+- **Identitas paket** di workspace kini menampilkan nama penyedia (`GET /penyedia`) dan ruas resmi (`GET /paket/:id/ruas-jalan`), bukan hanya ID penyedia.
+- **Beranda Admin (login)** tidak lagi menampilkan draf "Usulan akun" dari sesi browser. Panel menjelaskan bahwa akun diundang lewat Supabase, lalu peran ditetapkan di Administrasi & Akses.
+- **`backend/openapi.yaml`** mencakup semua 124 operasi route Express (sebelumnya 41). Test `tests/openapi-coverage.test.mjs` gagal kalau ada route baru yang belum didokumentasikan atau path dokumen yang tidak dilayani. `PATCH /paket/{id}/koreksi/{koreksiId}` yang sebelumnya salah tercatat di bawah `/review` dipindahkan ke path yang benar.

@@ -4,8 +4,10 @@ info:
   title: Api
   version: 0.1.0
   description: >-
-    Kontrak untuk route Tahap 3A dan 3B yang terdaftar di Express. Bentuk `data`
-    mengikuti JSON dari RPC dan tidak menambahkan field yang tidak dijamin route.
+    Kontrak semua route Express di /api (dijaga tests/openapi-coverage.test.mjs).
+    Route Tahap 3A/3B, Koreksi, LRS, scope dan Admin dijelaskan rinci; route lain
+    mencatat RPC, gate dan kode galat yang dipakai. Bentuk `data` mengikuti JSON
+    dari RPC dan tidak menambahkan field yang tidak dijamin route.
 servers:
   - url: /api
     description: Base API path
@@ -26,6 +28,14 @@ tags:
     description: Workflow Correction berbukti; RPC production masih default-off.
   - name: stage4-lrs
     description: Baca/simpan observasi validasi LRS; dikendalikan feature gate server.
+  - name: persiapan
+    description: Tahap 0 dokumen persiapan dan unggahan PDF
+  - name: kalibrasi
+    description: Tahap 1 tim, alat, personel, kualifikasi, sertifikat dan konfirmasi PIC
+  - name: uji-coba
+    description: Tahap 2 uji coba, seksi, pengukuran, evaluasi dan review
+  - name: audit-penerimaan
+    description: Tahap 4 upload sistem, Tahap 5 audit berjenjang, Tahap 6 penerimaan dan termin
 security:
   - bearerAuth: []
 paths:
@@ -532,6 +542,27 @@ paths:
         "200": { description: Detail kasus, tindakan, verifikasi, keputusan tersimpan dan riwayat. }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    patch:
+      operationId: updateCorrectionProposal
+      tags: [correction]
+      description: Memerlukan expected_version; route default-off sampai RPC terpasang.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer, minimum: 0 }
+                action_type: { type: string }
+                evidence: { type: string }
+              required: [expected_version]
+              additionalProperties: false
+      responses:
+        "200": { description: Usulan berubah. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/koreksi/{koreksiId}/ajukan:
     parameters:
       - $ref: "#/components/parameters/PackageId"
@@ -585,27 +616,6 @@ paths:
         "200": { description: Review tercatat; GET detail berikutnya menjadi sumber kebenaran. }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { $ref: "#/components/responses/Conflict" }
-        "503": { $ref: "#/components/responses/ServiceUnavailable" }
-    patch:
-      operationId: updateCorrectionProposal
-      tags: [correction]
-      description: Memerlukan expected_version; route default-off sampai RPC terpasang.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                expected_version: { type: integer, minimum: 0 }
-                action_type: { type: string }
-                evidence: { type: string }
-              required: [expected_version]
-              additionalProperties: false
-      responses:
-        "200": { description: Usulan berubah. }
-        "400": { $ref: "#/components/responses/BadRequest" }
         "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /healthz:
@@ -1041,7 +1051,7 @@ paths:
       operationId: listDailyEquipmentChecksTestQa
       tags: [test-qa]
       summary: Daftar pemeriksaan harian alat (TEST/QA prototype)
-      description: Endpoint prototype; enum dan perilakunya bukan ketentuan KAK/produksi yang disahkan.
+      description: Endpoint prototype; enum dan perilakunya bukan ketentuan KAK/produksi yang disahkan. Tanpa gate `DAILY_EQUIPMENT_CHECK_RPCS=true` endpoint menjawab 503.
       parameters:
         - name: page
           in: query
@@ -1073,7 +1083,7 @@ paths:
       description: >-
         Hanya role `penyedia_jasa`. Endpoint prototype TEST/QA; enum pemeriksaan
         dan hasil bukan standard KAK yang disahkan. Validasi hubungan paket/alat
-        dilakukan RPC prototype; ketersediaan fungsi database tetap diperlukan.
+        dilakukan RPC prototype; ketersediaan fungsi database tetap diperlukan. Tanpa gate `DAILY_EQUIPMENT_CHECK_RPCS=true` endpoint menjawab 503.
       requestBody:
         required: true
         content:
@@ -1264,6 +1274,2443 @@ paths:
         "502": { $ref: "#/components/responses/UpstreamError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
+  /balai:
+    get:
+      operationId: getBalai
+      tags: [paket]
+      summary: "Baca tabel balai"
+      description: "Route `paket.ts`. Tabel (RLS): `balai`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /balai/{balaiId}/ruas-jalan:
+    post:
+      operationId: postBalaiBalaiIdRuasJalan
+      tags: [paket]
+      summary: "Buat ruas jalan"
+      description: "Route `ruas-jalan.ts`. RPC: `buat_ruas_jalan`."
+      parameters:
+        - name: balaiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /jenis-dokumen:
+    get:
+      operationId: getJenisDokumen
+      tags: [persiapan]
+      summary: "Baca tabel jenis_dokumen"
+      description: "Route `dokumen.ts`. Tabel (RLS): `jenis_dokumen`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /jenis-survei:
+    get:
+      operationId: getJenisSurvei
+      tags: [kalibrasi]
+      summary: "Baca tabel jenis_survei"
+      description: "Route `kalibrasi-asas.ts`. Tabel (RLS): `jenis_survei`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /me:
+    get:
+      operationId: getMe
+      tags: [paket]
+      summary: "GET /me"
+      description: "Route `paket.ts`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /notifikasi:
+    get:
+      operationId: getNotifikasi
+      tags: [audit-penerimaan]
+      summary: "Baca notifikasi saya"
+      description: "Route `audit-penerimaan.ts`. RPC: `baca_notifikasi_saya`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket:
+    get:
+      operationId: getPaket
+      tags: [paket]
+      summary: "Baca tabel paket_kontrak"
+      description: "Route `paket.ts`. Tabel (RLS): `paket_kontrak`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaket
+      tags: [paket]
+      summary: "Buat paket draft dengan scope"
+      description: "Route `paket.ts`. RPC: `buat_paket_draft_dengan_scope`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "502":
+          $ref: '#/components/responses/UpstreamError'
+  /paket-tahap:
+    get:
+      operationId: getPaketTahap
+      tags: [audit-penerimaan]
+      summary: "Baca tahap paket saya"
+      description: "Route `audit-penerimaan.ts`. RPC: `baca_tahap_paket_saya`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/declared-survey-scope:
+    get:
+      operationId: getPaketDeclaredSurveyScope
+      tags: [paket]
+      summary: "GET /paket/declared-survey-scope"
+      description: "Route `paket.ts`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}:
+    get:
+      operationId: getPaketId
+      tags: [paket]
+      summary: "Baca tabel paket_kontrak"
+      description: "Route `paket.ts`. Tabel (RLS): `paket_kontrak`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: patchPaketId
+      tags: [paket]
+      summary: "Ubah paket draft"
+      description: "Route `paket.ts`. RPC: `ubah_paket_draft`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/audit:
+    get:
+      operationId: getPaketIdAudit
+      tags: [audit-penerimaan]
+      summary: "Baca audit"
+      description: "Route `audit-penerimaan.ts`. RPC: `baca_audit`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/audit-penerimaan-capabilities:
+    get:
+      operationId: getPaketIdAuditPenerimaanCapabilities
+      tags: [audit-penerimaan]
+      summary: "GET /paket/{id}/audit-penerimaan-capabilities"
+      description: "Route `audit-penerimaan.ts`. Gate fail-closed: `AUDIT_ACCEPTANCE_RPCS=true`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503":
+          $ref: '#/components/responses/ServiceUnavailable'
+  /paket/{id}/audit/{tingkat}:
+    put:
+      operationId: putPaketIdAuditTingkat
+      tags: [audit-penerimaan]
+      summary: "Simpan audit"
+      description: "Route `audit-penerimaan.ts`. RPC: `simpan_audit`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: tingkat
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/audit/{tingkat}/keputusan:
+    post:
+      operationId: postPaketIdAuditTingkatKeputusan
+      tags: [audit-penerimaan]
+      summary: "Putuskan audit"
+      description: "Route `audit-penerimaan.ts`. RPC: `putuskan_audit`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: tingkat
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/berita-acara:
+    get:
+      operationId: getPaketIdBeritaAcara
+      tags: [audit-penerimaan]
+      summary: "Baca berita acara paket"
+      description: "Route `audit-penerimaan.ts`. RPC: `baca_berita_acara_paket`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/checklist-kalibrasi:
+    get:
+      operationId: getPaketIdChecklistKalibrasi
+      tags: [paket]
+      summary: "Baca checklist kalibrasi iri"
+      description: "Route `paket.ts`. RPC: `baca_checklist_kalibrasi_iri`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: patchPaketIdChecklistKalibrasi
+      tags: [paket]
+      summary: "Simpan checklist kalibrasi iri"
+      description: "Route `paket.ts`. RPC: `simpan_checklist_kalibrasi_iri`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/checklist-persiapan:
+    get:
+      operationId: getPaketIdChecklistPersiapan
+      tags: [paket]
+      summary: "Baca checklist persiapan"
+      description: "Route `paket.ts`. RPC: `baca_checklist_persiapan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: patchPaketIdChecklistPersiapan
+      tags: [paket]
+      summary: "Simpan checklist persiapan"
+      description: "Route `paket.ts`. RPC: `simpan_checklist_persiapan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/checklist-persiapan/bukti:
+    patch:
+      operationId: patchPaketIdChecklistPersiapanBukti
+      tags: [paket]
+      summary: "Tautkan bukti persiapan"
+      description: "Route `paket.ts`. RPC: `tautkan_bukti_persiapan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/declared-survey-scope:
+    get:
+      operationId: getPaketIdDeclaredSurveyScope
+      tags: [paket]
+      summary: "GET /paket/{id}/declared-survey-scope"
+      description: "Route `paket.ts`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/dokumen:
+    get:
+      operationId: getPaketIdDokumen
+      tags: [persiapan]
+      summary: "Baca tabel dokumen"
+      description: "Route `dokumen.ts`. Tabel (RLS): `dokumen`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdDokumen
+      tags: [persiapan]
+      summary: "Daftar dokumen persiapan"
+      description: "Route `dokumen.ts`. RPC: `daftar_dokumen_persiapan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              description: Berkas PDF dan metadata form.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/dokumen/{dokumenId}:
+    get:
+      operationId: getPaketIdDokumenDokumenId
+      tags: [persiapan]
+      summary: "Baca detail dokumen persiapan"
+      description: "Route `dokumen.ts`. RPC: `baca_detail_dokumen_persiapan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: dokumenId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/dokumen/{dokumenId}/download:
+    get:
+      operationId: getPaketIdDokumenDokumenIdDownload
+      tags: [persiapan]
+      summary: "GET /paket/{id}/dokumen/{dokumenId}/download"
+      description: "Route `dokumen.ts`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: dokumenId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Isi berkas.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/dokumen/{dokumenId}/versi:
+    post:
+      operationId: postPaketIdDokumenDokumenIdVersi
+      tags: [persiapan]
+      summary: "Tambah versi dokumen persiapan"
+      description: "Route `dokumen.ts`. RPC: `tambah_versi_dokumen_persiapan`. Tabel (RLS): `dokumen`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: dokumenId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              description: Berkas PDF dan metadata form.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/dokumen/{dokumenId}/versi/{versi}/download:
+    get:
+      operationId: getPaketIdDokumenDokumenIdVersiVersiDownload
+      tags: [persiapan]
+      summary: "GET /paket/{id}/dokumen/{dokumenId}/versi/{versi}/download"
+      description: "Route `dokumen.ts`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: dokumenId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+        - name: versi
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Isi berkas.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/kalibrasi-alat:
+    get:
+      operationId: getPaketIdKalibrasiAlat
+      tags: [kalibrasi]
+      summary: "Baca tabel kalibrasi_alat"
+      description: "Route `kalibrasi.ts`. Tabel (RLS): `kalibrasi_alat`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdKalibrasiAlat
+      tags: [kalibrasi]
+      summary: "Simpan kalibrasi alat"
+      description: "Route `kalibrasi.ts`. RPC: `simpan_kalibrasi_alat`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/kalibrasi-alat/{kalibrasiId}:
+    get:
+      operationId: getPaketIdKalibrasiAlatKalibrasiId
+      tags: [kalibrasi]
+      summary: "GET /paket/{id}/kalibrasi-alat/{kalibrasiId}"
+      description: "Route `kalibrasi.ts`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kalibrasiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: patchPaketIdKalibrasiAlatKalibrasiId
+      tags: [kalibrasi]
+      summary: "Simpan kalibrasi alat"
+      description: "Route `kalibrasi.ts`. RPC: `simpan_kalibrasi_alat`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kalibrasiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/kalibrasi-alat/{kalibrasiId}/sertifikat:
+    post:
+      operationId: postPaketIdKalibrasiAlatKalibrasiIdSertifikat
+      tags: [kalibrasi]
+      summary: "Daftar sertifikat kalibrasi"
+      description: "Route `kalibrasi.ts`. RPC: `daftar_sertifikat_kalibrasi`. Tabel (RLS): `dokumen`, `dokumen_versi`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kalibrasiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              description: Berkas PDF dan metadata form.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/kalibrasi-alat/{kalibrasiId}/sertifikat/download:
+    get:
+      operationId: getPaketIdKalibrasiAlatKalibrasiIdSertifikatDownload
+      tags: [kalibrasi]
+      summary: "GET /paket/{id}/kalibrasi-alat/{kalibrasiId}/sertifikat/download"
+      description: "Route `kalibrasi.ts`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kalibrasiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Isi berkas.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/kalibrasi-alat/{kalibrasiId}/sertifikat/versi/{versi}/download:
+    get:
+      operationId: getPaketIdKalibrasiAlatKalibrasiIdSertifikatVersiVersiDownload
+      tags: [kalibrasi]
+      summary: "GET /paket/{id}/kalibrasi-alat/{kalibrasiId}/sertifikat/versi/{versi}/download"
+      description: "Route `kalibrasi.ts`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kalibrasiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+        - name: versi
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Isi berkas.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/konfirmasi-kalibrasi:
+    get:
+      operationId: getPaketIdKonfirmasiKalibrasi
+      tags: [kalibrasi]
+      summary: "Baca tabel paket_kontrak"
+      description: "Route `stage1-confirmation.ts`. Tabel (RLS): `paket_kontrak`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+  /paket/{id}/konfirmasi-kalibrasi/pengajuan:
+    post:
+      operationId: postPaketIdKonfirmasiKalibrasiPengajuan
+      tags: [kalibrasi]
+      summary: "Ajukan konfirmasi kalibrasi tahap1"
+      description: "Route `stage1-confirmation.ts`. RPC: `ajukan_konfirmasi_kalibrasi_tahap1`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/konfirmasi-kalibrasi/review:
+    post:
+      operationId: postPaketIdKonfirmasiKalibrasiReview
+      tags: [kalibrasi]
+      summary: "Review konfirmasi kalibrasi tahap1"
+      description: "Route `stage1-confirmation.ts`. RPC: `review_konfirmasi_kalibrasi_tahap1`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/koreksi/{koreksiId}/laksana:
+    post:
+      operationId: postPaketIdKoreksiKoreksiIdLaksana
+      tags: [correction]
+      summary: "Laksana koreksi"
+      description: "Route `koreksi.ts`. RPC: `laksana_koreksi`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: koreksiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/koreksi/{koreksiId}/tutup:
+    post:
+      operationId: postPaketIdKoreksiKoreksiIdTutup
+      tags: [correction]
+      summary: "Tutup koreksi"
+      description: "Route `koreksi.ts`. RPC: `tutup_koreksi`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: koreksiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/koreksi/{koreksiId}/uji-ulang:
+    post:
+      operationId: postPaketIdKoreksiKoreksiIdUjiUlang
+      tags: [correction]
+      summary: "Uji ulang koreksi"
+      description: "Route `koreksi.ts`. RPC: `uji_ulang_koreksi`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: koreksiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/koreksi/{koreksiId}/verifikasi:
+    post:
+      operationId: postPaketIdKoreksiKoreksiIdVerifikasi
+      tags: [correction]
+      summary: "Verifikasi koreksi"
+      description: "Route `koreksi.ts`. RPC: `verifikasi_koreksi`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: koreksiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/penerimaan:
+    get:
+      operationId: getPaketIdPenerimaan
+      tags: [audit-penerimaan]
+      summary: "Baca penerimaan"
+      description: "Route `audit-penerimaan.ts`. RPC: `baca_penerimaan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/penerimaan/{termin}:
+    post:
+      operationId: postPaketIdPenerimaanTermin
+      tags: [audit-penerimaan]
+      summary: "Catat penerimaan"
+      description: "Route `audit-penerimaan.ts`. RPC: `catat_penerimaan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: termin
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/pengajuan-persiapan:
+    get:
+      operationId: getPaketIdPengajuanPersiapan
+      tags: [paket]
+      summary: "Baca pengajuan persiapan"
+      description: "Route `paket.ts`. RPC: `baca_pengajuan_persiapan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdPengajuanPersiapan
+      tags: [paket]
+      summary: "Ajukan persiapan"
+      description: "Route `paket.ts`. RPC: `ajukan_persiapan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/pengajuan-persiapan/review:
+    post:
+      operationId: postPaketIdPengajuanPersiapanReview
+      tags: [paket]
+      summary: "Review persiapan"
+      description: "Route `paket.ts`. RPC: `review_persiapan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/progres-akhir:
+    get:
+      operationId: getPaketIdProgresAkhir
+      tags: [audit-penerimaan]
+      summary: "Baca progres tahap akhir"
+      description: "Route `audit-penerimaan.ts`. RPC: `baca_progres_tahap_akhir`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/ringkasan-persiapan:
+    get:
+      operationId: getPaketIdRingkasanPersiapan
+      tags: [paket]
+      summary: "Baca ringkasan persiapan"
+      description: "Route `paket.ts`. RPC: `baca_ringkasan_persiapan`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/ruas-jalan:
+    get:
+      operationId: getPaketIdRuasJalan
+      tags: [paket]
+      summary: "Baca ruas paket"
+      description: "Route `ruas-jalan.ts`. RPC: `baca_ruas_paket`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/ruas-jalan/assignment:
+    get:
+      operationId: getPaketIdRuasJalanAssignment
+      tags: [paket]
+      summary: "Daftar opsi ruas paket"
+      description: "Route `ruas-jalan.ts`. RPC: `daftar_opsi_ruas_paket`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdRuasJalanAssignment
+      tags: [paket]
+      summary: "Tambah lokasi ruas paket"
+      description: "Route `ruas-jalan.ts`. RPC: `tambah_lokasi_ruas_paket`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/scope-amendment-capabilities:
+    get:
+      operationId: getPaketIdScopeAmendmentCapabilities
+      tags: [paket]
+      summary: "GET /paket/{id}/scope-amendment-capabilities"
+      description: "Route `package-scope-amendment.ts`. Gate fail-closed: `PACKAGE_SCOPE_AMENDMENT_RPCS=true`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503":
+          $ref: '#/components/responses/ServiceUnavailable'
+  /paket/{id}/siklus-verval/{siklusId}/ajukan:
+    post:
+      operationId: postPaketIdSiklusVervalSiklusIdAjukan
+      tags: [verval]
+      summary: "Ajukan verval"
+      description: "Route `siklus-verval.ts`. RPC: `ajukan_verval`. Gate fail-closed: `STAGE3B_PRODUCTION_RPCS=true`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: siklusId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503":
+          $ref: '#/components/responses/ServiceUnavailable'
+  /paket/{id}/siklus-verval/{siklusId}/review:
+    post:
+      operationId: postPaketIdSiklusVervalSiklusIdReview
+      tags: [verval]
+      summary: "Review verval"
+      description: "Route `siklus-verval.ts`. RPC: `review_verval`. Gate fail-closed: `STAGE3B_PRODUCTION_RPCS=true`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: siklusId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503":
+          $ref: '#/components/responses/ServiceUnavailable'
+  /paket/{id}/survey-scope:
+    put:
+      operationId: putPaketIdSurveyScope
+      tags: [paket]
+      summary: "PUT /paket/{id}/survey-scope"
+      description: "Route `paket.ts`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/tim:
+    get:
+      operationId: getPaketIdTim
+      tags: [kalibrasi]
+      summary: "Baca tabel tim_survei"
+      description: "Route `kalibrasi-asas.ts`. Tabel (RLS): `tim_survei`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdTim
+      tags: [kalibrasi]
+      summary: "Daftar tim survei"
+      description: "Route `kalibrasi-asas.ts`. RPC: `daftar_tim_survei`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/tim/{timId}/alat:
+    get:
+      operationId: getPaketIdTimTimIdAlat
+      tags: [kalibrasi]
+      summary: "Baca tabel tim_survei"
+      description: "Route `kalibrasi-asas.ts`. Tabel (RLS): `tim_survei`, `penugasan_alat`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: timId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: postPaketIdTimTimIdAlat
+      tags: [kalibrasi]
+      summary: "Daftar alat tim"
+      description: "Route `kalibrasi-asas.ts`. RPC: `daftar_alat_tim`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: timId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/tim/{timId}/personel:
+    get:
+      operationId: getPaketIdTimTimIdPersonel
+      tags: [kalibrasi]
+      summary: "Baca tabel anggota_tim"
+      description: "Route `personel.ts`. Tabel (RLS): `anggota_tim`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: timId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdTimTimIdPersonel
+      tags: [kalibrasi]
+      summary: "Daftar personel tim"
+      description: "Route `personel.ts`. RPC: `daftar_personel_tim`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: timId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/tim/{timId}/personel/{personelId}/kualifikasi:
+    get:
+      operationId: getPaketIdTimTimIdPersonelPersonelIdKualifikasi
+      tags: [kalibrasi]
+      summary: "Baca tabel kualifikasi_personel"
+      description: "Route `personel.ts`. Tabel (RLS): `kualifikasi_personel`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: timId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+        - name: personelId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdTimTimIdPersonelPersonelIdKualifikasi
+      tags: [kalibrasi]
+      summary: "Daftar kualifikasi personel"
+      description: "Route `personel.ts`. RPC: `daftar_kualifikasi_personel`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: timId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+        - name: personelId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/uji-coba:
+    post:
+      operationId: postPaketIdUjiCoba
+      tags: [uji-coba]
+      summary: "Simpan uji coba"
+      description: "Route `uji-coba.ts`. RPC: `simpan_uji_coba`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: getPaketIdUjiCoba
+      tags: [uji-coba]
+      summary: "Ambil senarai uji coba"
+      description: "Route `uji-coba.ts`. RPC: `ambil_senarai_uji_coba`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/uji-coba-kriteria/{jenisSurveiId}:
+    get:
+      operationId: getPaketIdUjiCobaKriteriaJenisSurveiId
+      tags: [uji-coba]
+      summary: "Baca kriteria uji coba"
+      description: "Route `uji-coba.ts`. RPC: `baca_kriteria_uji_coba`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: jenisSurveiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/uji-coba/{ujiCobaId}:
+    get:
+      operationId: getPaketIdUjiCobaUjiCobaId
+      tags: [uji-coba]
+      summary: "Ambil detail uji coba"
+      description: "Route `uji-coba.ts`. RPC: `ambil_detail_uji_coba`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: ujiCobaId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /paket/{id}/uji-coba/{ujiCobaId}/evaluasi:
+    get:
+      operationId: getPaketIdUjiCobaUjiCobaIdEvaluasi
+      tags: [uji-coba]
+      summary: "Baca evaluasi uji coba"
+      description: "Route `uji-coba.ts`. RPC: `baca_evaluasi_uji_coba`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: ujiCobaId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdUjiCobaUjiCobaIdEvaluasi
+      tags: [uji-coba]
+      summary: "Simpan evaluasi uji coba"
+      description: "Route `uji-coba.ts`. RPC: `simpan_evaluasi_uji_coba`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: ujiCobaId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/uji-coba/{ujiCobaId}/pengajuan:
+    get:
+      operationId: getPaketIdUjiCobaUjiCobaIdPengajuan
+      tags: [uji-coba]
+      summary: "Baca pengajuan uji coba"
+      description: "Route `uji-coba.ts`. RPC: `baca_pengajuan_uji_coba`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: ujiCobaId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdUjiCobaUjiCobaIdPengajuan
+      tags: [uji-coba]
+      summary: "Ajukan uji coba"
+      description: "Route `uji-coba.ts`. RPC: `ajukan_uji_coba`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: ujiCobaId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/uji-coba/{ujiCobaId}/pengajuan/review:
+    post:
+      operationId: postPaketIdUjiCobaUjiCobaIdPengajuanReview
+      tags: [uji-coba]
+      summary: "Review uji coba"
+      description: "Route `uji-coba.ts`. RPC: `review_uji_coba`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: ujiCobaId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/uji-coba/{ujiCobaId}/seksi:
+    post:
+      operationId: postPaketIdUjiCobaUjiCobaIdSeksi
+      tags: [uji-coba]
+      summary: "Simpan uji coba seksi"
+      description: "Route `uji-coba.ts`. RPC: `simpan_uji_coba_seksi`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: ujiCobaId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/uji-coba/{ujiCobaId}/seksi/{seksiId}/pengukuran:
+    post:
+      operationId: postPaketIdUjiCobaUjiCobaIdSeksiSeksiIdPengukuran
+      tags: [uji-coba]
+      summary: "Simpan uji coba pengukuran"
+      description: "Route `uji-coba.ts`. RPC: `simpan_uji_coba_pengukuran`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: ujiCobaId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+        - name: seksiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/upload-sistem:
+    get:
+      operationId: getPaketIdUploadSistem
+      tags: [audit-penerimaan]
+      summary: "Daftar upload sistem"
+      description: "Route `audit-penerimaan.ts`. RPC: `daftar_upload_sistem`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPaketIdUploadSistem
+      tags: [audit-penerimaan]
+      summary: "Catat upload sistem"
+      description: "Route `audit-penerimaan.ts`. RPC: `catat_upload_sistem`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /paket/{id}/verval:
+    get:
+      operationId: getPaketIdVerval
+      tags: [verval]
+      summary: "Baca verval paket"
+      description: "Route `siklus-verval.ts`. RPC: `baca_verval_paket`. Gate fail-closed: `STAGE3B_PRODUCTION_RPCS=true`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503":
+          $ref: '#/components/responses/ServiceUnavailable'
+  /penyedia:
+    get:
+      operationId: getPenyedia
+      tags: [kalibrasi]
+      summary: "Baca tabel penyedia_jasa"
+      description: "Route `kalibrasi-asas.ts`. Tabel (RLS): `penyedia_jasa`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: postPenyedia
+      tags: [kalibrasi]
+      summary: "Daftar penyedia tunggal"
+      description: "Route `kalibrasi-asas.ts`. RPC: `daftar_penyedia_tunggal`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+  /review-queue:
+    get:
+      operationId: getReviewQueue
+      tags: [paket]
+      summary: "GET /review-queue"
+      description: "Route `review-queue.ts`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
 components:
   securitySchemes:
     bearerAuth:
