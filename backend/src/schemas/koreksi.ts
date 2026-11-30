@@ -52,8 +52,8 @@ export const koreksiCreateSchema = z.object({
     proposed_value: z.string().trim().max(1000).default(''),
     linked_record_id: nullableText(120),
     rule_scenario: nullableText(120),
-    rule_checks: z.record(z.boolean()).default({}),
-    rule_numbers: z.record(z.number().finite()).default({}),
+    rule_checks: z.record(z.string(), z.boolean()).default({}),
+    rule_numbers: z.record(z.string(), z.number().finite()).default({}),
     province_update_ba: nullableText(200),
 }).strict();
 
@@ -68,8 +68,8 @@ export const koreksiPatchSchema = z.object({
     return_stage: z.string().trim().max(120).optional(),
     linked_record_id: nullableText(120),
     rule_scenario: nullableText(120),
-    rule_checks: z.record(z.boolean()).optional(),
-    rule_numbers: z.record(z.number().finite()).optional(),
+    rule_checks: z.record(z.string(), z.boolean()).optional(),
+    rule_numbers: z.record(z.string(), z.number().finite()).optional(),
     province_update_ba: nullableText(200),
 }).strict().refine(
     value => Object.keys(value).length > 1,
