@@ -14,3 +14,5 @@ STAGE4_WORKFLOW_RPCS=false
 AUDIT_ACCEPTANCE_RPCS=false
 # Tahap 3B Verval 14 hari (migration 20261125020000)
 STAGE3B_PRODUCTION_RPCS=false
+# Tahap 3A daily equipment check prototype (RPCs not installed; items await KAK)
+DAILY_EQUIPMENT_CHECK_RPCS=false

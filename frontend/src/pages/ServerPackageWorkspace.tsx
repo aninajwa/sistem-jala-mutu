@@ -49,6 +49,8 @@ import { ServerAuditWorkspace } from './audit/ServerAuditWorkspace';
 import { ServerAcceptanceWorkspace } from './audit/ServerAcceptanceWorkspace';
 import { ServerCorrectionWorkspace } from './corrections/ServerCorrectionWorkspace';
 import { PackageRoadMembershipPanel } from './PackageRoadMembershipPanel';
+import { getOfficialPackageRoads, type PackageRoad } from './packageRoadMembership';
+import { providerLabel, roadsLabel } from './serverPackageIdentity';
 import {
   buildChecklistPayload,
   buildContractPatch,
@@ -195,6 +197,23 @@ export function ServerPackageWorkspace({
   // Reads below wait for the package itself, not for every later merge into `contract`
   // (the survey scope arrives afterwards and used to abort and restart them).
   const contractLoaded = contract?.paket_id != null && String(contract.paket_id) === packageId;
+  const [providers, setProviders] = useState<unknown>(null);
+  const [roads, setRoads] = useState<PackageRoad[] | null>(null);
+  const [roadsError, setRoadsError] = useState(false);
+
+  // Identity details (provider name, official roads) are display-only; a failed read keeps the fallback text.
+  useEffect(() => {
+    if (!contractLoaded) return;
+    const controller = new AbortController();
+    setRoads(null); setRoadsError(false);
+    apiRequest<{ data: unknown }>('/penyedia', { signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted) setProviders(result.data); })
+      .catch(() => { if (!controller.signal.aborted) setProviders([]); });
+    getOfficialPackageRoads(packageId, apiRequest, controller.signal)
+      .then(result => { if (!controller.signal.aborted) setRoads(result); })
+      .catch(() => { if (!controller.signal.aborted) setRoadsError(true); });
+    return () => controller.abort();
+  }, [contractLoaded, packageId]);
 
   async function readPreparationState() {
     const [checkResult, submissionResult] = await Promise.all([
@@ -850,7 +869,8 @@ export function ServerPackageWorkspace({
         ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(Number(contract.nilai_kontrak))
         : display(contract.nilai_kontrak)],
     ['Batas laporan pendahuluan', date(contract.batas_lap_pendahuluan)],
-    ['ID penyedia', display(contract.penyedia_id)],
+    ['Penyedia jasa', providerLabel(contract.penyedia_id, providers)],
+    ['Ruas jalan resmi', roadsError ? 'Tidak dapat dibaca' : roadsLabel(roads)],
     ['Jenis survei kontrak', declaredSurveyScope?.state === 'defined'
       ? declaredSurveyScope.surveys.map(survey => survey.kode || survey.nama || `Survei #${survey.jenis_survei_id}`).join(', ')
       : declaredSurveyScope?.state === 'unset' ? 'Belum ditetapkan' : scopeError ? 'Tidak dapat dibaca' : 'Memuat'],
@@ -926,7 +946,7 @@ export function ServerPackageWorkspace({
       <div className="package-identity"><div style={{ minWidth: 0, overflowWrap: 'anywhere' }}><div className="eyebrow">{contract.nomor_kontrak || `Paket #${contract.paket_id}`}</div><h1>{contract.nama_paket}</h1><p>{balai} · Tahun {display(contract.tahun_anggaran)} · SPMK {date(contract.tgl_spmk)}</p></div>
         <div className="package-context-actions"><button className="wf-button" onClick={() => onNavigate(OVERVIEW)}>Ringkasan</button><button className="wf-button" onClick={() => onNavigate('/documents:BA & dokumen workflow')}><FileText size={14} /> Dokumen & BA</button><button className="wf-button" onClick={() => onNavigate('/actions:Koreksi berbukti')}><ShieldCheck size={14} /> Tindak lanjut</button></div>
       </div>
-      <details className="package-identity-detail"><summary>Identitas kontrak dan lingkup</summary><div className="package-context-grid">{info.map(([label, value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div><p className="wf-note">Nama penyedia, satker, ruas, dan jenis survei belum tersedia dari sambungan ini.</p></details>
+      <details className="package-identity-detail"><summary>Identitas kontrak dan lingkup</summary><div className="package-context-grid">{info.map(([label, value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div><p className="wf-note">Satker belum dicatat pada data kontrak server.</p></details>
       <label className="package-stage-picker">Tahap yang dibuka<select aria-label="Tahap paket yang dibuka" value={stageItem ? selection : ''} onChange={event => { if (event.target.value) onNavigate(event.target.value); }}><option value="">{selection === OVERVIEW ? 'Ringkasan paket' : 'Dokumen dan kegiatan pendukung'}</option>{PACKAGE_WORKFLOW_ITEMS.map(item => <option key={item.code} value={item.selection}>{item.code} · {item.shortLabel}</option>)}</select></label>
     </section>
   );
