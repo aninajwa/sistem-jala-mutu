@@ -11,6 +11,7 @@ export type AccountDraft = {
   username: string;
   email: string;
   organization: string;
+  personnelRef?: string;
   assignments: ProposedAssignment[];
   createdAt: string;
 };
@@ -34,6 +35,7 @@ export function validateAccountDraft(input: AccountDraftInput, existing: readonl
   if (tidy(input.organization).length < 2) return 'Nama instansi/organisasi wajib diisi.';
   if (existing.some(x => x.username.toLowerCase() === user.toLowerCase())) return 'Username sudah digunakan pada usulan yang tersedia.';
   if (existing.some(x => x.email.toLowerCase() === email)) return 'Email sudah digunakan pada usulan yang tersedia.';
+  if (input.personnelRef !== undefined && (typeof input.personnelRef !== 'string' || !tidy(input.personnelRef))) return 'Referensi personel tidak valid.';
   if (input.assignments.length === 0) return 'Minimal satu penugasan peran diperlukan.';
   const seen = new Set<string>();
   for (const a of input.assignments) {
@@ -52,7 +54,8 @@ export function createAccountDraft(input: AccountDraftInput, existing: readonly 
   const error = validateAccountDraft(input, existing);
   if (error) throw new Error(error);
   return { id, createdAt, username: tidy(input.username), email: tidy(input.email).toLowerCase(), organization: tidy(input.organization),
-    assignments: input.assignments.map(x => ({ ...x, scopeRef: tidy(x.scopeRef) })) };
+    ...(input.personnelRef ? { personnelRef: tidy(input.personnelRef) } : {}),
+    assignments: input.assignments.map(x => ({ role:x.role, scopeType:x.scopeType, scopeRef: tidy(x.scopeRef) })) };
 }
 export function parseAccountDrafts(raw: string | null): AccountDraft[] {
   if (!raw) return [];
@@ -66,12 +69,31 @@ export function parseAccountDrafts(raw: string | null): AccountDraft[] {
       if (typeof obj.id !== 'string' || typeof obj.createdAt !== 'string' ||
           typeof obj.username !== 'string' || typeof obj.email !== 'string' ||
           typeof obj.organization !== 'string' || !Array.isArray(obj.assignments)) continue;
-      if (validateAccountDraft({ username:obj.username,email:obj.email,organization:obj.organization,assignments:obj.assignments },result)) continue;
-      result.push(obj as AccountDraft);
+      const input = { username:obj.username,email:obj.email,organization:obj.organization,assignments:obj.assignments,personnelRef:obj.personnelRef };
+      if (result.some(x=>x.id===obj.id) || validateAccountDraft(input,result)) continue;
+      result.push(createAccountDraft(input,result,obj.id,obj.createdAt));
     }
     return result;
   } catch { return []; }
 }
 export function roleAssignmentLabel(a: ProposedAssignment): string {
   return `${a.role} · ${scopeLabels[a.scopeType]}${a.scopeRef ? `: ${a.scopeRef}` : ''}`;
+}
+
+/** Revalidate local references at save time. These do not provision access. */
+export function validateProposalReferences(input:AccountDraftInput, refs:{balai:readonly string[];paket:readonly string[];personnel:readonly string[]}):string|null {
+ if(input.personnelRef&&!refs.personnel.includes(input.personnelRef)) return 'Personel tidak lagi tersedia pada Data Master.';
+ for(const a of input.assignments){
+  if(a.scopeType==='balai'&&!refs.balai.includes(a.scopeRef)) return 'Balai penugasan tidak lagi tersedia.';
+  if(a.scopeType==='paket'&&!refs.paket.includes(a.scopeRef)) return 'Paket penugasan tidak lagi tersedia.';
+ }
+ return null;
+}
+
+/** Include a filled but not yet appended assignment; never silently discard pending input. */
+export function finalizeAssignments(saved: readonly ProposedAssignment[], pending: ProposedAssignment, touched: boolean): ProposedAssignment[] {
+  if (!touched && !pending.scopeRef.trim()) return [...saved];
+  if ((pending.scopeType === 'paket' || pending.scopeType === 'balai') && !pending.scopeRef.trim()) throw new Error('Pilih penugasan atau tambahkan penugasan yang lengkap.');
+  if (saved.some(a=>a.role===pending.role && a.scopeType===pending.scopeType && a.scopeRef===pending.scopeRef)) return [...saved];
+  return [...saved,pending];
 }

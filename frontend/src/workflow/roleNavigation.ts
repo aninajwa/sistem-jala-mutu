@@ -560,9 +560,11 @@ export function buildRoleNavigation(
       label: "Administrasi & Akses",
       icon: Settings,
       children: [
-        { label: "Pengguna & Peran", href: "/audit", tab: "Pengguna" },
+        { label: "Pengguna & Penugasan", href: "/audit", tab: "Pengguna" },
         { label: "Hak Akses", href: "/audit", tab: "Hak akses" },
         { label: "Jejak Aktivitas", href: "/audit", tab: "Jejak aktivitas" },
+        { label: "Keamanan Akun", href: "/audit", tab: "Keamanan akun" },
+        { label: "Riwayat Backup", href: "/audit", tab: "Riwayat backup" },
       ],
     },
   ];

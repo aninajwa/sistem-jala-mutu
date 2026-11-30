@@ -3,7 +3,7 @@ import type { OperationalWorkflowState } from './workflow/model';
 export type Survey = { id:string; balai:string; ruas:string; jenis:string; tanggal:string; alat:string; status:string; hasil:string; km:number };
 export type Finding = { id:string; ruas:string; jenis:string; prioritas:string; status:string; pic:string; due:string };
 export type Doc = { id:string; nama:string; kategori:string; versi:string; status:string };
-export type Log = { id:string; waktu:string; pengguna:string; aktivitas:string; objek:string; hasil:string };
+export type Log = { id:string; waktu:string; pengguna:string; aktivitas:string; objek:string; hasil:string; oldValue?:string; newValue?:string };
 export type Store = { surveys:Survey[]; findings:Finding[]; docs:Doc[]; logs:Log[] };
 
 export type DemoStore = Store;
@@ -32,6 +32,6 @@ export type PageProps = {
   openNew: (t: RecordType) => void;
   beginEdit: (t: RecordType, id: string) => void;
   updateStatus: (t: StatusRecordType, id: string, status: string) => void;
-  record: (a: string, o: string) => void;
+  record: (a: string, o: string, changes?: {oldValue?:string;newValue?:string}) => void;
   setNotice: (s: string) => void;
 };

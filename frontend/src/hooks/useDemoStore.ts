@@ -19,12 +19,12 @@ export function useDemoStore(activeRole: WorkflowRole) {
     localPersistence.setItem(DEMO_STORE_KEY, JSON.stringify(store));
   }, [store]);
 
-  const record = (activity: string, object: string) =>
+  const record = (activity: string, object: string, changes?: {oldValue?:string;newValue?:string}) =>
     setStore(prev => ({
       ...prev,
       logs: [
         {
-          id: `LOG-${Date.now()}`,
+          id: `LOG-${crypto.randomUUID()}`,
           waktu: new Date().toLocaleString('id-ID', {
             day: '2-digit',
             month: 'short',
@@ -36,6 +36,8 @@ export function useDemoStore(activeRole: WorkflowRole) {
           aktivitas: activity,
           objek: object,
           hasil: 'Berhasil',
+          ...(changes?.oldValue !== undefined ? {oldValue: changes.oldValue} : {}),
+          ...(changes?.newValue !== undefined ? {newValue: changes.newValue} : {}),
         },
         ...prev.logs,
       ],

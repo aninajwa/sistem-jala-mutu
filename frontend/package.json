@@ -35,7 +35,10 @@
     "test:unit": "node --import tsx scripts/verifyAll.ts --unit",
     "test:operational:all": "node --import tsx scripts/verifyAll.ts --browser",
     "test:ba-source": "node --import tsx --test src/workflow/ba/sourceReviewRegression.test.ts",
-    "test:notifications:manual": "node --import tsx scripts/openNotificationManual.ts"
+    "test:admin": "node --import tsx --test src/admin/accessPolicy.test.ts src/admin/accessRefinement.test.ts src/admin/accountDrafts.test.ts src/admin/moduleAccess.test.ts src/admin/assignmentConsistency.test.ts src/admin/adminReadModel.test.ts src/admin/adminTrail.test.ts",
+    "test:admin:browser": "node --import tsx scripts/verifyAdminAccess.ts",
+    "test:notifications:manual": "node --import tsx scripts/openNotificationManual.ts",
+    "test:admin:manual": "node --import tsx scripts/openAdminManual.ts"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",
