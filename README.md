@@ -11,7 +11,7 @@ Status setiap tahap — mana yang sudah tersambung ke server dan mana yang masih
 | `frontend/` | SPA dashboard, port 5173 | React 19, Vite 7, Tailwind 4, Radix UI, wouter, React Query, Leaflet, Recharts, `@supabase/supabase-js` |
 | `backend/` | REST API di `/api`, port 5000 | Express 5, TypeScript, zod, pino, multer; build dengan esbuild |
 | `docs/` | Diagram alur, status, spec, laporan lama | Markdown, Mermaid |
-| `.github/workflows/` | CI: test manajemen peran admin pada PostgreSQL 17 sungguhan | GitHub Actions |
+| `.github/workflows/` | CI: typecheck dan test backend/frontend di setiap push dan PR (`ci.yml`); test manajemen peran admin pada PostgreSQL 17 sungguhan | GitHub Actions |
 
 ## Arsitektur singkat
 
@@ -29,7 +29,7 @@ Frontend (Vite, proxy /api) ──▶ Backend Express /api
 
 - **Backend tidak memakai service-role key.** Semua panggilan ke Supabase memakai token pengguna dan publishable key, jadi otorisasi akhir ada pada RPC (`SECURITY DEFINER`) dan RLS di database.
 - **Backend tidak menulis tabel secara langsung.** Semua baca/tulis lewat RPC `/rest/v1/rpc/*` (lihat `backend/src/routes/`).
-- **Drizzle hanya placeholder.** `backend/src/db/schema` kosong. **Jangan jalankan `npm run db:push`.**
+- **Tidak ada ORM.** Backend tidak terhubung langsung ke database; skema hanya diubah lewat migrasi SQL yang sudah direview.
 - Kode SQL ada di tiga tempat:
   - `backend/db-reference/*-applied.sql` — salinan RPC yang tercatat sudah dipasang;
   - `*-preview.sql` / `*-candidate.sql` — belum dipasang;
@@ -113,11 +113,10 @@ npm run test:auth
 # test:browser, test:journey, test:login, dll. = skrip Playwright (butuh app berjalan)
 ```
 
-Hasil terakhir (2026-11-23): kedua typecheck lulus, test backend 283/283 lulus, dan test unit frontend lulus.
+Hasil terakhir (2026-11-30): kedua typecheck lulus, test backend 309/309, `test:domain` frontend 304/304, `test:permissions` 9/9. CI (`.github/workflows/ci.yml`) menjalankan semuanya di setiap push dan PR.
 
 ## Aturan penting
 
 - Jangan commit `.env`. Jangan taruh secret/service-role key di frontend.
-- Jangan jalankan `npm run db:push`.
 - Perubahan database dilakukan lewat migrasi SQL yang sudah direview, diuji dulu di Sandbox/branch terisolasi, baru dipasang.
 - Jangan nyalakan feature gate hanya karena kodenya sudah ada. RPC-nya harus terpasang dan terverifikasi.
