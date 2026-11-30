@@ -4,6 +4,7 @@ import { serverStageText, type ServerPackageStage } from "./useServerPackageStag
 import { useServerEnrichedPackages } from "./useServerEnrichedPackages";
 import { FilterPanel } from "../design/b/FilterPanel";
 import { DirectorateMap } from "../design/b/geo/DirectorateMap";
+import { serverBalaiGeography } from "../design/b/geo/serverBalaiGeography";
 import { WorkspaceHeading, MetricTile, WorkPanel, StatePill, WorkLink } from "../design/b/Patterns";
 import { ArrowRight, Users } from "lucide-react";
 import { balaiReviewQueue } from "../workflow/balaiReviewQueue";
@@ -734,6 +735,8 @@ function DashboardPageContent(p: DashboardProps) {
               kicker="PETA DASAR INDONESIA · CAKUPAN PAKET"
             >
               <DirectorateMap
+                adapter={p.dashboardAuthenticated ? serverBalaiGeography : undefined}
+                showAllBalai={Boolean(p.dashboardAuthenticated)}
                 balais={allMetrics.byBalai}
                 selected={region}
                 onSelect={(value) => {

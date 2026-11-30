@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 let mock, child, base, lastRpc;
 let adminRoleRpcCalls = 0;
+let lastBalaiSelect = null;
 let adminRoleMutationRpcCalls = 0;
 const identityRpcCalls = [];
 let workflowMutationRpcCalls = 0;
@@ -110,7 +111,7 @@ before(async () => {
       const { p_paket_id } = JSON.parse(raw);
       return send({ paket_id: p_paket_id, status: 'DISETUJUI', versi: 1, snapshot_saat_ini: {}, pengajuan: { versi: 1, snapshot: {} }, review: { keputusan: 'DISETUJUI', catatan: null }, snapshot_sesuai: true, stage2_allowed: true });
     }
-    if (url.pathname === '/rest/v1/balai') return send([{ balai_id: 1, nama: 'Balai Ujian', aktif: true }]);
+    if (url.pathname === '/rest/v1/balai') { lastBalaiSelect = url.searchParams.get('select'); return send([{ balai_id: 1, nama: 'Balai Ujian', aktif: true, lat: -6.2, lon: 106.81667 }]); }
     if (url.pathname === '/rest/v1/rpc/baca_ruas_paket') {
       let raw=''; for await (const chunk of req) raw += chunk; lastRpc = JSON.parse(raw);
       if (lastRpc.p_paket_id !== 3 || token === 'foreign-reviewer') return send({ code: 'P0002' }, 404);
@@ -904,6 +905,12 @@ test('catalog roles that are not assigned cannot authorize provider-only actions
   const body = { nama_paket: 'Paket Ujian', nomor_kontrak: 'K-1', tahun_anggaran: 2026, balai_id: 1 };
   const r = await request('/paket', 'reviewer', body);
   assert.equal(r.status, 403);
+});
+test('Balai list includes the office point for the Direktorat map', async () => {
+  const result = await request('/balai', 'provider');
+  assert.equal(result.status, 200);
+  assert.deepEqual(lastBalaiSelect.split(',').sort(), ['aktif', 'balai_id', 'kode', 'lat', 'lon', 'nama']);
+  assert.equal(result.body.data[0].lat, -6.2);
 });
 test('Balai and package list available', async () => { assert.equal((await request('/balai', 'provider')).status, 200); assert.equal((await request('/paket', 'provider')).status, 200); });
 test('invalid pagination rejected', async () => assert.equal((await request('/paket?page=-1', 'provider')).status, 400));

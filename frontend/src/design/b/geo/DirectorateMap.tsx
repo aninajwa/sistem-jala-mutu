@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { LocateFixed, Plus, Minus, MapPin } from "lucide-react";
@@ -14,11 +14,14 @@ export function DirectorateMap({
   selected,
   onSelect,
   adapter = unavailableGeography,
+  showAllBalai = false,
 }: {
   balais: readonly { name: string; packages: number }[];
   selected: string;
   onSelect: (balai: string) => void;
   adapter?: BalaiGeographyAdapter;
+  /** National view: draw every Balai with a point, not only those with packages in scope. */
+  showAllBalai?: boolean;
 }) {
   const target = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
@@ -33,6 +36,14 @@ export function DirectorateMap({
     ),
     [tiles, setTiles] = useState(false),
     [tileError, setTileError] = useState(false);
+  const packageCountKey = balais.map((b) => `${b.name}=${b.packages}`).sort().join("|");
+  const packageCounts = useMemo(
+    () => new Map(packageCountKey ? packageCountKey.split("|").map((entry) => {
+      const at = entry.lastIndexOf("=");
+      return [entry.slice(0, at), Number(entry.slice(at + 1))] as [string, number];
+    }) : []),
+    [packageCountKey],
+  );
   const names = balais
     .map((b) => b.name)
     .sort()
@@ -48,7 +59,7 @@ export function DirectorateMap({
     adapter.load(abort.signal).then(
       (values) => {
         if (abort.signal.aborted) return;
-        setLocations(scopedBalaiLocations(values, new Set(names.split("|"))));
+        setLocations(scopedBalaiLocations(values, showAllBalai ? null : new Set(names.split("|"))));
         setState("ready");
       },
       () => {
@@ -59,7 +70,7 @@ export function DirectorateMap({
       },
     );
     return () => abort.abort();
-  }, [adapter, names]);
+  }, [adapter, names, showAllBalai]);
   useEffect(() => {
     if (!target.current) return;
     const view = L.map(target.current, {
@@ -103,17 +114,20 @@ export function DirectorateMap({
     if (!map.current || !layer.current) return;
     layer.current.clearLayers();
     for (const location of locations) {
+      const count = packageCounts.get(location.balai) ?? 0;
+      const active = selected === location.balai;
       const point = L.circleMarker([location.latitude, location.longitude], {
-        radius: selected === location.balai ? 8 : 6,
-        color: "#0d697d",
-        fillColor: "#148e98",
-        fillOpacity: 0.85,
-        weight: 2,
+        radius: active ? 9 : count ? 7 : 4,
+        color: count ? "#0d697d" : "#7b8a93",
+        fillColor: count ? "#148e98" : "#b8c4ca",
+        fillOpacity: count ? 0.9 : 0.7,
+        weight: active ? 3 : 2,
       });
       const label = document.createElement("span");
-      label.textContent = location.label;
+      label.textContent = `${location.label} · ${count} paket`;
       point.bindTooltip(label);
-      point.on("click", () => callback.current(location.balai));
+      // Only a Balai with packages in scope can filter the dashboard; others are tooltip only.
+      if (count) point.on("click", () => callback.current(location.balai));
       point.addTo(layer.current);
     }
     const focused = locations.filter((p) => p.balai === selected);
@@ -124,7 +138,7 @@ export function DirectorateMap({
         ),
         { maxZoom: 11, padding: [30, 30], animate: false },
       );
-  }, [locations, selected]);
+  }, [locations, selected, packageCounts]);
   useEffect(() => {
     country.current?.setStyle({ fillOpacity: tiles && !tileError ? 0.12 : 1 });
   }, [tiles, tileError]);
@@ -215,7 +229,7 @@ export function DirectorateMap({
             : state === "error"
               ? "Lokasi belum dapat dimuat. Peta dasar tetap tersedia."
               : locations.length
-                ? `${locations.length} lokasi dengan referensi sumber`
+                ? `${locations.length} kantor Balai di peta (titik kota, perkiraan). Klik titik untuk memfilter.`
                 : "Lokasi Balai belum tersedia. Pilih Balai untuk melihat ringkasan paket."}
         </span>
       </div>
@@ -277,9 +291,10 @@ export function DirectorateMap({
             <p>
               Peta dasar Natural Earth 1:110m v5.1.2 (Public Domain), bukan
               batas administratif operasional atau indikator kelulusan. Pilihan
-              Balai mengikuti paket dalam akses. Lokasi hanya tampil dengan
-              koordinat dan referensi sumber yang sah; data lokasi Balai belum
-              tersedia.
+              Balai mengikuti paket dalam akses. Titik Balai adalah pusat kota
+              kantor Balai (perkiraan tingkat kota) dari tabel balai; paket
+              ditampilkan pada titik Balai-nya karena ruas belum memiliki
+              geometri.
             </p>
           </section>
         </div>
