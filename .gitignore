@@ -19,3 +19,8 @@ Thumbs.db
 *.bak-*
 *.orig
 *.log
+
+# AI agent tooling (local only)
+.agents/
+.claude/
+skills-lock.json
