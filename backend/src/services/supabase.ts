@@ -62,6 +62,11 @@ export async function supabaseFetch(path: string, token: string, init: RequestIn
     if (failure?.code === '23514' && /scope_survei_kontrak/.test(path)) throw new ApiError(409, failure.message ?? 'Jenis survei tidak dapat dihapus karena sudah digunakan data kerja.');
     if (failure?.code === '23505') throw new ApiError(409, 'Rekod unik sudah digunakan');
     if (failure?.code === '22023') throw new ApiError(400, failure.message ?? 'Data tidak valid');
+    // RAISE EXCEPTION without an errcode (simpan_uji_coba_seksi/_pengukuran) arrives as P0001.
+    // Its message is a business rule written for the user, so pass it on.
+    if (failure?.code === 'P0001' && path.startsWith('/rest/v1/rpc/')) {
+      throw new ApiError(/bukan DRAFT/i.test(failure.message ?? '') ? 409 : 400, failure.message ?? 'Permintaan ditolak');
+    }
     if (failure?.code === '42501' || response.status === 403) throw new ApiError(403, 'Akses tidak dibenarkan');
     if (path.startsWith('/storage/')) {
       if (/bucket.*not found/i.test(`${failure?.message ?? ''} ${failure?.error ?? ''}`)) throw new ApiError(503, `Bucket private ${path.includes('dokumen-kualifikasi') ? 'dokumen-kualifikasi' : path.includes('dokumen-kalibrasi') ? 'dokumen-kalibrasi' : 'dokumen-persiapan'} belum dibuat`);

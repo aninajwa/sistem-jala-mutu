@@ -248,3 +248,18 @@ Sisa: performa (sekitar 10 RPC per halaman paket), dan RPC lama yang masih memak
 - **Identitas paket** di workspace kini menampilkan nama penyedia (`GET /penyedia`) dan ruas resmi (`GET /paket/:id/ruas-jalan`), bukan hanya ID penyedia.
 - **Beranda Admin (login)** tidak lagi menampilkan draf "Usulan akun" dari sesi browser. Panel menjelaskan bahwa akun diundang lewat Supabase, lalu peran ditetapkan di Administrasi & Akses.
 - **`backend/openapi.yaml`** mencakup semua 124 operasi route Express (sebelumnya 41). Test `tests/openapi-coverage.test.mjs` gagal kalau ada route baru yang belum didokumentasikan atau path dokumen yang tidak dilayani. `PATCH /paket/{id}/koreksi/{koreksiId}` yang sebelumnya salah tercatat di bawah `/review` dipindahkan ke path yang benar.
+
+## 14. Audit izin database (2026-12-01)
+
+Pemeriksaan baca-saja ke database Jala-Mutu: 77 tabel, 170 fungsi di `public` dan `app_private`.
+
+**Aman:**
+- Semua tabel memakai RLS. Peran `authenticated` tidak punya hak INSERT/UPDATE/DELETE di tabel mana pun, jadi semua penulisan lewat RPC. `anon` tidak bisa membaca apa pun.
+- Setiap RPC tulis Tahap 3–6 dan Koreksi memakai `app_private.koreksi_aktor` lalu mengecek peran yang tepat untuk aksinya (Penyedia pemilik, PIC Balai ber-scope, atau Direktorat untuk Audit tingkat 3).
+- Objek anak (tim, uji coba, seksi, siklus, kasus koreksi, kalibrasi, dokumen) selalu dicocokkan dengan `paket_id`, jadi ID dari paket lain ditolak.
+- PIC Balai dibatasi ke Balai/paket penugasannya di semua RPC tulis dan baca. Fungsi Admin memakai `admin_role_mutation_authorize`.
+
+**Temuan:**
+- Isolasi antar-penyedia: lihat bagian 4 (dua rancangan migrasi `20261201010000` dan `20261201020000`).
+- `simpan_uji_coba_seksi` dan `simpan_uji_coba_pengukuran` melempar error tanpa kode (P0001), sehingga backend menjawab 502 "Permintaan Supabase gagal". Backend kini meneruskan pesannya (409 bila "bukan DRAFT", selain itu 400).
+- `simpan_uji_coba_pengukuran` tidak memeriksa bahwa `rater_personel_id` adalah anggota tim paket. Dampaknya integritas data, bukan kebocoran. Perbaikan perlu migrasi; belum dirancang.
