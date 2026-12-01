@@ -1,6 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentProps, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import App from '../App';
 import { isRoleTestMode } from '../workflow/access/packageAccess';
 import { setPersistenceNamespace } from '../workflow/repository/localPersistence';
 import { apiRequest, authConfigurationError, supabase } from './client';
@@ -8,6 +7,12 @@ import { assignedRoles, roleForSession, type Identity } from './identity';
 import { preserveSessionForSameUser } from './sessionStability';
 import type { WorkflowRole } from '../workflow/model';
 import './auth.css';
+
+// The app is most of the bundle; the login form and session check must not wait for it.
+const LazyApp = lazy(() => import('../App'));
+function App(props: ComponentProps<typeof LazyApp>) {
+  return <Suspense fallback={<Frame><p role="status">Memuat aplikasi…</p></Frame>}><LazyApp {...props} /></Suspense>;
+}
 
 export default function AuthGate() {
   if (isRoleTestMode()) return <App />;
