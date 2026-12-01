@@ -1,12 +1,9 @@
 import { z } from 'zod';
+import { isoDate } from './common';
 
 const workflowVersionSchema = z.number().int().min(0).max(2147483646);
 
-const validDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Tarikh mesti menggunakan format YYYY-MM-DD').refine(value => {
-    if (value.startsWith('0000')) return false;
-    const date = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}, 'Tarikh tidak sah');
+const validDate = isoDate('Tarikh tidak sah', 'Tarikh mesti menggunakan format YYYY-MM-DD');
 
 const correctionActions = new Set([
     'Survei ulang sebagian ruas',

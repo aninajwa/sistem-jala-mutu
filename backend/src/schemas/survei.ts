@@ -1,10 +1,8 @@
 import { z } from 'zod';
+import { isoDate } from './common';
 
 const id = z.number().int().positive().max(2147483647);
-const validDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
-  const date = new Date(`${value}T00:00:00Z`);
-  return !value.startsWith('0000') && !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}, 'Tanggal tidak valid');
+const validDate = isoDate('Tanggal tidak valid');
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, 'Waktu tidak valid');
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 
