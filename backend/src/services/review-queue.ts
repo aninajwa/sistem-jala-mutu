@@ -53,12 +53,22 @@ async function packageRows(pkg: PackageRow, token: string, request: Request): Pr
   return rows;
 }
 
+/** Gate for the one-call RPC (migration 20261201000000_antrean_review). Off until it is installed. */
+export const reviewQueueRpcEnabled = () => process.env.REVIEW_QUEUE_RPC === 'true';
+
 /**
  * Server submission states for every package the caller can read, using the caller's
- * token so database scope rules apply. A package whose reads fail is skipped and
- * reported through `partial` rather than failing the whole queue.
+ * token so database scope rules apply.
+ * With the gate on, one RPC returns every row. Otherwise each package costs 3 RPCs; a package
+ * whose reads fail is skipped and reported through `partial` rather than failing the whole queue.
  */
-export async function buildReviewQueue(token: string, request: Request = supabaseRequest) {
+export async function buildReviewQueue(token: string, request: Request = supabaseRequest, useRpc = reviewQueueRpcEnabled()) {
+  if (useRpc) {
+    const rows = await request<ReviewQueueRow[]>('/rest/v1/rpc/baca_antrean_review', token, {
+      method: 'POST', body: JSON.stringify({ p_sertakan_tahap1: stage1ConfirmationEnabled() }),
+    });
+    return { rows: Array.isArray(rows) ? rows : [], partial: false };
+  }
   const packages = await listPackages(token, request);
   const rows: ReviewQueueRow[] = [];
   let partial = false;

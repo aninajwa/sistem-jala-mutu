@@ -57,6 +57,7 @@ Diperbarui 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905e
 - **Satker** belum ada di data kontrak server.
 - **Lampiran BA Tahap 2** belum dikirim oleh server.
 - **E2E Admin dan Direktorat** belum ada.
+- **Antrean review** masih 3 RPC per paket. Rancangan RPC gabungan `backend/proposals/migrations/20261201000000_antrean_review.sql` (gate `REVIEW_QUEUE_RPC`) menunggu review dan uji Sandbox.
 - **Migrasi** tersimpan di `backend/db-reference/*-applied.sql`; `backend/migrations/` hanya berisi satu file lama.
 
 ## 5. Dokumen lain dan statusnya
