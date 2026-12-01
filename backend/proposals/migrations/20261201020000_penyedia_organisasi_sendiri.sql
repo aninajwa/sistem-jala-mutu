@@ -113,6 +113,11 @@ end $function$;
 commit;
 
 -- ---------------------------------------------------------------------------------------
+-- Otomatis: `cd frontend && npm run test:penyedia-isolation` dengan dua akun Penyedia di env
+-- (lihat kepala frontend/scripts/verifyPenyediaIsolation.ts). Jalankan sebelum pemasangan:
+-- baris CELAH menunjukkan celah yang masih terbuka. Sesudah kedua migrasi, semua baris harus
+-- TERTUTUP. Uji di bawah ini tetap berguna untuk hal yang tidak dicakup skrip.
+--
 -- Verifikasi di Sandbox (setelah 20261201010000), dengan penyedia A dan B; B punya
 -- organisasi, tim, personel ber-bukti kualifikasi dan alat. Dengan token A:
 --   GET /api/penyedia                                  -> hanya organisasi A
