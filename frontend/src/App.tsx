@@ -1,8 +1,3 @@
-import { ServerAdminMonitoringPage, ServerMasterPage } from "./pages/ServerAdminPages";
-import ServerNotificationsPage from "./pages/ServerNotificationsPage";
-import { ServerCompliancePage, ServerReportsPage } from "./pages/ServerSummaryPages";
-import { ServerDirectorateAuditPage } from "./pages/audit/ServerDirectorateAuditPage";
-import ProviderWorkHome from "./pages/ProviderWorkHome";
 import { localPrincipal } from "./workflow/access/packageAccess";
 import "./design/v2.css";
 import { useResponsiveTables } from "./design/b/useResponsiveTables";
@@ -32,32 +27,13 @@ import { usePackageStore } from "./hooks/usePackageStore";
 import { DEMO_SESSION_KEY } from "./lib/demoData";
 import { isInPeriod } from "./lib/periods";
 
-import ActionsPage from "./pages/ActionsPage";
-import AuditPage from "./pages/AuditPage";
-import AdminUsersPage from "./pages/AdminUsersPage";
-import AdminAccessPage from "./pages/AdminAccessPage";
-import AdminAuditTrailPage from "./pages/AdminAuditTrailPage";
 import { canViewAdminAccess } from "./pages/adminAccessModel";
-import CompliancePage from "./pages/CompliancePage";
-const DashboardPage = lazy(() => import("./pages/DashboardPage"));
-import DocumentsPage from "./pages/DocumentsPage";
-import EntryPage from "./pages/EntryPage";
-import MasterPage from "./pages/MasterPage";
-import NotificationsPage from "./pages/NotificationsPage";
 import {
   startNotificationScheduler,
   resolveNotification,
   targetAvailable,
 } from "./workflow/notifications/notificationService";
 import type { Target } from "./workflow/notifications/notificationEvents";
-import PackageDetailPage, { ServerPackageWorkspace } from "./pages/PackageDetailPage";
-import PackagesPage from "./pages/PackagesPage";
-import ReportsPage from "./pages/ReportsPage";
-import VerificationPage from "./pages/VerificationPage";
-import DirectorateAuditPage from "./pages/DirectorateAuditPage";
-import AdminWorkflowMonitoringPage from "./pages/AdminWorkflowMonitoringPage";
-
-import { SubmoduleWorkspace } from "./SubmoduleWorkspace";
 import type { PageProps } from "./types";
 import { documentsPageUrl } from "./pages/serverPicDocumentsData";
 import { useServerReviewQueue } from "./pages/serverReviewQueue";
@@ -66,6 +42,36 @@ import type { WorkflowRole } from "./workflow/model";
 import { derivePackageStage } from "./workflow/packageStore";
 import { buildRoleNavigation } from "./workflow/roleNavigation";
 import { ROLE_ROUTE_ACCESS, canAccessRoute } from "./workflow/workflowConfig";
+
+// Pages load on first visit; they all render inside the <Suspense> around the content area.
+const named = <M, K extends keyof M>(load: () => Promise<M>, key: K) =>
+  lazy(() => load().then(module => ({ default: module[key] as React.ComponentType<any> })));
+const ServerAdminMonitoringPage = named(() => import("./pages/ServerAdminPages"), "ServerAdminMonitoringPage");
+const ServerMasterPage = named(() => import("./pages/ServerAdminPages"), "ServerMasterPage");
+const ServerNotificationsPage = lazy(() => import("./pages/ServerNotificationsPage"));
+const ServerCompliancePage = named(() => import("./pages/ServerSummaryPages"), "ServerCompliancePage");
+const ServerReportsPage = named(() => import("./pages/ServerSummaryPages"), "ServerReportsPage");
+const ServerDirectorateAuditPage = named(() => import("./pages/audit/ServerDirectorateAuditPage"), "ServerDirectorateAuditPage");
+const ProviderWorkHome = lazy(() => import("./pages/ProviderWorkHome"));
+const ActionsPage = lazy(() => import("./pages/ActionsPage"));
+const AuditPage = lazy(() => import("./pages/AuditPage"));
+const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"));
+const AdminAccessPage = lazy(() => import("./pages/AdminAccessPage"));
+const AdminAuditTrailPage = lazy(() => import("./pages/AdminAuditTrailPage"));
+const CompliancePage = lazy(() => import("./pages/CompliancePage"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
+const EntryPage = lazy(() => import("./pages/EntryPage"));
+const MasterPage = lazy(() => import("./pages/MasterPage"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
+const PackageDetailPage = lazy(() => import("./pages/PackageDetailPage"));
+const ServerPackageWorkspace = named(() => import("./pages/PackageDetailPage"), "ServerPackageWorkspace");
+const PackagesPage = lazy(() => import("./pages/PackagesPage"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+const VerificationPage = lazy(() => import("./pages/VerificationPage"));
+const DirectorateAuditPage = lazy(() => import("./pages/DirectorateAuditPage"));
+const AdminWorkflowMonitoringPage = lazy(() => import("./pages/AdminWorkflowMonitoringPage"));
+const SubmoduleWorkspace = named(() => import("./SubmoduleWorkspace"), "SubmoduleWorkspace");
 
 type AppProps = {
   /** Set by AuthGate after /api/me; absent only in the dev-only role test mode. */
