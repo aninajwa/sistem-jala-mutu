@@ -15,3 +15,5 @@ AUDIT_ACCEPTANCE_RPCS=false
 STAGE3B_PRODUCTION_RPCS=false
 # Tahap 3A daily equipment check prototype (RPCs not installed; items await KAK)
 DAILY_EQUIPMENT_CHECK_RPCS=false
+# Antrean review satu panggilan. Rancangan migrasi 20261201000000 belum dipasang; biarkan false.
+REVIEW_QUEUE_RPC=false
