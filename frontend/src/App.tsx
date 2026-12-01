@@ -384,6 +384,8 @@ function App() {
       period?: number;
       auditLevel?: number;
       returnTo?: string;
+      acceptanceScope?: import("./workflow/ba/documentIdentity").AcceptanceScope;
+      activityRef?: string;
     },
   ) => {
     if (!selectPackage(id)) {
@@ -400,6 +402,8 @@ function App() {
           period: context?.period ?? scopedPackages[id]?.activeCyclePeriod ?? 1,
           survey: context?.survey,
           auditLevel: context?.auditLevel,
+          acceptanceScope: context?.acceptanceScope,
+          activityRef: context?.activityRef,
         }),
       );
 

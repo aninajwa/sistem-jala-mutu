@@ -1,3 +1,8 @@
+import {activeStagedFindingCases} from './scopedCorrectionLink';
+import {acceptanceScopeErrors} from './acceptanceDocumentScope';
+import {BA_TEMPLATES,fieldsFor,type BaSurveyScope} from './baTemplateModel';
+import {scopedReceiptFieldErrors} from './scopedVolume';
+import {scopedEvidenceFor} from './scopedEvidence';
 import {periodRange} from '../stages/periodSchedule';
 import {sourceInspectionStatus} from '../repository/sourceChecklistRepository';
 import {sourceDocument} from '../sourceDocumentModel';
@@ -26,6 +31,15 @@ export function documentSubmitters(identity:BaIdentity):WorkflowRole[]{
  return identity.kind==='duaMingguan'||identity.kind==='bertahap'?[PROVIDER]:documentActors(identity).authors;
 }
 export function documentFingerprint(state:OperationalWorkflowState,identity:BaIdentity){
+ if(identity.activityRef!==undefined||identity.acceptanceScope!==undefined){
+  const text=JSON.stringify({identity,source:documentSourceSnapshot(state,identity)});
+  let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return (hash>>>0).toString(16);
+ }
+ if(identity.kind==='penerimaan'&&identity.survey==='Survei Pendahuluan'){
+  const {id,packageName,contractNumber,contractor,balai,satker,ppk,routes,spmkDate,preparation}=state.project;
+  const text=JSON.stringify({id,packageName,contractNumber,contractor,balai,satker,ppk,routes,spmkDate,preparation,source:documentSourceSnapshot(state,identity)});
+  let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return (hash>>>0).toString(16);
+ }
  const cycle=identity.period===(state.activeCyclePeriod??1)?state.cycle:state.cycleHistory?.[String(identity.period)];
  const data={linkedChecklist:documentSourceSnapshot(state,identity),project:state.project,calibrations:state.calibrations.filter(x=>x.surveyType===identity.survey),
   production:state.productionTests[identity.survey as keyof typeof state.productionTests],productionApproval:state.productionApproval,
@@ -35,7 +49,7 @@ export function documentFingerprint(state:OperationalWorkflowState,identity:BaId
  const text=JSON.stringify(data);let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
  return (hash>>>0).toString(16);
 }
-export function documentActionErrors(state:OperationalWorkflowState,identity:BaIdentity,action:DocumentAction,latest:BaVersion|undefined,missing:number,note:string){
+export function documentActionErrors(state:OperationalWorkflowState,identity:BaIdentity,action:DocumentAction,latest:BaVersion|undefined,missing:number,note:string,fields?:Record<string,string>){
  const identityErrors=documentIdentityErrors(state,identity);if(identityErrors.length)return identityErrors;
  const actors=documentActors(identity),author=actors.authors.includes(state.role),reviewer=actors.reviewer===state.role;
  // For jointly prepared periodic/staged BA, the Provider submits and Balai reviews.
@@ -45,8 +59,31 @@ export function documentActionErrors(state:OperationalWorkflowState,identity:BaI
  if(joint&&['approve','revise','reject'].includes(action)&&latest?.actor===state.role)return ['Pengaju BA tidak dapat memeriksa pengajuannya sendiri.'];
  if(state.role==='Admin'||!(action==='submit'||action==='reopen'?author:reviewer))return ['Tindakan dokumen ini di luar kewenangan peran Anda.'];
  if(action==='reopen')return latest?.status==='submitted-local'?['Dokumen sedang diperiksa; tunggu keputusan pemeriksa.']:[];
- if(action==='submit'){
+ if((identity.activityRef!==undefined||identity.acceptanceScope!==undefined)&&(action==='submit'||action==='approve')){
+  const evidence=scopedEvidenceFor(state,identity);const values=action==='approve'?latest?.fields:fields;
+  if(!evidence||!values)return ['Bukti dan isian BA per cakupan wajib tersedia.'];
+  const errors:string[]=[];
   if(identity.kind==='penerimaan'){
+   errors.push(...acceptanceScopeErrors(state,identity.acceptanceScope!),...scopedReceiptFieldErrors(evidence,values));
+   const decision=fieldsFor(BA_TEMPLATES.find(t=>t.id==='penerimaan')!,identity.survey as BaSurveyScope).find(f=>f.label==='Keputusan penerimaan');
+   if(action==='approve'&&decision&&values[decision.id]==='DITERIMA DENGAN CATATAN'&&!note.trim())errors.push('Catatan pemeriksa wajib untuk penerimaan dengan catatan.');
+  }
+  else {
+   if(!evidence.decision||!['Sesuai','Temuan'].includes(evidence.decision))errors.push('Hasil pemeriksaan kegiatan belum tercatat secara eksplisit.');
+   if(!baValuePresent(values['word/document.xml:p356:m0'])||evidence.decision&&values['word/document.xml:p356:m0']!==`${evidence.decision} — ${evidence.note}`)errors.push('Kesimpulan status V&V harus sesuai hasil pemeriksaan kegiatan.');
+   if(evidence.decision==='Sesuai'&&activeStagedFindingCases(state,identity).length)errors.push('Tindakan perbaikan kegiatan masih terbuka; periksa hasil dan selesaikan tindak lanjut terlebih dahulu.');
+   if(action==='approve'&&evidence.decision==='Temuan'&&!note.trim())errors.push('Catatan tindak lanjut temuan wajib diisi.');
+  }
+  if(action==='submit'&&(latest?.status==='submitted-local'||latest?.status==='reviewed-local'))errors.push('Buka revisi baru atau tunggu pemeriksaan.');
+  if(action==='approve'){
+   if(latest?.status!=='submitted-local')errors.push('Hanya revisi yang telah diajukan yang dapat diperiksa.');
+   if(latest?.sourceFingerprint!==documentFingerprint(state,identity))errors.push('Bukti berubah setelah pengajuan; minta revisi.');
+  }
+  if(missing)errors.push('Masih ada isian template yang belum dilengkapi.');
+  return errors;
+ }
+ if(action==='submit'){
+  if(identity.kind==='penerimaan'&&identity.survey!=='Survei Pendahuluan'){
    const readiness=baDecisionErrors(documentReviewContext(state,identity),'penerimaan',identity.auditLevel as 1|2|3);
    if(readiness.length)return readiness;
   }
@@ -66,7 +103,7 @@ export function documentActionErrors(state:OperationalWorkflowState,identity:BaI
   // A staged BA records an inspection outcome, including adverse findings. It is
   // not a stage-completion action, formal signature, or source-system validation.
   const staged=identity.kind==='bertahap';
-  const errors=staged?[]:baDecisionErrors(documentReviewContext(state,identity),identity.kind,identity.auditLevel as 1|2|3);
+  const errors=staged||identity.kind==='penerimaan'&&identity.survey==='Survei Pendahuluan'?[]:baDecisionErrors(documentReviewContext(state,identity),identity.kind,identity.auditLevel as 1|2|3);
   if(staged){
    const narrative=latest.fields?.['word/document.xml:p356:m0'];
    if(!baValuePresent(narrative))errors.push('Kesimpulan status V&V pada BA wajib diisi.');
@@ -83,7 +120,10 @@ export function documentActionErrors(state:OperationalWorkflowState,identity:BaI
     if(review?.decision==='Temuan'&&(!review.note.trim()||!note.trim()))errors.push('Catatan temuan dan tindak lanjut pemeriksa wajib diisi.');
    }
   }
-  if(sourceStatus&&(!sourceStatus.complete||(!staged&&sourceStatus.concerns.length))){
+  const audit=identity.kind==='audit'?state.audits[identity.auditLevel-1]:undefined;
+  const adverseAudit=audit?.status==='Ditolak';
+  if(adverseAudit&&!note.trim())errors.push('Catatan pemeriksa BA dan tindak lanjut audit ditolak wajib diisi.');
+  if(sourceStatus&&(!sourceStatus.complete||(!staged&&!adverseAudit&&sourceStatus.concerns.length))){
    const details=[sourceStatus.reason,...sourceStatus.concerns].filter(Boolean).join(' ');
    errors.push(`Checklist atau evaluasi sumber belum lengkap/memenuhi; periksa tahap sumber ${identity.survey}${identity.period?` periode ${identity.period}`:''}. ${details}`.trim());
   }

@@ -1,11 +1,12 @@
 import rawCatalog from './templateCatalog.json';
 import type {OperationalWorkflowState,SurveyType} from '../model';
+export type BaSurveyScope=SurveyType|'Survei Pendahuluan';
 export type BaKind='kalibrasi'|'konsistensi'|'internal'|'duaMingguan'|'bertahap'|'audit'|'penerimaan';
 export type TemplateField={id:string;part:string;paragraph:number;match:number;placeholder:string;label:string;context:string;survey?:string;section?:string;tableRow?:number;tableColumn?:number;columnLabel?:string;required?:boolean;choices?:string[];target?:{kind:string;table?:number;row?:number;column?:number;columns?:number[];paragraphs?:number[]}};
-export type BaTemplate={id:BaKind;title:string;filename:string;source:string;sha256:string;fields:TemplateField[];attachmentRequirements?:string[];bodyRanges:Record<string,number[]>};
+export type BaTemplate={id:BaKind;title:string;filename:string;source:string;sha256:string;fields:TemplateField[];attachmentRequirements?:string[];scopeAttachmentRequirements?:Record<string,string[]>;bodyRanges:Record<string,number[]>};
 export const BA_TEMPLATES=rawCatalog as unknown as BaTemplate[];
 /** Applicability follows the named survey sections in the original templates. */
-export function fieldsFor(template:BaTemplate,survey:SurveyType){return template.fields.filter(f=>{
+export function fieldsFor(template:BaTemplate,survey:BaSurveyScope){if(survey==='Survei Pendahuluan'&&template.id!=='penerimaan')return [];return template.fields.filter(f=>{
  if(f.survey)return f.survey===survey;
  const section=f.section??'';
  if(/Survei Profil Memanjang|Untuk Alat IRI/i.test(section))return survey==='IRI';
@@ -18,7 +19,7 @@ export function automaticFields(template:BaTemplate,state:OperationalWorkflowSta
  const values:Record<string,string>={};
  for(const field of fieldsFor(template,survey)){
   const label=field.label.toLowerCase().trim();let value='';
-  if(/^(diisi nomor dokumen|nomor ba)/.test(label))value=template.id==='penerimaan'?state.acceptance.finalAcceptanceBa??'':template.id==='audit'?state.audits[auditLevel-1].baNumber:template.id==='kalibrasi'?state.productionApprovalBa:state.cycle.certificateId;
+  if(/^(diisi nomor dokumen|nomor ba)/.test(label))value=template.id==='audit'?state.audits[auditLevel-1].baNumber:'';
   // Enter the activity date explicitly; the simulation clock is not activity evidence.
   else if(/^jenis surve[yi]$/.test(label)&&(!field.tableRow||field.tableRow===1&&/^3\.1\b/.test(field.section??'')))value=survey;
   else if(/^(ruas|ruas\/lokasi)$/.test(label)&&!field.tableRow)value=state.project.routes.join(', ');

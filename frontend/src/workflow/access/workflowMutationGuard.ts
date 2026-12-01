@@ -1,3 +1,4 @@
+import {scopedEvidenceMutationError} from '../ba/scopedEvidence';
 import {clarificationMutation,CLARIFICATION_RESPONSE_ACTION} from '../auditClarification';
 import {applySubmissionEdit} from "../submissionEdit";
 import {stagedSurveyReviewMode} from "../stagedReviewPolicy";
@@ -47,6 +48,7 @@ function isOnlyPropagatedAuditFlag(old:OperationalWorkflowState['audits'][number
 export function workflowMutationError(before:OperationalWorkflowState,after:OperationalWorkflowState,role:WorkflowRole):string|undefined {
  const forbidden='Perubahan ditolak: tindakan tidak sesuai kewenangan peran aktif.';
  if(before.project.id!==after.project.id||before.role!==after.role||after.role!==role)return 'Identitas paket atau peran berubah dalam tindakan QA/QC.';
+ if(differs(before.baScopedEvidence??[],after.baScopedEvidence??[]))return scopedEvidenceMutationError(before,after);
  // External validation cannot be authored by any interactive QA/QC role.
  if(before.submission.validationStatus!==after.submission.validationStatus && after.submission.validationStatus==='VALID')return 'Status VALID hanya berasal dari sistem sumber; perubahan lokal ditolak.';
  // Administrative monitoring must never write operational QA/QC, including history.

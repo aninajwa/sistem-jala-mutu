@@ -1,3 +1,4 @@
+import {stagedFindingLinkError} from './ba/scopedCorrectionLink';
 import { isAdministrativeReminder } from './correctionSourcePolicy';
 import { CORRECTION_VERIFICATION_STEPS, correctionVerificationAttempt, correctionVerificationEvidenceErrors } from "./correctionVerificationEvidence";
 import { correctionAttemptNumber } from "./correctionAttempt";
@@ -80,6 +81,7 @@ export function correctionClosureErrors(state:OperationalWorkflowState,c:Correct
   const record=correctionRecordLink(state.dailyRecords,c.road,c.surveyType,c.linkedRecordId);
   const period = c.cyclePeriod ?? (record ? periodForDate(state,record.date) : undefined);
   return [
+    stagedFindingLinkError(state,c)??'',
     c.blockedStage === 'Verval 14 hari' && period !== undefined && period !== (state.activeCyclePeriod ?? 1) && !state.cycleHistory?.[String(period)] ? 'Arsip periode pemeriksaan asal tidak tersedia' : '',
     c.linkedRecordId && !record ? 'Rekaman sumber tidak sesuai atau tidak ditemukan' : '',
     c.cyclePeriod !== undefined && record && periodForDate(state,record.date) !== c.cyclePeriod ? 'Periode kasus tidak sesuai rekaman sumber' : '',

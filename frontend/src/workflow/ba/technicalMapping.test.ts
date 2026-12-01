@@ -73,3 +73,18 @@ test('automatic audit BA number uses its exact audit level for every consumer',(
   assert.equal(values[field.id],`BA-T${level}`);
  }
 });
+
+test('BA numbers do not inherit unrelated approval or cycle certificate identifiers',()=>{
+ const state=createDemoWorkflow('complete');state.productionApprovalBa='APPROVAL';state.cycle.certificateId='CERTIFICATE';
+ for(const template of BA_TEMPLATES.filter(t=>t.id!=='audit')){
+  const values=automaticFields(template,state,'IRI',{start:'',end:''});
+  for(const f of template.fields.filter(f=>/^(diisi nomor dokumen|nomor ba)/i.test(f.label)))assert.equal(values[f.id],undefined);
+ }
+});
+test('Verval documents do not import Audit 2 sampling as their own evidence',()=>{
+ const state=createDemoWorkflow('complete');state.audits[1].sampleUnits=[{id:'u',sourceRecordId:'x',surveyType:'IRI',road:'AUDIT ONLY',unitType:'segment',unitKey:'x',reviewStatus:'Valid'}];
+ for(const kind of ['duaMingguan','bertahap']){
+  const t=BA_TEMPLATES.find(t=>t.id===kind)!;
+  assert.ok(!Object.values(technicalFields(t,state,'IRI',{start:'',end:''})).some(v=>v.includes('AUDIT ONLY')));
+ }
+});

@@ -1,3 +1,4 @@
+import type {Principal} from '../repository/contracts';
 import { Activity } from "lucide-react";
 import { type ReactNode } from "react";
 
@@ -12,6 +13,7 @@ import { WORKFLOW_ROLE_OPTIONS, WORKFLOW_ROLE_SCOPE } from "../workflowConfig";
 
 export type WorkflowStageProps = {
   principalId?: string;
+  principal?: Principal;
   periodicNotes?: (state: OperationalWorkflowState) => ReactNode;
   stage4Notes?: (state: OperationalWorkflowState) => ReactNode;
   selection: string;

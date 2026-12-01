@@ -1,3 +1,4 @@
+import { documentNavigation } from "./documents/documentNavigation";
 import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
@@ -201,15 +202,7 @@ export function buildRoleNavigation(
         path: "/documents",
         label: "Dokumen Mutu",
         icon: BookOpen,
-        children: [
-          { label: "Tugas Dokumen", href: "/documents", tab: "Tugas Dokumen" },
-          { label: "Siapkan BA", href: "/documents", tab: "Siapkan BA" },
-          {
-            label: "Riwayat Dokumen",
-            href: "/documents",
-            tab: "Riwayat Dokumen",
-          },
-        ],
+        children: documentNavigation(role),
       },
       {
         path: "/notifications",
@@ -309,19 +302,7 @@ export function buildRoleNavigation(
         path: "/documents",
         label: "Dokumen Mutu",
         icon: BookOpen,
-        children: [
-          {
-            label: "Antrian Pemeriksaan",
-            href: "/documents",
-            tab: "Antrian Pemeriksaan",
-          },
-          { label: "Dokumen Paket", href: "/documents", tab: "Dokumen Paket" },
-          {
-            label: "Riwayat Pemeriksaan",
-            href: "/documents",
-            tab: "Riwayat Pemeriksaan",
-          },
-        ],
+        children: documentNavigation(role),
       },
       {
         path: "/notifications",
@@ -431,19 +412,7 @@ export function buildRoleNavigation(
         path: "/documents",
         label: "Dokumen Mutu",
         icon: BookOpen,
-        children: [
-          {
-            label: "Audit & Dokumen Pusat",
-            href: "/documents",
-            tab: "Audit & Dokumen Pusat",
-          },
-          {
-            label: "Monitoring Lintas Balai",
-            href: "/documents",
-            tab: "Monitoring Lintas Balai",
-          },
-          { label: "Riwayat Audit", href: "/documents", tab: "Riwayat Audit" },
-        ],
+        children: documentNavigation(role),
       },
       {
         path: "/notifications",
@@ -529,18 +498,7 @@ export function buildRoleNavigation(
       path: "/documents",
       label: "Dokumen Mutu",
       icon: BookOpen,
-      children: [
-        {
-          label: "Monitoring Dokumen",
-          href: "/documents",
-          tab: "Monitoring Dokumen",
-        },
-        {
-          label: "Arsip & Lampiran",
-          href: "/documents",
-          tab: "Arsip & Lampiran",
-        },
-      ],
+      children: documentNavigation(role),
     },
     {
       path: "/notifications",

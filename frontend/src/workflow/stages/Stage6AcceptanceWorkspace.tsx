@@ -1,3 +1,5 @@
+import {ScopedEvidencePanel} from '../ba/ScopedEvidencePanel';
+import {appendScopedEvidence} from '../ba/scopedEvidence';
 import { Stage6MonitoringOverview } from "./Stage6MonitoringOverview";
 import { Stage6DirectorateNotes } from "./Stage6DirectorateNotes";
 import { Stage6HandoverWorkspace } from "./Stage6HandoverWorkspace";
@@ -56,7 +58,7 @@ import { useWorkflowStage } from "./useWorkflowStage";
 
 export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
   const { selection, state, onUpdate, setNotice, onNavigate } = props;
-  const { baAccess, commit, heading } = useWorkflowStage(props);
+  const { baAccess, goToBA, commit, heading } = useWorkflowStage(props);
   const formIssues=useWorkflowReconciliation(state);
   const [draft,setDraft]=usePersistedDraft<Record<string,string>>(`jala-ui-draft:${state.project.id}:${state.role}:Stage6AcceptanceWorkspace`,{});
   const [prodType, setProdType] = useState<SurveyType>("IRI");
@@ -820,6 +822,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
           </Panel>
         )}
       </div>
+      {activeTab === "documents" && <ScopedEvidencePanel key={state.project.id} state={state} kind="penerimaan" onSave={input=>commit("Catat bukti kegiatan",input.reference,current=>{try{if(!props.principal||props.principal.role!==current.role||!props.principal.id.trim()||!props.principal.packageIds.includes(current.project.id))throw new Error('Paket di luar penugasan.');return appendScopedEvidence(current,input);}catch(error){setNotice(error instanceof Error?error.message:String(error),'error');return current;}},"Bukti kegiatan tersimpan.")} onOpen={id=>goToBA(id.kind,0,{survey:id.survey,activityRef:id.activityRef,acceptanceScope:id.acceptanceScope})}/>}
       {activeTab === "documents" && <Panel title="Berita Acara Penerimaan Data" icon={FileText}>
         <div className="stage6-ba-picker">
           <label>Jenis survei untuk BA

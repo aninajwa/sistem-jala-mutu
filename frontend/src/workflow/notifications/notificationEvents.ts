@@ -2,6 +2,8 @@ import {activeClarification} from '../auditClarification';
 import {auditPackagePrepared} from '../auditReviewEligibility';
 import type {OperationalWorkflowState,WorkflowRole,SurveyType,CalibrationReviewSubject} from '../model';
 import type {BaIdentity} from '../ba/documentRepository';
+import {documentIdentityErrors} from '../ba/documentContext09';
+export {documentIdentityKey} from '../ba/documentIdentity';
 export const PROVIDER:WorkflowRole='Penyedia Jasa / Ketua Tim',BALAI:WorkflowRole='PIC Balai / Pengguna Jasa',CENTRE:WorkflowRole='Direktorat / Pusat';
 export type Duty='lead'|'review'|'audit'|'supervise'|'administration';
 export type Member={id:string;name:string;role:WorkflowRole;active:boolean;assignments:{packageId:string;balai:string;duties:Duty[]}[]};
@@ -24,11 +26,6 @@ export function projectWorkflow(s:OperationalWorkflowState):Projection{
  return {preparation:s.project.preparation.reportApproval,production:s.productionApproval,periods:Object.fromEntries(Object.entries(periods).map(([id,c])=>[id,{submitted:c.periodCompleted,resubmissionRequired:!!c.providerResubmissionRequired,review:c.providerResubmissionRequired?'Menunggu pengajuan ulang':c.requiresReview?'Perlu Pemeriksaan Ulang':c.userReview??'Belum Diperiksa'}])),submission:s.submission.validationStatus,auditPrepared:auditPackagePrepared(s),reviewHandoverReady:!!s.submission.reviewHandoverReference?.trim(),acceptance:s.acceptance.finalAcceptance?s.acceptance.acceptanceDecision: s.acceptance.acceptanceDecision==='Ditolak'?'Ditolak':'Belum Diperiksa',audits:s.audits.map(a=>{const c=activeClarification(a);return {status:a.status,requiresReview:!!a.requiresReview,...(c?{clarificationId:c.id,clarificationAnswered:!!c.response}:{})};}),corrections:Object.fromEntries(s.corrections.map(c=>[c.id,{status:c.status,approval:c.approval,retest:c.retest}]))};
 }
 
-export function documentIdentityKey(id:BaIdentity){return JSON.stringify({packageId:id.packageId,kind:id.kind,period:id.period,survey:id.survey,auditLevel:id.auditLevel});}
-
-export function documentIdentityAvailable(id:BaIdentity,s:OperationalWorkflowState){
- if(!id||id.packageId!==s.project.id||!s.project.surveyTypes.includes(id.survey as never)||!['kalibrasi','konsistensi','internal','duaMingguan','bertahap','audit','penerimaan'].includes(id.kind)||![1,2,3].includes(id.auditLevel)||id.kind!=='audit'&&id.auditLevel!==1)return false;
- return ['konsistensi','internal','duaMingguan'].includes(id.kind)?Number.isSafeInteger(id.period)&&id.period>=1&&(id.period===(s.activeCyclePeriod??1)||!!s.cycleHistory?.[String(id.period)]):id.period===0;
-}
+export function documentIdentityAvailable(id:BaIdentity,s:OperationalWorkflowState){return !!id&&documentIdentityErrors(s,id).length===0;}
 
 export function subjectKey(e:NoticeEvent){return eventId(e.packageId,e.subject.kind,e.subject.id,e.subject.period??null,e.subject.auditLevel??null);}

@@ -1,3 +1,5 @@
+import type {Principal} from './repository/contracts';
+import {canReadDocument} from './ba/documentAccess';
 import {BaGenerator} from './ba/BaGenerator';
 import { localPersistence } from './repository/localPersistence';
 import { useEffect, useMemo, useState } from 'react';
@@ -195,4 +197,4 @@ export function LegacyWorkflowDocuments({state, period=1, periodRange, onNavigat
     <details className="wf-panel ba-no-print"><summary style={{padding:12,cursor:"pointer",fontWeight:600}}>Nomor / referensi dokumen dari sistem sumber ({references.length}, bukan berkas BA)</summary><div className="wf-body"><div className="wf-table"><table><thead><tr><th>Dokumen</th><th>Referensi</th><th>Status sumber</th></tr></thead><tbody>{references.map((row,index)=><tr key={`${row.name}-${index}`}><td>{row.name}</td><td>{row.reference}</td><td>{row.status}</td></tr>)}</tbody></table></div></div></details>
   </div>;
 }
-export function WorkflowDocuments(props:Parameters<typeof LegacyWorkflowDocuments>[0]){return <><BaGenerator key={props.state.project.id} {...props}/><details className="wf-panel"><summary className="wf-panel-head">Catatan dan pratinjau versi terdahulu (arsip baca saja)</summary><LegacyWorkflowDocuments {...props} readOnly/></details></>;}
+export function WorkflowDocuments(props:Parameters<typeof LegacyWorkflowDocuments>[0]&{principal:Principal}){if(!canReadDocument(props.principal,props.state,{packageId:props.state.project.id,kind:"kalibrasi",period:0,survey:props.state.project.surveyTypes[0]??"IRI",auditLevel:1}))return <p role="alert">Dokumen tidak tersedia dalam penugasan Anda.</p>;return <BaGenerator key={props.state.project.id} {...props}/>;}

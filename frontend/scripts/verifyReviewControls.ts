@@ -351,17 +351,23 @@ try {
     }, { key: PACKAGE_STORE_KEY, next });
     await page.reload();
   }
+  // RNI field data needs a repeat survey. It is not a processing correction,
+  // so do not fabricate layered reviewer evidence or combine edits and approvals.
   await correctionStep("Penyedia Jasa / Ketua Tim", {
-    status: "Menunggu Persetujuan", approval: "Diajukan", rootCause: "Pemrosesan",
-    fieldDataValid: "Tidak Berlaku", owner: "Petugas Uji", actionType: "Penilaian ulang",
-    proposedPlan: "Periksa bukti RNI", evidence: "BUKTI-RNI-1",
-    verification: { surveyor: true, teamLeader: true, balai: false },
+    status: "Terbuka", approval: "Draft", rootCause: "Data lapangan perlu pemeriksaan ulang",
+    fieldDataValid: "Tidak", owner: "Petugas Uji", actionType: "Survei ulang sebagian ruas",
+    proposedPlan: "Survei ulang ruas RNI berdasarkan temuan periode 1", evidence: "BUKTI-RNI-1",
+    verification: { surveyor: false, teamLeader: false, balai: false }, verificationEvidence: {},
+    ruleChecks: {}, ruleNumbers: {}, provinceUpdateBa: "", proposedValue: "",
+  });
+  await correctionStep("Penyedia Jasa / Ketua Tim", {
+    status: "Menunggu Persetujuan", approval: "Diajukan",
   });
   await form.getByLabel("Jenis survei checklist sumber").selectOption("RNI");
   assert.equal(await form.locator('fieldset input:enabled').count(), 0);
   await correctionStep("PIC Balai / Pengguna Jasa", {
     status: "Disetujui", approval: "Disetujui", reviewNote: "Periksa ulang bukti RNI",
-    verification: { surveyor: true, teamLeader: true, balai: true },
+    verification: { surveyor: false, teamLeader: false, balai: true },
   });
   await actor("Penyedia Jasa / Ketua Tim");
   await form.getByLabel("Jenis survei checklist sumber").selectOption("RNI");

@@ -18,7 +18,7 @@
     "test:review": "node --import tsx scripts/verifyReviewControls.ts",
     "test:journey": "node --import tsx scripts/verifyJourneyFromBlank.ts",
     "test:closure": "node --import tsx scripts/verifyClosure.ts",
-    "test:documents": "node --import tsx --test src/workflow/documents/documentCatalog.test.ts",
+    "test:documents": "node --import tsx --test src/workflow/documents/documentCatalog.test.ts src/workflow/ba/documentAccess.test.ts src/workflow/ba/documentIdentity.test.ts src/workflow/ba/scopedSource.test.ts src/workflow/ba/scopedEvidence.test.ts src/workflow/ba/scopedWorkflow.test.ts src/workflow/ba/baDownloadFilename.test.ts src/workflow/documents/documentWorkspaceModel.test.ts src/workflow/ba/legacyDocumentNotes.test.ts",
     "test:documents:browser": "node --import tsx scripts/verifyDocuments.ts",
     "test:checkpoint09": "node --import tsx scripts/verifyCheckpoint09.ts",
     "test:checkpoint09:states": "node --import tsx scripts/verifyCheckpoint09States.ts",
@@ -38,7 +38,9 @@
     "test:admin": "node --import tsx --test src/admin/accessPolicy.test.ts src/admin/accessRefinement.test.ts src/admin/accountDrafts.test.ts src/admin/moduleAccess.test.ts src/admin/assignmentConsistency.test.ts src/admin/adminReadModel.test.ts src/admin/adminTrail.test.ts",
     "test:admin:browser": "node --import tsx scripts/verifyAdminAccess.ts",
     "test:notifications:manual": "node --import tsx scripts/openNotificationManual.ts",
-    "test:admin:manual": "node --import tsx scripts/openAdminManual.ts"
+    "test:admin:manual": "node --import tsx scripts/openAdminManual.ts",
+    "test:documents:exports": "node --import tsx scripts/verifyDm05Exports.ts",
+    "test:documents:manual": "node --import tsx scripts/openDocumentsManual.ts"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",

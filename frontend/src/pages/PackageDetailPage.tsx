@@ -69,6 +69,7 @@ export default function PackageDetailPage({
       <div className="package-detail-page ui09-workspace">
         <OperationalWorkflowWorkspace
           principalId={principal.id}
+          principal={principal}
           key={packageId}
           selection={selection}
           state={workflow}
@@ -93,6 +94,7 @@ export default function PackageDetailPage({
         ) : (
           <OperationalWorkflowWorkspace
           principalId={principal.id}
+          principal={principal}
             key={packageId}
             selection={selection}
             state={workflow}
@@ -140,6 +142,7 @@ export default function PackageDetailPage({
       ) : (
         <OperationalWorkflowWorkspace
           principalId={principal.id}
+          principal={principal}
           periodicNotes={periodState => (
             <ContextNotes key={`${packageId}:stage3b:${periodState.activeCyclePeriod ?? 1}`}
               context="stage3b" state={periodState} principal={principal} recipient={notesRecipient} />

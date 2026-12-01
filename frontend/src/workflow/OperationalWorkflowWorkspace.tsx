@@ -49,8 +49,10 @@ function DocumentsWorkspace(props: WorkflowStageProps) {
     props.state.project.surveyStartDate,
     props.state.project.surveyEndDate,
   );
+  if (!props.principal) return <p role="alert">Penugasan tidak tersedia.</p>;
   return (
     <WorkflowDocuments
+      principal={props.principal}
       state={props.state}
       period={activeStage3BPeriod}
       periodRange={stage3bPeriodRange}

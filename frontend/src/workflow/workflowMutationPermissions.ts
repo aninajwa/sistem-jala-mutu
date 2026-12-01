@@ -1,3 +1,4 @@
+import {scopedEvidenceMutationError} from './ba/scopedEvidence';
 import {clarificationMutation} from './auditClarification';
 import {isAuditRejectionCascade} from "./access/auditRejectionCascade";
 import { submitPeriodicResults } from './periodicSubmission';
@@ -16,6 +17,7 @@ export function workflowMutationError(
   after: OperationalWorkflowState,
   selection: string,
 ): string | undefined {
+  if(changed(before.baScopedEvidence??[],after.baScopedEvidence??[]))return scopedEvidenceMutationError(before,after,selection);
   if (before.submission.validationStatus !== after.submission.validationStatus && after.submission.validationStatus === 'VALID') return 'Status VALID hanya berasal dari sistem sumber; perubahan lokal ditolak.';
   const decisionError = balaiDecisionError(before,after);
   if(decisionError)return decisionError;

@@ -20,7 +20,7 @@ export type PageProps = {
   openCorrection?: (packageId:string, correctionId:string)=>void;
   openPackage: (id: string) => void;
   openPackageReview: (id:string, selection:string, context?:{period?:number;auditLevel?:number;survey?:string}) => void;
-  openPackageBA: (id: string, kind: string, context?: {survey?:string;period?:number;auditLevel?:number;returnTo?:string}) => void;
+  openPackageBA: (id: string, kind: string, context?: {survey?:string;period?:number;auditLevel?:number;returnTo?:string;acceptanceScope?:import("./workflow/ba/documentIdentity").AcceptanceScope;activityRef?:string}) => void;
   balai: string;
   periode: string;
   jenis: string;

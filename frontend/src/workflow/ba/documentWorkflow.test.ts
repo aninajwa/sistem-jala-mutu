@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {createDemoWorkflow} from '../demoScenario';
 import {documentActionErrors,documentFingerprint} from './documentWorkflow';
 import {baDecisionErrors} from './baRules';
-import {saveDraftVersion,saveDocumentDraft,transitionDocument as rawTransitionDocument} from './documentService';
+import {saveDraftVersion,saveDocumentDraft,transitionDocument as rawTransitionDocument} from '../testing/documentServiceFixture';
 import {documentRepository,type BaIdentity} from './documentRepository';
 const P='Penyedia Jasa / Ketua Tim' as const,B='PIC Balai / Pengguna Jasa' as const;
 const identity:BaIdentity={packageId:'isolated',kind:'audit',period:0,survey:'IRI',auditLevel:1};
@@ -37,7 +37,7 @@ test('unsubmitted documents, missing fields, missing reasons and blocked gate ca
  assert.throws(()=>transitionDocument(state,identity,'submit',{},'hash',1,'',0),/isian/);
  transitionDocument(state,identity,'submit',{},'hash',0,'',0);
  assert.throws(()=>transitionDocument(state,identity,'reject',{},'hash',0,'',1),/alasan/);
- state.audits[0].status='Dalam Review';assert.throws(()=>transitionDocument(state,identity,'approve',{},'hash',0,'',1),/belum lulus/);
+ state.audits[0].status='Dalam Review';assert.throws(()=>transitionDocument(state,identity,'approve',{},'hash',0,'',1),/Keputusan audit.*belum tercatat/);
 });
 test('stale source and stale revision are rejected; rejection preserves the submitted fields',()=>{
  const state=setup();transitionDocument(state,identity,'submit',{result:'lama'},'hash',0,'',0);state.productionTests.IRI.coefficientVariation=20;
@@ -126,3 +126,37 @@ test('final acceptance BA draft readiness follows stage-5 audits, never final ac
  const state=setup();const invalid={...identity,kind:'unknown'} as unknown as BaIdentity;
  assert.throws(()=>saveDocumentDraft(state,invalid,{}),/Format BA/);
  });
+
+
+test('DM-01: adverse audit can be recorded without changing audit status or signing the BA',()=>{
+ const state=setup();state.audits[0].status='Ditolak';state.audits[0].decisionNote='Temuan sumber harus diperbaiki';
+ transitionDocument(state,identity,'submit',{},'hash',0,'',0);
+ assert.throws(()=>transitionDocument(state,identity,'approve',{},'hash',0,'',1),/tindak lanjut audit ditolak/);
+ const before=JSON.stringify(state);
+ const reviewed=transitionDocument(state,identity,'approve',{},'hash',0,'Tindak lanjut temuan',1);
+ assert.equal(reviewed.status,'reviewed-local');assert.equal(reviewed.officiallySigned,false);
+ assert.equal(state.audits[0].status,'Ditolak');assert.equal(JSON.stringify(state),before);
+});
+test('DM-01: adverse audit requires a source decision note and current review',()=>{
+ const state=setup();state.audits[0].status='Ditolak';state.audits[0].decisionNote='';
+ assert.match(baDecisionErrors(state,'audit',1).join(' '),/Alasan/);
+ state.audits[0].decisionNote='Temuan';state.audits[0].requiresReview=true;
+ assert.match(baDecisionErrors(state,'audit',1).join(' '),/review ulang/);
+ state.audits[0].requiresReview=false;assert.deepEqual(baDecisionErrors(state,'audit',1),[]);
+});
+
+test('preliminary BA records a local decision before Stage 5 without approving Stage 0 or Stage 6',()=>{
+ const state=setup();state.role=B;state.project.preparation.reportApproval='Draft';state.acceptance.finalAcceptance=false;state.audits.forEach(a=>a.status='Belum Dimulai');
+ const id:BaIdentity={...identity,kind:'penerimaan',survey:'Survei Pendahuluan'};
+ const before=JSON.stringify(state);const template=BA_TEMPLATES.find(t=>t.id==='penerimaan')!;
+ const fields={...Object.fromEntries(fieldsFor(template,'Survei Pendahuluan').map(f=>[f.id,f.choices?.[0]??'Data uji'])),__year:'2026'};
+ rawTransitionDocument(state,id,'submit',fields,template.sha256,0,'',0);
+ rawTransitionDocument(state,id,'approve',fields,template.sha256,0,'Pemeriksaan dokumen',1);
+ assert.equal(documentRepository.read(id).versions.at(-1)?.status,'reviewed-local');
+ assert.equal(JSON.stringify(state),before);
+});
+test('preliminary BA fingerprint isolates production and final acceptance changes but detects preparation changes',()=>{
+ const state=setup();const id:BaIdentity={...identity,kind:'penerimaan',survey:'Survei Pendahuluan'};
+ const before=documentFingerprint(state,id);state.acceptance.finalAcceptance=!state.acceptance.finalAcceptance;state.productionTests.IRI.trialKm+=1;
+ assert.equal(documentFingerprint(state,id),before);state.project.preparation.reviewerNote='Perubahan persiapan';assert.notEqual(documentFingerprint(state,id),before);
+});

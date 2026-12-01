@@ -289,6 +289,8 @@ export type AcceptanceTerm = {
 };
 
 export type CorrectionCase = {
+  /** Immutable origin of a finding from a scoped staged inspection. */
+  stagedActivityFinding?: import("./ba/scopedCorrectionLink").StagedActivityFinding;
   /** Method captured from the failed production test; absent on legacy cases. */
   originPciMethod?: "Manual" | "AI";
   /** Exact origin of a formal calibration finding; immutable after creation. */
@@ -386,6 +388,7 @@ export type ReviewActivity = {
 };
 
 export type OperationalWorkflowState = {
+  baScopedEvidence?: import("./ba/scopedEvidence").ScopedEvidence[];
   correctionRevisionHistory?: import("./correctionRevisionHistory").CorrectionRevisionEntry[];
   reviewActivityHistory?: ReviewActivity[];
   balaiDecisionHistory?: Array<{stage:'Tahap 0'|'Tahap 2'|'Tahap 6'; recordedAt:string; actor:WorkflowRole; previousDecision:string; decision:string; previousNote:string; note:string; previousReference?:string; reference?:string}>;

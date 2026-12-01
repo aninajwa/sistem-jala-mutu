@@ -11,6 +11,13 @@ export function baDecisionErrors(state:OperationalWorkflowState,kind:BaKind,leve
   return readiness.readyToComplete?[]:readiness.blockers;
  }
  const gate=evaluateStageGate(state,baStage[kind]);
- if(kind==='audit')return state.audits[level-1].status==='Lulus'&&!state.audits[level-1].requiresReview?[]:['Audit pada tingkat ini belum lulus atau memerlukan review ulang.'];
+ if(kind==='audit'){
+  const audit=state.audits[level-1];
+  // Recording an adverse audit result is not passing the audit or closing the stage.
+  if(audit.requiresReview)return ['Audit pada tingkat ini memerlukan review ulang.'];
+  if(audit.status!=='Lulus'&&audit.status!=='Ditolak')return ['Keputusan audit pada tingkat ini belum tercatat.'];
+  if(audit.status==='Ditolak'&&!audit.decisionNote.trim())return ['Alasan keputusan audit ditolak wajib tercatat pada tahap sumber.'];
+  return [];
+ }
  return gate.readyToComplete?[]:gate.blockers;
 }

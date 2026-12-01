@@ -373,14 +373,19 @@ try {
         });
         await navigateReady(page, `${baseUrl}/documents?testRoles=1`);
         await openFilterPanels(page);
-        await page
-          .getByText("Grafik status & cakupan dokumen", { exact: true })
-          .click();
-        await page.locator(".cp09-insights").waitFor();
-        assert.match(
-          await page.locator(".cp09-insights").innerText(),
-          /0 identitas dokumen/,
-        );
+        if(roles[r] === "Direktorat / Pusat") {
+          await navigateReady(page, `${baseUrl}/documents?testRoles=1&tab=${encodeURIComponent("Monitoring Lintas Balai")}`);
+          await openFilterPanels(page);
+        }
+        const insights = page.getByText("Grafik status & cakupan dokumen", {exact:true});
+        if(roles[r] === "Direktorat / Pusat" || roles[r] === "Admin") {
+          await insights.click();
+          await page.locator(".cp09-insights").waitFor();
+          assert.match(await page.locator(".cp09-insights").innerText(),/0 identitas dokumen/);
+        } else {
+          await page.locator("main.documents-page .dr-empty").waitFor();
+          assert.equal(await page.locator("main.documents-page article.dr-record").count(),0);
+        }
         await noOverflow(page, "documents-" + r + "-" + width);
         await page.screenshot({
           path: `${output}/screenshots/documents-r${r}-${width}.png`,
@@ -940,8 +945,8 @@ try {
   await group("document-filters",async()=>{
   // Real filtered document graph, including live notifications after draft edits.
   {
-    const { page, context } = await setup(roles[1]);
-    await navigateReady(page, `${baseUrl}/documents?testRoles=1`);
+    const { page, context } = await setup(roles[2]);
+    await navigateReady(page, `${baseUrl}/documents?testRoles=1&tab=${encodeURIComponent("Monitoring Lintas Balai")}`);
     await openFilterPanels(page);
     await page
       .getByText("Grafik status & cakupan dokumen", { exact: true })
@@ -983,7 +988,7 @@ try {
       await page.locator(".cp09-insights").innerText(),
       /2 identitas dokumen/,
     );
-    await page.locator(".ui09-doc-filters > summary").click();
+    await page.getByLabel("Filter survei dokumen", { exact: true }).waitFor({ state: "visible" });
     await page
       .getByLabel("Filter survei dokumen", { exact: true })
       .selectOption("IRI");

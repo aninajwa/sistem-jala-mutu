@@ -1,3 +1,4 @@
+import {parseBaKey} from '../ba/documentIdentity';
 import {currentTasks} from './currentTasks';
 import type {OperationalWorkflowState} from '../model';
 import type {Principal} from '../repository/contracts';
@@ -27,7 +28,7 @@ export function captureWorkflowCommit(before:WorkflowPackageStore|undefined,afte
 }
 import {workflowEvents as workflowEventsSafe} from './notificationRules';
 function saveIfChanged(store:NotificationStore){if(JSON.stringify(readNotificationStore())!==JSON.stringify(store))saveNotificationStore(store);}
-function readDocuments(){const out:{identity:BaIdentity;versions:BaVersion[]}[]=[];for(const key of localPersistence.keys?.()??[]){if(!key.startsWith('jala-ba-source-v1:'))continue;const match=/^jala-ba-source-v1:(.+):([^:]+):(\d+):([^:]+):([123])$/.exec(key);if(!match||!['kalibrasi','konsistensi','internal','duaMingguan','bertahap','audit','penerimaan'].includes(match[2]))continue;const d=readLocal<{versions:BaVersion[]}>(key,{versions:[]});if(!Array.isArray(d.versions))continue;out.push({identity:{packageId:match[1],kind:match[2] as BaIdentity['kind'],period:Number(match[3]),survey:match[4],auditLevel:Number(match[5])},versions:d.versions});}return out;}
+function readDocuments(){const out:{identity:BaIdentity;versions:BaVersion[]}[]=[];for(const key of localPersistence.keys?.()??[]){const identity=parseBaKey(key);if(!identity)continue;const d=readLocal<{versions:BaVersion[]}>(key,{versions:[]});if(!Array.isArray(d?.versions))continue;out.push({identity,versions:d.versions});}return out;}
 export function captureDocumentCommit(identity:BaIdentity,version:BaVersion,previousVersion:number){
  try{const store=readNotificationStore(),packages=sourceStore().packages,s=packages[identity.packageId],cfg=readConfig().config,key=documentIdentityKey(identity!);if(!s||!operationalPackage(s))return;
   if((store.documents[key]??previousVersion)<version.version){addEvents(store,documentEvents(identity,version,s),packages,cfg);store.documents[key]=version.version;saveIfChanged(store);}lastError='';

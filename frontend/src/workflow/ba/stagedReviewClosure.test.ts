@@ -6,7 +6,7 @@ import {sourceFormFixture} from '../testing/sourceFormFixture';
 import {sourceInspectionStatus} from '../repository/sourceChecklistRepository';
 import {documentActionErrors} from './documentWorkflow';
 import {stagedDecisionProjection} from './stagedDecisionProjection';
-import {transitionDocument} from './documentService';
+import {transitionDocument} from '../testing/documentServiceFixture';
 import {BA_TEMPLATES,fieldsFor} from './baTemplateModel';
 import {evaluateStageGate} from '../workflowGate';
 import type {BaIdentity} from './documentRepository';

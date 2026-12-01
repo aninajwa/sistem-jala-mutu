@@ -1,3 +1,4 @@
+import {STAGED_ACTIVITY_SOURCE,stagedFindingOptions} from '../ba/scopedCorrectionLink';
 import { correctionSourceStage, manualCorrectionSources } from "../correctionSourcePolicy";
 import { CorrectionSubmittedEvidence } from "../CorrectionSubmittedEvidencePanel";
 import { correctionDisplayStatus } from "../correctionPresentation";
@@ -111,6 +112,7 @@ useEffect(() => setView(undefined), [selectedCase?.status]);
       if ("road" in patch || "surveyType" in patch || "source" in patch) {
         // Never silently bind the first record: several records may share a route/type.
         next.linkedRecordId = undefined;
+        if(current.stagedActivityFinding||next.source===STAGED_ACTIVITY_SOURCE){next.stagedActivityFinding=undefined;next.originReference=undefined;}
         next.originalValue = "Belum ada nilai raw tertaut";
       }
       if ("linkedRecordId" in patch) {
@@ -723,7 +725,8 @@ updateCurrent(
                 onChange={(v) => patchNew({ surveyType: v as SurveyType })}
               />
             </Field>
-            <Field label="Rekaman sumber (opsional)">
+            {newCase.source===STAGED_ACTIVITY_SOURCE&&<Field label="Kegiatan pemeriksaan asal"><select value={newCase.stagedActivityFinding?.activityRef??""} onChange={e=>{const option=stagedFindingOptions(state,newCase.surveyType,newCase.road).find(o=>o.activityRef===e.target.value);patchNew({stagedActivityFinding:option?{activityRef:option.activityRef,evidenceRevision:option.evidenceRevision}:undefined,originReference:option?`${option.reference} · bukti v${option.evidenceRevision}`:undefined,linkedRecordId:undefined});}}><option value="">Pilih kegiatan dengan temuan</option>{stagedFindingOptions(state,newCase.surveyType,newCase.road).map(o=><option key={o.activityRef} value={o.activityRef}>{o.reference} · bukti v{o.evidenceRevision}</option>)}</select></Field>}
+            <Field label={newCase.source===STAGED_ACTIVITY_SOURCE?"Rekaman bukti kegiatan (wajib)":"Rekaman sumber (opsional)"}>
               <select
                 className="wf-input"
                 data-testid="select-new-case-record"
@@ -731,7 +734,7 @@ updateCurrent(
                 onChange={(e) => patchNew({ linkedRecordId: e.target.value || undefined })}
               >
                 <option value="">Tanpa tautan rekaman — temuan administratif/checklist</option>
-                {matchingCorrectionRecords(state.dailyRecords, newCase.road, newCase.surveyType).map(record => (
+                {matchingCorrectionRecords(state.dailyRecords, newCase.road, newCase.surveyType).filter(record=>newCase.source!==STAGED_ACTIVITY_SOURCE||stagedFindingOptions(state,newCase.surveyType,newCase.road).some(o=>o.activityRef===newCase.stagedActivityFinding?.activityRef&&o.evidenceRevision===newCase.stagedActivityFinding?.evidenceRevision&&o.records.some(r=>r.id===record.id))).map(record => (
                   <option key={record.id} value={record.id}>
                     {record.id} · {record.date} · {record.rawValue || "Nilai raw kosong"}
                   </option>
@@ -956,7 +959,7 @@ updateCurrent(
                 />
               </Field>
               <Field label="Rekaman lapangan">
-                <select data-testid="input-correction-linked-record" value={correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, selectedCase.linkedRecordId)?.id ?? ""}
+                <select disabled={!!selectedCase.stagedActivityFinding} data-testid="input-correction-linked-record" value={correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, selectedCase.linkedRecordId)?.id ?? ""}
                   onChange={e => { saveText(`proposed-${selectedCase.id}`, ""); const linked = correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, e.target.value); updateCurrent({ linkedRecordId: linked?.id, originalValue: linked?.rawValue || "Belum ada nilai raw tertaut", ruleChecks: {}, ruleNumbers: {}, provinceUpdateBa: "", proposedValue: "" }, "Tautkan rekaman sumber"); }}>
                   <option value="" disabled={!!selectedCase.linkedRecordId && !!correctionWithSourceMethod(selectedCase,state.dailyRecords).originPciMethod}>Pilih rekaman pada ruas dan survei ini</option>
                   {eligibleCorrectionRecords(selectedCase,state.dailyRecords).filter(r => selectedCase.cyclePeriod === undefined || periodForDate(state,r.date) === selectedCase.cyclePeriod).map(r => <option key={r.id} value={r.id}>{r.id} · {r.date} · {r.rawValue}</option>)}

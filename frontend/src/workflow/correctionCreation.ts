@@ -1,3 +1,4 @@
+import {stagedFindingLinkError} from './ba/scopedCorrectionLink';
 import { correctionSourceStage, isAdministrativeReminder } from './correctionSourcePolicy';
 import type { CorrectionCase, OperationalWorkflowState } from './model';
 import { periodForDate } from './workflowRevisions';
@@ -12,6 +13,7 @@ export function correctionCreationError(state: OperationalWorkflowState, n: Corr
   if (isAdministrativeReminder(n.source)) return 'Gunakan menu Notifikasi untuk pengingat administratif, bukan temuan mutu.';
   const sourceStage = correctionSourceStage(n.source);
   if (!sourceStage || sourceStage !== n.blockedStage) return 'Sumber temuan tidak sesuai tahap asal.';
+  const scopedError=stagedFindingLinkError(state,n,true);if(scopedError)return scopedError;
   if (n.status !== 'Terbuka' || n.approval !== 'Draft' || n.retest !== 'Belum Diuji' || n.executionResult || n.executionReference || n.retestReference || n.retestFailureReason || n.reviewNote?.trim() || Object.keys(n.verificationEvidence ?? {}).length || n.verification?.surveyor || n.verification?.teamLeader || n.verification?.balai) return 'Temuan baru tidak boleh membawa keputusan, pengesahan atau hasil pelaksanaan.';
   if (n.source === 'Uji coba gagal' && n.surveyType === 'PCI') {
     const method = productionPciMethod(state);

@@ -127,7 +127,7 @@ test('clarification is follow-up for the authorized auditor, never a new audit o
 
 import {sourceDocument,sourceDocumentKey} from '../sourceDocumentModel';
 import {sourceFormFixture} from '../testing/sourceFormFixture';
-import {transitionDocument} from '../ba/documentService';
+import {transitionDocument} from '../testing/documentServiceFixture';
 import {documentRepository} from '../ba/documentRepository';
 import {BA_TEMPLATES,fieldsFor} from '../ba/baTemplateModel';
 test('reviewed adverse staged source conclusion remains provider work; raw conclusion alone does not',()=>{

@@ -65,9 +65,13 @@ try {
       const { page, context } = await setup(role);
       await page.goto(`${baseUrl}/documents?testRoles=1`, { waitUntil: "domcontentloaded", timeout: 60000 });
       await openFilterPanels(page);
-      await page
-        .getByText("Siapkan BA dalam kewenangan Anda", { exact: true })
-        .click();
+      if (role === "PIC Balai / Pengguna Jasa") {
+        const url = new URL(page.url());
+        url.searchParams.set("tab", "Siapkan BA");
+        await page.goto(url.toString());
+      } else {
+        await page.getByText("Siapkan BA Audit 3", { exact: true }).click();
+      }
       const values = await page
         .getByLabel("Jenis dokumen BA")
         .locator("option")

@@ -98,7 +98,7 @@ export function currentTasks(packages:Record<string,OperationalWorkflowState>,cf
    const key=documentIdentityKey(identity),actors=documentActors(identity),target:Target={module:'document',packageId:pkg,identity};
    const duty=(role:WorkflowRole):Duty=>role===PROVIDER?'lead':role===CENTRE?'audit':'review';
    const names={kalibrasi:'Kalibrasi',konsistensi:'Konsistensi',internal:'Internal',duaMingguan:'Dua Mingguan',bertahap:'Bertahap',audit:'Audit',penerimaan:'Penerimaan'};
-   const label=`BA ${names[identity.kind]} · ${identity.survey}${identity.period?` · periode ${identity.period}`:''}${identity.kind==='audit'?` · tingkat ${identity.auditLevel}`:''}`;
+   const label=`BA ${names[identity.kind]} · ${identity.survey}${identity.period?` · periode ${identity.period}`:''}${identity.kind==='audit'?` · tingkat ${identity.auditLevel}`:''}${identity.activityRef?` · kegiatan ${identity.activityRef}`:''}${identity.acceptanceScope?` · ${identity.acceptanceScope==='final'?'penerimaan akhir':identity.acceptanceScope}`:''}`;
    if(v.status==='local-draft'&&cfg.documentOwners?.[key]?.includes(member.id)){
     for(const role of documentSubmitters(identity))add(key,label,'Belum diajukan',role,duty(role),target,'Dokumen Mutu');
    }else if(v.status==='submitted-local'){

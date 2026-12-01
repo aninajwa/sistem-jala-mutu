@@ -1,3 +1,5 @@
+import {ScopedEvidencePanel} from '../ba/ScopedEvidencePanel';
+import {appendScopedEvidence} from '../ba/scopedEvidence';
 import {stagedDecisionProjection} from '../ba/stagedDecisionProjection';
 import { evaluateSubmissionReadiness } from '../submissionReadiness';
 import {DocumentAttachments} from '../DocumentAttachments';
@@ -45,7 +47,7 @@ import { useWorkflowStage } from "./useWorkflowStage";
 
 export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
   const { selection, state, onUpdate, setNotice, onNavigate } = props;
-  const { baAccess, commit, updateSubmission, heading } =
+  const { baAccess, goToBA, commit, updateSubmission, heading } =
     useWorkflowStage(props);
   const [caseId, setCaseId] = useCorrectionSelection(state.project.id);
   type Stage4Tab = 'paket' | 'mutu' | 'penyerahan' | 'dokumen' | 'hasil' | 'bertahap' | 'keputusan' | 'ba' | 'monitor' | 'administrasi';
@@ -473,6 +475,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
             <Panel title="Status Pemeriksaan" icon={ShieldCheck}>{summary('Status',auditGateItems)}</Panel>
           </details>
         </>}
+        {isBalaiReview && tab==='ba' && <ScopedEvidencePanel key={state.project.id} state={state} kind="bertahap" onSave={input=>commit("Catat bukti kegiatan",input.reference,current=>{try{if(!props.principal||props.principal.role!==current.role||!props.principal.id.trim()||!props.principal.packageIds.includes(current.project.id))throw new Error('Paket di luar penugasan.');return appendScopedEvidence(current,input);}catch(error){setNotice(error instanceof Error?error.message:String(error),'error');return current;}},"Bukti kegiatan tersimpan.")} onOpen={id=>goToBA(id.kind,0,{survey:id.survey,activityRef:id.activityRef,acceptanceScope:id.acceptanceScope})}/>}
         {isBalaiReview && tab==='ba' && <Panel title="Berita Acara V&V Bertahap" icon={FileText}>{baAccess('bertahap','Susun BA V&V Bertahap')}</Panel>}
         {state.role==='Direktorat / Pusat' && tab==='monitor' && <>
           {sourceStatus}

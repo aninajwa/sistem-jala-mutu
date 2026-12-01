@@ -31,8 +31,9 @@ export function correctionMutationError(before:OperationalWorkflowState,after:Op
   if(!c){const creationError=correctionCreationError(before,n,after.corrections);if(creationError)return creationError;if(n.calibrationFinding){const reason=calibrationFindingCreationError(before,n);if(reason)return reason;}else if(n.source==='Pemeriksaan kalibrasi')return 'Temuan kalibrasi harus ditautkan pada pemeriksaan Balai.';if(![P,B].includes(role)||n.status!=='Terbuka'||n.approval!=='Draft'||!n.rejectionReason.trim()||!before.project.surveyTypes.includes(n.surveyType)||!before.project.routes.includes(n.road))return 'Kasus baru harus berasal dari lingkup paket dan dibuka oleh Penyedia atau Balai.';continue;}
   const keys=([...new Set([...Object.keys(c),...Object.keys(n)])] as (keyof CorrectionCase)[]).filter(k=>JSON.stringify(c[k])!==JSON.stringify(n[k]));
   if(c.status==='Ditutup')return 'Kasus ditutup hanya dapat dibaca; buat temuan baru dari pemeriksaan sumber.';
-  if(['id','source','blockedStage','road','stationing','surveyType','severity','rejectionReason','calibrationFinding','cyclePeriod','returnStage','originReference','originPciMethod'].some(k=>keys.includes(k as keyof CorrectionCase)))return 'Identitas temuan tidak boleh diganti dalam tindak lanjut.';
+  if(['id','source','blockedStage','road','stationing','surveyType','severity','rejectionReason','calibrationFinding','cyclePeriod','returnStage','originReference','originPciMethod','stagedActivityFinding'].some(k=>keys.includes(k as keyof CorrectionCase)))return 'Identitas temuan tidak boleh diganti dalam tindak lanjut.';
   const priorMethod=correctionWithSourceMethod(c,before.dailyRecords).originPciMethod;
+  if(c.stagedActivityFinding&&keys.includes('linkedRecordId'))return 'Rekaman temuan kegiatan tidak boleh diganti.';
   if(keys.includes('linkedRecordId') && priorMethod && !n.linkedRecordId && c.linkedRecordId) return 'Rekaman sumber dengan metode PCI yang diketahui tidak boleh dilepas.';
   if(keys.includes('linkedRecordId') && n.linkedRecordId){
    const linked=correctionRecordLink(before.dailyRecords,n.road,n.surveyType,n.linkedRecordId);

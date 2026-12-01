@@ -4,7 +4,7 @@ import {createDemoWorkflow} from './demoScenario';
 import {correctionReviewer,correctionNextStep,correctionMutationError} from './checkpoint09Corrections';
 import {documentIdentityErrors,documentReviewContext} from './ba/documentContext09';
 import {documentActors} from './ba/documentWorkflow';
-import {documentInsights} from './documents/DocumentInsights09';
+import {documentInsights} from './documents/documentInsightModel';
 import {BA_TEMPLATES} from './ba/baTemplateModel';
 import type {WorkflowRole,CorrectionCase} from './model';
 const roles:WorkflowRole[]=['Penyedia Jasa / Ketua Tim','PIC Balai / Pengguna Jasa','Direktorat / Pusat','Admin'];

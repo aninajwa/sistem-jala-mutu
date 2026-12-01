@@ -4,14 +4,14 @@ import { effectiveProductionApproval } from '../workflow/workflowGate';
 import { periodicSurveyTypes } from '../workflow/reviewReadiness';
 import { stagedSurveyReviewMode } from '../workflow/stagedReviewPolicy';
 import { sourceInspectionStatus } from '../workflow/repository/sourceChecklistRepository';
-import { stagedDecisionProjection } from '../workflow/ba/stagedDecisionProjection';
+import { stagedDecisionProjection, scopedStagedDecisionProjection } from '../workflow/ba/stagedDecisionProjection';
 import { isAdministrativeReminder } from '../workflow/correctionSourcePolicy';
 import { projectDecisionHistory } from './biDecisionHistory';
 
 export const QUALITY_CATEGORIES = ['Kalibrasi','Persetujuan produksi','Verval berkala','Verval bertahap','Audit Tingkat 1','Audit Tingkat 2','Audit Tingkat 3','Penerimaan akhir'] as const;
 export type Category = typeof QUALITY_CATEGORIES[number];
 export type QualityStatus = 'Sesuai'|'Temuan'|'Belum diputuskan'|'Perlu pemeriksaan ulang'|'Klarifikasi'|'Diterima dengan catatan'|'Diterima bersyarat'|'Ditolak sebagian';
-export type QualityRow = {id:string;packageId:string;packageName:string;balai:string;survey:string;category:Category;object:string;status:QualityStatus;detail:string;date:string;period?:number;auditLevel?:1|2|3};
+export type QualityRow = {id:string;packageId:string;packageName:string;balai:string;survey:string;category:Category;object:string;status:QualityStatus;detail:string;date:string;period?:number;auditLevel?:1|2|3;activityRef?:string};
 export type QualityScope = Record<string,OperationalWorkflowState>;
 export const canAnalyze = (role:WorkflowRole) => role==='PIC Balai / Pengguna Jasa'||role==='Direktorat / Pusat';
 export const validScope = (packages:QualityScope) => Object.fromEntries(Object.entries(packages).filter(([id,s])=>id===s.project.id));
@@ -31,6 +31,7 @@ export function qualityRows(packages:QualityScope,role:WorkflowRole):QualityRow[
  const projection=stagedDecisionProjection(s,survey);
  add('Verval bertahap',survey,'Checklist sumber',projection?.status??'Belum diputuskan',[projection?.detail,result.complete?'':result.reason].filter(Boolean).join(' · '),projection?.date??'');
  }else{const r=s.submission.stagedReviews?.[survey];add('Verval bertahap',survey,'Review Balai',decision(r?.decision),r?.note||'',r?.reviewedAt||'');}
+ for(const activity of scopedStagedDecisionProjection(s,survey)){add('Verval bertahap',survey,`Kegiatan ${activity.activityRef}`,activity.status,`${activity.reference} · ${activity.detail}`,activity.date);rows[rows.length-1].activityRef=activity.activityRef;}
  }
  const active=s.activeCyclePeriod??1;
  const cycles={...s.cycleHistory,[String(active)]:s.cycle};
@@ -81,3 +82,6 @@ export function caseClosureDays(s:OperationalWorkflowState|undefined,id:string):
 
 /** Conflicting same-ID records are not counted as trustworthy cases. */
 export function qualityCaseConflicts(packages:QualityScope,role:WorkflowRole){if(!canAnalyze(role))return [];return Object.entries(validScope(packages)).flatMap(([packageId,s])=>{const groups=new Map<string,typeof s.corrections>();for(const c of s.corrections){if(c.id)groups.set(c.id,[...(groups.get(c.id)??[]),c]);}return [...groups.entries()].filter(([,g])=>g.some(c=>JSON.stringify(c)!==JSON.stringify(g[0]))).map(([id])=>({packageId,packageName:s.project.packageName,id}));});}
+
+/** Keep aggregate stage decisions separate from activity-level reviews. */
+export function qualityReviewScope(rows:readonly QualityRow[],scope:"stage"|"activity"){return rows.filter(r=>scope==="activity"?r.category==="Verval bertahap"&&!!r.activityRef:!r.activityRef);}

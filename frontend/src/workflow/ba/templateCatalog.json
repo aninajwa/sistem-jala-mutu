@@ -16541,262 +16541,6 @@
         "section": "Identitas dokumen"
       },
       {
-        "id": "word/document.xml:p503:m0",
-        "part": "word/document.xml",
-        "paragraph": 503,
-        "match": 0,
-        "placeholder": "........................",
-        "label": "Nomor:",
-        "context": "Nomor: ........................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p504:m0",
-        "part": "word/document.xml",
-        "paragraph": 504,
-        "match": 0,
-        "placeholder": "...............",
-        "label": "Pada hari ini",
-        "context": "Pada hari ini ............... tanggal ............... bulan ............... tahun Dua Ribu Dua Puluh Lima (2025), kami yang bertanda tangan di bawah ini:",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p504:m1",
-        "part": "word/document.xml",
-        "paragraph": 504,
-        "match": 1,
-        "placeholder": "...............",
-        "label": "Pada hari ini ............... tanggal",
-        "context": "Pada hari ini ............... tanggal ............... bulan ............... tahun Dua Ribu Dua Puluh Lima (2025), kami yang bertanda tangan di bawah ini:",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p504:m2",
-        "part": "word/document.xml",
-        "paragraph": 504,
-        "match": 2,
-        "placeholder": "...............",
-        "label": ".............. tanggal ............... bulan",
-        "context": "Pada hari ini ............... tanggal ............... bulan ............... tahun Dua Ribu Dua Puluh Lima (2025), kami yang bertanda tangan di bawah ini:",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p505:m0",
-        "part": "word/document.xml",
-        "paragraph": 505,
-        "match": 0,
-        "placeholder": "........................................................",
-        "label": "Nama :",
-        "context": "Nama : ........................................................ NIP : ........................................................ Jabatan : Pejabat Pembuat Komitmen Satuan Kerja : ...........................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p505:m1",
-        "part": "word/document.xml",
-        "paragraph": 505,
-        "match": 1,
-        "placeholder": "........................................................",
-        "label": "...................................... NIP :",
-        "context": "Nama : ........................................................ NIP : ........................................................ Jabatan : Pejabat Pembuat Komitmen Satuan Kerja : ...........................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p505:m2",
-        "part": "word/document.xml",
-        "paragraph": 505,
-        "match": 2,
-        "placeholder": "........................................................",
-        "label": "an : Pejabat Pembuat Komitmen Satuan Kerja :",
-        "context": "Nama : ........................................................ NIP : ........................................................ Jabatan : Pejabat Pembuat Komitmen Satuan Kerja : ...........................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p505:m3",
-        "part": "word/document.xml",
-        "paragraph": 505,
-        "match": 3,
-        "placeholder": "........................................................",
-        "label": "................................... Alamat :",
-        "context": "Nama : ........................................................ NIP : ........................................................ Jabatan : Pejabat Pembuat Komitmen Satuan Kerja : ...........................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p506:m0",
-        "part": "word/document.xml",
-        "paragraph": 506,
-        "match": 0,
-        "placeholder": "........................................................",
-        "label": "Nama :",
-        "context": "Nama : ........................................................ Jabatan : ........................................................ Perusahaan : ........................................................ Alamat : ..........",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p506:m1",
-        "part": "word/document.xml",
-        "paragraph": 506,
-        "match": 1,
-        "placeholder": "........................................................",
-        "label": ".................................. Jabatan :",
-        "context": "Nama : ........................................................ Jabatan : ........................................................ Perusahaan : ........................................................ Alamat : ..........",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p506:m2",
-        "part": "word/document.xml",
-        "paragraph": 506,
-        "match": 2,
-        "placeholder": "........................................................",
-        "label": "............................... Perusahaan :",
-        "context": "Nama : ........................................................ Jabatan : ........................................................ Perusahaan : ........................................................ Alamat : ..........",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p506:m3",
-        "part": "word/document.xml",
-        "paragraph": 506,
-        "match": 3,
-        "placeholder": "........................................................",
-        "label": "................................... Alamat :",
-        "context": "Nama : ........................................................ Jabatan : ........................................................ Perusahaan : ........................................................ Alamat : ..........",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p558:m0",
-        "part": "word/document.xml",
-        "paragraph": 558,
-        "match": 0,
-        "placeholder": "........................................................",
-        "label": "a dan/atau verifikasi & validasi (bila ada):",
-        "context": "Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ......................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p558:m1",
-        "part": "word/document.xml",
-        "paragraph": 558,
-        "match": 1,
-        "placeholder": "........................................................",
-        "label": "............................................",
-        "context": "Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ......................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p558:m2",
-        "part": "word/document.xml",
-        "paragraph": 558,
-        "match": 2,
-        "placeholder": "........................................................",
-        "label": "............................................",
-        "context": "Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ......................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p559:m0",
-        "part": "word/document.xml",
-        "paragraph": 559,
-        "match": 0,
-        "placeholder": "........................................................",
-        "label": "harus dilakukan oleh PIHAK KEDUA (bila ada):",
-        "context": "Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ .....................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p559:m1",
-        "part": "word/document.xml",
-        "paragraph": 559,
-        "match": 1,
-        "placeholder": "........................................................",
-        "label": "............................................",
-        "context": "Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ .....................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p559:m2",
-        "part": "word/document.xml",
-        "paragraph": 559,
-        "match": 2,
-        "placeholder": "........................................................",
-        "label": "............................................",
-        "context": "Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ .....................................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p562:m0",
-        "part": "word/document.xml",
-        "paragraph": 562,
-        "match": 0,
-        "placeholder": "...........................",
-        "label": "Dibuat di:",
-        "context": "Dibuat di: ........................... Tanggal: .............................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p562:m1",
-        "part": "word/document.xml",
-        "paragraph": 562,
-        "match": 1,
-        "placeholder": ".............................",
-        "label": "uat di: ........................... Tanggal:",
-        "context": "Dibuat di: ........................... Tanggal: .............................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p569:m0",
-        "part": "word/document.xml",
-        "paragraph": 569,
-        "match": 0,
-        "placeholder": ".....................",
-        "label": "(",
-        "context": "(.....................)",
-        "section": "Identitas dokumen",
-        "tableRow": 3,
-        "tableColumn": 0,
-        "columnLabel": "PIHAK KEDUA"
-      },
-      {
-        "id": "word/document.xml:p570:m0",
-        "part": "word/document.xml",
-        "paragraph": 570,
-        "match": 0,
-        "placeholder": ".....................",
-        "label": "(",
-        "context": "(.....................)",
-        "section": "Identitas dokumen",
-        "tableRow": 3,
-        "tableColumn": 1,
-        "columnLabel": "PIHAK PERTAMA"
-      },
-      {
-        "id": "word/document.xml:p572:m0",
-        "part": "word/document.xml",
-        "paragraph": 572,
-        "match": 0,
-        "placeholder": "........................",
-        "label": "Kepala Satuan Kerja",
-        "context": "Kepala Satuan Kerja ........................",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p573:m0",
-        "part": "word/document.xml",
-        "paragraph": 573,
-        "match": 0,
-        "placeholder": "................................",
-        "label": "(",
-        "context": "(................................) ",
-        "section": "Identitas dokumen"
-      },
-      {
-        "id": "word/document.xml:p574:m0",
-        "part": "word/document.xml",
-        "paragraph": 574,
-        "match": 0,
-        "placeholder": "...........................",
-        "label": "NIP.",
-        "context": "NIP. ...........................",
-        "section": "Identitas dokumen"
-      },
-      {
         "id": "word/document.xml:empty:t1:r1:c1",
         "part": "word/document.xml",
         "paragraph": 0,
@@ -20277,446 +20021,6 @@
         }
       },
       {
-        "id": "word/document.xml:empty:t17:r1:c1",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "No. Ruas",
-        "context": "1.",
-        "section": "Rincian data",
-        "tableRow": 1,
-        "tableColumn": 1,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 1,
-          "column": 1
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r1:c2",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Nama Ruas",
-        "context": "1.",
-        "section": "Rincian data",
-        "tableRow": 1,
-        "tableColumn": 2,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 1,
-          "column": 2
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r1:c3",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Tanggal Survei",
-        "context": "1.",
-        "section": "Rincian data",
-        "tableRow": 1,
-        "tableColumn": 3,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 1,
-          "column": 3
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r1:c4",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Panjang (KM)",
-        "context": "1.",
-        "section": "Rincian data",
-        "tableRow": 1,
-        "tableColumn": 4,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 1,
-          "column": 4
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r1:c5",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Keterangan",
-        "context": "1.",
-        "section": "Rincian data",
-        "tableRow": 1,
-        "tableColumn": 5,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 1,
-          "column": 5
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r2:c1",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "No. Ruas",
-        "context": "2.",
-        "section": "Rincian data",
-        "tableRow": 2,
-        "tableColumn": 1,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 2,
-          "column": 1
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r2:c2",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Nama Ruas",
-        "context": "2.",
-        "section": "Rincian data",
-        "tableRow": 2,
-        "tableColumn": 2,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 2,
-          "column": 2
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r2:c3",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Tanggal Survei",
-        "context": "2.",
-        "section": "Rincian data",
-        "tableRow": 2,
-        "tableColumn": 3,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 2,
-          "column": 3
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r2:c4",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Panjang (KM)",
-        "context": "2.",
-        "section": "Rincian data",
-        "tableRow": 2,
-        "tableColumn": 4,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 2,
-          "column": 4
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r2:c5",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Keterangan",
-        "context": "2.",
-        "section": "Rincian data",
-        "tableRow": 2,
-        "tableColumn": 5,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 2,
-          "column": 5
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r3:c1",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "No. Ruas",
-        "context": "3.",
-        "section": "Rincian data",
-        "tableRow": 3,
-        "tableColumn": 1,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 3,
-          "column": 1
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r3:c2",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Nama Ruas",
-        "context": "3.",
-        "section": "Rincian data",
-        "tableRow": 3,
-        "tableColumn": 2,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 3,
-          "column": 2
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r3:c3",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Tanggal Survei",
-        "context": "3.",
-        "section": "Rincian data",
-        "tableRow": 3,
-        "tableColumn": 3,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 3,
-          "column": 3
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r3:c4",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Panjang (KM)",
-        "context": "3.",
-        "section": "Rincian data",
-        "tableRow": 3,
-        "tableColumn": 4,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 3,
-          "column": 4
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r3:c5",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Keterangan",
-        "context": "3.",
-        "section": "Rincian data",
-        "tableRow": 3,
-        "tableColumn": 5,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 3,
-          "column": 5
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r4:c1",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "No. Ruas",
-        "context": "dst",
-        "section": "Rincian data",
-        "tableRow": 4,
-        "tableColumn": 1,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 4,
-          "column": 1
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r4:c2",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Nama Ruas",
-        "context": "dst",
-        "section": "Rincian data",
-        "tableRow": 4,
-        "tableColumn": 2,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 4,
-          "column": 2
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r4:c3",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Tanggal Survei",
-        "context": "dst",
-        "section": "Rincian data",
-        "tableRow": 4,
-        "tableColumn": 3,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 4,
-          "column": 3
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r4:c4",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Panjang (KM)",
-        "context": "dst",
-        "section": "Rincian data",
-        "tableRow": 4,
-        "tableColumn": 4,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 4,
-          "column": 4
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t17:r4:c5",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "Keterangan",
-        "context": "dst",
-        "section": "Rincian data",
-        "tableRow": 4,
-        "tableColumn": 5,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 16,
-          "row": 4,
-          "column": 5
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t18:r1:c1",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "PIHAK PERTAMA",
-        "context": "",
-        "section": "Rincian data",
-        "tableRow": 1,
-        "tableColumn": 1,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 17,
-          "row": 1,
-          "column": 1
-        }
-      },
-      {
-        "id": "word/document.xml:empty:t18:r2:c1",
-        "part": "word/document.xml",
-        "paragraph": 0,
-        "match": 0,
-        "placeholder": "",
-        "label": "PIHAK PERTAMA",
-        "context": "",
-        "section": "Rincian data",
-        "tableRow": 2,
-        "tableColumn": 1,
-        "survey": null,
-        "required": false,
-        "target": {
-          "kind": "cell",
-          "table": 17,
-          "row": 2,
-          "column": 1
-        }
-      },
-      {
         "id": "word/document.xml:group:IRI:Keputusan penerimaan",
         "part": "word/document.xml",
         "paragraph": 0,
@@ -20938,6 +20242,719 @@
             482
           ]
         }
+      },
+      {
+        "id": "word/document.xml:p503:m0",
+        "part": "word/document.xml",
+        "paragraph": 503,
+        "match": 0,
+        "placeholder": "........................",
+        "label": "Nomor:",
+        "context": "Nomor: ........................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p504:m0",
+        "part": "word/document.xml",
+        "paragraph": 504,
+        "match": 0,
+        "placeholder": "...............",
+        "label": "Hari",
+        "context": "Pada hari ini ............... tanggal ............... bulan ............... tahun Dua Ribu Dua Puluh Lima (2025), kami yang bertanda tangan di bawah ini:",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p504:m1",
+        "part": "word/document.xml",
+        "paragraph": 504,
+        "match": 1,
+        "placeholder": "...............",
+        "label": "Tanggal",
+        "context": "Pada hari ini ............... tanggal ............... bulan ............... tahun Dua Ribu Dua Puluh Lima (2025), kami yang bertanda tangan di bawah ini:",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p504:m2",
+        "part": "word/document.xml",
+        "paragraph": 504,
+        "match": 2,
+        "placeholder": "...............",
+        "label": "Bulan",
+        "context": "Pada hari ini ............... tanggal ............... bulan ............... tahun Dua Ribu Dua Puluh Lima (2025), kami yang bertanda tangan di bawah ini:",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p505:m0",
+        "part": "word/document.xml",
+        "paragraph": 505,
+        "match": 0,
+        "placeholder": "........................................................",
+        "label": "Nama PPK",
+        "context": "Nama : ........................................................ NIP : ........................................................ Jabatan : Pejabat Pembuat Komitmen Satuan Kerja : ........................................................ Alamat : ........................................................ Selanjutnya disebut sebagai PIHAK PERTAMA",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p505:m1",
+        "part": "word/document.xml",
+        "paragraph": 505,
+        "match": 1,
+        "placeholder": "........................................................",
+        "label": "NIP PPK",
+        "context": "Nama : ........................................................ NIP : ........................................................ Jabatan : Pejabat Pembuat Komitmen Satuan Kerja : ........................................................ Alamat : ........................................................ Selanjutnya disebut sebagai PIHAK PERTAMA",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p505:m2",
+        "part": "word/document.xml",
+        "paragraph": 505,
+        "match": 2,
+        "placeholder": "........................................................",
+        "label": "Satuan Kerja",
+        "context": "Nama : ........................................................ NIP : ........................................................ Jabatan : Pejabat Pembuat Komitmen Satuan Kerja : ........................................................ Alamat : ........................................................ Selanjutnya disebut sebagai PIHAK PERTAMA",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p505:m3",
+        "part": "word/document.xml",
+        "paragraph": 505,
+        "match": 3,
+        "placeholder": "........................................................",
+        "label": "Alamat PPK",
+        "context": "Nama : ........................................................ NIP : ........................................................ Jabatan : Pejabat Pembuat Komitmen Satuan Kerja : ........................................................ Alamat : ........................................................ Selanjutnya disebut sebagai PIHAK PERTAMA",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p506:m0",
+        "part": "word/document.xml",
+        "paragraph": 506,
+        "match": 0,
+        "placeholder": "........................................................",
+        "label": "Nama perwakilan Penyedia",
+        "context": "Nama : ........................................................ Jabatan : ........................................................ Perusahaan : ........................................................ Alamat : ........................................................ Selanjutnya disebut sebagai PIHAK KEDUA",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p506:m1",
+        "part": "word/document.xml",
+        "paragraph": 506,
+        "match": 1,
+        "placeholder": "........................................................",
+        "label": "Jabatan",
+        "context": "Nama : ........................................................ Jabatan : ........................................................ Perusahaan : ........................................................ Alamat : ........................................................ Selanjutnya disebut sebagai PIHAK KEDUA",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p506:m2",
+        "part": "word/document.xml",
+        "paragraph": 506,
+        "match": 2,
+        "placeholder": "........................................................",
+        "label": "Perusahaan",
+        "context": "Nama : ........................................................ Jabatan : ........................................................ Perusahaan : ........................................................ Alamat : ........................................................ Selanjutnya disebut sebagai PIHAK KEDUA",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p506:m3",
+        "part": "word/document.xml",
+        "paragraph": 506,
+        "match": 3,
+        "placeholder": "........................................................",
+        "label": "Alamat Penyedia",
+        "context": "Nama : ........................................................ Jabatan : ........................................................ Perusahaan : ........................................................ Alamat : ........................................................ Selanjutnya disebut sebagai PIHAK KEDUA",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p558:m0",
+        "part": "word/document.xml",
+        "paragraph": 558,
+        "match": 0,
+        "placeholder": "........................................................",
+        "label": "Catatan hasil pemeriksaan (bila ada)",
+        "context": "Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p558:m1",
+        "part": "word/document.xml",
+        "paragraph": 558,
+        "match": 1,
+        "placeholder": "........................................................",
+        "label": "Catatan tambahan (bila ada)",
+        "context": "Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p558:m2",
+        "part": "word/document.xml",
+        "paragraph": 558,
+        "match": 2,
+        "placeholder": "........................................................",
+        "label": "Catatan tambahan (bila ada)",
+        "context": "Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p559:m0",
+        "part": "word/document.xml",
+        "paragraph": 559,
+        "match": 0,
+        "placeholder": "........................................................",
+        "label": "Tindakan perbaikan (bila ada)",
+        "context": "Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p559:m1",
+        "part": "word/document.xml",
+        "paragraph": 559,
+        "match": 1,
+        "placeholder": "........................................................",
+        "label": "Tindakan tambahan (bila ada)",
+        "context": "Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p559:m2",
+        "part": "word/document.xml",
+        "paragraph": 559,
+        "match": 2,
+        "placeholder": "........................................................",
+        "label": "Tindakan tambahan (bila ada)",
+        "context": "Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen"
+      },
+      {
+        "id": "word/document.xml:p562:m0",
+        "part": "word/document.xml",
+        "paragraph": 562,
+        "match": 0,
+        "placeholder": "...........................",
+        "label": "Dibuat di:",
+        "context": "Dibuat di: ........................... Tanggal: .............................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen",
+        "required": false
+      },
+      {
+        "id": "word/document.xml:p562:m1",
+        "part": "word/document.xml",
+        "paragraph": 562,
+        "match": 1,
+        "placeholder": ".............................",
+        "label": "Tanggal pengesahan",
+        "context": "Dibuat di: ........................... Tanggal: .............................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen",
+        "required": false
+      },
+      {
+        "id": "word/document.xml:p569:m0",
+        "part": "word/document.xml",
+        "paragraph": 569,
+        "match": 0,
+        "placeholder": ".....................",
+        "label": "Nama penandatangan Penyedia",
+        "context": "(.....................)",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen",
+        "tableRow": 3,
+        "tableColumn": 0,
+        "columnLabel": "PIHAK KEDUA",
+        "required": false
+      },
+      {
+        "id": "word/document.xml:p570:m0",
+        "part": "word/document.xml",
+        "paragraph": 570,
+        "match": 0,
+        "placeholder": ".....................",
+        "label": "Nama penandatangan PPK",
+        "context": "(.....................)",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen",
+        "tableRow": 3,
+        "tableColumn": 1,
+        "columnLabel": "PIHAK PERTAMA",
+        "required": false
+      },
+      {
+        "id": "word/document.xml:p572:m0",
+        "part": "word/document.xml",
+        "paragraph": 572,
+        "match": 0,
+        "placeholder": "........................",
+        "label": "Kepala Satuan Kerja",
+        "context": "Kepala Satuan Kerja ........................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen",
+        "required": false
+      },
+      {
+        "id": "word/document.xml:p573:m0",
+        "part": "word/document.xml",
+        "paragraph": 573,
+        "match": 0,
+        "placeholder": "................................",
+        "label": "Nama Kepala Satuan Kerja",
+        "context": "(................................) ",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen",
+        "required": false
+      },
+      {
+        "id": "word/document.xml:p574:m0",
+        "part": "word/document.xml",
+        "paragraph": 574,
+        "match": 0,
+        "placeholder": "...........................",
+        "label": "NIP.",
+        "context": "NIP. ...........................",
+        "survey": "Survei Pendahuluan",
+        "section": "Identitas dokumen",
+        "required": false
+      },
+      {
+        "id": "word/document.xml:empty:t17:r1:c1",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "No. Ruas",
+        "context": "1.",
+        "section": "Rincian data",
+        "tableRow": 1,
+        "tableColumn": 1,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 1,
+          "column": 1
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r1:c2",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Nama Ruas",
+        "context": "1.",
+        "section": "Rincian data",
+        "tableRow": 1,
+        "tableColumn": 2,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 1,
+          "column": 2
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r1:c3",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Tanggal Survei",
+        "context": "1.",
+        "section": "Rincian data",
+        "tableRow": 1,
+        "tableColumn": 3,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 1,
+          "column": 3
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r1:c4",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Panjang (KM)",
+        "context": "1.",
+        "section": "Rincian data",
+        "tableRow": 1,
+        "tableColumn": 4,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 1,
+          "column": 4
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r1:c5",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Keterangan",
+        "context": "1.",
+        "section": "Rincian data",
+        "tableRow": 1,
+        "tableColumn": 5,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 1,
+          "column": 5
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r2:c1",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "No. Ruas",
+        "context": "2.",
+        "section": "Rincian data",
+        "tableRow": 2,
+        "tableColumn": 1,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 2,
+          "column": 1
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r2:c2",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Nama Ruas",
+        "context": "2.",
+        "section": "Rincian data",
+        "tableRow": 2,
+        "tableColumn": 2,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 2,
+          "column": 2
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r2:c3",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Tanggal Survei",
+        "context": "2.",
+        "section": "Rincian data",
+        "tableRow": 2,
+        "tableColumn": 3,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 2,
+          "column": 3
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r2:c4",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Panjang (KM)",
+        "context": "2.",
+        "section": "Rincian data",
+        "tableRow": 2,
+        "tableColumn": 4,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 2,
+          "column": 4
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r2:c5",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Keterangan",
+        "context": "2.",
+        "section": "Rincian data",
+        "tableRow": 2,
+        "tableColumn": 5,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 2,
+          "column": 5
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r3:c1",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "No. Ruas",
+        "context": "3.",
+        "section": "Rincian data",
+        "tableRow": 3,
+        "tableColumn": 1,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 3,
+          "column": 1
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r3:c2",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Nama Ruas",
+        "context": "3.",
+        "section": "Rincian data",
+        "tableRow": 3,
+        "tableColumn": 2,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 3,
+          "column": 2
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r3:c3",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Tanggal Survei",
+        "context": "3.",
+        "section": "Rincian data",
+        "tableRow": 3,
+        "tableColumn": 3,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 3,
+          "column": 3
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r3:c4",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Panjang (KM)",
+        "context": "3.",
+        "section": "Rincian data",
+        "tableRow": 3,
+        "tableColumn": 4,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 3,
+          "column": 4
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r3:c5",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Keterangan",
+        "context": "3.",
+        "section": "Rincian data",
+        "tableRow": 3,
+        "tableColumn": 5,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 3,
+          "column": 5
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r4:c1",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "No. Ruas",
+        "context": "dst",
+        "section": "Rincian data",
+        "tableRow": 4,
+        "tableColumn": 1,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 4,
+          "column": 1
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r4:c2",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Nama Ruas",
+        "context": "dst",
+        "section": "Rincian data",
+        "tableRow": 4,
+        "tableColumn": 2,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 4,
+          "column": 2
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r4:c3",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Tanggal Survei",
+        "context": "dst",
+        "section": "Rincian data",
+        "tableRow": 4,
+        "tableColumn": 3,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 4,
+          "column": 3
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r4:c4",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Panjang (KM)",
+        "context": "dst",
+        "section": "Rincian data",
+        "tableRow": 4,
+        "tableColumn": 4,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 4,
+          "column": 4
+        }
+      },
+      {
+        "id": "word/document.xml:empty:t17:r4:c5",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Keterangan",
+        "context": "dst",
+        "section": "Rincian data",
+        "tableRow": 4,
+        "tableColumn": 5,
+        "survey": "Survei Pendahuluan",
+        "required": false,
+        "target": {
+          "kind": "cell",
+          "table": 16,
+          "row": 4,
+          "column": 5
+        }
+      },
+      {
+        "id": "word/document.xml:group:Survei Pendahuluan:Keputusan penerimaan",
+        "part": "word/document.xml",
+        "paragraph": 0,
+        "match": 0,
+        "placeholder": "",
+        "label": "Keputusan penerimaan",
+        "context": "Keputusan penerimaan",
+        "section": "Keputusan dan periode penerimaan",
+        "survey": "Survei Pendahuluan",
+        "required": true,
+        "choices": [
+          "DITERIMA",
+          "DITERIMA DENGAN CATATAN",
+          "DITOLAK"
+        ],
+        "target": {
+          "kind": "paragraph-group",
+          "paragraphs": [
+            555,
+            556,
+            557
+          ]
+        }
       }
     ],
     "bodyRanges": {
@@ -20972,6 +20989,10 @@
       "RNI": [
         177,
         202
+      ],
+      "Survei Pendahuluan": [
+        202,
+        248
       ]
     },
     "parts": {
@@ -20979,7 +21000,17 @@
       "headers": [],
       "footers": []
     },
-    "attachmentRequirements": []
+    "attachmentRequirements": [],
+    "scopeAttachmentRequirements": {
+      "Survei Pendahuluan": [
+        "Dokumentasi Survei Pendahuluan (foto/video)",
+        "Peta lokasi survei dan titik-titik yang memerlukan perhatian khusus",
+        "Hasil identifikasi kondisi umum ruas jalan",
+        "Hasil identifikasi kebutuhan survei detail dan manual",
+        "Hasil verifikasi akses dan kondisi lalu lintas",
+        "Hasil koordinasi dengan pihak terkait"
+      ]
+    }
   },
   {
     "id": "duaMingguan",

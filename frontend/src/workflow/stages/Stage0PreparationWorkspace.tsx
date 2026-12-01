@@ -34,7 +34,7 @@ import { useWorkflowStage } from "./useWorkflowStage";
 import { preparationSubmissionEligibility } from '../preparationSubmissionPolicy';
 export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
   const { selection, state, onUpdate, setNotice, onNavigate } = props;
-  const { commit, setPreparation, setCheck, heading, renderChecklist } =
+  const { commit, setPreparation, setCheck, heading, renderChecklist, goToBA } =
     useWorkflowStage(props);
   const [draft,setDraft]=usePersistedDraft<Record<string,string>>(`jala-ui-draft:${state.project.id}:${state.role}:Stage0PreparationWorkspace`,{});
   const saveText = (key: string, value: string) =>
@@ -250,6 +250,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
 
       </div>
       <div id="stage0-role-work" />
+      <button type="button" className="wf-button" onClick={()=>goToBA("penerimaan",0,{survey:"Survei Pendahuluan"})}>BA Penerimaan Survei Pendahuluan</button>
       {state.role === "Penyedia Jasa / Ketua Tim" ? (
         <div className="workflow-role-block provider">
 
