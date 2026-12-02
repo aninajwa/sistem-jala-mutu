@@ -1,4 +1,4 @@
--- RANCANGAN — belum dipasang. Review dulu, uji di Sandbox, baru pasang di Jala-Mutu.
+-- DIPASANG di Jala-Mutu 2026-12-02 (salinan di backend/db-reference/*-applied.sql). Review dulu, uji di Sandbox, baru pasang di Jala-Mutu.
 --
 -- Antrean review (GET /api/review-queue) dalam SATU panggilan.
 --

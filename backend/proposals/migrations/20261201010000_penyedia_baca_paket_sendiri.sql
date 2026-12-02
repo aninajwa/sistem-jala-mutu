@@ -1,4 +1,4 @@
--- RANCANGAN — belum dipasang. Review dulu, uji di Sandbox, baru pasang di Jala-Mutu.
+-- DIPASANG di Jala-Mutu 2026-12-02 (salinan di backend/db-reference/*-applied.sql). Review dulu, uji di Sandbox, baru pasang di Jala-Mutu.
 --
 -- Isolasi antar-penyedia. Hari ini beberapa cek akses hanya bertanya "apakah pemanggil
 -- penyedia_jasa?", bukan "apakah paket ini miliknya?". Akibatnya penyedia A bisa:
@@ -112,11 +112,12 @@ as $function$
   select exists (
     select 1
     from public.pengguna u
+    -- Explicit ON joins: pengguna also has a personel_id column, so USING (personel_id) is ambiguous.
     join public.kualifikasi_personel k on k.personel_id::text = p_personel and k.kualifikasi_id::text = p_kualifikasi
-    join public.personel pe using (personel_id)
-    join public.anggota_tim a using (personel_id)
-    join public.tim_survei ti using (tim_id)
-    join public.paket_kontrak p using (paket_id)
+    join public.personel pe on pe.personel_id = k.personel_id
+    join public.anggota_tim a on a.personel_id = k.personel_id
+    join public.tim_survei ti on ti.tim_id = a.tim_id
+    join public.paket_kontrak p on p.paket_id = ti.paket_id
     where u.auth_user_id = auth.uid() and not coalesce(u.terkunci, false)
       and pe.penyedia_id = p.penyedia_id and p.status = 'DRAFT' and p.created_by = u.pengguna_id
       and exists (select 1 from public.pengguna_peran pp join public.peran r using (peran_id)
