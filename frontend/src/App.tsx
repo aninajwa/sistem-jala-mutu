@@ -42,6 +42,7 @@ import type { WorkflowRole } from "./workflow/model";
 import { derivePackageStage } from "./workflow/packageStore";
 import { buildRoleNavigation } from "./workflow/roleNavigation";
 import { ROLE_ROUTE_ACCESS, canAccessRoute } from "./workflow/workflowConfig";
+import { useServerTaskCount } from "./pages/serverNotificationCount";
 
 // Pages load on first visit; they all render inside the <Suspense> around the content area.
 const named = <M, K extends keyof M>(load: () => Promise<M>, key: K) =>
@@ -122,6 +123,7 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
     return startNotificationScheduler();
   }, [authenticatedRole]);
   const [location, setLocation] = useLocation();
+  const serverTaskCount = useServerTaskCount(Boolean(authenticatedRole), location);
   const query = useSearch();
   const requestedPackageId = new URLSearchParams(query).get("paket");
   const serverPackageId =
@@ -591,6 +593,7 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
             activeRole={packageStore.activeRole}
             onSwitchRole={switchRole}
             onOpenMobile={() => setMobileOpen(true)}
+            notificationCount={authenticatedRole ? serverTaskCount : undefined}
           />
 
           <div className="content" id="main-content" tabIndex={-1}>
