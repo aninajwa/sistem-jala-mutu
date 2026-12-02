@@ -22,6 +22,7 @@ import {
   type SurveyTeam,
   type SurveyToolAssignment,
 } from './serverStage3Data';
+import { ServerDailyEquipmentCheckPanel } from './ServerDailyEquipmentCheckPanel';
 
 function display(value: unknown) {
   if (value === null || value === undefined || value === '') return '—';
@@ -222,6 +223,7 @@ export function ServerStage3DailyWorkspace({ packageId, role, onNavigate }: { pa
     <header className="wf-head"><div><div className="wf-eyebrow">TAHAP 3A</div><h2 className="wf-title">Pelaksanaan Survei Harian</h2><p className="wf-subtitle">Sesi dan segmen dibaca dari server; formulir Penyedia menggunakan prasyarat uji coba, alat, tim dan ruas yang tersedia dari server.</p></div><div className="wf-toolbar"><button type="button" className="wf-button" onClick={() => navigate('/entry:Validasi produksi')}><ArrowLeft size={13} /> Tahap 2</button><button type="button" className="wf-button primary" onClick={() => navigate('/verification:Verval 14 hari')}><ArrowRight size={13} /> Tahap 3B</button></div></header>
     {notice && <p role="status" className="wf-callout">{notice}</p>}
     {formError && <p role="alert" className="wf-callout danger">{formError}</p>}
+    {!supportLoading && <ServerDailyEquipmentCheckPanel packageId={packageId} provider={provider} teams={teams} />}
     <section className="wf-panel" aria-labelledby="server-stage3-sessions-title">
       <div className="wf-panel-head">
         <h3 id="server-stage3-sessions-title">Sesi survei · Paket #{packageId}</h3>
