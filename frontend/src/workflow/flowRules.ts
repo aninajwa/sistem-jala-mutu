@@ -1,3 +1,5 @@
+import { effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
+export { pendingQualityCases } from './productionReadiness';
 import {stagedFindingLinkError} from './ba/scopedCorrectionLink';
 import { isAdministrativeReminder } from './correctionSourcePolicy';
 import { CORRECTION_VERIFICATION_STEPS, correctionVerificationAttempt, correctionVerificationEvidenceErrors } from "./correctionVerificationEvidence";
@@ -18,7 +20,7 @@ export function fieldReadiness(state:OperationalWorkflowState): string[] {
   return [
     c.requiresReview?'Periode memerlukan pemeriksaan ulang':'',
     Object.values(state.cycleHistory??{}).some(period=>period.requiresReview)?'Periode terdahulu memerlukan pemeriksaan ulang':'',
-    state.productionApproval!=='Disetujui'?'BA persetujuan alat/metode belum disetujui':'',
+    !effectiveProductionApproval(state)?'Persetujuan alat/metode belum efektif; periksa BA, kalibrasi dan uji produksi':'',
     state.project.surveyTypes.some(type=>!c.selectedTypes.includes(type))?'Verval belum mencakup seluruh jenis dalam paket':'',
     state.project.surveyTypes.some(type=>!state.dailyRecords.some(r=>r.surveyType===type&&r.state==='Tercatat'&&state.project.routes.includes(r.road)))?'Rekaman valid untuk setiap jenis dalam paket belum lengkap':'',
     !c.periodCompleted?'Periode survei belum selesai':'',
@@ -46,17 +48,11 @@ export function semesterTwoReadiness(state:OperationalWorkflowState):string[] {
     !inPeriod(e.calibrationDate)||!e.calibrationReference.trim()?'Kalibrasi ulang IRI Semester II beserta referensi wajib':'',
     !inPeriod(e.validationDate)||e.validationDate<e.calibrationDate||!e.validationReference.trim()||!evaluateProductionTest('IRI',state.productionTests.IRI).passed?'Validasi ulang IRI setelah kalibrasi wajib lulus dan memiliki BA':'',
     !state.calibrations.some(c=>c.surveyType==='IRI'&&c.lastCalibrated>=e.calibrationDate&&inPeriod(c.lastCalibrated)&&c.dueDate>=state.simulationDate&&c.condition==='Baik')?'Rekaman kalibrasi ulang IRI Semester II belum dicatat di inventaris':'',
-    !inPeriod(state.productionTestDates?.IRI||'')||(state.productionTestDates?.IRI||'')<e.calibrationDate||state.productionApproval!=='Disetujui'?'Uji produksi IRI dan persetujuan metode harus diperbarui pada Semester II':'',
+    !inPeriod(state.productionTestDates?.IRI||'')||(state.productionTestDates?.IRI||'')<e.calibrationDate||!effectiveProductionApproval(state)?'Uji produksi IRI dan persetujuan metode harus diperbarui pada Semester II':'',
     !state.dailyRecords.some(r=>r.surveyType==='IRI'&&r.state==='Tercatat'&&inPeriod(r.date)&&state.project.routes.includes(r.road)&&r.date>=e.validationDate)?'Rekaman survei IRI Semester II setelah validasi belum tersedia':'',
     !inPeriod(e.uploadDate)||e.uploadDate<e.validationDate||!e.uploadValid?'Upload IRI Semester II harus berstatus VALID simulasi':'',
     !e.objectionsClosed?'Sanggah Semester II belum ditutup':'',
   ].filter(Boolean);
-}
-
-/** Only substantive open corrective cases block downstream gates.
- * H+0 reminders are notifications, not QA/QC findings. */
-export function pendingQualityCases(state:OperationalWorkflowState):CorrectionCase[] {
-  return state.corrections.filter(item=>item.status!=='Ditutup'&&!isAdministrativeReminder(item.source));
 }
 
 export function canMarkFinalReport(state:OperationalWorkflowState):boolean {
@@ -69,7 +65,7 @@ export function canMarkFinalReport(state:OperationalWorkflowState):boolean {
 export function termReadiness(state:OperationalWorkflowState,id:string):string[] {
   if(['T2','T3','T4'].includes(id)&&pendingQualityCases(state).length)return ['Kasus tindakan perbaikan masih terbuka; seluruh temuan terkait harus ditutup dan gate asal diperiksa ulang'];
   if(id==='T1'&&pendingQualityCases(state).some(c=>['Persiapan','Persiapan & SPMK','Kalibrasi','Validasi produksi'].includes(c.blockedStage)))return ['Temuan persiapan, kalibrasi atau validasi produksi masih terbuka'];
-  if(id==='T1')return state.project.preparation.reportApproval==='Disetujui'&&state.productionApproval==='Disetujui'&&state.calibrations.length>0&&state.calibrations.every(c=>c.dueDate>=state.simulationDate&&c.condition==='Baik'&&c.qualificationValid&&c.trainingVerified)&&state.project.surveyTypes.every(t=>state.calibrationChecklist[t]&&evaluateProductionTest(t,state.productionTests[t]).passed)?[]:['Persiapan, kalibrasi, metode dan uji produksi belum disetujui'];
+  if(id==='T1')return effectiveProductionApproval(state)&&state.calibrations.length>0&&state.calibrations.every(c=>c.dueDate>=state.simulationDate&&c.condition==='Baik'&&c.qualificationValid&&c.trainingVerified)&&state.project.surveyTypes.every(t=>state.calibrationChecklist[t]&&evaluateProductionTest(t,state.productionTests[t]).passed)?[]:['Persiapan, kalibrasi, metode dan uji produksi belum disetujui'];
   if(id==='T2'&&(state.cycle.requiresReview||Object.values(state.cycleHistory??{}).some(c=>c.requiresReview)))return ['Pemeriksaan ulang periode belum selesai'];
   if(id==='T3'&&state.audits.some(a=>a.requiresReview))return ['Pemeriksaan ulang audit belum selesai'];
   if(id==='T2')return state.dailyRecords.some(r=>r.state==='Tercatat')&&state.cycle.certificateId&&state.cycle.consistency==='Konsisten'&&!state.cycle.heldRecordIds.length?[]:['Rekaman lapangan dan BA verval konsisten wajib'];

@@ -26,6 +26,7 @@ import {
 import type { PageProps } from "../types";
 import "./verificationQueue.css";
 import "./adminMonitoringDetail.css";
+import "./directorateAudit.css";
 
 /** One shared workflow model; only the Directorate's audit level 3 is actionable here. */
 export default function DirectorateAuditPage(p: PageProps) {
@@ -55,6 +56,11 @@ export default function DirectorateAuditPage(p: PageProps) {
     DIRECTORATE_TABS.find((t) => t.label === p.activeTab)?.bucket ?? "siap";
   const title =
     DIRECTORATE_TABS.find((t) => t.bucket === view)?.label ?? "Perlu Diaudit";
+  useEffect(() => {
+    setQuery("");
+    setBalai("");
+    setDetail(null);
+  }, [view]);
   const needle = query.trim().toLocaleLowerCase("id");
   const hasHistory = (r: DirectorateAuditRow) =>
     directorateAuditHistory(r.state).length > 0;
@@ -94,19 +100,13 @@ export default function DirectorateAuditPage(p: PageProps) {
   return (
     <div className="b-directorate-audit">
       <WorkspaceHeading
-        eyebrow="ASSURANCE · DIREKTORAT"
-        title="Audit & Assurance"
+        eyebrow="PEMERIKSAAN MUTU · DIREKTORAT"
+        title="Audit Tingkat 3"
         description="Audit Tingkat 3 pada paket dalam cakupan pengawasan."
       />
-      <nav className="b-view-tabs" aria-label="Kategori audit pusat">
-        {DIRECTORATE_TABS.map((tab) => (
-          <button
-            key={tab.bucket}
-            aria-current={view === tab.bucket ? "page" : undefined}
-            onClick={() => p.setActiveTab(tab.label)}
-          >
-            {tab.label}
-          </button>
+      <nav className="b-view-tabs directorate-mobile-view-tabs" aria-label="Kategori audit Direktorat">
+        {DIRECTORATE_TABS.map(tab => (
+          <button type="button" key={tab.bucket} aria-current={view === tab.bucket ? "page" : undefined} onClick={() => p.setActiveTab(tab.label)}>{tab.label}</button>
         ))}
       </nav>
       <div className="kpi-grid balai-review-kpis">
@@ -163,8 +163,7 @@ export default function DirectorateAuditPage(p: PageProps) {
             </div>
           </FilterPanel>
           <p className="subtle" role="status">
-            {filtered.length} dari {visible.length} paket pada kategori{" "}
-            {title.toLowerCase()} · {rows.length} paket dalam cakupan audit
+            {filtered.length} dari {visible.length} paket · {rows.length} paket dalam cakupan audit
           </p>
           {view === "riwayat" ? (
             <div className="balai-history-scroll">
@@ -201,7 +200,7 @@ export default function DirectorateAuditPage(p: PageProps) {
                         <td>
                           {entries.length} rekaman status
                           {entries.some((h) => h.source === "snapshot")
-                            ? " termasuk arsip"
+                            ? " termasuk riwayat"
                             : ""}
                         </td>
                         <td>
@@ -256,7 +255,7 @@ export default function DirectorateAuditPage(p: PageProps) {
                     </small>
                     <dl className="b-audit-evidence">
                       <div>
-                        <dt>Referensi hasil Balai</dt>
+                        <dt>Audit Tingkat 2 Balai</dt>
                         <dd>{balaiAudit.status}</dd>
                       </div>
                       <div>
@@ -303,13 +302,7 @@ export default function DirectorateAuditPage(p: PageProps) {
                       : "Belum ada rekaman status audit tingkat 3 yang tersimpan."}
             </p>
           )}
-          <details className="c-data-note">
-            <summary>Status terkini & riwayat audit</summary>
-            <p>
-              Hasil audit mengikuti pemeriksaan terbaru. Keputusan sebelumnya
-              tetap tersedia pada riwayat.
-            </p>
-          </details>
+
         </div>
       </Section>
       {detail && (
@@ -357,18 +350,20 @@ export default function DirectorateAuditPage(p: PageProps) {
             {detail.kind === "blocker" ? (
               <>
                 <div className="admin-detail-field">
-                  <h3>Status audit tersimpan</h3>
+                  <h3>Status audit tercatat</h3>
                   <p>{detail.row.state.audits[2].status}</p>
                   {detail.row.state.audits[2].requiresReview && (
                     <p>
                       <Status value="Perlu Pemeriksaan Ulang" /> — kondisi
-                      terkini, bukan keputusan audit baru.
+                      terkini.
                     </p>
                   )}
                 </div>
                 <div className="admin-detail-field">
-                  <h3>Kondisi / Alasan</h3>
-                  <p>{detail.row.reason}</p>
+                  <h3>Hambatan pemeriksaan</h3>
+                  <ul className="directorate-blockers">
+                    {detail.row.reason.split(" · ").map((reason, index) => <li key={index}>{reason}</li>)}
+                  </ul>
                 </div>
                 <div className="admin-detail-field">
                   <h3>Prasyarat audit</h3>
@@ -407,7 +402,7 @@ export default function DirectorateAuditPage(p: PageProps) {
                     });
                   }}
                 >
-                  Buka Paket (lihat konteks)
+                  Lihat Paket
                 </button>
               </>
             ) : (
@@ -434,7 +429,7 @@ export default function DirectorateAuditPage(p: PageProps) {
                       <strong>
                         {entry.source === "current"
                           ? "Status terkini"
-                          : `Snapshot tersimpan ${i}`}
+                          : `Riwayat ${i}`}
                       </strong>
                       <p>
                         Status: {entry.status}
@@ -446,17 +441,14 @@ export default function DirectorateAuditPage(p: PageProps) {
                       {entry.note && <p>Catatan pemeriksa: {entry.note}</p>}
                       {entry.baNumber && (
                         <p>
-                          Referensi BA tercatat: {entry.baNumber} (bukan bukti
-                          pengesahan)
+                          Nomor referensi BA: {entry.baNumber} (belum membuktikan pengesahan)
                         </p>
                       )}
                     </div>
                   ))}
                 </div>
                 <p className="subtle">
-                  Status dalam review bukan keputusan akhir. Tanggal, pemeriksa,
-                  atau versi data tidak ditampilkan jika tidak tersedia dalam
-                  rekaman. Snapshot tidak dianggap sebagai BA yang disahkan.
+                  Status pemeriksaan belum merupakan keputusan akhir. Riwayat tidak menggantikan BA yang disahkan.
                 </p>
               </>
             )}

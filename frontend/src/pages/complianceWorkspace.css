@@ -36,3 +36,40 @@
 .qa-keys{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 14px;font-size:12px;color:#52677d}.qa-keys span{display:flex;align-items:center;gap:6px}.qa-keys i{width:10px;height:10px;border-radius:3px}.qa-package-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #e5ecf2}.qa-package-line p{margin:5px 0 0;font-size:12px;color:#52677d}.qa-pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;font-size:12px;color:#52677d}.qa-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.qa-mini{display:grid;grid-template-columns:minmax(70px,1fr) 2fr 25px;gap:8px;align-items:center;margin:12px 0;font-size:12px}.qa-bar-row strong small{font-weight:400}.qa-panel .qa-bar-row:focus-visible{outline:2px solid #147b83;outline-offset:2px}
 
 .qa-mini-button{width:100%;border:1px solid transparent;border-radius:6px;background:transparent;text-align:left;color:inherit;padding:6px;cursor:pointer}.qa-mini-button:hover,.qa-mini-button[aria-pressed=true]{background:#edf7f6;border-color:#a6ceca}
+
+/* Keep narrow-screen content within the workspace; wide tables scroll locally. */
+@media(max-width:540px){
+ .cm-workspace .qa-two{grid-template-columns:minmax(0,1fr)}
+ .cm-workspace .qa-panel,.cm-workspace .qa-two>*{min-width:0;max-width:100%;box-sizing:border-box}
+ .cm-workspace .qa-package-line{flex-wrap:wrap;overflow-wrap:anywhere}
+ .cm-workspace .cm-filters label{min-width:0;max-width:100%}
+ .cm-workspace .qa-panel-head label{flex-wrap:wrap;min-width:0;max-width:100%}
+ .cm-workspace .qa-panel-head select{max-width:100%;min-width:0}
+}
+
+/* EA-04: the shell uses CSS grid here. An automatic track may grow to the
+   intrinsic width of a select or chart, even when the workspace itself fits.
+   Constrain the track, not the viewport; wide result tables remain scrollable. */
+@media (max-width: 540px) {
+  .b-shell .cm-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .b-shell .cm-workspace > * { min-width: 0; max-width: 100%; }
+  .b-shell .cm-workspace .cm-filters { min-width: 0; width: 100%; box-sizing: border-box; }
+  .b-shell .cm-workspace .cm-filters label { width: 100%; min-width: 0; box-sizing: border-box; }
+  .b-shell .cm-workspace .cm-filters :is(select,input) {
+    width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+  }
+  .cm-workspace .qa-bar-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .cm-workspace .qa-bar-row > :is(span,strong),
+  .cm-workspace .qa-mini > span,
+  .cm-workspace .qa-package-line > div,
+  .cm-workspace .b-metric > div { min-width: 0; overflow-wrap: anywhere; }
+  .cm-workspace .qa-mini { grid-template-columns: minmax(0,1fr) minmax(0,2fr) 25px; }
+  .cm-workspace .qa-keys span { min-width: 0; overflow-wrap: anywhere; }
+  .cm-workspace .qa-keys i { flex-shrink: 0; }
+  .cm-workspace .cm-table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+}

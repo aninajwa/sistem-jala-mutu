@@ -19,20 +19,27 @@ import { localPersistence } from "../workflow/repository/localPersistence";
 import type { PageProps } from "../types";
 import {
   masterReferenceCounts,
+  masterReferenceLookup,
   type MasterCategory,
 } from "../admin/masterReference";
 import {
   MASTER_REGISTRY_KEY,
   fieldSpecs,
+  changeLocalMasterStatus,
+  masterFieldLockedOnEdit,
+  updateLocalMasterEntry,
   filterRegistry,
   masterRegistryCsv,
   parseRegistry,
   registryRows,
   validateMasterEntry,
-  masterDetailSections,
+  masterChangeSnapshot,
+  masterSourceParameterRows,
   type MasterEntry,
   type MasterRow,
 } from "../admin/masterRegistry";
+
+import { masterDisplaySections } from "../admin/masterPresentation";
 
 const labels: Record<MasterCategory, string> = {
   "Balai & wilayah": "Balai & Wilayah",
@@ -65,6 +72,7 @@ export default function MasterPage(p: PageProps) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<MasterRow | null>(null);
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<string[]>([]);
   const [entries, setEntries] = useState<MasterEntry[]>(() =>
@@ -75,6 +83,7 @@ export default function MasterPage(p: PageProps) {
     setQuery("");
     setSelected(null);
     setCreating(false);
+    setEditingId(null);
     setErrors([]);
     setSub(
       p.activeTab === "Personel"
@@ -99,9 +108,13 @@ export default function MasterPage(p: PageProps) {
         : sub === "Personel"
           ? "Personel"
           : "Alat survei";
-  const records = useMemo(
+  const storedRecords = useMemo(
     () => registryRows(balais, surveiTypes, p.store.docs, entries),
     [p.store.docs, entries],
+  );
+  const records = useMemo(
+    () => [...storedRecords, ...masterSourceParameterRows(storedRecords)],
+    [storedRecords],
   );
   const totals = useMemo(() => masterReferenceCounts(records), [records]);
   const shown = useMemo(
@@ -117,35 +130,58 @@ export default function MasterPage(p: PageProps) {
     [records],
   );
   const surveyNames = useMemo(
-    () => new Map(surveyChoices.map((r) => [r.id, r.name])),
-    [surveyChoices],
+    () => new Map([...masterReferenceLookup(records,'Jenis survei')].map(([id,row])=>[id,row.name])),
+    [records],
   );
   const changeCategory = (next: MasterCategory) => {
     setSub(next);
     setQuery("");
     setSelected(null);
     setCreating(false);
+    setEditingId(null);
     setErrors([]);
     setLocalNotice("");
   };
   const add = () => {
+    setEditingId(null);
     setForm({});
     setErrors([]);
     setCreating(true);
     setSelected(null);
     setLocalNotice("");
   };
+  const edit = () => {
+    if (!selected || selected.recordState !== "Referensi lokal") return;
+    setForm({...selected.fields, name:selected.name});
+    setEditingId(selected.id);
+    setSelected(null);
+    setErrors([]);
+    setCreating(true);
+  };
   const close = () => {
     setCreating(false);
+    setEditingId(null);
     setSelected(null);
     setErrors([]);
   };
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if(p.workflow.role!=="Admin"){setErrors(["Perubahan Data Master hanya untuk Admin."]);return;}
     const clean = Object.fromEntries(
       Object.entries(form).map(([key, value]) => [key, value.trim()]),
     );
-    const failures = validateMasterEntry(category, clean, records);
+    if (editingId) {
+      try {
+        const updated = updateLocalMasterEntry(entries, editingId, clean, storedRecords);
+        localPersistence.setItem(MASTER_REGISTRY_KEY, JSON.stringify(updated));
+        setEntries(updated);
+        p.record("Ubah referensi master",`${editingId} · ${clean.name}`,{oldValue:masterChangeSnapshot(entries.find(r=>r.id===editingId)),newValue:masterChangeSnapshot(updated.find(r=>r.id===editingId))});
+        close();
+        setLocalNotice(`${labels[category]} berhasil diperbarui.`);
+      } catch (error) { setErrors([error instanceof Error ? error.message : "Referensi tidak dapat disimpan."]); }
+      return;
+    }
+    const failures = validateMasterEntry(category, clean, storedRecords);
     if (failures.length) {
       setErrors(failures);
       return;
@@ -167,10 +203,24 @@ export default function MasterPage(p: PageProps) {
       return;
     }
     setEntries(updated);
+    p.record("Tambah referensi master",`${newEntry.id} · ${newEntry.name}`,{newValue:masterChangeSnapshot(newEntry)});
     setCreating(false);
+    setEditingId(null);
     setErrors([]);
     setQuery("");
     setLocalNotice(`${labels[category]} berhasil disimpan.`);
+  };
+  const changeStatus = () => {
+    if (p.workflow.role!=="Admin"||!selected || selected.recordState !== "Referensi lokal") return;
+    const status = selected.status === "Aktif" ? "Nonaktif" : "Aktif";
+    try {
+      const updated = changeLocalMasterStatus(entries, selected.id, status);
+      localPersistence.setItem(MASTER_REGISTRY_KEY, JSON.stringify(updated));
+      setEntries(updated);
+      p.record(status==="Aktif"?"Aktifkan referensi master":"Nonaktifkan referensi master",`${selected.id} · ${selected.name}`,{oldValue:masterChangeSnapshot(entries.find(r=>r.id===selected.id)),newValue:masterChangeSnapshot(updated.find(r=>r.id===selected.id))});
+      setSelected(null);
+      setLocalNotice(`Referensi ${status === "Aktif" ? "diaktifkan" : "dinonaktifkan"}.`);
+    } catch { setLocalNotice("Status referensi tidak dapat disimpan."); setSelected(null); }
   };
   const exportCsv = () => {
     const blob = new Blob(["\uFEFF" + masterRegistryCsv(shown, surveyNames)], {
@@ -198,7 +248,7 @@ export default function MasterPage(p: PageProps) {
     ? entries.find((item) => item.id === selected.id)
     : undefined;
   const detailGroups = selected
-    ? masterDetailSections(selected, surveyNames)
+    ? masterDisplaySections(selected, surveyNames)
     : [];
   const originLabel = (origin: string) =>
     origin === "Referensi bawaan"
@@ -215,10 +265,10 @@ export default function MasterPage(p: PageProps) {
         label={areaTitle}
         detail={
           area === "balai"
-            ? "Referensi wilayah dan Balai"
+            ? "Daftar Balai dan wilayah kerja"
             : area === "survei"
               ? "Jenis survei dan parameter uji"
-              : "Referensi peralatan dan personel survei"
+              : "Daftar alat dan personel survei"
         }
         action={
           <div className="toolbar">
@@ -255,14 +305,14 @@ export default function MasterPage(p: PageProps) {
           icon={Building2}
           label="Balai tercatat"
           value={String(totals.balai)}
-          note="referensi tersedia"
+          note=""
           testId="kpi-master-balai"
         />
         <KPI
           icon={FileCheck2}
           label="Jenis survei"
           value={String(totals.survey)}
-          note="referensi tersedia"
+          note=""
           tone="green"
           testId="kpi-master-types"
         />
@@ -270,7 +320,7 @@ export default function MasterPage(p: PageProps) {
           icon={Wrench}
           label="Alat terdaftar"
           value={String(totals.tools)}
-          note="referensi tersedia"
+          note=""
           tone="blue"
           testId="kpi-master-tools"
         />
@@ -278,7 +328,7 @@ export default function MasterPage(p: PageProps) {
           icon={Users}
           label="Personel terdaftar"
           value={String(totals.people)}
-          note="referensi tersedia"
+          note=""
           tone="green"
           testId="kpi-master-staff"
         />
@@ -311,11 +361,10 @@ export default function MasterPage(p: PageProps) {
             <FilterPanel
               title="Pencarian referensi"
               activeCount={Number(Boolean(query.trim()))}
-              onReset={() => setQuery("")}
             >
               <div
                 className="toolbar"
-                style={{ justifyContent: "flex-start", marginBottom: 12 }}
+                style={{ justifyContent: "flex-start", marginBottom: 0 }}
               >
                 <label
                   style={{
@@ -335,7 +384,7 @@ export default function MasterPage(p: PageProps) {
                     placeholder={`Cari ${labels[category].toLowerCase()} atau kode`}
                   />
                 </label>
-                {!!query.trim() && (
+                {!!query.trim() && shown.length > 0 && (
                   <button
                     type="button"
                     className="btn sm"
@@ -364,6 +413,7 @@ export default function MasterPage(p: PageProps) {
                     {category === "Personel" && <th>Organisasi</th>}
                     {category === "Balai & wilayah" && <th>Provinsi</th>}
                     <th>Asal</th>
+                    <th>Status</th>
                     <th>Aksi</th>
                   </tr>
                 </thead>
@@ -378,7 +428,7 @@ export default function MasterPage(p: PageProps) {
                         <td>{r.fields.nomorSeri || "—"}</td>
                       )}
                       {category === "Parameter mutu" && (
-                        <td>{surveyNames.get(r.fields.surveyId) || "—"}</td>
+                        <td>{surveyNames.get(r.fields.surveyId) || (r.fields.surveyId ? "Referensi belum dikenali" : "—")}</td>
                       )}
                       {category === "Personel" && (
                         <td>{r.fields.penyedia || "—"}</td>
@@ -387,6 +437,7 @@ export default function MasterPage(p: PageProps) {
                         <td>{r.fields.provinsi || "—"}</td>
                       )}
                       <td>{originLabel(r.recordState)}</td>
+                      <td>{r.status}</td>
                       <td>
                         <button
                           className="btn sm"
@@ -445,10 +496,10 @@ export default function MasterPage(p: PageProps) {
             className="dialog"
             role="dialog"
             aria-modal="true"
-            aria-label={actionFor(category)}
+            aria-label={editingId ? `Ubah ${labels[category]}` : actionFor(category)}
           >
             <div className="dialog-head">
-              <h2>{actionFor(category)}</h2>
+              <h2>{editingId ? `Ubah ${labels[category]}` : actionFor(category)}</h2>
               <button
                 className="btn sm"
                 type="button"
@@ -469,6 +520,7 @@ export default function MasterPage(p: PageProps) {
                     {field.kind === "survey" ? (
                       <select
                         id={`master-${field.key}`}
+                        disabled={Boolean(editingId && masterFieldLockedOnEdit(category, field.key))}
                         required={field.required}
                         value={form[field.key] ?? ""}
                         onChange={(e) =>
@@ -479,7 +531,8 @@ export default function MasterPage(p: PageProps) {
                         }
                       >
                         <option value="">Pilih jenis survei</option>
-                        {surveyChoices.map((s) => (
+                        {editingId && form[field.key] && !surveyChoices.some(s=>s.id===form[field.key]) && <option value={form[field.key]}>{surveyNames.get(form[field.key])??`Referensi belum dikenali (${form[field.key]})`}</option>}
+                        {surveyChoices.filter(s => (s.status === "Aktif" && surveyNames.has(s.id)) || (editingId && s.id === form[field.key])).map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.name}
                           </option>
@@ -488,6 +541,7 @@ export default function MasterPage(p: PageProps) {
                     ) : field.kind === "textarea" ? (
                       <textarea
                         id={`master-${field.key}`}
+                        disabled={Boolean(editingId && masterFieldLockedOnEdit(category, field.key))}
                         value={form[field.key] ?? ""}
                         onChange={(e) =>
                           setForm((f) => ({
@@ -501,6 +555,7 @@ export default function MasterPage(p: PageProps) {
                     ) : (
                       <input
                         id={`master-${field.key}`}
+                        disabled={Boolean(editingId && masterFieldLockedOnEdit(category, field.key))}
                         type={field.kind === "number" ? "number" : "text"}
                         min={field.kind === "number" ? "0" : undefined}
                         step={field.key === "pengalamanTahun" ? "0.01" : "1"}
@@ -618,18 +673,14 @@ export default function MasterPage(p: PageProps) {
               ))}
               <section
                 style={{ paddingTop: 10 }}
-                aria-label="Informasi pencatatan"
+                aria-label="Informasi referensi"
               >
                 <h3 style={{ fontSize: 13, margin: "6px 0 8px" }}>
-                  Informasi pencatatan
+                  Informasi referensi
                 </h3>
                 <div className="quality-check">
                   <span>Status referensi</span>
                   <strong>{selected.status}</strong>
-                </div>
-                <div className="quality-check">
-                  <span>Asal data</span>
-                  <strong>{originLabel(selected.recordState)}</strong>
                 </div>
                 {currentEntry?.createdAt &&
                   Number.isFinite(Date.parse(currentEntry.createdAt)) && (
@@ -645,6 +696,12 @@ export default function MasterPage(p: PageProps) {
                   )}
               </section>
               <div className="form-actions">
+                {currentEntry && selected.recordState === "Referensi lokal" && (
+                  <button className="btn" type="button" onClick={edit}>Ubah</button>
+                )}
+                {currentEntry && selected.recordState === "Referensi lokal" && (
+                  <button className="btn" type="button" onClick={changeStatus}>{selected.status === "Aktif" ? "Nonaktifkan" : "Aktifkan kembali"}</button>
+                )}
                 <button className="btn" type="button" onClick={close}>
                   Tutup
                 </button>

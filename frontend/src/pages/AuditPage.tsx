@@ -16,9 +16,10 @@ import {
   MASTER_REGISTRY_KEY,
   parseRegistry,
   registryRows,
+  activeMasterRows,
 } from "../admin/masterRegistry";
 import { ADMIN_READ_FIXTURE_KEY, parseAdminReadModel } from "../admin/adminReadModel";
-import { validateAssignmentConsistency } from "../admin/assignmentConsistency";
+import { validateAssignmentConsistency, proposalBalaiLookup, proposalBalaiAliasError } from "../admin/assignmentConsistency";
 import { moduleAreas, moduleAccess } from "../admin/moduleAccess";
 import type { PageProps } from "../types";
 import {
@@ -100,6 +101,9 @@ export default function AuditPage(p: PageProps) {
   }, [p.store.docs]);
   const balaiRefs = masterRefs.filter(row => row.category === "Balai & wilayah");
   const personnelRefs = masterRefs.filter(row => row.category === "Personel");
+  const balaiLookup = proposalBalaiLookup(masterRefs);
+  const activeBalaiRefs = activeMasterRows(balaiRefs).filter(r=>balaiLookup.get(r.id)?.id===r.id);
+  const activePersonnelRefs = activeMasterRows(personnelRefs);
   const packageRefs = useMemo(
     () =>
       Object.entries(p.packages).map(([id, state]) => ({
@@ -113,13 +117,13 @@ export default function AuditPage(p: PageProps) {
   const matchesOrg = (value: string) => !orgName || !value.trim() || value.trim().toLocaleLowerCase("id-ID") === orgName;
   const scopeOptions =
     proposalScopeType === "balai"
-      ? balaiRefs.filter(x=>matchesOrg(x.name))
+      ? activeBalaiRefs.filter(x=>matchesOrg(x.name))
       : proposalScopeType === "paket"
         ? packageRefs.filter(x=>matchesOrg(proposalRole === "Penyedia Jasa / Ketua Tim" ? x.contractor : x.balai))
         : [];
   const assignmentDisplay = (a: ProposedAssignment) => {
     if (a.scopeType === "balai")
-      return `${a.role} · Balai: ${balaiRefs.find((x) => x.id === a.scopeRef)?.name ?? a.scopeRef}`;
+      return `${a.role} · Balai: ${balaiLookup.get(a.scopeRef)?.name ?? a.scopeRef}`;
     if (a.scopeType === "paket")
       return `${a.role} · Paket: ${packageRefs.find((x) => x.id === a.scopeRef)?.name ?? a.scopeRef}`;
     return roleAssignmentLabel(a);
@@ -159,7 +163,7 @@ export default function AuditPage(p: PageProps) {
         (a) =>
           a.role === next.role &&
           a.scopeType === next.scopeType &&
-          a.scopeRef.toLowerCase() === next.scopeRef.toLowerCase(),
+          (next.scopeType === "balai" ? balaiLookup.get(a.scopeRef)?.id === balaiLookup.get(next.scopeRef)?.id : a.scopeRef.toLowerCase() === next.scopeRef.toLowerCase()),
       )
     ) {
       setProposalError("Penugasan yang sama sudah tercatat.");
@@ -179,9 +183,11 @@ export default function AuditPage(p: PageProps) {
           assignments: finalizeAssignments(proposalAssignments, {role:proposalRole, scopeType:proposalScopeType, scopeRef:proposalScopeRef}, assignmentPending),
           personnelRef: proposalPersonnel || undefined,
         };
-      const referenceError = validateProposalReferences(input,{balai:balaiRefs.map(x=>x.id),paket:packageRefs.map(x=>x.id),personnel:personnelRefs.map(x=>x.id)});
+      const aliasError=proposalBalaiAliasError(input,balaiLookup);
+      if(aliasError) throw new Error(aliasError);
+      const referenceError = validateProposalReferences(input,{balai:[...balaiLookup].filter(([,x])=>x.status==="Aktif").map(([id])=>id),paket:packageRefs.map(x=>x.id),personnel:activePersonnelRefs.map(x=>x.id)});
       if(referenceError) throw new Error(referenceError);
-      const consistencyError=validateAssignmentConsistency(input,{packages:packageRefs,balais:balaiRefs,personnel:personnelRefs.map(x=>({id:x.id,organization:x.fields.penyedia}))});
+      const consistencyError=validateAssignmentConsistency(input,{packages:packageRefs,balais:[...balaiLookup].map(([id,row])=>({id,name:row.name})),personnel:personnelRefs.map(x=>({id:x.id,organization:x.fields.penyedia}))});
       if(consistencyError) throw new Error(consistencyError);
       const candidate = createAccountDraft(input,
         drafts.filter(d=>d.id!==editingId),
@@ -370,7 +376,7 @@ export default function AuditPage(p: PageProps) {
                       <label htmlFor="proposed-personnel">Personel terkait (opsional)</label>
                       <select id="proposed-personnel" value={proposalPersonnel} onChange={e=>setProposalPersonnel(e.target.value)}>
                         <option value="">Tidak ditautkan</option>
-                        {personnelRefs.map(row=><option key={row.id} value={row.id}>{row.name}{row.fields.penyedia ? ` · ${row.fields.penyedia}` : ""}</option>)}
+                        {activePersonnelRefs.map(row=><option key={row.id} value={row.id}>{row.name}{row.fields.penyedia ? ` · ${row.fields.penyedia}` : ""}</option>)}
                       </select>
                     </div>
                   </div>
@@ -875,7 +881,7 @@ export default function AuditPage(p: PageProps) {
                     <h4 style={{margin:"0 0 10px"}}>{label}</h4>
                     {trailDisplayFields(raw,(key,value,parent)=>{
                       if(key==="scopeType") return scopeLabels[value as ProposedAssignment["scopeType"]] ?? value;
-                      if(key==="scopeRef") return (parent.scopeType==="paket"?packageRefs:parent.scopeType==="balai"?balaiRefs:[]).find(x=>x.id===value)?.name ?? value;
+                      if(key==="scopeRef") return (parent.scopeType==="paket"?packageRefs.find(x=>x.id===value)?.name:parent.scopeType==="balai"?balaiLookup.get(value)?.name:undefined) ?? value;
                       if(key==="personnelRef") return personnelRefs.find(x=>x.id===value)?.name ?? value;
                       return value;
                     }).map((field,i)=>(<div key={i} style={{marginBottom:8,overflowWrap:"anywhere"}}>{field.label&&<div className="subtle">{field.label}</div>}<strong>{field.value}</strong></div>))}

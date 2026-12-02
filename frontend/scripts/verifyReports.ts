@@ -1,3 +1,4 @@
+import {openReportTab} from "./reportAcceptanceInteractions";
 import { openFilterPanels } from "./filterInteractions";
 import { createServer } from "vite";
 import { fileURLToPath } from "node:url";
@@ -107,10 +108,7 @@ try {
           .waitFor();
         assert.equal(await page.getByTestId("button-export-report").count(), 0);
       } else {
-        await page
-          .getByRole("button", { name: "Rekap & Ekspor", exact: true })
-          .last()
-          .click();
+        await openReportTab(page,role,"recap");
         await page.getByTestId("table-report-rows").waitFor();
         await page
           .getByLabel("Paket", { exact: true })

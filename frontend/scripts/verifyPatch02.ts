@@ -14,7 +14,7 @@ fs.mkdirSync(output, { recursive: true });
 const state = withProductionReferences(createDemoWorkflow("complete"));
 state.project.id = "PAKET-DEMO-001";
 state.project.packageName =
-  "SIMULASI UJI PATCH02 Ã¢â‚¬â€ bukan data QA/QC nyata";
+  "SIMULASI UJI PATCH02 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â bukan data QA/QC nyata";
 state.role = "PIC Balai / Pengguna Jasa";
 state.project.surveyTypes = ["Lendutan"];
 state.activeCyclePeriod = 1;
@@ -109,6 +109,23 @@ try {
   assert.equal(await page.getByTestId("textarea-verification-note").count(), 0);
   for (let i = 0; i < 4; i++)
     await page.getByTestId("kpi-balai-review-" + i).waitFor();
+  const viewTabs = page.getByRole("navigation", { name: "Kategori pemeriksaan", includeHidden: true });
+  assert.equal(await viewTabs.isVisible(), false, "desktop uses sidebar only");
+  const sidebar = page.getByRole("navigation", { name: "Navigasi modul" });
+  for (const name of ["Perlu Ditinjau", "Monitoring", "Hasil & Riwayat"]) {
+    assert.equal(await sidebar.getByText(name, { exact: true }).count(), 1);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await viewTabs.waitFor({ state: "visible" });
+  await viewTabs.getByRole("button", { name: "Monitoring", exact: true }).click();
+  await page.getByText("Monitoring Pekerjaan", { exact: true }).waitFor();
+  await viewTabs.getByRole("button", { name: "Hasil & Riwayat", exact: true }).click();
+  await page.getByText("Hasil & Riwayat Pemeriksaan", { exact: true }).waitFor();
+  await viewTabs.getByRole("button", { name: "Perlu Ditinjau", exact: true }).click();
+  await page.getByTestId("balai-review-item").first().waitFor();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await viewTabs.waitFor({ state: "hidden" });
+  results.push("Desktop sidebar only; all three mobile views remain accessible.");
   await page.getByLabel("Filter tahap pemeriksaan").selectOption("Tahap 0"); // Status filter was removed from the approved UI; the actionable tab is the status scope.
   assert.equal(await page.getByTestId("balai-review-item").count(), 1);
   await page.getByLabel("Cari pemeriksaan Balai").fill("tidak-ada-paket-ini");
@@ -151,7 +168,7 @@ try {
   );
   await page
     .getByTestId("input-prep-review-note")
-    .fill("Lengkapi referensi koordinasi Ã¢â‚¬â€ temuan uji terisolasi");
+    .fill("Lengkapi referensi koordinasi ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â temuan uji terisolasi");
   await page.getByTestId("button-prep-revise").click();
   assert.equal(
     (await snapshot()).project.preparation.reportApproval,
@@ -228,7 +245,7 @@ try {
   results.push(
     "Other roles cannot alter Balai staged decision; queue has no horizontal overflow at 390px and no page errors.",
   );
-  assert.equal(results.length, 4, "All four E2E scenario groups must finish");
+  assert.equal(results.length, 5, "All five E2E scenario groups must finish");
   completed = true;
 } catch (error) {
   fs.writeFileSync(output + "/failure.txt", String(error));

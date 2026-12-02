@@ -105,8 +105,23 @@ async function setup(
   if (scope) state.project.surveyTypes = scope;
   if (initialScenario === "preparation-draft")
     state.project.preparation.reportApproval = "Draft";
-  if (initialScenario === "audit-review")
+  if (initialScenario === "audit-review") {
     state.audits[0].status = "Dalam Review";
+    for (const type of state.project.surveyTypes) {
+      const doc = sourceDocument(type, "calibration", state.productionTests.PCI.pciManual!==false)!;
+      sourceAnswers[sourceDocumentKey(state.project.id, doc.id)] = JSON.stringify(sourceFormFixture(doc, state.project));
+    }
+    const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => sourceAnswers[key] ?? null } });
+    try {
+      state.calibrationReviews = Object.fromEntries(state.project.surveyTypes.map(type=>{
+        const section={result:'Sesuai' as const, reviewer:roles[1], reviewedAt:state.simulationDate,note:'Bukti kalibrasi uji terisolasi',evidenceReference:'BA-KAL-UJI',sourceSignature:calibrationSourceSignature(state,type)};
+        return [type,{...section,subject:CALIBRATION_REVIEW_SUBJECTS[0],sections:Object.fromEntries(CALIBRATION_REVIEW_SUBJECTS.map(subject=>[subject,section]))}];
+      }));
+    } finally {
+      if(previousStorage)Object.defineProperty(globalThis,'localStorage',previousStorage);else Reflect.deleteProperty(globalThis,'localStorage');
+    }
+  }
   if (initialScenario === "editable-period-draft") {
     state.cycle = { ...state.cycle, selectedTypes: [...state.project.surveyTypes], periodCompleted: false,
       submittedRecordIds: undefined, certificateId: "", userReview: "Belum Diperiksa",

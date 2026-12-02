@@ -156,6 +156,15 @@ async function snapshot() {
     PACKAGE_STORE_KEY,
   );
 }
+async function reloadWorkspace() {
+  try { await page.reload({waitUntil:'domcontentloaded'}); }
+  catch(error) {
+    if (!String(error).includes('ERR_NETWORK_IO_SUSPENDED')) throw error;
+    console.warn('Transient network suspension: retrying navigation once');
+    await page.reload({waitUntil:'domcontentloaded'});
+  }
+  await page.locator('[data-testid=operational-workflow-workspace]').waitFor();
+}
 async function actor(role: WorkflowRole) {
   await page.evaluate(
     ({ key, role }) => {
@@ -166,7 +175,7 @@ async function actor(role: WorkflowRole) {
     },
     { key: PACKAGE_STORE_KEY, role },
   );
-  await page.reload();
+  await reloadWorkspace();
 }
 async function openDetails() {
   for (const d of await page.locator(".role-work-details").all())
@@ -198,7 +207,7 @@ async function submitPeriod(period: 1 | 2) {
   await submit.click();
   assert.equal((await snapshot()).cycle.periodCompleted, true);
   assert.deepEqual((await snapshot()).cycle.submittedRecordIds.sort(), [`IRI-001-P${period}`, `RNI-001-P${period}`]);
-  await page.reload();
+  await reloadWorkspace();
   assert.equal((await snapshot()).cycle.periodCompleted, true);
 }
 async function fillShared(type: string) {
@@ -254,7 +263,7 @@ try {
   await page.getByTestId("input-production-approval-ba").fill("BA-UJI-REVIEW");
   await page.getByTestId("button-production-approve-method").click();
   assert.equal((await snapshot()).productionApproval, "Disetujui");
-  await page.reload();
+  await reloadWorkspace();
   assert.equal((await snapshot()).productionApproval, "Disetujui");
   results.push(
     "Stage2 provider submits, Balai requests revision, provider corrects and resubmits, Balai approves; refresh retains decision",
@@ -309,7 +318,7 @@ try {
   await task("BA");
   assert.equal(await page.getByTestId("input-cycle-ba").inputValue(), "");
   await page.getByTestId("input-cycle-ba").fill("DRAFT-P2");
-  await page.reload();
+  await reloadWorkspace();
   await task("BA");
   assert.equal(await page.getByTestId("input-cycle-ba").inputValue(), "DRAFT-P2");
   await periodSelect().selectOption("1");
@@ -349,7 +358,7 @@ try {
       store.packages[store.activePackageId] = next;
       localStorage.setItem(key, JSON.stringify(store));
     }, { key: PACKAGE_STORE_KEY, next });
-    await page.reload();
+    await reloadWorkspace();
   }
   // RNI field data needs a repeat survey. It is not a processing correction,
   // so do not fabricate layered reviewer evidence or combine edits and approvals.
@@ -514,12 +523,15 @@ try {
   completed = true;
 } catch (error) {
   fs.writeFileSync(output + "/failure.txt", String(error));
-  fs.writeFileSync(
-    output + "/state.json",
-    JSON.stringify(await snapshot(), null, 2),
-  );
-  fs.writeFileSync(output + "/dom.txt", await page.locator("body").innerText());
-  await page.screenshot({ path: output + "/failure.png", fullPage: true });
+  // Diagnostic failures must not hide the original assertion.
+  try {
+    await page.waitForLoadState("domcontentloaded");
+    fs.writeFileSync(output + "/state.json", JSON.stringify(await snapshot(), null, 2));
+    fs.writeFileSync(output + "/dom.txt", await page.locator("body").innerText());
+    await page.screenshot({ path: output + "/failure.png", fullPage: true });
+  } catch (diagnosticError) {
+    fs.writeFileSync(output + "/diagnostic-error.txt", String(diagnosticError));
+  }
   throw error;
 } finally {
   fs.writeFileSync(

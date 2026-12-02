@@ -11,7 +11,8 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import { createDemoWorkflow } from "../src/workflow/demoScenario";
 import { PACKAGE_STORE_KEY } from "../src/workflow/packageStore";
-import { evaluateStageGate } from "../src/workflow/workflowGate";
+import { WORKFLOW_STAGES, type WorkflowStage } from "../src/workflow/workflowGate";
+import { journeyGateSnapshot } from "./journeyGateSnapshot";
 import { stage6HandoverKey } from "../src/workflow/stage6Handover";
 // Explicit diagnostic replay only; normal test:journey always starts from blank.
 const replayPath = process.env.JALA_JOURNEY_STAGE6_REPLAY;
@@ -198,12 +199,18 @@ function field(label: string) {
     .first();
 }
 async function record(stage: string) {
-  const current = await snapshot();
-  steps.push({
-    stage,
-    events: current.events.length,
-    gate: evaluateStageGate(current, stage as any),
-  });
+  // Capture the package and its source evidence from one browser evaluation.
+  const {current, entries} = await page.evaluate(key => ({
+    current: JSON.parse(localStorage.getItem(key)!).packages["PAKET-DEMO-001"],
+    entries: Object.fromEntries(Object.entries(localStorage)),
+  }), PACKAGE_STORE_KEY);
+  const gateStage = stage.split(" — ")[0] as WorkflowStage;
+  assert.ok(WORKFLOW_STAGES.includes(gateStage), `Unknown checkpoint: ${stage}`);
+  const gate = journeyGateSnapshot(current, gateStage, entries);
+  steps.push({ stage, events: current.events.length, gate });
+  if (gateStage === "Tahap 6") {
+    assert.equal(gate.readyToComplete, true, `Final gate blocked: ${gate.blockers.join("; ")}`);
+  }
   console.log(`${stage} selesai (${new Date().toISOString()})`);
   await page.screenshot({
     path: output + "/" + stage.replaceAll(" ", "-") + ".png",
@@ -249,7 +256,9 @@ try {
   await page
     .getByLabel("Pelatihan / kompetensi tercatat", { exact: true })
     .check();
+  await page.getByLabel("Kondisi", {exact:true}).selectOption("Baik");
   await page.getByTestId("button-save-calibration").click();
+  assert.ok((await snapshot()).calibrations.some((r:any)=>r.serialNumber==="RNI-UJI-001" && r.condition==="Baik"), "Penugasan RNI wajib tersimpan sebelum review");
   const form = page.locator(".source-exact-checklist");
   await fillSourceForm(form);
   await page.getByTestId("button-save-source-calibration").click();

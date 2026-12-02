@@ -9,7 +9,7 @@ import {SELECTION} from './notificationRules';
 function fixture(){const s=structuredClone(INITIAL_WORKFLOW);s.project.id='PK-A';s.project.balai='B';s.project.surveyTypes=['IRI'];s.project.preparation.reportApproval='Draft';s.productionApproval='Draft';s.cycle.periodCompleted=false;s.cycle.userReview='Belum Diperiksa';s.cycleHistory={};s.activeCyclePeriod=1;s.submission.validationStatus='Draft';s.audits.forEach(a=>{a.status='Belum Dimulai';a.requiresReview=false;});s.acceptance.finalAcceptance=false;s.acceptance.acceptanceDecision='Belum Diperiksa';const cfg=emptyConfig();cfg.members=[PROVIDER,BALAI,CENTRE].map((role,i)=>({id:String(i),name:role,role,active:true,assignments:[{packageId:'PK-A',balai:'B',duties:(i===0?['lead']:i===1?['review','audit']:['audit']) as Duty[]}]}));const principal=(i:number):Principal=>({id:String(i),role:cfg.members[i].role,source:'server',packageIds:['PK-A'],balaiIds:['B']});const tasks=(i:number,docs:Parameters<typeof currentTasks>[3]=[])=>currentTasks({'PK-A':s},cfg,principal(i),docs);return {s,cfg,principal,tasks};}
 test('existing submissions appear without history; approval removes work and rejection transfers it',()=>{const {s,tasks}=fixture();s.project.preparation.reportApproval='Diajukan';assert.equal(tasks(1).filter(t=>t.target.module==='workflow'&&t.target.selection===SELECTION.preparation).length,1);assert.equal(tasks(0).length,0);s.project.preparation.reportApproval='Perlu Revisi';assert.equal(tasks(1).length,0);assert.equal(tasks(0).length,1);s.project.preparation.reportApproval='Disetujui';assert.equal(tasks(0).length,0);});
 test('period identity and current review are preserved',()=>{const {s,tasks}=fixture();s.activeCyclePeriod=2;s.cycle.periodCompleted=true;s.cycle.userReview='Belum Diperiksa';assert.ok(tasks(1).some(t=>t.target.module==='workflow'&&t.target.period===2));s.cycle.userReview='Temuan';assert.equal(tasks(1).length,0);assert.ok(tasks(0).some(t=>t.target.module==='workflow'&&t.target.period===2));s.cycle.userReview='Sesuai';assert.equal(tasks(0).length,0);});
-test('audit 3 queue is gated by audit 2 and scope',()=>{const {cfg,principal}=fixture();const s=createDemoWorkflow('audit1-provider');s.project.id='PK-A';s.project.balai='B';const tasks=(i:number)=>currentTasks({'PK-A':s},cfg,principal(i),[]);s.submission.validationStatus='VALID';s.audits[0].status='Lulus';s.audits[1].status='Lulus';assert.ok(tasks(2).some(t=>t.target.module==='workflow'&&t.target.auditLevel===3));s.audits[1].requiresReview=true;assert.equal(tasks(2).filter(t=>t.target.module==='workflow'&&t.target.auditLevel===3).length,0);assert.ok(tasks(1).some(t=>t.target.module==='workflow'&&t.target.auditLevel===2));cfg.members[1].active=false;assert.equal(tasks(1).length,0);});
+test('audit 3 queue is gated by audit 2 and scope',()=>{const {cfg,principal}=fixture();const s=preparedAuditFixture();const tasks=(i:number)=>currentTasks({'PK-A':s},cfg,principal(i),[]);s.submission.validationStatus='VALID';s.audits[0].status='Lulus';s.audits[1].status='Lulus';assert.ok(tasks(2).some(t=>t.target.module==='workflow'&&t.target.auditLevel===3));s.audits[1].requiresReview=true;assert.equal(tasks(2).filter(t=>t.target.module==='workflow'&&t.target.auditLevel===3).length,0);assert.ok(tasks(1).some(t=>t.target.module==='workflow'&&t.target.auditLevel===2));cfg.members[1].active=false;assert.equal(tasks(1).length,0);});
 test('BA current version moves review to correction and disappears after review',()=>{const {s,cfg,tasks}=fixture();const identity:BaIdentity={packageId:s.project.id,kind:'duaMingguan',period:1,survey:'IRI',auditLevel:1};cfg.documentOwners={[documentIdentityKey(identity)]:['0']};const v={status:'submitted-local',actor:PROVIDER,version:1} as BaVersion;const docs=[{identity,versions:[v]}];assert.equal(tasks(1,docs).filter(t=>t.category==='Dokumen Mutu').length,1);assert.equal(tasks(0,docs).length,0);docs[0].versions.push({...v,version:2,status:'revision-requested-local'});assert.equal(tasks(1,docs).length,0);assert.equal(tasks(0,docs).length,1);docs[0].versions.push({...v,version:3,status:'reviewed-local'});assert.equal(tasks(0,docs).length,0);});
 test('no work for unassigned package, inactive member or demo package',()=>{const {s,cfg,principal,tasks}=fixture();s.productionApproval='Diajukan';assert.equal(currentTasks({'PK-A':s},cfg,{...principal(1),packageIds:[]},[]).length,0);cfg.members[1].assignments=[];assert.equal(tasks(1).length,0);s.project.id='PAKET-DEMO-1';cfg.members[1].assignments=[{packageId:s.project.id,balai:'B',duties:['review']}];assert.equal(currentTasks({[s.project.id]:s},cfg,{...principal(1),packageIds:[s.project.id]},[]).length,0);});
 
@@ -35,7 +35,7 @@ import {createDemoWorkflow} from '../demoScenario';
 import {auditPackagePrepared} from '../auditReviewEligibility';
 import {finalAcceptanceBlockers} from '../acceptanceReadiness';
 test('internal audit queue uses the actual audit workspace preparation gate',()=>{
- const {cfg,principal}=fixture();const s=createDemoWorkflow('audit1-provider');s.project.id='PK-A';s.project.balai='B';
+ const {cfg,principal}=fixture();const s=preparedAuditFixture();
  const work=()=>currentTasks({'PK-A':s},cfg,principal(0),[]).filter(t=>t.target.module==='workflow'&&t.target.auditLevel===1);
  assert.equal(auditPackagePrepared(s),true);assert.equal(work().length,1);
  s.submission.rawFileName='';assert.equal(work().length,0);s.submission.rawFileName='data.csv';s.audits[0].status='Lulus';s.audits[0].requiresReview=false;assert.equal(work().length,0);
@@ -48,7 +48,20 @@ test('joint BA revisions are submission work for provider only, even with both d
  const {s,cfg,tasks}=fixture();for(const kind of ['duaMingguan','bertahap'] as const){const identity:BaIdentity={packageId:s.project.id,kind,period:kind==='duaMingguan'?1:0,survey:'IRI',auditLevel:1};cfg.documentOwners={[documentIdentityKey(identity)]:['0','1']};const docs=[{identity,versions:[{status:'revision-requested-local',actor:BALAI,version:2} as BaVersion]}];assert.equal(tasks(0,docs).filter(t=>t.category==='Dokumen Mutu').length,1);assert.equal(tasks(1,docs).filter(t=>t.category==='Dokumen Mutu').length,0);}
 });
 
-import {calibrationSourceSignature} from '../calibrationReview';
+import {CALIBRATION_REVIEW_SUBJECTS,calibrationSourceSignature} from '../calibrationReview';
+import {withProductionReferences} from '../testing/productionFixture';
+import {effectiveProductionApproval} from '../productionReadiness';
+import type {OperationalWorkflowState} from '../model';
+// Explicit synthetic evidence only for tests of downstream notifications.
+function preparedAuditFixture():OperationalWorkflowState{
+ const s=withProductionReferences(createDemoWorkflow('audit1-provider'));s.project.id='PK-A';s.project.balai='B';
+ for(const type of s.project.surveyTypes){
+  if(!s.calibrations.some(c=>c.surveyType===type))s.calibrations.push({...s.calibrations[0],id:`TEST-CAL-${type}`,surveyType:type});
+  const entry={result:'Sesuai' as const,note:'Fixture notifikasi',evidenceReference:'TEST-CAL',reviewedAt:s.simulationDate,reviewer:'PIC Balai / Pengguna Jasa' as const,sourceSignature:calibrationSourceSignature(s,type)};
+  s.calibrationReviews={...s.calibrationReviews,[type]:{...entry,subject:'Hasil kalibrasi',sections:Object.fromEntries(CALIBRATION_REVIEW_SUBJECTS.map(subject=>[subject,entry]))}};
+ }
+ assert.equal(effectiveProductionApproval(s),true);assert.equal(auditPackagePrepared(s),true);return s;
+}
 test('calibration response moves between provider and Balai, stale evidence excluded',()=>{
  const {s,tasks}=fixture();const signature=calibrationSourceSignature(s,'IRI');
  const entry={result:'Perlu klarifikasi' as const,note:'Periksa',evidenceReference:'R',reviewedAt:'2026-11-29',reviewer:BALAI as 'PIC Balai / Pengguna Jasa',sourceSignature:signature};
@@ -60,13 +73,13 @@ test('calibration response moves between provider and Balai, stale evidence excl
  s.calibrationReviews.IRI!.sections!['Alat dan personel']!.sourceSignature='stale';assert.equal(work(1).length,0);
 });
 test('audit queue requires actual preparation and clarification is not a new audit',()=>{
- const {cfg,principal}=fixture();const s=createDemoWorkflow('audit1-provider');s.project.id='PK-A';s.project.balai='B';s.submission.validationStatus='VALID';s.audits[0].status='Lulus';s.audits[0].requiresReview=false;s.audits[1].status='Dalam Review';s.audits[1].requiresReview=false;
+ const {cfg,principal}=fixture();const s=preparedAuditFixture();s.submission.validationStatus='VALID';s.audits[0].status='Lulus';s.audits[0].requiresReview=false;s.audits[1].status='Dalam Review';s.audits[1].requiresReview=false;
  const work=()=>currentTasks({'PK-A':s},cfg,principal(1),[]).filter(t=>t.target.module==='workflow'&&t.target.auditLevel===2);
  assert.equal(work().length,1);s.audits[1].status='Klarifikasi';assert.equal(work().length,1);assert.equal(work()[0].status,'Klarifikasi');assert.match(work()[0].title,/Tinjau klarifikasi/);s.audits[1].status='Dalam Review';s.submission.rawFileName='';assert.equal(work().length,0);
 });
 
 test('staged review work is per survey and generic decision removes or transfers only that survey',()=>{
- const {cfg,principal}=fixture();const s=createDemoWorkflow('audit1-provider');s.project.id='PK-A';s.project.balai='B';
+ const {cfg,principal}=fixture();const s=preparedAuditFixture();
  const work=(i:number)=>currentTasks({'PK-A':s},cfg,principal(i),[]).filter(t=>t.title.includes('V&V bertahap'));
  assert.ok(work(1).some(t=>t.title.endsWith('IRI')));assert.ok(work(1).some(t=>t.title.endsWith('Lendutan')));
  s.submission.stagedReviews={Lendutan:{decision:'Temuan',note:'Catatan',reviewedAt:'2026-11-29'}};
@@ -100,7 +113,7 @@ test('current calibration targets retain survey and section and reject stale sco
  assert.equal(targetAvailable({...t,survey:undefined},s),false);
 });
 test('staged targets preserve survey and reject survey outside package',()=>{
- const {cfg,principal}=fixture();const s=createDemoWorkflow('audit1-provider');s.project.id='PK-A';s.project.balai='B';
+ const {cfg,principal}=fixture();const s=preparedAuditFixture();
  const t=currentTasks({'PK-A':s},cfg,principal(1),[]).find(t=>t.title==='Pemeriksaan V&V bertahap · IRI')!.target;
  assert.equal(t.module,'workflow');if(t.module!=='workflow')return;
  assert.equal(t.survey,'IRI');assert.ok(targetAvailable(t,s));s.project.surveyTypes=s.project.surveyTypes.filter(x=>x!=='IRI');assert.equal(targetAvailable(t,s),false);
@@ -113,7 +126,7 @@ test('open formal audit rejection case suppresses duplicate generic rejection wo
 });
 
 test('clarification is follow-up for the authorized auditor, never a new audit or rejection',()=>{
- const {cfg,principal}=fixture();const s=createDemoWorkflow('audit1-provider');s.project.id='PK-A';s.project.balai='B';s.submission.validationStatus='VALID';
+ const {cfg,principal}=fixture();const s=preparedAuditFixture();s.submission.validationStatus='VALID';
  const work=(i:number)=>currentTasks({'PK-A':s},cfg,principal(i),[]).filter(t=>t.status==='Klarifikasi');
  for(const level of [1,2,3] as const){
   s.audits.forEach((a,i)=>{a.status=i<level-1?'Lulus':'Belum Dimulai';a.requiresReview=false;});
@@ -131,7 +144,7 @@ import {transitionDocument} from '../testing/documentServiceFixture';
 import {documentRepository} from '../ba/documentRepository';
 import {BA_TEMPLATES,fieldsFor} from '../ba/baTemplateModel';
 test('reviewed adverse staged source conclusion remains provider work; raw conclusion alone does not',()=>{
- const {cfg,principal}=fixture();const s=createDemoWorkflow('audit1-provider');s.project.id='PK-A';s.project.balai='B';s.project.surveyTypes=['IRI'];s.role=PROVIDER;
+ const {cfg,principal}=fixture();const s=preparedAuditFixture();s.project.surveyTypes=['IRI'];s.role=PROVIDER;
  const memory=new Map<string,string>();const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage');Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>memory.set(k,v),removeItem:(k:string)=>memory.delete(k)}});
  try{
  const doc=sourceDocument('IRI','staged')!,key=sourceDocumentKey(s.project.id,doc.id),answers=sourceFormFixture(doc,s.project);answers['t14:r2:c2']='Perlu perbaikan sebelum diterima';localStorage.setItem(key,JSON.stringify(answers));

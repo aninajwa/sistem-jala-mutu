@@ -1,0 +1,23 @@
+/* Direktorat only: reuse the accepted Data Master KPI palette. */
+.b-shell .b-directorate-audit [data-testid="kpi-direktorat-0"] {
+  background: linear-gradient(120deg, #fff, #ecf8f7); border-color: #d3e8e7;
+}
+.b-shell .b-directorate-audit [data-testid="kpi-direktorat-0"] .kpi-icon { background: #dff3f0; color: #007a79; }
+.b-shell .b-directorate-audit [data-testid="kpi-direktorat-1"] {
+  background: linear-gradient(120deg, #fff, #edf4ff); border-color: #d8e6f6;
+}
+.b-shell .b-directorate-audit [data-testid="kpi-direktorat-1"] .kpi-icon { background: #e4efff; color: #3272b7; }
+.b-shell .b-directorate-audit [data-testid="kpi-direktorat-2"] {
+  background: linear-gradient(120deg, #fff, #fff7e9); border-color: #efe2c9;
+}
+.b-shell .b-directorate-audit [data-testid="kpi-direktorat-2"] .kpi-icon { background: #fff0cf; color: #b67920; }
+.b-shell .b-directorate-audit [data-testid="kpi-direktorat-3"] {
+  background: linear-gradient(120deg, #fff, #f3efff); border-color: #e3dcf7;
+}
+.b-shell .b-directorate-audit [data-testid="kpi-direktorat-3"] .kpi-icon { background: #ebe6ff; color: #7660bc; }
+
+
+.b-directorate-audit .directorate-mobile-view-tabs { display: none; }
+@media (max-width: 780px) { .b-directorate-audit .directorate-mobile-view-tabs { display: grid; } }
+.b-directorate-audit .directorate-blockers { margin: 4px 0; padding-left: 20px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.b-directorate-audit .directorate-blockers li + li { margin-top: 4px; }

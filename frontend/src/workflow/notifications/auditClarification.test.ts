@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDemoWorkflow} from '../demoScenario';
+import {auditReadyFixture} from '../testing/auditReadyFixture';
 import {activeClarification,clarificationAuditor,clarificationRespondent,requestAuditClarification,respondAuditClarification,CLARIFICATION_RESPONSE_ACTION} from '../auditClarification';
 import {workflowMutationError as guard} from '../access/workflowMutationGuard';
 import {workflowMutationError as workspaceGuard} from '../workflowMutationPermissions';
@@ -11,7 +11,7 @@ import {PROVIDER,BALAI,CENTRE,projectWorkflow,emptyConfig,type Duty} from './not
 import type {OperationalWorkflowState,WorkflowRole} from '../model';
 import type {Principal} from '../repository/contracts';
 const at='2026-11-29T12:00:00.000Z',later='2026-11-29T12:01:00.000Z',selection='/verification:Audit tingkat 1–3';
-function fixture(level:2|3){const s=createDemoWorkflow('audit1-provider');s.project.id='PK-CLARIFICATION';s.project.balai='Balai Uji';s.submission.validationStatus='VALID';s.audits[0].status='Lulus';s.audits[0].requiresReview=false;s.audits[1].status=level===2?'Dalam Review':'Lulus';s.audits[1].requiresReview=false;s.audits[2].status=level===3?'Dalam Review':'Belum Dimulai';s.role=clarificationAuditor(level);return s;}
+function fixture(level:2|3){const s=auditReadyFixture();s.project.id='PK-CLARIFICATION';s.project.balai='Balai Uji';s.submission.validationStatus='VALID';s.audits[0].status='Lulus';s.audits[0].requiresReview=false;s.audits[1].status=level===2?'Dalam Review':'Lulus';s.audits[1].requiresReview=false;s.audits[2].status=level===3?'Dalam Review':'Belum Dimulai';s.role=clarificationAuditor(level);return s;}
 function requested(s:OperationalWorkflowState,level:2|3){const next=structuredClone(s);const requests=requestAuditClarification(s,level,'Jelaskan bukti','request-1',at);assert.ok(requests);Object.assign(next.audits[level-1],{status:'Klarifikasi',decisionNote:'Jelaskan bukti',clarifications:requests});return next;}
 function queues(s:OperationalWorkflowState,role:WorkflowRole,level:2|3){const cfg=emptyConfig();cfg.members=[PROVIDER,BALAI,CENTRE].map((role,i)=>({id:String(i),name:role,role,active:true,assignments:[{packageId:s.project.id,balai:s.project.balai,duties:(i===0?['lead']:i===1?['review','audit']:['audit']) as Duty[]}]}));const p:Principal={id:cfg.members.find(m=>m.role===role)!.id,role,source:'server',packageIds:[s.project.id],balaiIds:[s.project.balai]};return currentTasks({[s.project.id]:s},cfg,p,[]).filter(t=>t.target.module==='workflow'&&t.target.auditLevel===level);}
 for(const level of [2,3] as const)test(`Audit ${level}: request, answer and review transfer without transferring decision authority`,()=>{

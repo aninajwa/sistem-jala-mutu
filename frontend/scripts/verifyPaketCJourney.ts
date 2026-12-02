@@ -155,7 +155,7 @@ try {
     .locator(".notif-row")
     .filter({ hasText: "Persiapan menunggu pemeriksaan" });
   await submitted.waitFor();
-  await submitted.getByRole("button", { name: "Periksa", exact: true }).click();
+  await submitted.getByRole("button", { name: "Lihat", exact: true }).click();
   await page.getByTestId("input-prep-review-note").waitFor();
   await page.screenshot({
     path: output + "/balai-from-inbox.png",
@@ -246,7 +246,7 @@ try {
     .filter({ hasText: "Persiapan dikembalikan" });
   await inboxReturn.waitFor();
   await inboxReturn
-    .getByRole("button", { name: "Tindak", exact: true })
+    .getByRole("button", { name: "Lihat", exact: true })
     .click();
   await page.getByTestId("button-prep-submit").waitFor();
   await page.screenshot({
@@ -287,6 +287,11 @@ try {
       .count(),
     0,
   );
+  await page.goto("http://127.0.0.1:5212/notifications?testRoles=1&tab=Tugas", {waitUntil:"domcontentloaded"});
+  await page.locator(".notif-page").waitFor();
+  assert.equal(await page.locator(".notif-row").filter({hasText:"Persiapan perlu perbaikan"}).count(),0, "Pekerjaan revisi tidak boleh tersisa setelah persetujuan");
+  await page.goto("http://127.0.0.1:5212/notifications?testRoles=1&tab=Semua", {waitUntil:"domcontentloaded"});
+  await page.locator(".notif-page").waitFor();
   const beforeReload = await page.evaluate(
     () =>
       JSON.parse(localStorage.getItem("jala-notifications-v1")!).records.length,

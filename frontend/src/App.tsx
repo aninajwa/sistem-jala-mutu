@@ -1,3 +1,4 @@
+import { prepareReviewNavigation, clearReviewNavigation } from "./workflow/reviewNavigation";
 import { localPrincipal } from "./workflow/access/packageAccess";
 import "./design/v2.css";
 import { useResponsiveTables } from "./design/b/useResponsiveTables";
@@ -102,6 +103,7 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("Semua");
+  const [reviewNavigationVersion, setReviewNavigationVersion] = useState(0);
 
   const [selectedSubmodule, setSelectedSubmodule] = useState(() =>
     normalizeWorkflowSelection(
@@ -261,6 +263,7 @@ function App() {
       return;
     }
 
+    clearReviewNavigation(sessionStorage, id);
     setSelectedSubmodule("/packages:Ringkasan Paket");
 
     setLocation(
@@ -280,18 +283,8 @@ function App() {
       setNotice("Paket tidak tersedia dalam akses Anda.");
       return;
     }
-    if (context?.period)
-      sessionStorage.setItem(
-        `jala-notification-period:${id}`,
-        String(context.period),
-      );
-    if (context?.auditLevel)
-      sessionStorage.setItem(
-        `jala-notification-audit:${id}`,
-        String(context.auditLevel),
-      );
-    if (selection === "/entry:Gerbang RNI/LRS" && context?.survey && scopedPackages[id].project.surveyTypes.some(type => type === context.survey))
-      sessionStorage.setItem(`jala-stage4-review-survey:${id}`, context.survey);
+    prepareReviewNavigation(sessionStorage, id, selection, context, scopedPackages[id].project.surveyTypes);
+    setReviewNavigationVersion(version => version + 1);
     navigateSubmodule(selection);
   };
 
@@ -359,20 +352,8 @@ function App() {
     }
     if (!selectPackage(checked.packageId))
       throw new Error("Penugasan paket tidak tersedia.");
-    if (checked.period)
-      sessionStorage.setItem(
-        `jala-notification-period:${checked.packageId}`,
-        String(checked.period),
-      );
-    if (checked.auditLevel)
-      sessionStorage.setItem(
-        `jala-notification-audit:${checked.packageId}`,
-        String(checked.auditLevel),
-      );
-    if (checked.survey && checked.selection === "/entry:Gerbang RNI/LRS")
-      sessionStorage.setItem(`jala-stage4-review-survey:${checked.packageId}`, checked.survey);
-    if (checked.survey && checked.selection === "/documents:Kalibrasi & personel")
-      sessionStorage.setItem(`jala-notification-calibration:${checked.packageId}`, JSON.stringify({survey:checked.survey,subject:checked.calibrationSubject}));
+    prepareReviewNavigation(sessionStorage, checked.packageId, checked.selection, checked, state.project.surveyTypes);
+    setReviewNavigationVersion(version => version + 1);
     navigateSubmodule(checked.selection);
   };
 
@@ -640,7 +621,7 @@ function App() {
                     <PackageDetailPage
                       // Every stage/role transition owns a fresh view tree. Prevent stale note toolbars
                       // from carrying over into another stage while preserving persisted audit state.
-                      key={`${activePackageId}:${selectedSubmodule}:${activePackage.role}`}
+                      key={`${activePackageId}:${selectedSubmodule}:${activePackage.role}:${reviewNavigationVersion}`}
                       packageId={activePackageId}
                       workflow={activePackage}
                       principal={principal}

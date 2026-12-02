@@ -1,3 +1,4 @@
+import { consumeReviewPeriod } from "../reviewNavigation";
 import { localPersistence } from '../repository/localPersistence';
 import { useCallback, useEffect, useState } from "react";
 import type { OperationalWorkflowState } from "../model";
@@ -28,6 +29,7 @@ export function useStage3BPeriod(
   onUpdate: UpdateWorkflow,
   clearBaDraft: () => void,
   currentPeriod?: number,
+  onReadOnlyPeriod?: (period: number) => void,
 ) {
   const [stage3BCompletion, setStage3BCompletion] =
     useState<Completion>(emptyCompletion);
@@ -36,12 +38,13 @@ export function useStage3BPeriod(
   const activeStage3BPeriod = Number.isSafeInteger(currentPeriod) && Number(currentPeriod) >= 1
     ? Number(currentPeriod) : 1;
   useEffect(() => {
+    if (onReadOnlyPeriod) return;
     try {
       localPersistence.setItem(storageKey, String(activeStage3BPeriod));
     } catch {
       // Periode tetap mengikuti state paket meskipun penyimpanan UI gagal.
     }
-  }, [storageKey, activeStage3BPeriod]);
+  }, [storageKey, activeStage3BPeriod, onReadOnlyPeriod]);
   const [stage3bPeriodRange, setStage3BPeriodRange] = useState<{
     start: string;
     end: string;
@@ -74,8 +77,8 @@ export function useStage3BPeriod(
   };
 
   useEffect(()=>{
-    const key=`jala-notification-period:${packageId}`,value=Number(sessionStorage.getItem(key));
-    if(Number.isSafeInteger(value)&&value>0){sessionStorage.removeItem(key);switchStage3BPeriod(value);}
+    const value=consumeReviewPeriod(sessionStorage,packageId);
+    if(value!==undefined){if(onReadOnlyPeriod)onReadOnlyPeriod(value);else switchStage3BPeriod(value);}
   },[packageId]);
 
   return {

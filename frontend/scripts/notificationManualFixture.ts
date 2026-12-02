@@ -7,7 +7,8 @@ import {validateConfig} from '../src/workflow/notifications/notificationReposito
 import {addDays,jakartaDay} from '../src/workflow/operationalCalendar';
 import {auditPackagePrepared} from '../src/workflow/auditReviewEligibility';
 import {requestAuditClarification,clarificationAuditor} from '../src/workflow/auditClarification';
-import {calibrationSourceSignature} from '../src/workflow/calibrationReview';
+import {withProductionReferences} from '../src/workflow/testing/productionFixture';
+import {CALIBRATION_REVIEW_SUBJECTS,calibrationSourceSignature} from '../src/workflow/calibrationReview';
 import type {BaIdentity} from '../src/workflow/ba/documentRepository';
 import type {WorkflowRole} from '../src/workflow/model';
 
@@ -22,10 +23,15 @@ export function notificationManualFixture(now=new Date()) {
  revision.productionApproval='Perlu Revisi';
  const entry={result:'Perlu klarifikasi' as const,note:'Periksa kembali referensi sertifikat.',evidenceReference:'UJI-CERT-IRI',reviewedAt:today,reviewer:BALAI as 'PIC Balai / Pengguna Jasa',sourceSignature:calibrationSourceSignature(revision,'IRI')};
  revision.calibrationReviews={IRI:{...entry,subject:'Sertifikat kalibrasi',sections:{'Sertifikat kalibrasi':entry}}};
- const audit=createDemoWorkflow('audit1-provider');
+ const audit=withProductionReferences(createDemoWorkflow('audit1-provider'));
  audit.project={...audit.project,id:'NOTIF-UJI-AUDIT',packageName:'Paket Uji Audit Tingkat 3'};
  audit.submission.validationStatus='VALID';audit.audits[0].status='Lulus';audit.audits[0].requiresReview=false;
  audit.audits[1].status='Lulus';audit.audits[1].requiresReview=false;
+ for(const type of audit.project.surveyTypes){
+  if(!audit.calibrations.some(c=>c.surveyType===type))audit.calibrations.push({...audit.calibrations[0],id:`NOTIF-TEST-CAL-${type}`,surveyType:type});
+  const evidence={result:'Sesuai' as const,note:'Bukti uji terisolasi',evidenceReference:'NOTIF-TEST-CAL',reviewedAt:audit.simulationDate,reviewer:BALAI as 'PIC Balai / Pengguna Jasa',sourceSignature:calibrationSourceSignature(audit,type)};
+  audit.calibrationReviews={...audit.calibrationReviews,[type]:{...evidence,subject:'Hasil kalibrasi',sections:Object.fromEntries(CALIBRATION_REVIEW_SUBJECTS.map(subject=>[subject,evidence]))}};
+ }
  if(!auditPackagePrepared(audit))throw new Error('Fixture audit tidak memenuhi gerbang kesiapan.');
  const correction=createDemoWorkflow('verval-finding');
  correction.project={...correction.project,id:'NOTIF-UJI-KOREKSI',packageName:'Paket Uji Tindakan Perbaikan'};

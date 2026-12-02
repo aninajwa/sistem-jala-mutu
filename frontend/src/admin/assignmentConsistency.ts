@@ -18,3 +18,19 @@ export function validateAssignmentConsistency(input:AccountDraftInput, refs:{pac
  }
  return null;
 }
+
+import {masterReferenceLookup,type MasterReference} from './masterReference';
+/** Alias support for local proposals only. Never used by the active-account authorization guard. */
+export function proposalBalaiLookup(rows:readonly MasterReference[]){return masterReferenceLookup(rows,'Balai & wilayah');}
+export function proposalBalaiAliasError(input:AccountDraftInput,lookup:ReadonlyMap<string,MasterReference>):string|null{
+ const seen=new Set<string>();
+ for(const a of input.assignments){
+  if(a.scopeType!=='balai')continue;
+  const row=lookup.get(a.scopeRef);
+  if(!row||row.status!=='Aktif')return 'Balai penugasan tidak lagi tersedia atau referensinya tidak pasti.';
+  const key=`${a.role}|${row.id}`;
+  if(seen.has(key))return 'Penugasan Balai yang sama tidak boleh ditambahkan dua kali.';
+  seen.add(key);
+ }
+ return null;
+}

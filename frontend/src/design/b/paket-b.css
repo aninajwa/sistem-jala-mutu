@@ -5112,3 +5112,22 @@
   }
   .b-shell .ui09-workspace .ui09-package-info[open] .package-context-grid small { font-size: 11px; }
 }
+
+/* Data Master only: same four soft tones as Dashboard Admin MetricTile. */
+.b-shell .b-master-workspace [data-testid="kpi-master-balai"] {
+  background: linear-gradient(120deg, #fff, #ecf8f7); border-color: #d3e8e7;
+}
+.b-shell .b-master-workspace [data-testid="kpi-master-balai"] .kpi-icon { background: #dff3f0; color: #007a79; }
+.b-shell .b-master-workspace [data-testid="kpi-master-types"] {
+  background: linear-gradient(120deg, #fff, #edf4ff); border-color: #d8e6f6;
+}
+.b-shell .b-master-workspace [data-testid="kpi-master-types"] .kpi-icon { background: #e4efff; color: #3272b7; }
+.b-shell .b-master-workspace [data-testid="kpi-master-tools"] {
+  background: linear-gradient(120deg, #fff, #fff7e9); border-color: #efe2c9;
+}
+.b-shell .b-master-workspace [data-testid="kpi-master-tools"] .kpi-icon { background: #fff0cf; color: #b67920; }
+.b-shell .b-master-workspace [data-testid="kpi-master-staff"] {
+  background: linear-gradient(120deg, #fff, #f3efff); border-color: #e3dcf7;
+}
+.b-shell .b-master-workspace [data-testid="kpi-master-staff"] .kpi-icon { background: #ebe6ff; color: #7660bc; }
+.b-shell .b-master-workspace .kpi-note:empty { display: none; }

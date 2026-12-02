@@ -9,7 +9,7 @@ import {sourceCellEditable,sourceCellKey} from './sourceInputs';
 export type SourceFieldKind='choice'|'text'|'number'|'date';
 export type SourceCondition={label:string;key?:string;answer?:string;values?:string[]};
 type TablePolicy={mode:string;heading:string};
-type Policy={sha256:string;tables:Record<string,TablePolicy>;conditions:Record<string,SourceCondition>;fieldConditions?:Record<string,SourceCondition>;concernValues?:Record<string,string[]>};
+type Policy={sha256:string;tables:Record<string,TablePolicy>;conditions:Record<string,SourceCondition>;fieldConditions?:Record<string,SourceCondition>;concernValues?:Record<string,string[]>;attentionValues?:Record<string,string[]>};
 export type SourceFieldRule={id:string;label:string;kind:SourceFieldKind;required:boolean;conditional:boolean;table?:number;row?:number;column?:number;question?:SourceQuestion;projectLabel?:string;min?:number;max?:number;integer?:boolean;conditions?:SourceCondition[];rowKeys?:string[];detailFor?:string;source?:string;computed?:boolean};
 export type SourceFieldIssue={id:string;label:string;reason:string;kind:'missing'|'invalid'};
 export type SourceDocumentValidation={complete:boolean;required:number;completed:number;issues:SourceFieldIssue[];rules:SourceFieldRule[]};

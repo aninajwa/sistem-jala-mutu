@@ -1,4 +1,4 @@
-import {createDemoWorkflow as auditFixture} from '../demoScenario';
+import {auditReadyFixture as auditFixture} from '../testing/auditReadyFixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {INITIAL_WORKFLOW,type OperationalWorkflowState} from '../model';

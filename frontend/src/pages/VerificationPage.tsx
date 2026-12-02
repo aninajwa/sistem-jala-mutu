@@ -34,6 +34,31 @@ const viewFor = (tab: string): View =>
 const reviewReady = (row: BalaiReviewItem) => row.status === "Perlu Review";
 const monitorReady = (row: BalaiReviewItem) =>
   row.status === "Menunggu" || row.status === "Perlu Perbaikan";
+// Presentation only: preserve the original reasons and group production checks by survey.
+export function groupReviewReasons(reason: string) {
+  const groups: { label: string; items: string[] }[] = [];
+  const parts = reason.split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean);
+  for (const part of parts) {
+    const match = /^(IRI|PCI|Lendutan|Jembatan|Lereng|Drainase|Lalu Lintas|RNI):\s*(.*)$/.exec(part);
+    const label = match ? match[1] : "Persyaratan umum";
+    const item = match ? match[2] : part;
+    let group = groups.find((entry) => entry.label === label);
+    if (!group) { group = { label, items: [] }; groups.push(group); }
+    group.items.push(item);
+  }
+  return groups;
+}
+function ReviewReason({ row }: { row: BalaiReviewItem }) {
+  if (row.stage !== "Tahap 2" || row.status === "Selesai/Lulus") return <p>{row.reason}</p>;
+  const groups = groupReviewReasons(row.reason);
+  if (groups.length === 1 && groups[0].label === "Persyaratan umum" && groups[0].items.length === 1) return <p>{row.reason}</p>;
+  return <div className="balai-reason-groups">{groups.map((group) => (
+    <div key={group.label}>
+      <strong>{group.label}</strong>
+      <ul>{group.items.map((item, index) => <li key={index}>{item}</li>)}</ul>
+    </div>
+  ))}</div>;
+}
 export default function VerificationPage(p: PageProps) {
   const [query, setQuery] = useState(""),
     [stage, setStage] = useState(""),
@@ -54,6 +79,8 @@ export default function VerificationPage(p: PageProps) {
   }, []);
   useEffect(() => {
     setSelected(null);
+    setQuery("");
+    setStage("");
   }, [view]);
   const rows = useMemo(
     () => balaiReviewQueue(p.packages),
@@ -219,7 +246,7 @@ export default function VerificationPage(p: PageProps) {
       : [];
 
   return (
-    <div className="b-review-workspace">
+    <div className="b-review-workspace balai-verification-workspace">
       <WorkspaceHeading
         eyebrow="PEMERIKSAAN MUTU · BALAI"
         title="Verifikasi & Review Balai"
@@ -227,12 +254,12 @@ export default function VerificationPage(p: PageProps) {
           view === "review"
             ? "Pengajuan yang membutuhkan tindakan Balai."
             : view === "monitor"
-              ? "Pantau pekerjaan dan tindak lanjut tanpa mengubah keputusan Penyedia."
+              ? "Pantau progres pemeriksaan dan tindak lanjut."
               : "Rekaman pemeriksaan dan keputusan yang tersimpan."
         }
       />
 
-      <nav className="b-view-tabs" aria-label="Kategori pemeriksaan">
+      <nav className="b-view-tabs balai-mobile-view-tabs" aria-label="Kategori pemeriksaan">
         {[
           ["Perlu Ditinjau", "review"],
           ["Monitoring", "monitor"],
@@ -259,7 +286,7 @@ export default function VerificationPage(p: PageProps) {
           icon={Clock3}
           label="Menunggu / Prasyarat"
           value={String(rows.filter((r) => r.status === "Menunggu").length)}
-          note="bukan antrean keputusan"
+          note="prasyarat belum lengkap"
           testId="kpi-balai-review-1"
         />
         <KPI
@@ -404,15 +431,15 @@ export default function VerificationPage(p: PageProps) {
                     <ClipboardCheck size={17} />
                     <span>
                       {view === "review"
-                        ? "Siap masuk ruang pemeriksaan Balai."
+                        ? "Siap diperiksa Balai."
                         : row.status === "Menunggu"
-                          ? "Prasyarat masih menunggu pemilik langkah."
+                          ? "Menunggu kelengkapan persyaratan."
                           : "Perlu tindak lanjut atas hasil pemeriksaan."}
                     </span>
                   </div>
                   <details className="b-review-reason">
                     <summary>Alasan & catatan</summary>
-                    <p>{row.reason}</p>
+                    <ReviewReason row={row} />
                     {row.note && <p>{row.note}</p>}
                   </details>
                   <button
@@ -508,8 +535,8 @@ export default function VerificationPage(p: PageProps) {
                 </div>
               )}
             </div>
-            <h3>Hasil pemeriksaan</h3>
-            <p>{selected.reason}</p>
+            <h3>{view === "monitor" ? "Status pemeriksaan" : "Hasil pemeriksaan"}</h3>
+            <ReviewReason row={selected} />
             {selected.note ? (
               <div className="review-note">
                 <strong>Catatan / hasil tersimpan</strong>
@@ -690,11 +717,9 @@ export default function VerificationPage(p: PageProps) {
               </>
             )}
             <details className="c-data-note">
-              <summary>Cakupan riwayat</summary>
+              <summary>Informasi riwayat</summary>
               <p>
-                Riwayat mengikuti rekaman tersimpan. Waktu atau pelaku yang
-                belum tercatat tidak ditambahkan; kelengkapan jurnal dapat
-                berbeda pada rekaman lama.
+                Waktu dan nama pemeriksa ditampilkan jika tercatat.
               </p>
             </details>
             <button

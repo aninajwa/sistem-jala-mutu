@@ -9,6 +9,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import type {SurveyType,WorkflowRole} from './model';
 import {documentQuestions,sourceQuestionSelection,sourceQuestionAnswered,sourceKeyValueTable,sourceDocument,sourceDocumentKey,type SourceQuestion,type SourceBlock,type SourceDocument} from './sourceDocumentModel';
 import {validateSourceDocument,sourceConditions,sourcePolicy} from './sourceFormValidation';
+import {sourceQuestionNeedsAttention} from './sourceConcernEvaluation';
 import {stagedDecisionPanelQuestion} from './stagedConclusion';
 import {readLocal,writeLocal} from './repository/localPersistence';
 export function SourceDocumentChecklist({packageId,phase,surveyTypes,role,editableRoles,onCompletionChange,onAnswersChanged,onSurveyChange,additionalAttachmentCategories=[],legacyEvidenceIds=[],projectInfo,defaultSurvey,documentOverride,hideSurveySelector=false,pciManual=true,compactPeriodic=false}:{compactPeriodic?:boolean;documentOverride?:SourceDocument;additionalAttachmentCategories?:string[];legacyEvidenceIds?:string[];projectInfo?:ChecklistProjectInfo;defaultSurvey?:SurveyType;hideSurveySelector?:boolean;pciManual?:boolean;packageId:string;phase:string;surveyTypes:SurveyType[];role:WorkflowRole;editableRoles:WorkflowRole[];onCompletionChange?:(survey:SurveyType,complete:boolean)=>void;onAnswersChanged?:()=>void;onSurveyChange?:(survey:SurveyType)=>void}){
@@ -32,6 +33,8 @@ export function SourceDocumentChecklist({packageId,phase,surveyTypes,role,editab
  const chapters=formSections(blocks);
  const conditionalScopes=document?sourceConditions(document):[];
  const issues=validation?.issues??[];
+ const activeQuestionIds=new Set(validation?.rules.map(rule=>rule.id)??[]);
+ const questionPolicy=document?sourcePolicy(document):undefined;
  function goToIssue(){
   const root=formRef.current;
   if(!root)return;
@@ -55,7 +58,7 @@ export function SourceDocumentChecklist({packageId,phase,surveyTypes,role,editab
   if(emptyTables)return `${fields.filter(rule=>!missing.has(rule.id)).length}/${fields.length} wajib · ${emptyTables} tabel kosong`;
   return fields.length?`${fields.filter(rule=>!missing.has(rule.id)).length}/${fields.length} wajib`:null;
  }
- function renderQuestion(item:SourceQuestion,alwaysVisible=false){if(!alwaysVisible&&(filter==='missing'&&sourceQuestionAnswered(item,answers[item.id]??'')||filter==='attention'&&!/^(tidak|belum)/i.test(answers[item.id]??'')))return null;
+ function renderQuestion(item:SourceQuestion,alwaysVisible=false){if(!alwaysVisible&&(filter==='missing'&&sourceQuestionAnswered(item,answers[item.id]??'')||filter==='attention'&&!sourceQuestionNeedsAttention(item,answers[item.id]??'',activeQuestionIds.has(item.id),questionPolicy?.concernValues?.[item.id],questionPolicy?.attentionValues?.[item.id])))return null;
  const table=document?.tables.find(table=>table.table===item.table),noteColumn=table?.rows[0]?.findIndex(label=>/keterangan|catatan/i.test(label))??-1;
  return <div className="structured-checklist-item" key={item.id}><div className="structured-checklist-question"><span>{item.number}</span><strong>{item.label}</strong></div><fieldset data-source-field={item.id} className="structured-checklist-options" aria-label={item.label}>{compactPeriodic&&!canEdit ? <span>{sourceQuestionSelection(item,answers[item.id]??'').join(', ')||'Belum diisi'}</span> : item.options.map(option=><label className={`structured-choice ${sourceQuestionSelection(item,answers[item.id]??'').includes(option)?'selected':''}`} key={option}><input type={item.multiple?'checkbox':'radio'} name={`${key}:${item.id}`} disabled={!canEdit} checked={sourceQuestionSelection(item,answers[item.id]??'').includes(option)} onChange={()=>{const selected=sourceQuestionSelection(item,answers[item.id]??'');update(item.id,item.multiple?JSON.stringify(selected.includes(option)?selected.filter(value=>value!==option):[...selected,option]):option);}}/>{option}</label>)}</fieldset>{/^Lainnya\s*:/i.test(answers[item.id]??'')&&<label className="wf-field">Uraian lainnya<input aria-label={`Uraian lainnya ${item.label}`} disabled={!canEdit} value={answers[`detail:${item.id}`]??''} onChange={e=>persist(`detail:${item.id}`,e.target.value)}/></label>}{noteColumn>=0&&<details><summary>Catatan</summary><textarea rows={2} aria-label={`Catatan ${item.number||item.label}`} disabled={!canEdit} value={answers[sourceCellKey(item.table,item.row,noteColumn+1)]??''} onChange={e=>updateCell(sourceCellKey(item.table,item.row,noteColumn+1),e.target.value)}/></details>}</div>;
  }

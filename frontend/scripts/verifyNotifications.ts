@@ -13,6 +13,7 @@ import {
   BALAI,
   CENTRE,
 } from "../src/workflow/notifications/notificationEvents";
+import { auditReadyFixture } from "../src/workflow/testing/auditReadyFixture";
 import { auditPackagePrepared } from "../src/workflow/auditReviewEligibility";
 import { sourceObligations } from "../src/workflow/notifications/notificationSchedule";
 const { chromium } = await import(
@@ -160,7 +161,7 @@ try {
     for (const width of [1440, 360, 390]) {
       // The Direktorat scenario has independent, actually prepared audit data;
       // preparation/revision fixtures must not bypass audit gates.
-      const fixture = r === 2 ? createDemoWorkflow("audit1-provider") : structuredClone(s);
+      const fixture = r === 2 ? auditReadyFixture() : structuredClone(s);
       const config = structuredClone(cfg);
       if (r === 2) {
         fixture.project = {...fixture.project, id:s.project.id, packageName:s.project.packageName, balai:s.project.balai, surveyTypes:s.project.surveyTypes, surveyStartDate:s.project.surveyStartDate,surveyEndDate:s.project.surveyEndDate};

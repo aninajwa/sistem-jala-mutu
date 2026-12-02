@@ -63,6 +63,7 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
     onUpdate,
     () => {},
     state.activeCyclePeriod,
+    viewOnly ? setMonitorPeriod : undefined,
   );
   const selectedCycleTypes = state.role === "Penyedia Jasa / Ketua Tim" ? periodicHandoverTypes(state) : periodicSurveyTypes(state);
   const [,refreshSource]=useState(0);

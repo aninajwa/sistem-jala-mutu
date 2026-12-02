@@ -1,6 +1,6 @@
-import { evaluateProductionTest } from './model';
-import { calibrationReviewIsSuitable } from './calibrationReview';
-import { pendingQualityCases } from './flowRules';
+import { finalAcceptanceBlockers } from './acceptanceReadiness';
+import { calibrationReady, effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
+export { effectiveProductionApproval } from './productionReadiness';
 
 import type {
   OperationalWorkflowState,
@@ -40,47 +40,6 @@ function isProvider(role: WorkflowRole): boolean {
 
 function isBalai(role: WorkflowRole): boolean {
   return role === BALAI;
-}
-
-function calibrationReady(
-  state: OperationalWorkflowState,
-): boolean {
-  return (
-    state.project.surveyTypes.length > 0 &&
-    state.project.surveyTypes.every(type => {
-      const checklistReady =
-        state.calibrationChecklist[type] === true;
-
-      const equipmentReady = state.calibrations.some(
-        record =>
-          record.surveyType === type &&
-          record.condition === 'Baik' &&
-          record.qualificationValid === true &&
-          record.trainingVerified === true &&
-          record.dueDate >= state.simulationDate,
-      );
-
-      return checklistReady && equipmentReady;
-    })
-  );
-}
-
-/** A recorded decision remains in history but must not unlock dependent work
- * when its prerequisites are no longer fulfilled. */
-export function effectiveProductionApproval(state: OperationalWorkflowState): boolean {
-  if (state.productionApproval !== 'Disetujui' || !state.productionApprovalBa.trim()) return false;
-  if (state.project.preparation.reportApproval !== 'Disetujui' || !calibrationReady(state)) return false;
-  if (pendingQualityCases(state).some(c => ['Persiapan', 'Persiapan & SPMK'].includes(c.blockedStage))) return false;
-  if (!state.project.surveyTypes.length) return false;
-  if (state.project.surveyTypes.some(type =>
-    !calibrationReviewIsSuitable(state, type) ||
-    !evaluateProductionTest(type, state.productionTests[type]).passed
-  )) return false;
-  return !pendingQualityCases(state).some(item =>
-    state.project.surveyTypes.includes(item.surveyType) &&
-    (item.calibrationFinding != null || item.source === 'Uji coba gagal' ||
-     item.blockedStage === 'Kalibrasi' || item.blockedStage === 'Validasi produksi')
-  );
 }
 
 export function evaluateStageGate(
@@ -301,9 +260,13 @@ export function evaluateStageGate(
           ? '-'
           : BALAI;
 
+      const acceptanceBlockers = finalAcceptanceBlockers(state);
+      const accepted = ['Diterima', 'Diterima dengan Catatan'].includes(state.acceptance.acceptanceDecision ?? '');
       readyToComplete =
         productionApproved && dailyRecorded && periodicReviewed && submissionValid && auditsCompleted && openCases.length === 0 &&
-        state.acceptance.finalAcceptance === true;
+        state.acceptance.finalAcceptance === true && accepted && !!state.acceptance.finalAcceptanceBa?.trim() && acceptanceBlockers.length === 0;
+      blockers.push(...acceptanceBlockers);
+      if (!accepted || !state.acceptance.finalAcceptanceBa?.trim()) blockers.push('Keputusan penerimaan dan referensi BA akhir belum lengkap.');
 
       if (!auditsCompleted) {
         blockers.push(

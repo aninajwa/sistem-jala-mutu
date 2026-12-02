@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {INITIAL_WORKFLOW} from './model';
+import {createDemoWorkflow} from './demoScenario';
 import {balaiReviewQueue,filterBalaiReviews} from './balaiReviewQueue';
 import {workflowMutationError} from './workflowMutationPermissions';
 import {balaiDecisionError} from './balaiDecisionPolicy';
 import {retainDecisionHistory} from './workflowRevisions';
+import {CALIBRATION_REVIEW_SUBJECTS,calibrationSourceSignature} from './calibrationReview';
+import {effectiveProductionApproval} from './productionReadiness';
 const fresh=()=>structuredClone(INITIAL_WORKFLOW);
 const queue=(s:ReturnType<typeof fresh>)=>balaiReviewQueue({[s.project.id]:s});
 test('queue has no invented work or totals for an empty authorized scope',()=>assert.deepEqual(balaiReviewQueue({}),[]));
@@ -21,7 +24,14 @@ test('submission, revision and note search reflect actual persisted state',()=>{
  s.project.preparation.reportApproval='Perlu Revisi';assert.equal(queue(s)[0].status,'Perlu Perbaikan');
 });
 test('audit level 2 accepts local handover without claiming source VALID; clarification is not a finding',()=>{
- const s=fresh();s.audits[1].status='Belum Dimulai';s.audits[0].status='Belum Dimulai';s.submission.validationStatus='Draft';
+ const s=createDemoWorkflow('complete');s.project.surveyTypes=['IRI'];
+ // Synthetic review evidence belongs to this test only, not the demo or persisted data.
+ for(const type of s.project.surveyTypes){
+  const entry={result:'Sesuai' as const,note:'Fixture uji antrean',evidenceReference:'TEST-CAL',reviewedAt:s.simulationDate,reviewer:'PIC Balai / Pengguna Jasa' as const,sourceSignature:calibrationSourceSignature(s,type)};
+  s.calibrationReviews={...s.calibrationReviews,[type]:{...entry,subject:'Hasil kalibrasi',sections:Object.fromEntries(CALIBRATION_REVIEW_SUBJECTS.map(subject=>[subject,entry]))}};
+ }
+ assert.equal(effectiveProductionApproval(s),true);
+ s.audits[1].status='Belum Dimulai';s.audits[0].status='Belum Dimulai';s.submission.validationStatus='Draft';s.submission.reviewHandoverReference='';
  assert.equal(queue(s).find(r=>r.auditLevel===2)?.status,'Menunggu');s.audits[0].status='Lulus';
  s.submission.reviewHandoverReference='REF-LOKAL';assert.equal(queue(s).find(r=>r.auditLevel===2)?.status,'Perlu Review');
  s.submission.reviewHandoverReference='';assert.equal(queue(s).find(r=>r.auditLevel===2)?.status,'Menunggu');s.submission.validationStatus='VALID';
@@ -115,4 +125,26 @@ test('audit correction submitted for re-verification returns to the Balai review
  const s=fresh();s.audits[1].status='Ditolak';
  s.corrections.push({id:'AUD-RETEST',source:'Penolakan audit tingkat 2',blockedStage:'Audit tingkat 2',road:s.project.routes[0]??'',stationing:'',rejectionReason:'Referensi belum sesuai',severity:'Mayor',owner:'Penyedia Jasa / Ketua Tim',dueDate:'2026-11-09',rootCause:'',fieldDataValid:'',surveyType:'IRI',actionType:'',evidence:'REF-UJI',originalValue:'',proposedValue:'',approval:'Disetujui',retest:'Belum Diuji',status:'Verifikasi Ulang',returnStage:'Audit tingkat 2'});
  assert.equal(queue(s).find(row=>row.auditLevel===2)?.status,'Perlu Review');
+});
+
+test('audit level 2 does not unlock from handover alone when package is incomplete',()=>{
+ const s=fresh();s.audits[0].status='Lulus';s.submission.validationStatus='VALID';s.submission.reviewHandoverReference='REF-LOKAL';
+ assert.equal(queue(s).find(r=>r.auditLevel===2)?.status,'Menunggu');
+});
+
+test('B02: recorded production approval without effective evidence never appears completed',()=>{
+ const s=createDemoWorkflow('complete');s.productionApprovalBa='';
+ const before=JSON.stringify(s);const r=queue(s).find(row=>row.stage==='Tahap 2')!;
+ assert.equal(r.status,'Menunggu');assert.match(r.reason,/BA persetujuan/);
+ assert.equal(s.productionApproval,'Disetujui');assert.equal(JSON.stringify(s),before);
+});
+
+test('B02/B04: active period with recorded BA but missing submission evidence is not completed; history is untouched',()=>{
+ const s=fresh();s.activeCyclePeriod=2;s.cycleHistory={'1':{...s.cycle,certificateId:'BA-HISTORIS',userReview:'Sesuai',periodCompleted:true}};
+ s.cycle={...s.cycle,certificateId:'BA-TEST',userReview:'Sesuai',periodCompleted:true,submittedRecordIds:[]};
+ const before=JSON.stringify(s), rows=queue(s);
+ assert.equal(rows.find(r=>r.period===2)?.status,'Perlu Review');
+ assert.match(rows.find(r=>r.period===2)?.reason??'',/Daftar rekaman penyerahan belum terkonfirmasi/);
+ assert.equal(rows.find(r=>r.period===1)?.status,'Selesai/Lulus');
+ assert.equal(JSON.stringify(s),before);
 });

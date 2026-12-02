@@ -1,3 +1,5 @@
+import { CALIBRATION_REVIEW_SUBJECTS, calibrationSourceSignature } from './calibrationReview';
+import { effectiveProductionApproval } from './productionReadiness';
 import { correctionVerificationMetadataFor } from "./correctionVerificationEvidence";
 import {withProductionReferences} from './testing/productionFixture';
 import test from 'node:test';
@@ -19,6 +21,15 @@ const fresh=()=>{
   }
   return withProductionReferences(state);
 };
+// Explicit synthetic review evidence for positive readiness tests only.
+function withApprovedCalibration(state: ReturnType<typeof fresh>) {
+  for (const type of state.project.surveyTypes) {
+    if (!state.calibrations.some(c=>c.surveyType===type)) state.calibrations.push({...state.calibrations[0],id:`TEST-CAL-${type}`,surveyType:type});
+    const entry={result:'Sesuai' as const,note:'Fixture pengujian',evidenceReference:'TEST-BA',reviewedAt:state.simulationDate,reviewer:'PIC Balai / Pengguna Jasa' as const,sourceSignature:calibrationSourceSignature(state,type)};
+    state.calibrationReviews={...state.calibrationReviews,[type]:{...entry,subject:'Hasil kalibrasi',sections:Object.fromEntries(CALIBRATION_REVIEW_SUBJECTS.map(subject=>[subject,entry]))}};
+  }
+  return state;
+}
 const record:DailySurveyRecord={id:'TEST-RAW',date:'2027-06-10',time:'08:00',surveyType:'IRI',road:'Medan – Binjai',lengthKm:1,trafficDurationMinutes:0,lane:'1',direction:'Normal',weather:'Cerah',surfaceDry:true,glareFree:true,speedAndLaneCompliant:true,tool:'Profilometer Laser',operator:'Surveyor demo',driver:'Pengemudi demo',poi:'',disturbances:'',eventNotes:'',dailyToolCheck:{},rawValue:'4.5',cleanedValue:'4.5',cleaningReason:'',state:'Tercatat'};
 const correction:CorrectionCase={id:'TEST-CASE',source:'Audit tingkat 2',blockedStage:'Audit tingkat 2',road:record.road,stationing:'0+000',rejectionReason:'Bukti pemrosesan perlu diperiksa',severity:'Mayor',owner:'PIC demo',dueDate:'2027-06-12',rootCause:'Pemrosesan',fieldDataValid:'Ya',surveyType:'IRI',actionType:'Koreksi pemrosesan dengan bukti',evidence:'Video dan foto referensi demo',originalValue:'4.5',proposedValue:'4.2',approval:'Disetujui',retest:'Lulus',status:'Verifikasi Ulang',returnStage:'Audit tingkat 2',linkedRecordId:record.id,verification:{surveyor:true,teamLeader:true,balai:true},reviewNote:'Bukti cocok'};
 
@@ -108,11 +119,11 @@ test('laporan jembatan dan LRS drainase adalah gerbang nyata',()=>{
   assert.equal(evaluateProductionTest('Drainase',{...s.productionTests.Drainase,stationingConsistent:false}).passed,false);
 });
 test('gerbang akhir periode, PIC, lokasi dan cakupan jembatan',()=>{
-  const s=fresh();s.project.surveyTypes=['IRI'];s.dailyRecords=[record];
+  const s=fresh();s.project.surveyTypes=['IRI'];s.dailyRecords=[record];withApprovedCalibration(s);
   assert.ok(fieldReadiness(s).length);
   Object.assign(s.cycle,{certificateId:'BA-DEMO',periodCompleted:true,userReview:'Sesuai',finalPeriodValidation:true,finalValidationLocation:'Lokasi kontrol',finalToolUnchanged:true});
   assert.deepEqual(fieldReadiness(s),[]);
-  s.project.surveyTypes.push('Jembatan');s.dailyRecords.push({...record,id:'BRIDGE',surveyType:'Jembatan'});
+  s.project.surveyTypes.push('Jembatan');withApprovedCalibration(s);s.dailyRecords.push({...record,id:'BRIDGE',surveyType:'Jembatan'});
   s.cycle.bridgeValidatedPercent=9;s.cycle.bridgeValidationReport='FRM-02-DEMO';
   assert.ok(fieldReadiness(s).some(m=>m.includes('≥10%')));
   s.cycle.bridgeValidatedPercent=10;assert.deepEqual(fieldReadiness(s),[]);
@@ -134,10 +145,10 @@ test('Semester I tidak dapat dianggap sebagai siklus Semester II',()=>{
   assert.ok(semesterTwoReadiness(s).length);assert.ok(termReadiness(s,'T4').length);
 });
 test('bukti Semester II ditopang kalibrasi, uji baru dan rekaman',()=>{
-  const s=fresh();s.simulationDate='2027-11-28';
+  const s=fresh();s.simulationDate='2027-11-28';s.project.surveyTypes=['IRI'];
   s.acceptance.semesterTwoEvidence={calibrationDate:'2027-07-01',calibrationReference:'CAL-II',validationDate:'2027-07-02',validationReference:'BA-II',uploadDate:'2027-11-20',uploadValid:true,objectionsClosed:true,finalReportReference:'LAP-II'};
   s.calibrations[0].lastCalibrated='2027-07-01';s.productionTestDates={IRI:'2027-07-02'};
-  s.dailyRecords=[{...record,date:'2027-07-03'}];
+  s.dailyRecords=[{...record,date:'2027-07-03'}];withApprovedCalibration(s);
   assert.deepEqual(semesterTwoReadiness(s),[]);
   s.productionTestDates.IRI='2027-06-10';assert.ok(semesterTwoReadiness(s).length);
 });
@@ -259,4 +270,35 @@ test('penutupan pengingat administratif historis tidak mengubah kesiapan mutu',(
   assert.deepEqual(correctionClosureErrors(before,c),[]);
   assert.deepEqual(applyClosedCorrection(before,c),{...before,corrections:[{...c,status:'Ditutup'}]});
  }
+});
+
+test('X01: persetujuan efektif konsisten; BA hilang, kalibrasi kedaluwarsa dan review usang menahan kesiapan',()=>{
+  const s=fresh();s.project.surveyTypes=['IRI'];s.calibrations=s.calibrations.filter(c=>c.surveyType==='IRI');withApprovedCalibration(s);
+  assert.equal(effectiveProductionApproval(s),true);
+  assert.deepEqual(termReadiness(s,'T1'),[]);
+  for(const mutate of [(x:typeof s)=>{x.productionApprovalBa=' ';},(x:typeof s)=>{x.calibrations[0].dueDate='2000-01-01';},(x:typeof s)=>{x.calibrationReviews={};}]){
+    const next=structuredClone(s);mutate(next);
+    assert.equal(effectiveProductionApproval(next),false);
+    assert.ok(fieldReadiness(next).some(m=>m.includes('alat/metode belum efektif')));
+    assert.ok(termReadiness(next,'T1').length);
+    assert.equal(next.productionApproval,'Disetujui');
+  }
+});
+
+test('KAK 2026 IRI and PCI limits retain exact inclusive and exclusive boundaries',()=>{
+ const {IRI:iri,PCI:pci}=fresh().productionTests;
+ assert.equal(evaluateProductionTest('IRI',{...iri,coefficientA:.95,coefficientB:-.25,rSquared:.95,coefficientVariation:5}).passed,true);
+ assert.equal(evaluateProductionTest('IRI',{...iri,coefficientA:1.05,coefficientB:.25}).passed,true);
+ for(const patch of [{coefficientA:.949},{coefficientA:1.051},{coefficientB:-.251},{coefficientB:.251},{rSquared:.949},{coefficientVariation:5.01}])assert.equal(evaluateProductionTest('IRI',{...iri,...patch}).passed,false);
+ assert.equal(evaluateProductionTest('PCI',{...pci,segmentsWithinFive:50.01,segmentsAtLeastFifteen:12,f1Before:.8,f1After:.9}).passed,true);
+ for(const patch of [{segmentsWithinFive:50},{segmentsAtLeastFifteen:12.01},{f1Before:.799},{f1After:.899}])assert.equal(evaluateProductionTest('PCI',{...pci,...patch}).passed,false);
+});
+
+// KAK 2026 11.4: routine inspection has its own form and follow-up, not a fabricated detail NK.
+test('jembatan rutin memakai formulir rutin, tanpa memaksa NK detail',()=>{
+ const r={...record,surveyType:'Jembatan' as const,tool:'Formulir Survei',lengthKm:0,technicalData:{assetId:'BR-RUTIN',longitude:'98',latitude:'3',evidence:'FOTO',inspection:'Rutin',routineForm:'INVI-J-RUTIN',routineCondition:'Akses terganggu',routineFollowup:'Perlu penelaahan'}};
+ r.dailyToolCheck=Object.fromEntries(dailyChecks(r).map(k=>[k,true]));
+ assert.deepEqual(evaluateDailySurvey(r),[]);
+ assert.ok(evaluateDailySurvey({...r,technicalData:{...r.technicalData,routineForm:''}}).length);
+ assert.ok(evaluateDailySurvey({...r,technicalData:{...r.technicalData,inspection:'Detail'}}).length);
 });

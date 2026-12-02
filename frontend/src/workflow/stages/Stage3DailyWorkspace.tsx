@@ -1,9 +1,11 @@
+import { dailyAssignedPeople } from '../dailyAssignedPeople';
+import { effectiveProductionApproval } from '../productionReadiness';
 import { useState } from 'react';
 import { Archive, ClipboardCheck, FileText, MapPinned, Plus, Save } from 'lucide-react';
 import { DocumentAttachments } from '../DocumentAttachments';
 import { usePersistedDraft } from '../../hooks/usePersistedDraft';
 import { recordDailyChange } from '../workflowRevisions';
-import { BackupSnapshot, DailySurveyRecord, daysBetween, evaluateProductionTest, SurveyType } from '../model';
+import { BackupSnapshot, DailySurveyRecord, daysBetween, SurveyType } from '../model';
 import { dailyChecks, dailyFields, evaluateDailySurvey } from '../surveyStandards';
 import { VALIDATION_SOURCE_OPTIONS, STAGE3_SOURCE_MODE_PRESENTATION } from '../workflowConfig';
 import { Stage3DailyRecordsTable } from './Stage3DailyRecordsTable';
@@ -44,11 +46,10 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
   const calibrationReady = state.calibrations.length > 0 && state.calibrations.every(c =>
     daysBetween(state.simulationDate, c.dueDate) >= 0 && c.qualificationValid && c.trainingVerified && c.condition === 'Baik',
   ) && state.project.surveyTypes.length > 0 && state.project.surveyTypes.every(type => state.calibrationChecklist[type]);
-  const methodApproved = state.productionApproval === 'Disetujui' && state.project.surveyTypes.every(type =>
-    evaluateProductionTest(type, state.productionTests[type]).passed,
-  );
+  const methodApproved = effectiveProductionApproval(state);
   const bridgeReady = daily.surveyType !== 'Jembatan' || state.bridgeInspectionPermit;
   const stageReady = preparationReady && calibrationReady && methodApproved && bridgeReady;
+  const assignedPeople = dailyAssignedPeople(state.calibrations, daily.surveyType);
   const checks = dailyChecks(daily);
   const technicalErrors = sourceReadOnly ? [] : evaluateDailySurvey({ ...daily, dailyToolCheck: dailyTool }, state.dailyRecords.filter(r => r.id !== editingId));
   const essentialComplete = !!daily.road && !!daily.operator.trim() && !!daily.rawValue.trim() && !!daily.date && !!daily.time && !!daily.lane.trim() && daily.date <= state.simulationDate && Number.isFinite(daily.lengthKm) && daily.lengthKm >= 0;
@@ -72,7 +73,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
       ...(key === 'method' ? { tool: value === 'LWD' ? 'LWD' : 'FWD Dynatest' } : {}),
       ...(key === 'iriClass' ? { tool: value === 'Kelas 3' ? 'IRI Tipe Respon' : 'Profilometer Laser' } : {}),
     }));
-    if (key === 'method' || key === 'iriClass' || key === 'pciMethod') setDailyTool({});
+    if (key === 'method' || key === 'iriClass' || key === 'pciMethod' || key === 'inspection') setDailyTool({});
   };
   const editRecord = (record: DailySurveyRecord) => {
     const { id, ...draft } = record;
@@ -174,7 +175,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
             <Field label="Arah"><Select id="select-daily-direction" value={daily.direction} options={['Normal', 'Opposite']} onChange={v => setValue('direction', v as DailySurveyRecord['direction'])} /></Field>
             <Field label="Cuaca"><Select id="select-daily-weather" value={daily.weather} options={['Cerah', 'Berawan', 'Hujan']} onChange={v => setValue('weather', v as DailySurveyRecord['weather'])} /></Field>
             <Field label="Alat"><Select id="select-daily-tool" value={daily.tool} options={dailyEquipment[daily.surveyType]} onChange={v => { setValue('tool', v); setDailyTool({}); }} /></Field>
-            <Field label="Operator"><input data-testid="input-daily-operator" value={daily.operator} onChange={e => setValue('operator', e.target.value)} /></Field>
+            <Field label="Operator"><input data-testid="input-daily-operator" list="daily-assigned-people" value={daily.operator} onChange={e => setValue('operator', e.target.value)} /><datalist id="daily-assigned-people">{assignedPeople.map(name => <option key={name} value={name} />)}</datalist></Field>
             <Field label="Pengemudi"><input data-testid="input-daily-driver" value={daily.driver} onChange={e => setValue('driver', e.target.value)} /></Field>
             <Field label="Lokasi penting (POI)"><input data-testid="input-daily-poi" value={daily.poi} onChange={e => setValue('poi', e.target.value)} /></Field>
           </div>

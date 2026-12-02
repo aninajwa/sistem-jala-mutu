@@ -1,3 +1,4 @@
+import { KAK_PRODUCTION_LIMITS as limits } from './kakProductionLimits';
 import { isAdministrativeReminder } from './correctionSourcePolicy';
 import { localPersistence } from './repository/localPersistence';
 import { productionFields, PRODUCTION_REFERENCE_CHECKS } from './surveyStandards';
@@ -61,6 +62,9 @@ export type CalibrationRecord = {
   trainingVerified: boolean;
   standardReference?: string;
   certificateReference?: string;
+  /** Optional local reference; operational names and serial remain historical snapshots. */
+  equipmentMasterRef?: string;
+  personnelMasterRef?: string;
   surveyType?: SurveyType;
 };
 
@@ -763,18 +767,18 @@ export function evaluateProductionTest(type: SurveyType, test: ProductionTest) {
     add('Uji coba ≥10 km', `${test.trialKm} km`, test.trialKm >= 10);
     add('5 seksi × 0,5 km dan 5 pengulangan', `${test.sections} seksi × ${test.sectionLengthKm} km · ${test.repeats} ulangan`, test.sections >= 5 && test.sectionLengthKm === 0.5 && test.repeats >= 5);
     add('5 ulangan pada 40 / 50 / >60 km/jam', `${test.speedTrials40} / ${test.speedTrials50} / ${test.speedTrialsAbove60}`, test.speedTrials40 >= 5 && test.speedTrials50 >= 5 && test.speedTrialsAbove60 >= 5);
-    add('0,95 ≤ A ≤ 1,05', test.coefficientA.toFixed(3), test.coefficientA >= 0.95 && test.coefficientA <= 1.05);
-    add('−0,25 ≤ B ≤ 0,25 m/km', test.coefficientB.toFixed(3), test.coefficientB >= -0.25 && test.coefficientB <= 0.25);
-    add('R² ≥0,95', test.rSquared.toFixed(2), test.rSquared >= 0.95);
-    add('CV ≤5%', `${test.coefficientVariation.toFixed(1)}%`, test.coefficientVariation <= 5);
+    add('0,95 ≤ A ≤ 1,05', test.coefficientA.toFixed(3), test.coefficientA >= limits.iriA.min && test.coefficientA <= limits.iriA.max);
+    add('−0,25 ≤ B ≤ 0,25 m/km', test.coefficientB.toFixed(3), test.coefficientB >= limits.iriB.min && test.coefficientB <= limits.iriB.max);
+    add('R² ≥0,95', test.rSquared.toFixed(2), test.rSquared >= limits.iriR2.min);
+    add('CV ≤5%', `${test.coefficientVariation.toFixed(1)}%`, test.coefficientVariation <= limits.iriCV.max);
  } else if (type === 'PCI') {
   // KAK 2026 §11.2.4, subsection 'Untuk Penggunaan Teknologi berbasis AI'.
   if(test.pciManual===false){
-  add('Lebih dari 50% segmen berselisih ≤5 poin',`${test.segmentsWithinFive}%`,test.segmentsWithinFive>50);
-  add('Maksimum 12% segmen berselisih ≥15 poin',`${test.segmentsAtLeastFifteen}%`,test.segmentsAtLeastFifteen<=12);
+  add('Lebih dari 50% segmen berselisih ≤5 poin',`${test.segmentsWithinFive}%`,test.segmentsWithinFive>limits.pciWithinFive.exclusiveMin);
+  add('Maksimum 12% segmen berselisih ≥15 poin',`${test.segmentsAtLeastFifteen}%`,test.segmentsAtLeastFifteen<=limits.pciAtLeastFifteen.max);
     add('Enam seksi benchmark mewakili kategori kondisi',`${test.sections} seksi`,test.sections>=6&&test.pciBenchmarkBalanced===true);
     add('Lima pengulangan PCI dan SD ≤8',`${test.repeats} ulangan; SD ${test.standardDeviation}`,test.repeats>=5&&test.standardDeviation<=8);
-    add('F1 sebelum QA ≥0,8 dan sesudah QA ≥0,9',`F1 ${test.f1Before} → ${test.f1After}`,test.f1Before>=0.8&&test.f1After>=0.9); // KAK 11.2.2 / 11.2.6. No additional mAP threshold is specified.
+    add('F1 sebelum QA ≥0,8 dan sesudah QA ≥0,9',`F1 ${test.f1Before} → ${test.f1After}`,test.f1Before>=limits.pciF1Before.min&&test.f1After>=limits.pciF1After.min); // KAK 11.2.2 / 11.2.6. No additional mAP threshold is specified.
   }
 
   const detail =

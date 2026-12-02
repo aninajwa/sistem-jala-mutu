@@ -160,3 +160,26 @@ test('preliminary BA fingerprint isolates production and final acceptance change
  const before=documentFingerprint(state,id);state.acceptance.finalAcceptance=!state.acceptance.finalAcceptance;state.productionTests.IRI.trialKm+=1;
  assert.equal(documentFingerprint(state,id),before);state.project.preparation.reviewerNote='Perubahan persiapan';assert.notEqual(documentFingerprint(state,id),before);
 });
+
+import {assignmentMasterOptions,assignmentToolSnapshot,assignmentPersonSnapshot} from '../../admin/masterOperational';
+import {registryRows,changeLocalMasterStatus,updateLocalMasterEntry,MASTER_REGISTRY_KEY,type MasterEntry} from '../../admin/masterRegistry';
+import {builtinMasterId} from '../../admin/masterReference';
+test('master edits and deactivation do not rewrite submitted BA or package calibration identity',()=>{
+ const state=setup();const org=state.project.contractor;
+ const entries:MasterEntry[]=[{id:'tool1',category:'Alat survei',name:'Alat Uji',fields:{surveyId:builtinMasterId('Jenis survei','IRI'),nomorSeri:'SERIAL-UJI',penyedia:org},createdAt:'old'},{id:'person1',category:'Personel',name:'Personel Uji',fields:{penyedia:org},createdAt:'old'}];
+ const rows=registryRows([],['IRI'],[],entries),opts=assignmentMasterOptions(rows,'IRI',org);
+ const original=state.calibrations.find(r=>r.surveyType==='IRI')!;
+ // Capture identity, then add explicit test evidence independently of master identity.
+ const calibration={...original,...assignmentToolSnapshot(opts.tools[0]),...assignmentPersonSnapshot(opts.people[0]),year:2026,condition:'Baik',lastCalibrated:'2026-01-01',dueDate:'2027-12-31',qualificationValid:true,trainingVerified:true,certificateReference:'BA-UJI',standardReference:'STANDAR-UJI'};
+ state.calibrations=state.calibrations.map(r=>r.id===original.id?calibration:r);
+ localStorage.setItem(MASTER_REGISTRY_KEY,JSON.stringify(entries));
+ const calIdentity={...identity,kind:'kalibrasi' as const};
+ const fingerprint=documentFingerprint(state,calIdentity),reviewFingerprint=calibrationSourceSignature(state,'IRI');
+ transitionDocument(state,calIdentity,'submit',{serial:'SERIAL-UJI',person:'Personel Uji'},'hash',0,'',0);
+ const submitted=structuredClone(documentRepository.read(calIdentity));
+ const edited=updateLocalMasterEntry(entries,'tool1',{penyedia:'Organisasi lain'},rows);localStorage.setItem(MASTER_REGISTRY_KEY,JSON.stringify(changeLocalMasterStatus(edited,'person1','Nonaktif')));
+ assert.equal(documentFingerprint(state,calIdentity),fingerprint);assert.equal(calibrationSourceSignature(state,'IRI'),reviewFingerprint);
+ assert.deepEqual(documentRepository.read(calIdentity),submitted);
+ assert.equal(state.calibrations.find(r=>r.id===original.id)?.serialNumber,'SERIAL-UJI');
+ assert.equal(state.calibrations.find(r=>r.id===original.id)?.equipmentMasterRef,'tool1');
+});

@@ -77,6 +77,23 @@ try {
     await page.screenshot({path:`${out}/${tab}-${role===roleNames[0]?'balai':'pusat'}.png`,fullPage:true});
     results.push(title);
   }
+  // Reproduce the narrow viewport regression using actual role routes.
+  await page.setViewportSize({width:360,height:900});
+  for(const [role,tab,title] of [[roleNames[0],'Semua','Evaluasi Mutu Paket'],[roleNames[0],'Ketidaksesuaian','Analisis Ketidaksesuaian'],[roleNames[1],'Semua','Kepatuhan per Jenis Survei'],[roleNames[1],'Peringkat','Kepatuhan per Balai'],[roleNames[1],'Tren','Tren Mutu QA/QC']]) {
+    await loadRole(role,tab);
+    const workspace=page.getByTestId('compliance-workspace');
+    await workspace.getByRole('heading',{name:title,exact:true}).waitFor();
+    if(title==='Evaluasi Mutu Paket') {
+      await workspace.getByRole('button',{name:'Lihat evaluasi'}).first().click();
+      await workspace.getByRole('heading',{name:'Matriks evaluasi mutu'}).waitFor();
+    }
+    const sizes=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,tables:Array.from(document.querySelectorAll<HTMLElement>('.cm-table-scroll')).map(e=>({client:e.clientWidth,scroll:e.scrollWidth,overflow:getComputedStyle(e).overflowX}))}));
+    assert.ok(sizes.document<=sizes.viewport+1 && sizes.body<=sizes.viewport+1,`${title} at 360px: ${JSON.stringify(sizes)}`);
+    assert.ok(sizes.tables.every(t=>t.scroll<=t.client+1||['auto','scroll'].includes(t.overflow)),`${title}: table overflow must scroll locally`);
+    await page.screenshot({path:`${out}/mobile-360-${tab}-${role===roleNames[0]?'balai':'pusat'}.png`,fullPage:true});
+    results.push('360px: '+title);
+  }
+  await page.setViewportSize({width:1365,height:850});
   // Follow a specific staged inspection from the analysis, rather than the package landing page.
   await loadRole(roleNames[0]);
   const evaluation=page.getByTestId('compliance-workspace');
