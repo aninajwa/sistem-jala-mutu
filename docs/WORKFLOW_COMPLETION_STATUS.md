@@ -109,7 +109,7 @@ Diperbarui 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905e
   Penyebabnya policy RLS bertingkat per baris.
 - Advisor mencatat 142 foreign key tanpa indeks.
 - Perbaikan yang diusulkan (indeks + penyederhanaan policy) adalah migrasi baru, jadi belum dijalankan.
-- Migrasi kandidat `backend/proposals/migrations/20261118120000_package_survey_scope_amendment.sql` juga belum dipasang.
+- Migrasi `20261118120000_package_survey_scope_amendment` sudah terpasang (RPC `ajukan_pindaan_scope_survei`, `review_pindaan_scope_survei`, `baca_pindaan_scope_survei` ada di database; gate `PACKAGE_SCOPE_AMENDMENT_RPCS`).
 
 ### Pemasangan database 2026-11-23 (disetujui pemilik proyek)
 
@@ -262,7 +262,7 @@ Pemeriksaan baca-saja ke database Jala-Mutu: 77 tabel, 170 fungsi di `public` da
 **Temuan:**
 - Isolasi antar-penyedia: lihat bagian 4 (dua rancangan migrasi `20261201010000` dan `20261201020000`).
 - `simpan_uji_coba_seksi` dan `simpan_uji_coba_pengukuran` melempar error tanpa kode (P0001), sehingga backend menjawab 502 "Permintaan Supabase gagal". Backend kini meneruskan pesannya (409 bila "bukan DRAFT", selain itu 400).
-- `simpan_uji_coba_pengukuran` tidak memeriksa bahwa `rater_personel_id` adalah anggota tim paket. Dampaknya integritas data, bukan kebocoran. Perbaikan perlu migrasi; belum dirancang.
+- `simpan_uji_coba_pengukuran` menolak `rater_personel_id` yang bukan anggota tim paket (400). Migrasi `20261202000000_uji_coba_penilai_anggota_tim`, dipasang 2026-12-02.
 
 ## 15. Uji alur lengkap semua peran (2026-12-01/02)
 
@@ -273,5 +273,5 @@ Pemeriksaan baca-saja ke database Jala-Mutu: 77 tabel, 170 fungsi di `public` da
 **Temuan:**
 - Tabel `penyedia_jasa` punya indeks unik `penyedia_jasa_satu_organisasi` pada `(true)`: seluruh sistem hanya menerima **satu organisasi penyedia**. Perlu keputusan sebelum dipakai lebih dari satu perusahaan.
 - Error 502 yang tersisa adalah timeout database (`57014`) saat beban serentak. Backend kini menjawabnya 503 "Database sedang sibuk", menyimpan antrean review per pengguna 30 detik, dan membaca 4 paket sekaligus (sebelumnya 8). Perbaikan penuh: migrasi `20261201000000_antrean_review` (dipasang 2026-12-02) dengan `REVIEW_QUEUE_RPC=true`.
-- Bagian workspace "BA & dokumen workflow" dan "Matriks cakupan diagram" masih menampilkan "Belum terhubung ke server".
+- Workspace paket (2026-12-02): "BA & dokumen workflow" menampilkan PDF paket dan Berita Acara dari server (`ServerDocuments` mode `packageOnly`). "Matriks cakupan diagram" diganti matriks Tahap 0–6 dengan status server. Kartu "Progres keseluruhan" dan catatan header menampilkan `N/8 tahap selesai` (`serverOverallProgress`). Checklist formulir sumber (`SourceDocumentChecklist`) tetap lokal: belum ada tabel server.
 - Diperbaiki: sub-menu sidebar menempel (CSS ikut lazy load), teks dan status lokal yang menyesatkan di halaman Kalibrasi mode server, tombol "Buka PDF", dan kartu "Panjang survei" kini menjumlahkan km sesi server.

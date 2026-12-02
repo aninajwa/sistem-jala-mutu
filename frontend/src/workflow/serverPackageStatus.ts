@@ -1,4 +1,4 @@
-import type { PackageWorkflowItem } from './roleNavigation';
+import { PACKAGE_WORKFLOW_ITEMS, type PackageWorkflowItem } from './roleNavigation';
 
 export type ServerStageState = 'complete' | 'pending' | 'blocked' | 'loading' | 'error' | 'unknown';
 export type ServerStageFact = { state: ServerStageState; label: string };
@@ -155,4 +155,10 @@ export function stageTilePresentation(
     showCompletionIcon: fact.state === 'complete',
     accessibleLabel: `${code} · ${label} · ${selected ? 'halaman dibuka · ' : ''}${fact.label}`,
   };
+}
+
+/** "N/8 tahap selesai": counts only stages the server reports complete. */
+export function serverOverallProgress(facts: ServerStageFacts = {}): string {
+  const done = PACKAGE_WORKFLOW_ITEMS.filter(item => serverStageFactFor(item.code, facts).state === 'complete').length;
+  return `${done}/${PACKAGE_WORKFLOW_ITEMS.length} tahap selesai`;
 }

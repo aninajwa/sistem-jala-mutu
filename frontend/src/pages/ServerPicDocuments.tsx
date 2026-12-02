@@ -19,7 +19,7 @@ const date = (value: string | null) => value ? new Date(value).toLocaleDateStrin
 const size = (bytes?: number) => !bytes ? '' : bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
 
 /** Logged-in users (every role): package PDFs from Supabase Storage, openable in the browser, plus the package's Berita Acara. */
-export function ServerDocuments({ requestedPackageId, role }: { requestedPackageId: string | null; role: WorkflowRole }) {
+export function ServerDocuments({ requestedPackageId, role, packageOnly = false }: { requestedPackageId: string | null; role: WorkflowRole; /** Inside a package workspace: no page heading and no package picker. */ packageOnly?: boolean }) {
   const [packages, setPackages] = useState<Array<{ id: string; name: string }>>([]);
   const [packagesLoading, setPackagesLoading] = useState(true);
   const [packagesError, setPackagesError] = useState('');
@@ -86,12 +86,14 @@ export function ServerDocuments({ requestedPackageId, role }: { requestedPackage
     } finally { setOpening(null); }
   }
 
+  // One <main> per page: inside the package workspace this is a section.
+  const Root = packageOnly ? 'section' : 'main';
   const packageName = packages.find(item => item.id === packageId)?.name;
 
   return (
-    <main className="documents-page dr-page" data-testid="server-documents">
-      <PageHeading label="Dokumen & BA Paket" detail="Dokumen PDF tersimpan di Supabase Storage dan Berita Acara dibaca dari server sesuai kewenangan Anda." />
-      <section className="dr-panel" aria-label="Pilih paket dokumen">
+    <Root className="documents-page dr-page" data-testid="server-documents">
+      {!packageOnly && <PageHeading label="Dokumen & BA Paket" detail="Dokumen PDF tersimpan di Supabase Storage dan Berita Acara dibaca dari server sesuai kewenangan Anda." />}
+      <section className="dr-panel" aria-label="Pilih paket dokumen" hidden={packageOnly && !!packageId}>
         <label className="document-category-label">Paket
           <select aria-label="Paket dokumen" value={packageId} disabled={packagesLoading || !!packagesError} onChange={event => choosePackage(event.target.value)}>
             <option value="">Pilih paket</option>
@@ -141,7 +143,7 @@ export function ServerDocuments({ requestedPackageId, role }: { requestedPackage
           ))}
         </section>
       </>}
-    </main>
+    </Root>
   );
 }
 

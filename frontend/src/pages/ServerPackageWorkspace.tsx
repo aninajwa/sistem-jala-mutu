@@ -29,11 +29,11 @@ import {
   AlertDialogTitle,
 } from '../components/ui/alert-dialog';
 import type { WorkflowRole } from '../workflow/model';
-import {finalStagesFacts, preparationStageFact, stage1ConfirmationFact, stage2PackageFact, type FinalStagesProgress, type ServerStageFacts} from '../workflow/serverPackageStatus';
+import {finalStagesFacts, preparationStageFact, stage1ConfirmationFact, stage2PackageFact, serverOverallProgress, serverStageFactFor, type FinalStagesProgress, type ServerStageFacts} from '../workflow/serverPackageStatus';
 import { getFinalStagesProgress } from './audit/serverAuditData';
 import { getStage2PackageCompletion, type Stage2PackageCompletion } from './serverStage2Data';
 import { getPackageSurveyProgress, packageSurveyProgressLabel, type PackageSurveyProgress } from './serverStage3Data';
-import { PACKAGE_WORKFLOW_ITEMS } from '../workflow/roleNavigation';
+import { PACKAGE_WORKFLOW_ITEMS, type PackageWorkflowItem } from '../workflow/roleNavigation';
 import { parsePackageSurveyScopeBatch } from '../workflow/packageSurveyScope';
 import { parseDeclaredPackageSurveyScope, type DeclaredPackageSurveyScope, type SurveyCatalogOption } from '../workflow/declaredPackageSurveyScope';
 import { saveDeclaredPackageSurveyScope } from '../workflow/declaredPackageSurveyScope';
@@ -83,6 +83,7 @@ import { serverDetailToDirahState, type ServerBalaiRow } from './serverPackageVi
 import { getStage1Confirmation, type Stage1Confirmation } from './stage1ConfirmationData';
 import { PackageScopeAmendmentPanel } from './PackageScopeAmendmentPanel';
 import { date, dateTime, display, errorMessage } from './serverPackageFormat';
+import { ServerDocuments } from './ServerPicDocuments';
 
 const OVERVIEW = '/packages:Ringkasan Paket';
 const PREPARATION = '/entry:Persiapan & SPMK';
@@ -91,6 +92,8 @@ const STAGE2 = '/entry:Validasi produksi';
 const CORRECTIONS = '/actions:Koreksi berbukti';
 const AUDIT = '/verification:Audit tingkat 1–3';
 const ACCEPTANCE = '/reports:Penerimaan & termin';
+const DOCUMENTS = '/documents:BA & dokumen workflow';
+const COVERAGE = '/reports:Matriks cakupan diagram';
 
 export function ServerPackageWorkspace({
   packageId,
@@ -818,7 +821,7 @@ export function ServerPackageWorkspace({
       ? serverStageStatuses['Tahap 1']?.label ?? 'Belum diverifikasi'
       : code === 'Tahap 2'
         ? serverStageStatuses['Tahap 2']?.label ?? 'Status selesai Tahap 2 belum tersedia'
-        : 'Data tahap belum terhubung';
+        : serverStageFactFor(code as PackageWorkflowItem['code'], serverStageStatuses).label;
   const dirahPackageState = serverDetailToDirahState(
     contract,
     balaiRows,
@@ -984,7 +987,7 @@ export function ServerPackageWorkspace({
         ['Status paket', packageStatus],
         ['Checklist terjawab', checklist ? `${checklist.ringkasan.jumlah_terjawab}/${checklist.ringkasan.jumlah_item}` : checkLoading ? 'Memuat…' : 'Belum tersedia'],
         ['Keterisian checklist', checklist?.ringkasan.persen_terisi === undefined ? 'Belum tersedia' : `${checklist.ringkasan.persen_terisi}%`],
-        ['Progres keseluruhan', 'Belum terhubung'],
+        ['Progres keseluruhan', serverOverallProgress(serverStageStatuses)],
       ].map(([label, value]) => <div className="wf-kpi" key={label}><div className="wf-kpi-label">{label}</div><div className="wf-kpi-value" style={{ fontSize: 16 }}>{value}</div></div>)}</div>
       <section className="wf-panel"><div className="wf-panel-head"><h3><ClipboardList size={14} /> Progres QA/QC Paket</h3></div><div className="wf-body"><div className="package-flow-list">{PACKAGE_WORKFLOW_ITEMS.map(item => <button type="button" className="package-flow-row" key={item.code} aria-label={item.label} onClick={() => onNavigate(item.selection)}><div className="package-flow-icon"><span>{item.code.replace('Tahap ', '')}</span></div><div className="package-flow-copy"><small>{item.code}</small><strong>{item.label}</strong><span>{item.actorHint}</span></div><div className="package-flow-status">{stageStatus(item.code)}</div></button>)}</div></div></section>
        {contractPanel}
@@ -1171,6 +1174,25 @@ export function ServerPackageWorkspace({
             <PackageRoadMembershipPanel packageId={packageId} role={role} />
             {contractEditor}
           </>
+        ) : selection === DOCUMENTS ? (
+          <ServerDocuments requestedPackageId={packageId} role={role} packageOnly />
+        ) : selection === COVERAGE ? (
+          <section className="wf-panel" data-testid="server-stage-matrix">
+            <div className="wf-panel-head"><h3><ClipboardList size={14} /> Matriks tahap paket</h3><span>{serverOverallProgress(serverStageStatuses)}</span></div>
+            <div className="wf-body wf-table">
+              <table>
+                <thead><tr><th>Tahap</th><th>Proses</th><th>Pelaku</th><th>Status server</th></tr></thead>
+                <tbody>{PACKAGE_WORKFLOW_ITEMS.map(item => (
+                  <tr key={item.code}>
+                    <td><button type="button" className="wf-button" onClick={() => onNavigate(item.selection)}>{item.code}</button></td>
+                    <td>{item.label}</td>
+                    <td>{item.actorHint}</td>
+                    <td>{serverStageFactFor(item.code, serverStageStatuses).label}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </section>
         ) : stageOne || selection === '/entry:Gerbang RNI/LRS' || selection === CORRECTIONS || selection === AUDIT || selection === ACCEPTANCE ? content : (
           <>
             {selection === PREPARATION && canSubmit && (
