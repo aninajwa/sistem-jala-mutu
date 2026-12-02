@@ -1,4 +1,4 @@
--- PROTOTYPE / TEST/QA sahaja. Jangan deploy sebelum kontrak KAK disahkan.
+-- DIPASANG di Jala-Mutu 2026-12-02 (migrasi pemeriksaan_harian_alat; salinan db-reference/20261202010000-pemeriksaan-harian-alat-applied.sql). Item mengikuti diagram 02; belum disahkan KAK.
 -- Item, hasil, unique key, dan scope tugasan di bawah ialah andaian sementara.
 -- Tiada status persetujuan, gate sesi, keputusan QA/QC, atau BA diubah.
 -- Bergantung pada app_private.assert_survei_read(integer) daripada

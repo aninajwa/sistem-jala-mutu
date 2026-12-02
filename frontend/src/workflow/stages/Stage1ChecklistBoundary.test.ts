@@ -23,7 +23,7 @@ test('legacy Stage 1 source-alignment checklist stays read-only without a server
   assert.match(stage1, /serverReadOnly\s*&&\s*!SERVER_STAGE1_MUTATION_POLICY\.checklistWrite\s*\|\|\s*!sourceCompletion/);
   assert.match(stage1, /Checklist kalibrasi: Belum terhubung ke server/);
   assert.match(checklist, /Baca saja · penyimpanan jawaban server belum tersedia\./);
-  assert.match(checklist, /!useLocalPersistence&&<p className="stage-readonly-note">Checklist dan lampiran: Belum terhubung ke server\.<\/p>/);
+  assert.match(checklist, /!useLocalPersistence&&<p className="stage-readonly-note">Panduan formulir resmi: isian di sini tidak disimpan. Data tahap disimpan di form tahap di atas.<\/p>/);
 });
 
 test('installed IRI draft editor is Provider-enabled only and never exposes a submission/review action', () => {

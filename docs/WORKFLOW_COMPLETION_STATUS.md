@@ -14,7 +14,7 @@ Diperbarui 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905e
 | **1** Kalibrasi & personel | `ServerStage1DirahWorkspace` | tim, alat, personel, kualifikasi, sertifikat, `*_checklist_kalibrasi_iri`, `*_konfirmasi_kalibrasi_tahap1` | `STAGE1_IRI_*`, `STAGE1_PIC_CONFIRMATION_*` |
 | **2** Validasi produksi | `ServerStage2Workspace` | `simpan_uji_coba*`, `ajukan_uji_coba`, `review_uji_coba`, `*_evaluasi_uji_coba` | — |
 | **3A** Survei harian | `ServerStage3DailyWorkspace`: sesi survei, data segmen | `*_sesi_survei`, `*_data_segmen` | — |
-| 3A Pemeriksaan harian alat | Tidak ada UI | RPC **belum terpasang** (`*_pemeriksaan_harian_alat_prototype`) | `DAILY_EQUIPMENT_CHECK_RPCS` (biarkan `false` sampai item pemeriksaan disahkan KAK) |
+| 3A Pemeriksaan harian alat | Panel di Tahap 3A (`ServerDailyEquipmentCheckPanel`): Penyedia mencatat, peran lain membaca | RPC `*_pemeriksaan_harian_alat_prototype` dipasang 2026-12-02 | `DAILY_EQUIPMENT_CHECK_RPCS` |
 | **3B** Verval 14 hari | `ServerVervalWorkspace` | `*_siklus_verval`, `*_uji_konsistensi_verval`, `ajukan/review_verval` | `STAGE3B_PRODUCTION_RPCS` |
 | **4** Gerbang RNI/LRS | `ServerStage4Workspace` | `*_validasi_lrs`, `ajukan/review_validasi_lrs`, `catat/daftar_upload_sistem` | `STAGE4_LRS_RPCS`, `STAGE4_WORKFLOW_RPCS` |
 | **5** Audit tingkat 1–3 | `ServerAuditWorkspace` | `baca/simpan_audit`, `putuskan_audit` | `AUDIT_ACCEPTANCE_RPCS` |
@@ -35,7 +35,7 @@ Diperbarui 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905e
 ## 2. Konfigurasi dan database (2026-11-30)
 
 - `backend/.env` dan `frontend/.env` memakai proyek Jala-Mutu `vnvknmwcidberkjwtqjx`. Isinya data uji: 8 paket, 4 peran (`admin`, `direktorat`, `pic_balai`, `penyedia_jasa`).
-- 15 gate di `backend/.env` bernilai `true`. `DAILY_EQUIPMENT_CHECK_RPCS` tidak diisi, jadi mati.
+- 15 gate di `backend/.env` bernilai `true`. `DAILY_EQUIPMENT_CHECK_RPCS=true` sejak 2026-12-02.
 - Dari 92 RPC yang dipanggil backend, 90 terpasang. Yang belum hanya `baca_senarai_pemeriksaan_harian_alat_prototype` dan `catat_pemeriksaan_harian_alat_prototype`; endpoint-nya ditutup gate.
 - Tabel `aturan_koreksi` kosong, tetapi RPC koreksi tidak memakainya (`jenis_tindakan` diisi oleh migrasi koreksi).
 
@@ -51,7 +51,7 @@ Diperbarui 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905e
 
 ## 4. Sisa pekerjaan
 
-- **Pemeriksaan harian alat (3A).** Menunggu daftar item dari KAK, lalu migrasi (`backend/proposals/pemeriksaan-harian-alat-prototype.sql` masih prototype) dan panel UI.
+- **Pemeriksaan harian alat (3A).** Dipasang 2026-12-02. Item mengikuti diagram 02 (GPS, baterai, penyimpanan, bounce test kelas I); belum disahkan KAK. Satu item per alat per hari; alat harus ditugaskan ke tim paket pada tanggal itu.
 - **Pembuatan akun.** Tidak ada API, karena butuh service-role key. Akun dibuat lewat undangan di dashboard Supabase; Admin menetapkan peran di web.
 - **Integrasi SMD Jalan / INVI-J / InSlope / InDrain.** API luar belum tersedia; Penyedia mencatat hasil upload secara manual.
 - **Satker** belum ada di data kontrak server.
