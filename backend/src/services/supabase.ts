@@ -33,6 +33,11 @@ export async function supabaseFetch(path: string, token: string, init: RequestIn
       throw new ApiError(500, 'Permintaan manajemen peran gagal');
     }
     if (path === '/auth/v1/user' || response.status === 401) throw new ApiError(401, 'Sesi tidak valid atau telah tamat');
+    // 57014 = the database cancelled a query that ran past its statement timeout (heavy concurrent load).
+    if (failure?.code === '57014') {
+      logger.warn({ path: path.split('?')[0] }, 'Supabase statement timeout');
+      throw new ApiError(503, 'Database sedang sibuk. Coba lagi sebentar.');
+    }
     // PostgREST uses PGRST202 when a requested RPC is absent from its schema cache.
     // Surface this as a setup gap rather than a generic upstream failure.
     if (failure?.code === 'PGRST202' && path.startsWith('/rest/v1/rpc/')) {

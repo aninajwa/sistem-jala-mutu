@@ -263,3 +263,15 @@ Pemeriksaan baca-saja ke database Jala-Mutu: 77 tabel, 170 fungsi di `public` da
 - Isolasi antar-penyedia: lihat bagian 4 (dua rancangan migrasi `20261201010000` dan `20261201020000`).
 - `simpan_uji_coba_seksi` dan `simpan_uji_coba_pengukuran` melempar error tanpa kode (P0001), sehingga backend menjawab 502 "Permintaan Supabase gagal". Backend kini meneruskan pesannya (409 bila "bukan DRAFT", selain itu 400).
 - `simpan_uji_coba_pengukuran` tidak memeriksa bahwa `rater_personel_id` adalah anggota tim paket. Dampaknya integritas data, bukan kebocoran. Perbaikan perlu migrasi; belum dirancang.
+
+## 15. Uji alur lengkap semua peran (2026-12-01/02)
+
+`frontend: npm run test:full-flow` (menulis data uji) membawa paket 12 `UJI-ALUR-20261201151030` dari Tahap 0 sampai SELESAI dengan akun Penyedia, PIC DKI-Jabar dan Direktorat: persiapan, ruas, Tahap 1 (tim, personel, kualifikasi + PDF, alat, kalibrasi + PDF, checklist IRI, konfirmasi PIC), uji coba Tahap 2, sesi 3A, Verval 3B, LRS + upload SMD, audit tingkat 1–3, termin 1–4 dan penerimaan akhir. Hasilnya 8 Berita Acara dan 4 PDF.
+
+`npm run test:role-ui` (baca saja) membuka 89 halaman untuk keempat peran: 70 OK, 1 error, sisanya teks yang perlu dicek. Foto ada di `frontend/test-results/ui-tour/` (tidak di-commit).
+
+**Temuan:**
+- Tabel `penyedia_jasa` punya indeks unik `penyedia_jasa_satu_organisasi` pada `(true)`: seluruh sistem hanya menerima **satu organisasi penyedia**. Perlu keputusan sebelum dipakai lebih dari satu perusahaan.
+- Error 502 yang tersisa adalah timeout database (`57014`) saat beban serentak. Backend kini menjawabnya 503 "Database sedang sibuk", menyimpan antrean review per pengguna 30 detik, dan membaca 4 paket sekaligus (sebelumnya 8). Perbaikan penuh: pasang migrasi `20261201000000_antrean_review`.
+- Bagian workspace "BA & dokumen workflow" dan "Matriks cakupan diagram" masih menampilkan "Belum terhubung ke server".
+- Diperbaiki: sub-menu sidebar menempel (CSS ikut lazy load), teks dan status lokal yang menyesatkan di halaman Kalibrasi mode server, tombol "Buka PDF", dan kartu "Panjang survei" kini menjumlahkan km sesi server.

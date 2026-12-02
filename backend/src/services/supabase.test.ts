@@ -45,3 +45,11 @@ test('unmapped upstream failures are still a 502 without the upstream text', asy
     assert.equal(error.message, 'Permintaan Supabase gagal');
   });
 });
+
+test('a database statement timeout is a 503 the user can retry, not a generic 502', async () => {
+  await withUpstream(500, { code: '57014', message: 'canceling statement due to statement timeout' }, async () => {
+    const error = await rejection('/rest/v1/rpc/baca_checklist_persiapan');
+    assert.equal(error.status, 503);
+    assert.equal(error.message, 'Database sedang sibuk. Coba lagi sebentar.');
+  });
+});

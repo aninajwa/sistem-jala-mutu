@@ -37,3 +37,32 @@ test('with the RPC gate off, the queue still uses the per-package reads', async 
   assert.deepEqual(result.rows, [{ paket_id: 3, nama_paket: 'P3', balai_id: 2, tahap: 'Tahap 0', jenis: 'Review persiapan', status: 'DRAFT' }]);
   assert.equal(calls.some(call => call.path.endsWith('/baca_antrean_review')), false);
 });
+
+test('the queue is kept per caller, cleared by forgetReviewQueue, and never kept when partial', async () => {
+  const { cachedReviewQueue, forgetReviewQueue } = await import('./review-queue');
+  let builds = 0;
+  let partial = false;
+  const build = async () => { builds += 1; return { rows: [], partial }; };
+  let clock = 1_000;
+  const now = () => clock;
+
+  await cachedReviewQueue('cache-token', build, now);
+  await cachedReviewQueue('cache-token', build, now);
+  assert.equal(builds, 1, 'second read within the window is served from cache');
+
+  await cachedReviewQueue('other-token', build, now);
+  assert.equal(builds, 2, 'another caller never shares the cached answer');
+
+  forgetReviewQueue('cache-token');
+  await cachedReviewQueue('cache-token', build, now);
+  assert.equal(builds, 3, 'a write by the caller clears their copy');
+
+  clock += 31_000;
+  await cachedReviewQueue('cache-token', build, now);
+  assert.equal(builds, 4, 'the copy expires');
+
+  partial = true;
+  await cachedReviewQueue('partial-token', build, now);
+  await cachedReviewQueue('partial-token', build, now);
+  assert.equal(builds, 6, 'a partial answer is fetched again');
+});

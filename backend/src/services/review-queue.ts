@@ -16,7 +16,9 @@ type Request = <T>(path: string, token: string, init?: RequestInit) => Promise<T
 
 const PAGE_SIZE = 50;
 const MAX_PAGES = 20;
-const CONCURRENCY = 8;
+// Packages read at once. Each costs 3 RPCs; 8 at once (24 RPCs) pushed other reads on the same page past
+// the database statement timeout (57014), so stay lower until baca_antrean_review is installed.
+const CONCURRENCY = 4;
 
 const rpc = <T>(request: Request, token: string, name: string, packageId: number) =>
   request<T>(`/rest/v1/rpc/${name}`, token, { method: 'POST', body: JSON.stringify({ p_paket_id: packageId }) });
@@ -80,4 +82,31 @@ export async function buildReviewQueue(token: string, request: Request = supabas
     }
   }
   return { rows, partial };
+}
+
+type Queue = Awaited<ReturnType<typeof buildReviewQueue>>;
+/**
+ * Every full page load of a PIC, Direktorat or Admin asks for the queue, and on the per-package path that is
+ * 3 RPCs per package. Keep each caller's answer for QUEUE_CACHE_MS so reloads do not repeat the work.
+ * A caller's own write clears it (forgetReviewQueue), so their decisions show at once; another user's
+ * submission appears within QUEUE_CACHE_MS. Partial answers and failures are never kept.
+ */
+const QUEUE_CACHE_MS = 30_000;
+const QUEUE_CACHE_MAX = 500;
+const queueCache = new Map<string, { expiresAt: number; value: Promise<Queue> }>();
+
+export function cachedReviewQueue(token: string, build: () => Promise<Queue> = () => buildReviewQueue(token), now = Date.now): Promise<Queue> {
+  const hit = queueCache.get(token);
+  if (hit && hit.expiresAt > now()) return hit.value;
+  if (queueCache.size >= QUEUE_CACHE_MAX) queueCache.delete(queueCache.keys().next().value!);
+  const value = build().then(queue => {
+    if (queue.partial) queueCache.delete(token);
+    return queue;
+  }, error => { queueCache.delete(token); throw error; });
+  queueCache.set(token, { expiresAt: now() + QUEUE_CACHE_MS, value });
+  return value;
+}
+
+export function forgetReviewQueue(token: string) {
+  queueCache.delete(token);
 }
