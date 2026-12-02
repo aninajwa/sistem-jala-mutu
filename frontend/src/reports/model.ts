@@ -6,6 +6,8 @@ export const REPORT_NAMES: Record<ReportKind,string> = {
 export type ReportRow = {
  key:string; packageId:string; packageName:string; balai:string; survey:string;
  date:string; dateBasis:string; status:string; reference:string; context:string;
+ /** Activities only: length reached in the survey session, in km (0 when not recorded). */
+ lengthKm?:number;
 };
 export type ReportSnapshot = {packages:Record<string,OperationalWorkflowState>; rows:Record<ReportKind,ReportRow[]>; warnings:string[]; denied:boolean};
 export type ReportFilter = {start:string;end:string;packageId:string;balai:string;survey:string;status:string};
