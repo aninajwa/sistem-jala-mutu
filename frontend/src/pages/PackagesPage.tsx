@@ -17,6 +17,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Building2,
+  CalendarDays,
+  MapPin,
   Search,
   ClipboardList,
   FolderOpen,
@@ -182,12 +184,22 @@ function LocalPackagesPage({
         <ul className="provider-case-queue" aria-label="Paket dalam penugasan">
           {rows.map((state) => (
             <li key={state.project.id} data-testid={`package-card-${state.project.id}`}>
-              <div>
-                <small>{state.project.contractNumber || state.project.id}</small>
+              <div className="package-card-body">
+                <div className="package-card-ids">
+                  <span className="package-id-badge">{/^\d+$/.test(state.project.id) ? `Paket #${state.project.id}` : state.project.id}</span>
+                  {state.project.contractNumber && <span className="package-contract-no">{state.project.contractNumber}</span>}
+                </div>
                 <h2>{state.project.packageName}</h2>
-                <p>{state.project.balai} · {state.project.semester}</p>
-                <p>{state.project.surveyTypes.join(", ") || "Jenis survei belum tercatat"}</p>
-                <p>{state.project.routes.join(", ") || "Ruas belum tercatat"}</p>
+                <ul className="package-card-meta">
+                  <li><Building2 size={14} aria-hidden="true" /><span>{state.project.balai || "Balai belum tercatat"}</span></li>
+                  <li><CalendarDays size={14} aria-hidden="true" /><span>{state.project.semester || "Tahun anggaran belum tercatat"}</span></li>
+                  <li className={state.project.routes.length ? undefined : "is-empty"}><MapPin size={14} aria-hidden="true" /><span>{state.project.routes.join(", ") || "Ruas belum tercatat"}</span></li>
+                </ul>
+                <div className="package-card-tags" aria-label="Jenis survei">
+                  {state.project.surveyTypes.length
+                    ? state.project.surveyTypes.map(type => <span className="package-survey-tag" key={type}>{type}</span>)
+                    : <span className="package-survey-tag is-empty">Jenis survei belum tercatat</span>}
+                </div>
               </div>
               <div className="provider-case-action">
                 <strong>{serverPackageStatuses ? statusOf(state) : `${derivePackageStage(state)} · ${packageStatus(state)}`}</strong>
