@@ -303,7 +303,7 @@ export function ServerStage1DirahWorkspace({
           <div className="wf-kpi-value">{summary.certificates}</div>
         </div>
         <div className="wf-kpi">
-          <div className="wf-kpi-label">Status DRAFT</div>
+          <div className="wf-kpi-label">Kalibrasi berstatus DRAFT</div>
           <div className="wf-kpi-value">{summary.drafts}</div>
         </div>
       </div>

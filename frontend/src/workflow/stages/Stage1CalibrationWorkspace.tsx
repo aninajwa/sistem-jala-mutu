@@ -406,10 +406,11 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     return (
       <section className="stage1-clean stage1-readonly" data-testid="stage1-readonly-workspace">
         {heading("Tahap 1", isBalai ? "Pemeriksaan Kalibrasi" : isDirectorate ? "Pemantauan Kalibrasi" : "Data Kalibrasi Paket", "")}
-        <div className="stage1-topline">
+        {/* Local readiness count; in server mode the PIC confirmation panel shows the real status. */}
+        {!serverReadOnly && <div className="stage1-topline">
           <span>{readySurveyCount} dari {scopedSurveyTypes.length} jenis survei lengkap dan tervalidasi</span>
           <Badge tone={allSurveyReady ? "good" : "warn"}>{allSurveyReady ? "Lengkap" : "Belum lengkap"}</Badge>
-        </div>
+        </div>}
         <div className="stage1-survey-picker" role="group" aria-label="Pilih jenis survei">
           {scopedSurveyTypes.map((type) => <button type="button" key={type} className={`wf-button ${activeSurvey === type ? "primary" : ""}`} onClick={() => changeSurvey(type)} aria-pressed={activeSurvey === type}>{type}</button>)}
         </div>
@@ -440,7 +441,8 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
           <summary>Rincian checklist kalibrasi · {activeSurvey} <Badge tone={state.calibrationChecklist[activeSurvey] ? "good" : "warn"}>{state.calibrationChecklist[activeSurvey] ? "Tercatat" : "Belum lengkap"}</Badge></summary>
           <SourceAlignmentChecklist pciManual={state.productionTests.PCI.pciManual !== false} projectInfo={state.project} packageId={state.project.id} phase="calibration" surveyTypes={[activeSurvey]} role={state.role} editableRoles={["Penyedia Jasa / Ketua Tim"]} title={`Checklist Kalibrasi & Validasi · ${activeSurvey}`} defaultSurvey={activeSurvey} hideSurveySelector />
         </details>
-        {reviewSummary(isBalai)}
+        {/* Per-item review is local; the server records PIC review as the Stage 1 confirmation. */}
+        {!serverReadOnly && reviewSummary(isBalai)}
         <div className="stage1-document-link">{baAccess("kalibrasi", "Lihat BA Kalibrasi & Validasi")}</div>
       </section>
     );
@@ -449,7 +451,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   return (
     <section className="stage1-clean stage1-provider" data-testid="stage1-provider-workspace">
       {heading("Tahap 1", "Kalibrasi & Validasi Awal", "")}
-      <div className="stage1-topline"><span>{readySurveyCount} dari {scopedSurveyTypes.length} jenis survei lengkap dan tervalidasi</span><Badge tone={allSurveyReady ? "good" : "warn"}>{allSurveyReady ? "Lengkap" : "Belum lengkap"}</Badge></div>
+      {!serverReadOnly && <div className="stage1-topline"><span>{readySurveyCount} dari {scopedSurveyTypes.length} jenis survei lengkap dan tervalidasi</span><Badge tone={allSurveyReady ? "good" : "warn"}>{allSurveyReady ? "Lengkap" : "Belum lengkap"}</Badge></div>}
 
       {/* ================================================
             JENIS SURVEI
@@ -512,7 +514,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             </Button>
           )}
         </div>
-        {serverReadOnly && <p className="wf-note">Tambah/edit penugasan dan borang kalibrasi: Belum terhubung ke server.</p>}
+        {serverReadOnly && <p className="wf-note">Tim, alat, personel dan kalibrasi diubah lewat bagian Tim &amp; Alat serta Kalibrasi &amp; Sijil di bawah.</p>}
 
         {surveyRecords.length === 0 ? (
           <div className="wf-callout warn">
@@ -908,10 +910,10 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
         onCompletionChange={(survey,complete)=>setSourceCompletion(old=>old[survey]===complete?old:{...old,[survey]:complete})}
         onAnswersChanged={()=>{if(state.calibrationChecklist[activeSurvey])setTypeCheck(activeSurvey,false);}}
       />}
-      {canEditCalibration&&<div className="wf-toolbar"><button type="button" className="wf-button primary" data-testid="button-save-source-calibration" disabled={serverReadOnly&&!SERVER_STAGE1_MUTATION_POLICY.checklistWrite||!sourceCompletion[activeSurvey]} onClick={()=>{if(!(serverReadOnly&&!SERVER_STAGE1_MUTATION_POLICY.checklistWrite)&&canEditCalibration&&sourceCompletion[activeSurvey]){setTypeCheck(activeSurvey,true);setNotice('Hasil checklist kalibrasi disimpan.');}}}>Simpan hasil checklist {activeSurvey}</button><span className="wf-note">{serverReadOnly ? 'Checklist kalibrasi: Belum terhubung ke server.' : 'Membuka halaman tidak mengubah persetujuan. Perubahan jawaban harus diperiksa dan disimpan kembali.'}</span></div>}
+      {canEditCalibration&&!serverReadOnly&&<div className="wf-toolbar"><button type="button" className="wf-button primary" data-testid="button-save-source-calibration" disabled={serverReadOnly&&!SERVER_STAGE1_MUTATION_POLICY.checklistWrite||!sourceCompletion[activeSurvey]} onClick={()=>{if(!(serverReadOnly&&!SERVER_STAGE1_MUTATION_POLICY.checklistWrite)&&canEditCalibration&&sourceCompletion[activeSurvey]){setTypeCheck(activeSurvey,true);setNotice('Hasil checklist kalibrasi disimpan.');}}}>Simpan hasil checklist {activeSurvey}</button><span className="wf-note">{serverReadOnly ? 'Checklist kalibrasi: Belum terhubung ke server.' : 'Membuka halaman tidak mengubah persetujuan. Perubahan jawaban harus diperiksa dan disimpan kembali.'}</span></div>}
       </details>
 
-      {reviewSummary(false)}
+      {!serverReadOnly && reviewSummary(false)}
       <div className="stage1-next-row"><span>{allSurveyReady ? "Persiapan kalibrasi lengkap" : `Masih ada ${scopedSurveyTypes.length - readySurveyCount} jenis survei yang perlu dilengkapi atau divalidasi`}</span>
         <Button id="button-stage1-next" kind="primary" disabled={(serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.readinessNavigation) || !allSurveyReady} onClick={() => { if (!(serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.readinessNavigation)) onNavigate("/entry:Validasi produksi"); }}>Lanjut ke Tahap 2 <ArrowRight size={13}/></Button>
       </div>

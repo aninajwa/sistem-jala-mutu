@@ -15,7 +15,8 @@ const BA_LABEL: Record<string, string> = {
   PENERIMAAN_PARSIAL: 'BA Penerimaan parsial (Tahap 6)', PENERIMAAN_AKHIR: 'BA Penerimaan akhir (Tahap 6)',
 };
 const date = (value: string | null) => value ? new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
-const size = (bytes?: number) => bytes ? `${(bytes / 1024 / 1024).toFixed(bytes > 1048576 ? 1 : 2)} MB` : '';
+// Below 1 MB show KB, so a small PDF does not read "0.00 MB".
+const size = (bytes?: number) => !bytes ? '' : bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
 
 /** Logged-in users (every role): package PDFs from Supabase Storage, openable in the browser, plus the package's Berita Acara. */
 export function ServerDocuments({ requestedPackageId, role }: { requestedPackageId: string | null; role: WorkflowRole }) {
@@ -119,7 +120,8 @@ export function ServerDocuments({ requestedPackageId, role }: { requestedPackage
                   <strong>{document.judul}</strong>
                   <span>{document.jenis_dokumen?.nama ?? 'Jenis dokumen belum tersedia'} · Versi {document.versi_aktif}{active?.nama_file ? ` · ${active.nama_file}` : ''}{active?.ukuran_byte ? ` · ${size(active.ukuran_byte)}` : ''}</span>
                 </div>
-                <button type="button" className="wf-button primary" data-testid={`document-open-${document.dokumen_id}`} disabled={opening !== null} onClick={() => void openPdf(document)}>
+                <button type="button" className="wf-button primary" data-testid={`document-open-${document.dokumen_id}`} disabled={opening !== null} onClick={() => void openPdf(document)}
+                  style={{ flexShrink: 0, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <ExternalLink size={13} /> {opening === document.dokumen_id ? 'Membuka…' : 'Buka PDF'}
                 </button>
               </article>
