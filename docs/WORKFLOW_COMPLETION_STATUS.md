@@ -57,8 +57,8 @@ Diperbarui 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905e
 - **Satker** belum ada di data kontrak server.
 - **Lampiran BA Tahap 2** belum dikirim oleh server.
 - **E2E Admin dan Direktorat** belum ada.
-- **Isolasi antar-penyedia (keamanan).** Hari ini setiap akun Penyedia bisa membaca semua paket, checklist, PDF persiapan dan bukti kualifikasi penyedia lain, dan bisa mengubah paket DRAFT penyedia lain (`assert_persiapan_editable` hanya mengecek peran). Belum terjadi pada data uji karena baru ada satu akun Penyedia. Rancangan perbaikan: `backend/proposals/migrations/20261201010000_penyedia_baca_paket_sendiri.sql` (+ `.rollback.sql`), menunggu review dan uji Sandbox dengan dua akun Penyedia. Lanjutannya untuk data milik organisasi (personel, alat, organisasi penyedia, dan celah menautkan organisasi orang lain ke paket sendiri): `20261201020000_penyedia_organisasi_sendiri.sql` (+ `.rollback.sql`), dipasang sesudahnya. **Pasang keduanya sebelum akun Penyedia kedua dibuat.**
-- **Antrean review** masih 3 RPC per paket. Rancangan RPC gabungan `backend/proposals/migrations/20261201000000_antrean_review.sql` (gate `REVIEW_QUEUE_RPC`) menunggu review dan uji Sandbox.
+- **Isolasi antar-penyedia (keamanan).** Dipasang di Jala-Mutu 2026-12-02: `20261201010000_penyedia_baca_paket_sendiri` (Penyedia hanya membaca dan mengubah paket yang ia buat; bukti kualifikasi hanya milik sendiri) dan `20261201020000_penyedia_organisasi_sendiri` (personel, alat dan organisasi penyedia hanya lewat paket sendiri; organisasi orang lain tidak bisa ditautkan). Salinan di `backend/db-reference/*-applied.sql`; rollback di `backend/proposals/migrations/*.rollback.sql`. Jumlah baris per peran (Penyedia, PIC Balai 1 dan 18, Direktorat, Admin) sama sebelum dan sesudah. Belum diuji dengan dua akun Penyedia (`npm run test:penyedia-isolation`).
+- **Antrean review** dipasang 2026-12-02 (`20261201000000_antrean_review`). Hasil `baca_antrean_review` sama dengan jalur lama 3 RPC per paket (PIC 20/20, Direktorat 26/26, Penyedia 26/26). Nyalakan dengan `REVIEW_QUEUE_RPC=true`.
 - **Migrasi** tersimpan di `backend/db-reference/*-applied.sql`; `backend/migrations/` hanya berisi satu file lama.
 
 ## 5. Dokumen lain dan statusnya
@@ -272,6 +272,6 @@ Pemeriksaan baca-saja ke database Jala-Mutu: 77 tabel, 170 fungsi di `public` da
 
 **Temuan:**
 - Tabel `penyedia_jasa` punya indeks unik `penyedia_jasa_satu_organisasi` pada `(true)`: seluruh sistem hanya menerima **satu organisasi penyedia**. Perlu keputusan sebelum dipakai lebih dari satu perusahaan.
-- Error 502 yang tersisa adalah timeout database (`57014`) saat beban serentak. Backend kini menjawabnya 503 "Database sedang sibuk", menyimpan antrean review per pengguna 30 detik, dan membaca 4 paket sekaligus (sebelumnya 8). Perbaikan penuh: pasang migrasi `20261201000000_antrean_review`.
+- Error 502 yang tersisa adalah timeout database (`57014`) saat beban serentak. Backend kini menjawabnya 503 "Database sedang sibuk", menyimpan antrean review per pengguna 30 detik, dan membaca 4 paket sekaligus (sebelumnya 8). Perbaikan penuh: migrasi `20261201000000_antrean_review` (dipasang 2026-12-02) dengan `REVIEW_QUEUE_RPC=true`.
 - Bagian workspace "BA & dokumen workflow" dan "Matriks cakupan diagram" masih menampilkan "Belum terhubung ke server".
 - Diperbaiki: sub-menu sidebar menempel (CSS ikut lazy load), teks dan status lokal yang menyesatkan di halaman Kalibrasi mode server, tombol "Buka PDF", dan kartu "Panjang survei" kini menjumlahkan km sesi server.

@@ -1,4 +1,4 @@
--- RANCANGAN — belum dipasang. Pasang SETELAH 20261201010000_penyedia_baca_paket_sendiri.sql;
+-- DIPASANG di Jala-Mutu 2026-12-02 (salinan di backend/db-reference/*-applied.sql). Pasang SETELAH 20261201010000_penyedia_baca_paket_sendiri.sql;
 -- policy personel dan alat di bawah bergantung pada paket_kontrak yang sudah terisolasi.
 --
 -- Lanjutan isolasi antar-penyedia, untuk data milik ORGANISASI penyedia (bukan milik paket):
