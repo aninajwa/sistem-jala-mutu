@@ -2,7 +2,9 @@ import {useEffect,useRef} from 'react';
 import { useCompact } from "../../design/b/useCompact";
 import { FilterPanel } from "../../design/b/FilterPanel";
 import { isRoleTestMode } from "../../workflow/access/packageAccess";
-import { Menu, Users, LogOut } from "lucide-react";
+import { Menu, Users, LogOut, Bell } from "lucide-react";
+import { Link } from "wouter";
+import { badgeText } from "../../pages/serverNotificationCount";
 
 import { titleFor } from "../../app/navigation";
 import { balais, periodeOptions, surveiTypes } from "../../lib/demoData";
@@ -30,6 +32,8 @@ type AppTopbarProps = FilterProps & {
   activeRole: WorkflowRole;
   onSwitchRole: () => void;
   onOpenMobile: () => void;
+  /** Open server tasks; undefined hides the bell (demo mode). */
+  notificationCount?: number;
 };
 
 export function AppTopbar({
@@ -46,6 +50,7 @@ export function AppTopbar({
   activeRole,
   onSwitchRole,
   onOpenMobile,
+  notificationCount,
 }: AppTopbarProps) {
   const compact = useCompact();
   const accountRef=useRef<HTMLDetailsElement>(null);
@@ -149,6 +154,13 @@ export function AppTopbar({
             </>
           )}
         <div className="filter-wrap jm-account">
+          {notificationCount !== undefined && (
+            <Link href="/notifications" className="jm-notif-bell" data-testid="topbar-notification-bell"
+              aria-label={notificationCount ? `Notifikasi: ${notificationCount} tugas perlu tindakan` : 'Notifikasi: tidak ada tugas'}>
+              <Bell size={18} aria-hidden="true" />
+              {badgeText(notificationCount) && <span className="jm-notif-badge" aria-hidden="true">{badgeText(notificationCount)}</span>}
+            </Link>
+          )}
           <span className="b-role-chip" title={activeRole}>
             {shortRole}
           </span>
