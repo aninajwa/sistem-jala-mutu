@@ -42,7 +42,9 @@
     "test:ba-source": "node --import tsx --test src/workflow/ba/sourceReviewRegression.test.ts",
     "test:audit-acceptance-ui": "node --import tsx scripts/verifyAuditAcceptanceUi.ts",
     "test:verval-ui": "node --import tsx scripts/verifyVervalUi.ts",
-    "test:penyedia-isolation": "node --import tsx scripts/verifyPenyediaIsolation.ts"
+    "test:penyedia-isolation": "node --import tsx scripts/verifyPenyediaIsolation.ts",
+    "test:full-flow": "node --import tsx scripts/verifyFullFlow.ts",
+    "test:role-ui": "node --import tsx scripts/verifyRoleUi.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

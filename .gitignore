@@ -24,3 +24,6 @@ Thumbs.db
 .agents/
 .claude/
 skills-lock.json
+
+# Playwright screenshots and reports
+frontend/test-results/
