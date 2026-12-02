@@ -6,7 +6,7 @@ import {
   stage2PackageFact,
   serverStageFactFor,
   stageTilePresentation,
-  UNKNOWN_AGGREGATE_STATUS, finalStagesFacts } from './serverPackageStatus';
+  UNKNOWN_AGGREGATE_STATUS, finalStagesFacts, serverOverallProgress } from './serverPackageStatus';
 
 test('server-backed preparation approval remains visible when aggregate status is unknown', () => {
   const preparation = preparationStageFact({ submissionStatus: 'DISETUJUI' });
@@ -134,4 +134,13 @@ test('Tahap 3B is blocked while a verval cycle is held and counts accepted cycle
   const base = { status_paket: 'DRAFT', tahap4: 'DRAFT' as const, audit: {}, koreksi_audit_terbuka: 0, termin_selesai: 0, termin_total: 4, penerimaan_akhir: false, jumlah_sesi_survei: 1 };
   assert.equal(finalStagesFacts({ ...base, jumlah_siklus_verval: 2, verval_diterima: 1 })['Tahap 3B']?.label, '1/2 siklus verval diterima');
   assert.equal(finalStagesFacts({ ...base, jumlah_siklus_verval: 1, verval_ditahan: 1 })['Tahap 3B']?.state, 'blocked');
+});
+
+test('overall progress counts only stages the server reports complete', () => {
+  assert.equal(serverOverallProgress({}), '0/8 tahap selesai');
+  assert.equal(serverOverallProgress({
+    'Tahap 0': { state: 'complete', label: 'Disetujui' },
+    'Tahap 1': { state: 'pending', label: 'Menunggu' },
+    'Tahap 2': { state: 'complete', label: 'Selesai' },
+  }), '2/8 tahap selesai');
 });

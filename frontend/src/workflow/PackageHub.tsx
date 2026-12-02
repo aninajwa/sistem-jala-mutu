@@ -2,7 +2,7 @@ import { StageNavigator } from "../design/b/StageNavigator";
 import "./checkpoint09.css";
 import { useWorkflowReconciliation } from "../hooks/useWorkflowReconciliation";
 import { workflowFormIssues } from "./repository/workflowReconciliation";
-import { serverStageFactFor, UNKNOWN_AGGREGATE_STATUS, type ServerStageFacts } from './serverPackageStatus';
+import { serverOverallProgress, serverStageFactFor, type ServerStageFacts } from './serverPackageStatus';
 import { declaredPackageSurveyScopeMessage } from './declaredPackageSurveyScope';
 import type { PackageWorkflowItem } from './roleNavigation';
 
@@ -363,7 +363,7 @@ export function PackageContextHeader({
           </div>
           {serverReadOnly && (
             <p className="ui09-aggregate-detail" role="note">
-              {UNKNOWN_AGGREGATE_STATUS}. Status dan persetujuan per tahap hanya ditampilkan jika tersedia dari sumber server.
+              Progres server: {serverOverallProgress(serverStageStatuses)}. Status dan persetujuan per tahap hanya ditampilkan jika tersedia dari sumber server.
             </p>
           )}
           {!serverReadOnly && issues.length > 0 && (
