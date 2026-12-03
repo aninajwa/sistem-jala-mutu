@@ -77,6 +77,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
     setRole,
     updateWorkflow,
     mutationError,
+    clearMutationError,
     serverLoading,
   } = usePackageStore(authenticatedRole);
 
@@ -185,6 +186,9 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
         : "",
     );
   }, [location]);
+
+  // A rejected save belongs to the screen where it happened; drop it when the user moves on.
+  useEffect(clearMutationError, [location, selectedSubmodule, activePackageId]);
 
   const scoped = useMemo(
     () =>

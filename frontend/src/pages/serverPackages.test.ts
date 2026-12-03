@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { derivePackageStage } from '../workflow/packageStore';
+import { derivePackageStage, packageStatus, packageWaitingFor } from '../workflow/packageStore';
 import { serverPackagesToWorkflows, serverPrincipal } from './serverPackages';
 
 const balai = [{ balai_id: 7, nama: 'Balai Jawa Barat' }];
@@ -31,6 +31,31 @@ test('server packages become blank Dira packages with server identity only', () 
 test('unknown balai is labelled, not guessed', () => {
   const result = serverPackagesToWorkflows([{ paket_id: 3, nama_paket: 'X', balai_id: null }], balai, 'Admin');
   assert.equal(result['3'].project.balai, 'Belum ditentukan');
+});
+
+test('server stage drives stage, waiting role and status', () => {
+  const rows = [5, 6, 7, 8].map(id => ({ paket_id: id, nama_paket: `P${id}`, balai_id: 7 }));
+  const result = serverPackagesToWorkflows(rows, balai, 'Penyedia Jasa / Ketua Tim', {
+    '5': { paket_id: 5, tahap: 'Tahap 3B', keterangan: 'Verval 14 hari', koreksi_terbuka: 2 },
+    '6': { paket_id: 6, tahap: 'Tahap 4', keterangan: 'Gerbang RNI/LRS', koreksi_terbuka: 0 },
+    '7': { paket_id: 7, tahap: 'Selesai', keterangan: '' },
+  });
+  assert.equal(derivePackageStage(result['5']), 'Tahap 3B');
+  assert.equal(packageStatus(result['5']), 'Perlu tindak lanjut');
+  assert.equal(packageWaitingFor(result['5']), '-'); // owner depends on submission state the server does not send
+  assert.equal(derivePackageStage(result['6']), 'Tahap 4');
+  assert.equal(packageStatus(result['6']), 'Berjalan');
+  assert.equal(packageWaitingFor(result['6']), 'Penyedia');
+  assert.equal(packageStatus(result['7']), 'Diterima');
+  assert.equal(packageWaitingFor(result['7']), '-');
+  // A package missing from /paket-tahap is not shown as Tahap 0.
+  assert.equal(derivePackageStage(result['8']), 'Tahap belum tersedia');
+});
+
+test('stage list that failed to load is labelled, not guessed', () => {
+  const result = serverPackagesToWorkflows([{ paket_id: 9, nama_paket: 'P9' }], balai, 'Admin', null);
+  assert.equal(derivePackageStage(result['9']), 'Tahap belum tersedia');
+  assert.equal(packageStatus(result['9']), 'Berjalan');
 });
 
 test('server principal sees exactly the packages the server returned', () => {

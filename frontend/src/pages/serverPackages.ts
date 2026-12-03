@@ -12,15 +12,19 @@ export type ServerPackageRow = {
   status?: string;
 };
 export type ServerBalai = { balai_id: number; nama: string };
+export type ServerStageRow = { paket_id: number; tahap: string; keterangan: string; koreksi_terbuka?: number };
+
+export const STAGE_UNAVAILABLE = 'Tahap belum tersedia';
 
 /**
- * Server packages in the shape Dira screens read. Only identity comes from the server;
- * stage data stays blank (Tahap 0) until those endpoints are wired.
+ * Server packages in the shape Dira screens read: identity from /paket, stage from /paket-tahap.
+ * stages: undefined = not requested; null = the stage list failed to load.
  */
 export function serverPackagesToWorkflows(
   rows: readonly ServerPackageRow[],
   balai: readonly ServerBalai[],
   role: WorkflowRole,
+  stages?: Record<string, ServerStageRow> | null,
 ): Record<string, OperationalWorkflowState> {
   const balaiName = new Map(balai.map(item => [item.balai_id, item.nama]));
   return Object.fromEntries(rows.map(row => {
@@ -34,6 +38,12 @@ export function serverPackagesToWorkflows(
       contractNumber: row.nomor_kontrak ?? '',
       balai: (row.balai_id != null && balaiName.get(row.balai_id)) || 'Belum ditentukan',
     };
+    if (stages !== undefined) {
+      const stage = stages?.[id];
+      state.serverStage = stage
+        ? { tahap: stage.tahap, keterangan: stage.keterangan ?? '', openCorrections: stage.koreksi_terbuka ?? 0 }
+        : { tahap: STAGE_UNAVAILABLE, keterangan: '', openCorrections: 0 };
+    }
     return [id, state];
   }));
 }
@@ -53,6 +63,12 @@ export async function loadServerPackages(role: WorkflowRole, signal: AbortSignal
     rows.push(...result.data);
     if (result.data.length < result.page_size) break;
   }
-  const balai = await apiRequest<{ data: ServerBalai[] }>('/balai', { signal });
-  return serverPackagesToWorkflows(rows, Array.isArray(balai.data) ? balai.data : [], role);
+  const [balai, stages] = await Promise.all([
+    apiRequest<{ data: ServerBalai[] }>('/balai', { signal }),
+    // Stage list is optional: if it fails (e.g. gate off), packages still show, labelled "Tahap belum tersedia".
+    apiRequest<{ data: ServerStageRow[] }>('/paket-tahap', { signal })
+      .then(result => Array.isArray(result.data) ? Object.fromEntries(result.data.map(row => [String(row.paket_id), row])) : null)
+      .catch(error => { if (signal.aborted) throw error; return null; }),
+  ]);
+  return serverPackagesToWorkflows(rows, Array.isArray(balai.data) ? balai.data : [], role, stages);
 }
