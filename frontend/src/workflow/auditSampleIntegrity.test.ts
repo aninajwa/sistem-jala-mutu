@@ -148,3 +148,22 @@ test('status lulus historis yang butuh pemeriksaan ulang tidak tampil sebagai pe
  assert.equal(auditStatusForDisplay({status:'Lulus',requiresReview:false}),'Lulus');
  assert.equal(auditStatusForDisplay({status:'Klarifikasi',requiresReview:true}),'Perlu Review Ulang');
 });
+
+function bridgeRow(id:string,inspection:string,assetId:string,date='2026-01-01'):DailySurveyRecord{return {...record,id,date,surveyType:'Jembatan',lengthKm:0,technicalData:{inspection,assetId}};}
+test('Balai samples Rutin and Detail separately, counts unique bridges and ignores non-target inspections',()=>{
+ const records=[...Array.from({length:11},(_,i)=>bridgeRow(`R${i}`,'Rutin',`B${i}`)),bridgeRow('D1','Detail','B0'),bridgeRow('R-new','Rutin','B0','2026-02-01'),bridgeRow('I1','Inventarisasi','B999')];
+ const plan=buildAuditSamplePlan({packageId:'P',auditLevel:2,surveyTypes:['Jembatan'],routes:['A'],records});
+ assert.deepEqual(plan.issues,[]);assert.deepEqual(plan.coverage.Jembatan?.bridgeGroups,{Rutin:{populationUnits:11,sampledUnits:2},Detail:{populationUnits:1,sampledUnits:1}});
+ assert.equal(plan.sampleUnits.length,3);assert.ok(!plan.sampleIds.includes('I1'));
+ const audit={level:2 as const,sampleIds:plan.sampleIds,sampleUnits:plan.sampleUnits.map(unit=>({...unit,reviewStatus:'Valid' as const,evidenceReference:'FOTO'}))};
+ const args={audit,records,surveyTypes:['Jembatan'] as const,routes:['A']};assert.deepEqual(auditSampleIntegrity(args),[]);
+ assert.ok(auditSampleIntegrity({...args,audit:{...audit,sampleUnits:audit.sampleUnits.filter(unit=>unit.groupKey!=='Detail')}}).some(issue=>issue.includes('Detail')));
+});
+test('Balai cannot infer inspection kind from legacy rows',()=>{const records=[bridgeRow('B1','','B1')];const plan=buildAuditSamplePlan({packageId:'P',auditLevel:2,surveyTypes:['Jembatan'],routes:['A'],records});assert.ok(plan.issues.some(issue=>issue.includes('jenis pemeriksaan')));assert.equal(plan.sampleUnits.length,0);});
+
+test('bridge sample identity cannot be counted twice or moved to another inspection category',()=>{
+ const records=[bridgeRow('R1','Rutin','B1'),bridgeRow('D1','Detail','B1')];const plan=buildAuditSamplePlan({packageId:'P',auditLevel:2,surveyTypes:['Jembatan'],routes:['A'],records});
+ const selected=plan.sampleUnits.map(unit=>({...unit,reviewStatus:'Valid' as const,evidenceReference:'BA'}));
+ const audit={level:2 as const,sampleIds:plan.sampleIds,sampleUnits:[selected[0],selected[0]]};
+ assert.ok(auditSampleIntegrity({audit,records,surveyTypes:['Jembatan'],routes:['A']}).some(issue=>issue.includes('Detail')));
+});

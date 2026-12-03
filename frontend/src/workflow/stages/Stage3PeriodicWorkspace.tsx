@@ -1,3 +1,4 @@
+import {bridgePeriodSampling,bridgePeriodValidationIssues} from '../bridgePeriodSampling';
 import { canEditPeriodicProvider, periodicCorrections, periodicCoverage, periodicHandoverTypes, submittedPeriodicRecords } from '../periodicRecords';
 import { Stage3BMonitoring } from './Stage3BMonitoring';
 import { Stage3BRecordTable } from './Stage3BRecordTable';
@@ -52,6 +53,7 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
     ? switchWorkflowCyclePeriod(packageState, monitorPeriod)
     : packageState;
   const { baAccess, commit, updateCycle } = useWorkflowStage(props);
+  const bridgeSampling=state.project.surveyTypes.includes("Jembatan")?bridgePeriodSampling(state):undefined;
   const [draft,setDraft]=usePersistedDraft<Record<string,string>>(`jala-ui-draft:${state.project.id}:${state.role}:Stage3PeriodicWorkspace:period-${state.activeCyclePeriod??1}`,{});
   const {
     activeStage3BPeriod,
@@ -145,6 +147,7 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
     ...(checked!==allProtocols.length?['Pemeriksaan pelaksanaan belum lengkap.']:[]),
     ...(consistencyResult!=='Konsisten'?['Hasil konsistensi belum memenuhi pemeriksaan.']:[]),
     ...(state.cycle.userReview!=='Sesuai'||selectedCycleTypes.some(type=>state.cycle.surveyReviews?.[type]?.decision!=='Sesuai')||state.cycle.reviewPendingTypes?.length?['Review Balai masih perlu diselesaikan atau diulang.']:[]),
+    ...(selectedCycleTypes.includes('Jembatan')?bridgePeriodValidationIssues(state):[]),
     ...(openPeriodFindings.length?['Selesaikan tindak lanjut temuan periode sebelum mencatat BA.']:[]),
     ...(!(draft.cycleBa??state.cycle.certificateId).trim()?['Referensi BA belum diisi.']:[])];
   const updateConsistencyMetric = (
@@ -706,21 +709,18 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
               </Field>
               {selectedReviewType === "Jembatan" && (
                 <>
-                  <Field label="Cakupan validasi jembatan (%)">
-                    <input
-                      data-testid="input-cycle-bridge-percent"
-                      disabled={reviewLocks.length>0}
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={state.cycle.bridgeValidatedPercent ?? ""}
-                      onChange={(e) =>
-                        reviewEvidence({
-                          bridgeValidatedPercent: Number(e.target.value),
-                        })
-                      }
-                    />
-                  </Field>
+                  {bridgeSampling?.confirmed ? (
+                    <Field label="Sampel validasi lapangan jembatan" full>
+                      {bridgeSampling.groups.map(group=><div key={group.kind} style={{marginBottom:12}}>
+                        <strong>{group.kind}: {group.count}/{group.units.length} jembatan · minimum {group.required} sampel</strong>
+                        {group.units.length>0?<div style={{maxHeight:180,overflowY:'auto',overflowWrap:'anywhere'}}>{group.units.map(unit=><label key={unit.id} style={{display:'flex',gap:8,alignItems:'center',padding:'4px 0'}}>
+                          <input type="checkbox" disabled={reviewLocks.length>0} checked={(state.cycle.bridgeValidatedSampleIds??[]).includes(unit.id)} onChange={e=>{const previous=state.cycle.bridgeValidatedSampleIds??[];reviewEvidence({bridgeValidatedSampleIds:e.target.checked?[...new Set([...previous,unit.id])]:previous.filter(id=>id!==unit.id)});}}/>
+                          <span>{unit.unitKey} · {unit.road}</span>
+                        </label>)}</div>:<small>Belum ada objek pemeriksaan {group.kind} pada penyerahan ini.</small>}
+                      </div>)}
+                      {bridgeSampling.issues.length>0&&<small>{bridgeSampling.issues.join(' ')}</small>}
+                    </Field>
+                  ) : <Field label="Cakupan validasi historis (%)"><span>{state.cycle.bridgeValidatedPercent??'Belum tercatat'}</span></Field>}
                   <Field label="Referensi laporan validasi lapangan">
                     <input
                       data-testid="input-cycle-bridge-report"

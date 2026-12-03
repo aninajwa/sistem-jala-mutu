@@ -1,9 +1,10 @@
 /** Tahap 5: rencana sampel deterministik pada unit titik/segmen/objek, bukan jumlah rekaman harian. */
 import {samplingRule,type AuditSampleUnit,type DailySurveyRecord,type SurveyType} from './model';
 import {buildAuditPopulation} from './auditSampleUnits';
+import {bridgeAuditPopulation,bridgeInspectionKinds,requiredBridgeSamples,type BridgeCoverage} from './bridgeAuditSampling';
 
 export type AuditSampleInput={packageId:string;auditLevel:1|2|3;surveyTypes:readonly SurveyType[];routes:readonly string[];records:readonly DailySurveyRecord[];};
-export type AuditSamplePlan={sampleIds:string[];sampleUnits:AuditSampleUnit[];issues:string[];coverage:Partial<Record<SurveyType,{sourceCount:number;sampleCount:number;sourceKm:number;sampleKm:number;sourceUnits:number;sampleUnits:number}>>};
+export type AuditSamplePlan={sampleIds:string[];sampleUnits:AuditSampleUnit[];issues:string[];coverage:Partial<Record<SurveyType,{sourceCount:number;sampleCount:number;sourceKm:number;sampleKm:number;sourceUnits:number;sampleUnits:number;bridgeGroups?:BridgeCoverage}>>};
 function hash(value:string):number {let h=2166136261;for(let i=0;i<value.length;i++)h=Math.imul(h^value.charCodeAt(i),16777619);return h>>>0;}
 function stable<T extends {id:string}>(records:readonly T[],seed:string):T[]{return [...records].sort((a,b)=>hash(seed+':'+a.id)-hash(seed+':'+b.id)||a.id.localeCompare(b.id));}
 const lengthBased=(type:SurveyType,level:1|2|3)=>level===2&&samplingRule(type,level).unit.includes('panjang jalan');
@@ -20,6 +21,19 @@ export function buildAuditSamplePlan(input:AuditSampleInput):AuditSamplePlan {
   const rows=input.records.filter(r=>r.surveyType===type&&input.routes.includes(r.road)&&r.state==='Tercatat');
   const units=population.units.filter(unit=>unit.surveyType===type),chosen:AuditSampleUnit[]=[];const seed=`${input.packageId}:${input.auditLevel}:${type}`,rule=samplingRule(type,input.auditLevel);
   if(!units.length){issues.push(`Belum ada unit titik/segmen/objek ter-normalisasi untuk ${type}.`);continue;}
+  if(input.auditLevel===2&&type==='Jembatan'){
+   const bridge=bridgeAuditPopulation(units,rows);issues.push(...bridge.issues);
+   const bridgeGroups:BridgeCoverage={};let populationCount=0;
+   for(const kind of bridgeInspectionKinds){
+    const group=[...bridge.groups[kind].values()];const pick=stable(group,seed+':'+kind).slice(0,requiredBridgeSamples(group.length));
+    chosen.push(...pick);populationCount+=group.length;
+    bridgeGroups[kind]={populationUnits:group.length,sampledUnits:pick.length};
+   }
+   if(!populationCount)issues.push('Jembatan: belum ada populasi pemeriksaan Rutin atau Detail yang dapat disampel.');
+   selected.push(...chosen);
+   coverage[type]={sourceCount:rows.length,sampleCount:new Set(chosen.map(unit=>unit.sourceRecordId)).size,sourceKm:0,sampleKm:0,sourceUnits:populationCount,sampleUnits:chosen.length,bridgeGroups};
+   continue;
+  }
   if(input.auditLevel===1)chosen.push(...units);
   else if(input.auditLevel===2&&type==='Lalu Lintas'){
    const dates=[...new Set(units.map(unit=>unit.date).filter(Boolean))].sort();for(const date of dates){const eligible=units.filter(unit=>unit.date===date);if(eligible.length)chosen.push(stable(eligible,seed+':'+date)[0]);}

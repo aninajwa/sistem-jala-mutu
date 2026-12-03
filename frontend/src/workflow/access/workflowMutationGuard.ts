@@ -1,3 +1,4 @@
+import {auditSampleIntegrity} from '../auditSampleIntegrity';
 import {scopedEvidenceMutationError} from '../ba/scopedEvidence';
 import {clarificationMutation,CLARIFICATION_RESPONSE_ACTION} from '../auditClarification';
 import {applySubmissionEdit} from "../submissionEdit";
@@ -48,6 +49,13 @@ function isOnlyPropagatedAuditFlag(old:OperationalWorkflowState['audits'][number
 export function workflowMutationError(before:OperationalWorkflowState,after:OperationalWorkflowState,role:WorkflowRole):string|undefined {
  const forbidden='Perubahan ditolak: tindakan tidak sesuai kewenangan peran aktif.';
  if(before.project.id!==after.project.id||before.role!==after.role||after.role!==role)return 'Identitas paket atau peran berubah dalam tindakan QA/QC.';
+ // Contract attributes are upstream scope, not a field editable through a QA/QC transaction.
+ const {preparation:_oldPreparation,surveyStartDate:oldStart,surveyEndDate:oldEnd,...oldContract}=before.project;
+ const {preparation:_newPreparation,surveyStartDate:newStart,surveyEndDate:newEnd,...newContract}=after.project;
+ if(differs(oldContract,newContract))return 'Identitas dan lingkup kontrak tidak dapat diubah melalui tindakan QA/QC.';
+ // The existing provider schedule workflow is not a contract re-assignment.
+ if(role!=='Penyedia Jasa / Ketua Tim'&&(oldStart!==newStart||oldEnd!==newEnd))return 'Jadwal pelaksanaan diisi oleh Penyedia Jasa.';
+
  if(differs(before.baScopedEvidence??[],after.baScopedEvidence??[]))return scopedEvidenceMutationError(before,after);
  // External validation cannot be authored by any interactive QA/QC role.
  if(before.submission.validationStatus!==after.submission.validationStatus && after.submission.validationStatus==='VALID')return 'Status VALID hanya berasal dari sistem sumber; perubahan lokal ditolak.';
@@ -91,7 +99,7 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
  if (isBalaiVervalCascade(before, after)||isBalaiPeriodDecision(before,after)) return;
  const periodReviewKeys = [
    'userReview', 'surveyReviews', 'certificateId', 'bridgeFieldValidation',
-   'bridgeValidatedPercent', 'bridgeValidationReport', 'finalPeriodValidation',
+   'bridgeValidatedPercent', 'bridgeValidatedSampleIds', 'bridgeValidationReport', 'finalPeriodValidation',
    'finalValidationLocation', 'finalToolUnchanged',
  ] as const;
  if (role === B && periodReviewKeys.some(key => differs(before.cycle[key], after.cycle[key])) &&
@@ -145,6 +153,10 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
    );
    if(!canPerformAction(role,action)&&!propagated)return `Audit tingkat ${index+1} bukan kewenangan ${role}.`;
    if(index>0 && !propagated && (before.audits[index-1].status!=='Lulus'||before.audits[index-1].requiresReview))return `Audit tingkat ${index+1} menunggu hasil sesuai dari audit sebelumnya.`;
+   if(index===1&&!propagated&&next.status==='Lulus'&&(prior.status!=='Lulus'||prior.requiresReview)&&before.project.surveyTypes.includes('Jembatan')){
+     const issues=auditSampleIntegrity({audit:next,records:before.dailyRecords,surveyTypes:before.project.surveyTypes,routes:before.project.routes});
+     if(issues.length)return issues.join(' ');
+   }
    if(index===2 && !propagated && before.submission.validationStatus!=='VALID')return 'Audit tingkat 3 menunggu validasi penyerahan data.';
  }
  // Corrections retain their own status-specific transition checks, even on direct mutation calls.
@@ -227,7 +239,7 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
  if(role==='Penyedia Jasa / Ketua Tim'){
     const safePeriodSwitch=isExactCyclePeriodSwitch(before,after);
     if(before.activeCyclePeriod!==after.activeCyclePeriod && !safePeriodSwitch) return forbidden;
-    const balaiCycleKeys=['certificateId','lastCompletedDate','bridgeFieldValidation','finalPeriodValidation','bridgeValidatedPercent','bridgeValidationReport','finalValidationLocation','finalToolUnchanged'] as const;
+    const balaiCycleKeys=['certificateId','lastCompletedDate','bridgeFieldValidation','finalPeriodValidation','bridgeValidatedPercent','bridgeValidatedSampleIds','bridgeValidationReport','finalValidationLocation','finalToolUnchanged'] as const;
     if(!safePeriodSwitch&&balaiCycleKeys.some(key=>differs(before.cycle[key],after.cycle[key])))return forbidden;
    const oldApproval=before.project.preparation.reportApproval,newApproval=after.project.preparation.reportApproval;
    if(oldApproval!==newApproval && !['Draft','Diajukan'].includes(newApproval))return forbidden;

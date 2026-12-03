@@ -37,7 +37,7 @@ export function isBalaiPeriodDecision(before:OperationalWorkflowState,after:Oper
   const expected=applyCycleEdit(before,reviewSurvey(before.cycle,type,patch,before.simulationDate,types));
   if(matchesJournaledTransition(before,expected,after,[action],before.project.packageName))return true;
  }
- for(const key of ['bridgeFieldValidation','finalPeriodValidation','bridgeValidatedPercent','bridgeValidationReport','finalValidationLocation','finalToolUnchanged'] as const){
+ for(const key of ['bridgeFieldValidation','finalPeriodValidation','bridgeValidatedPercent','bridgeValidatedSampleIds','bridgeValidationReport','finalValidationLocation','finalToolUnchanged'] as const){
   if(equal(before.cycle[key],after.cycle[key]))continue;
   const expected=applyCycleEdit(before,{[key]:after.cycle[key]});
   const allowed=key==='bridgeFieldValidation'?['Validasi lapangan jembatan']:key==='finalPeriodValidation'?['Validasi akhir periode']:[action];

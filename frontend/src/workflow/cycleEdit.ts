@@ -31,6 +31,7 @@ export function applyCycleEdit(s: OperationalWorkflowState, patch: Partial<Verva
             userReview: "Belum Diperiksa" as const,
             reviewPendingTypes: patch.reviewPendingTypes ?? [...new Set([...(s.cycle.reviewPendingTypes??[]),...affectedReviewTypes(periodicSurveyTypes(s),s.cycle,patch)])],
             bridgeFieldValidation: false,
+            bridgeValidatedSampleIds: undefined,
             finalPeriodValidation: false,
           }
         : {}),

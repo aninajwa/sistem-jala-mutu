@@ -44,3 +44,35 @@ test('unsupported administrative survey cannot open operational resource selecti
  const entries:MasterEntry[]=[{id:'custom',category:'Jenis survei',name:'Survei tambahan',fields:{},createdAt:'old'},{id:'tool-custom',category:'Alat survei',name:'Alat tambahan',fields:{surveyId:'custom',nomorSeri:'123',penyedia:'PT A'},createdAt:'old'},...people];
  assert.deepEqual(assignmentMasterOptions(registryRows([],['IRI'],[],entries),'Survei tambahan' as import('../workflow/model').SurveyType,'PT A'),{tools:[],people:[]});
 });
+
+
+import {packageAssignmentOptions,packageMasterLinks} from './masterOperational';
+import {INITIAL_WORKFLOW} from '../workflow/model';
+test('package assignment options use actual contract scope; out-of-scope survey returns no resources',()=>{
+ const project={contractor:'PT A',surveyTypes:['IRI'] as import('../workflow/model').SurveyType[]};
+ assert.deepEqual(packageAssignmentOptions(rows(),project,'PCI'),{tools:[],people:[]});
+ assert.deepEqual(packageAssignmentOptions(rows(),project,'IRI').tools.map(r=>r.id),['a']);
+});
+test('contract master reconciliation is read-only and keeps unresolved Balai and historical assignments visible',()=>{
+ const state=structuredClone(INITIAL_WORKFLOW);
+ state.project.balai='Balai Sumatera Utara';state.project.contractor='PT A';state.project.surveyTypes=['IRI'];
+ const master=registryRows(['Balai Sumatera Utara'],['IRI','PCI'],[],entries);
+ const opt=packageAssignmentOptions(master,state.project,'IRI');
+ state.calibrations=[{...state.calibrations[0],surveyType:'IRI',...assignmentToolSnapshot(opt.tools[0]),...assignmentPersonSnapshot(opt.people[0])}];
+ const previous=structuredClone(state),previousMaster=structuredClone(master);
+ const result=packageMasterLinks(state,master);
+ assert.equal(result.balai.status,'Aktif');assert.equal(result.surveys.length,1);assert.equal(result.surveys[0].tools,1);
+ assert.equal(result.assignments[0].toolRef.status,'Aktif');assert.equal(result.assignments[0].personRef.status,'Aktif');
+ assert.deepEqual(state,previous);assert.deepEqual(master,previousMaster);
+ const retired=registryRows(['Balai Sumatera Utara'],['IRI','PCI'],[],changeLocalMasterStatus(entries,'a','Nonaktif'));
+ assert.equal(packageMasterLinks(state,retired).assignments[0].toolRef.status,'Nonaktif');
+ assert.deepEqual(state,previous);
+ const other=structuredClone(state);other.project.balai='Balai belum tercatat';
+ assert.equal(packageMasterLinks(other,master).balai.status,'Belum terhubung');
+ assert.equal(packageMasterLinks(other,master).assignments[0].equipment,'Laser');
+});
+
+test('ambiguous survey identity does not supply tools or personnel',()=>{
+ const master=rows();const duplicate=master.find(r=>r.category==='Jenis survei'&&r.name==='IRI')!;
+ assert.deepEqual(assignmentMasterOptions([...master,{...duplicate}],'IRI','PT A'),{tools:[],people:[]});
+});

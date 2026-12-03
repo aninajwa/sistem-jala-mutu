@@ -36,7 +36,7 @@ test('Directorate level 3 approval requires Balai and valid submission',()=>{
 });
 test('Balai level 2 approval requires level 1',()=>{
  assert.ok(check(B,s=>{s.audits[1].status='Lulus';}));
- const old=fixture(B);old.audits[0].status='Lulus';const next=structuredClone(old);next.audits[1].status='Lulus';
+ const old=fixture(B);old.project.surveyTypes=['IRI'];old.audits[0].status='Lulus';const next=structuredClone(old);next.audits[1].status='Lulus';
  assert.equal(workflowMutationError(old,next,B),undefined);
 });
 test('Final acceptance rejects a direct flag even with Balai and Directorate audits',()=>{
@@ -149,3 +149,20 @@ test('No interactive role can create external VALID status, even with an interna
   assert.match(workflowMutationError(old,next,role)??'',/sistem sumber/);
  }
 });
+
+
+test('contract identity is not editable through any QA/QC role',()=>{
+ for(const role of [P,B,D,A])for(const mutate of [
+  (s:ReturnType<typeof fixture>)=>{s.project.balai='Balai lain';},
+  (s:ReturnType<typeof fixture>)=>{s.project.contractor='Penyedia lain';},
+  (s:ReturnType<typeof fixture>)=>{s.project.routes=['Ruas di luar kontrak'];},
+  (s:ReturnType<typeof fixture>)=>{s.project.surveyTypes=['RNI'];},
+ ]) assert.match(check(role,mutate)??'',/lingkup kontrak/);
+});
+
+test('provider schedule is still editable without changing contract identity',()=>{
+ assert.equal(check(P,s=>{s.project.surveyStartDate='2027-05-01';s.project.surveyEndDate='2027-05-28';}),undefined);
+ for(const role of [B,D,A])assert.match(check(role,s=>{s.project.surveyStartDate='2027-05-01';})??'',/Jadwal/);
+});
+
+test('Balai cannot bypass bridge sample integrity on a new approval',()=>{const old=fixture(B);old.project.surveyTypes=['Jembatan'];old.audits[0].status='Lulus';const next=structuredClone(old);next.audits[1].status='Lulus';assert.ok(workflowMutationError(old,next,B));});

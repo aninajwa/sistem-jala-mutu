@@ -195,6 +195,7 @@ export type VervalCycle = {
   userReview?: 'Belum Diperiksa' | 'Sesuai' | 'Temuan';
   userReviewNote?: string;
   bridgeValidatedPercent?: number;
+  bridgeValidatedSampleIds?: string[];
   bridgeValidationReport?: string;
   finalValidationLocation?: string;
   finalToolUnchanged?: boolean;
@@ -252,6 +253,7 @@ export type AuditSamplingCoverage = {
   sampledUnits: number;
   populationKm?: number;
   sampledKm?: number;
+  bridgeGroups?: Partial<Record<'Rutin'|'Detail',{populationUnits:number;sampledUnits:number}>>;
 };
 
 export type AuditClarification = {
@@ -1640,7 +1642,8 @@ export function samplingRule(type: SurveyType, level: 1 | 2 | 3) {
   if (level === 3) return type === 'Jembatan'
     ? { label: 'Audit Direktorat', rate: 1, unit: 'minimum 1% jembatan atau sesuai kebutuhan tingkat kepercayaan' }
     : { label: 'Audit Direktorat', rate: 0, unit: 'cakupan penilaian ulang ditetapkan sesuai pemeriksaan; tidak ada persentase otomatis' };
-  if (type === 'Jembatan' || type === 'Lereng' || type === 'Lendutan') {
+  if (type === 'Jembatan') return {label:'Sampling Pengguna Jasa',rate:10,unit:'masing-masing populasi jembatan Rutin dan Detail'};
+  if (type === 'Lereng' || type === 'Lendutan') {
     return { label: 'Sampling Pengguna Jasa', rate: 10, unit: type === 'Lendutan' ? 'titik lendutan' : 'data/lokasi' };
   }
   if (type === 'Lalu Lintas') return { label: 'Sampling Pengguna Jasa', rate: 100, unit: '10 menit per hari' };

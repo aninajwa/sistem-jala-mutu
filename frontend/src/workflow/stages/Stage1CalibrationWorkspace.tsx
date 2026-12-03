@@ -1,4 +1,4 @@
-import { assignmentMasterOptions, assignmentToolSnapshot, assignmentPersonSnapshot, assignmentReferenceError, changeAssignmentEquipment } from "../../admin/masterOperational";
+import { packageAssignmentOptions, assignmentToolSnapshot, assignmentPersonSnapshot, assignmentReferenceError, changeAssignmentEquipment } from "../../admin/masterOperational";
 import { MASTER_REGISTRY_KEY, parseRegistry, registryRows } from "../../admin/masterRegistry";
 import { balais, surveiTypes, loadDemoStore } from "../../lib/demoData";
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
@@ -84,7 +84,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   const readAssignmentOptions = () => {
     let entries: ReturnType<typeof parseRegistry> = [];
     try { entries = parseRegistry(localPersistence.getItem(MASTER_REGISTRY_KEY)); } catch { /* manual entry remains available */ }
-    return assignmentMasterOptions(registryRows(balais, surveiTypes, loadDemoStore().docs, entries), newCalibration.surveyType || activeSurvey, state.project.contractor);
+    return packageAssignmentOptions(registryRows(balais, surveiTypes, loadDemoStore().docs, entries), state.project, newCalibration.surveyType || activeSurvey);
   };
   const assignmentOptions = readAssignmentOptions();
 

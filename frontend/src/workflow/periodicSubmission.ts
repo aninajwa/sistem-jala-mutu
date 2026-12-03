@@ -61,6 +61,7 @@ export function submitPeriodicResults(state: OperationalWorkflowState) {
     selectedTypes,
     providerResubmissionRequired: false,
     submittedRecordIds: eligible.map(record => record.id),
+    ...(selectedTypes.includes('Jembatan')?{bridgeFieldValidation:false,bridgeValidatedSampleIds:undefined}:{}),
     userReview: 'Belum Diperiksa',
     reviewPendingTypes: pending,
   });

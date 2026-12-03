@@ -123,6 +123,7 @@ export function workflowMutationError(
       "reviewPendingTypes",
       "bridgeFieldValidation",
       "bridgeValidatedPercent",
+      "bridgeValidatedSampleIds",
       "bridgeValidationReport",
       "finalPeriodValidation",
       "finalValidationLocation",

@@ -1,4 +1,5 @@
 import { effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
+import {bridgePeriodValidationIssues} from './bridgePeriodSampling';
 export { pendingQualityCases } from './productionReadiness';
 import {stagedFindingLinkError} from './ba/scopedCorrectionLink';
 import { isAdministrativeReminder } from './correctionSourcePolicy';
@@ -27,7 +28,7 @@ export function fieldReadiness(state:OperationalWorkflowState): string[] {
     !c.certificateId||c.consistency!=='Konsisten'?'BA verval konsisten belum tersedia':'',
     c.heldRecordIds.length?'Data masih ditahan':'',
     c.userReview!=='Sesuai'?'Pemeriksaan proses/hasil verval oleh Pengguna Jasa belum sesuai':'',
-    state.project.surveyTypes.includes('Jembatan')&&(!c.bridgeFieldValidation||(c.bridgeValidatedPercent??0)<10||!c.bridgeValidationReport?.trim())?'Validasi lapangan jembatan ≥10% dan referensi laporan wajib':'',
+    ...bridgePeriodValidationIssues(state),
     !c.finalPeriodValidation||!c.finalValidationLocation?.trim()||!c.finalToolUnchanged?'Uji lokasi validasi akhir dan konfirmasi alat tidak berubah wajib':'',
     pendingQualityCases(state).length?'Kasus mutu masih terbuka':'',
   ].filter(Boolean);

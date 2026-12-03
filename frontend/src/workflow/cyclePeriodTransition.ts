@@ -38,6 +38,7 @@ export function switchWorkflowCyclePeriod(
     requiresReview: false,
     reviewReason: '',
     bridgeValidatedPercent: 0,
+    bridgeValidatedSampleIds: undefined,
     bridgeValidationReport: '',
     finalValidationLocation: '',
     finalToolUnchanged: false,

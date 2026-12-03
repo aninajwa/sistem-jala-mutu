@@ -61,6 +61,9 @@ function auditField(field:TemplateField,state:OperationalWorkflowState,survey:Su
   if(/persentase data/.test(label)){
    const coverage=audit.samplingCoverage?.[survey];
    if(coverage){
+    if(survey==='Jembatan'&&audit.level===2&&coverage.bridgeGroups){
+     return (['Rutin','Detail'] as const).map(kind=>{const group=coverage.bridgeGroups?.[kind];return group?`${kind}: ${group.sampledUnits}/${group.populationUnits} jembatan${group.populationUnits?` (${pct(group.sampledUnits,group.populationUnits)})`:''}`:undefined;}).filter(Boolean).join('; ');
+    }
     const useLength=typeof coverage.populationKm==='number'&&coverage.populationKm>0&&typeof coverage.sampledKm==='number';
     const percentage=useLength?pct(coverage.sampledKm??0,coverage.populationKm??0):pct(coverage.sampledUnits,coverage.populationUnits);
     if(percentage)return useLength

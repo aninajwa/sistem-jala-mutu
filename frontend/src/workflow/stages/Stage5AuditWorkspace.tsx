@@ -175,6 +175,7 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
                 sampledUnits: item.sampleUnits,
                 populationKm: item.sourceKm || undefined,
                 sampledKm: item.sampleKm || undefined,
+                bridgeGroups: item.bridgeGroups,
               }
             : undefined,
         ]),
@@ -644,12 +645,19 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
                   : "Tertahan: cek kesiapan paket, keputusan audit sebelumnya, dan referensi serah berkas."}
               </div>
             )}
+            {auditLevel===2 && audit.samplingCoverage?.Jembatan?.bridgeGroups && (
+              <div className="wf-table-wrap" style={{marginTop:9}}>
+                <table className="wf-table"><thead><tr><th>Pemeriksaan jembatan</th><th>Populasi</th><th>Sampel</th></tr></thead><tbody>
+                  {(['Rutin','Detail'] as const).map(kind=>{const group=audit.samplingCoverage?.Jembatan?.bridgeGroups?.[kind];return group?<tr key={kind}><td>{kind}</td><td>{group.populationUnits}</td><td>{group.sampledUnits}</td></tr>:null;})}
+                </tbody></table>
+              </div>
+            )}
             {audit.sampleUnits?.length ? (
               <div className="wf-table-wrap" style={{marginTop:9}}>
                 <table className="wf-table" data-testid={`table-sample-units-${auditLevel}`}>
                   <thead><tr><th>Unit sampel</th><th>Sumber</th><th>Hasil pemeriksaan</th><th>Bukti pemeriksaan</th></tr></thead>
                   <tbody>{audit.sampleUnits.map(unit=><tr key={unit.id} data-testid={`sample-unit-${unit.id}`}>
-                    <td><strong>{unit.unitKey}</strong><small>{unit.surveyType} · {unit.road} · {unit.unitType}{unit.lengthKm!==undefined?` · ${unit.lengthKm} km`:''}</small></td>
+                    <td><strong>{unit.unitKey}</strong><small>{unit.surveyType} · {unit.road} · {unit.unitType}{unit.surveyType==='Jembatan'&&unit.groupKey?` · ${unit.groupKey}`:''}{unit.lengthKm!==undefined?` · ${unit.lengthKm} km`:''}</small></td>
                     <td>{unit.sourceRecordId}<small>{unit.sourceReference||'Referensi sumber belum dicatat'}</small></td>
                     <td>{canEditAudit && auditLevel !== 1 ? <select aria-label={`Hasil sampel ${unit.unitKey}`} value={unit.reviewStatus??'Belum Diperiksa'} onChange={e=>patchSampleUnit(unit.id,{reviewStatus:e.target.value as AuditSampleUnit['reviewStatus']})}><option>Belum Diperiksa</option><option>Valid</option><option>Tidak Valid</option></select> : <span>{auditLevel === 1 ? "Cakupan audit internal" : unit.reviewStatus ?? "Belum diperiksa"}</span>}</td>
                     <td>{auditLevel===1 || !canEditAudit?<span>{unit.evidenceReference||unit.sourceReference||'Belum tercatat'}</span>:<input aria-label={`Bukti sampel ${unit.unitKey}`} value={unit.evidenceReference??''} placeholder="Nomor dokumen / foto / referensi" onChange={e=>patchSampleUnit(unit.id,{evidenceReference:e.target.value})}/>}</td>

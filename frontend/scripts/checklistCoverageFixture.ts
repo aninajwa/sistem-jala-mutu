@@ -27,7 +27,7 @@ export function checklistCoverageFixture(doc:Pick<SourceDocument,'survey'|'phase
    PCI:{pciMethod:custom.productionTests.PCI.pciManual?'Manual':'AI',pci:'78',sampleUnit:'SEG-1',distressForm:'FORM-PCI-UJI'},
    Jembatan:{inspection:'Detail',condition:'2',elementForm:'FORM-JBT-UJI'},
    Lereng:{activity:'Inventarisasi baru',kmStart:'0',kmEnd:'1',middleCoordinate:'98.67,3.59',endCoordinate:'98.68,3.60',riskForm:'FORM-LRG-UJI'},
-   Drainase:{drainageForm:'FORM-DRN-UJI'},
+   Drainase:{drainageObject:'Saluran samping jalan', drainageCondition:'Baik', drainageForm:'FORM-DRN-UJI'},
    'Lalu Lintas':{trafficMethod:'Menerus',classification:'Klasifikasi uji',plannedMinutes:'1440',maxGap:'0',logbook:'RAW-TC-UJI'},
  };
  const original=custom.dailyRecords.find(r=>r.surveyType===type)!;

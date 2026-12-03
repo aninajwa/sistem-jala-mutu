@@ -50,7 +50,7 @@ function fixture(type: SurveyType, manual: boolean) {
     Jembatan: { inspection: 'Detail', condition: '1', elementForm: 'FORM-JEMBATAN' },
     Lereng: { activity: 'Inventarisasi baru', kmStart: '1', kmEnd: '2', middleCoordinate: '98.7,3.4', endCoordinate: '98.8,3.4', riskForm: 'FORM-LERENG' },
     'Lalu Lintas': { trafficMethod: 'Durasi pendek', classification: 'Klasifikasi uji', plannedMinutes: '60', maxGap: '0', logbook: 'FORM-LALIN' },
-    Drainase: { drainageForm: 'FORM-DRAINASE' },
+    Drainase: { drainageObject:'Saluran samping jalan', drainageCondition:'Baik', drainageForm: 'FORM-DRAINASE' },
   };
   const daily = { ...record, date: '2026-12-30', state: 'Tercatat' as const };
   if (type === 'IRI' || type === 'RNI' || type === 'Lendutan') {
@@ -190,6 +190,20 @@ try {
     await actor('PIC Balai / Pengguna Jasa', 'confirmed');
     await task('Pemeriksaan Bersama');
     await checkForm('periodic14');
+    if (type === 'Jembatan') {
+      await task('Keputusan & Tindak Lanjut');
+      await work.getByText('Detail: 0/1 jembatan · minimum 1 sampel',{exact:true}).waitFor();
+      const selected=work.getByRole('checkbox',{name:/UJI-1/});
+      await selected.check();
+      await work.getByText('Detail: 1/1 jembatan · minimum 1 sampel',{exact:true}).waitFor();
+      await page.reload();
+      await task('Keputusan & Tindak Lanjut');
+      assert.equal(await work.getByRole('checkbox',{name:/UJI-1/}).isChecked(),true);
+      await page.setViewportSize({width:390,height:844});
+      await noOverflow();
+      await page.screenshot({path:`${output}/${name}-mobile-sampling.png`});
+      await page.setViewportSize({width:1440,height:1000});
+    }
     await task('BA');
     assert.equal(await work.getByTestId('button-cycle-complete').isDisabled(), true);
     await page.screenshot({ path: `${output}/${name}-desktop-balai-ba.png` });

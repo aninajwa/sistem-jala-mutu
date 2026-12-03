@@ -1,6 +1,6 @@
 import type { OperationalWorkflowState, SurveyType } from './model';
 import { periodicSurveyTypes } from './reviewReadiness';
-import { evaluateDailySurvey } from './surveyStandards';
+import { dailyProductionMethodError, evaluateDailySurvey } from './surveyStandards';
 import { periodRange } from './stages/periodSchedule';
 
 function recordsInScope(state: OperationalWorkflowState, types = periodicSurveyTypes(state)) {
@@ -26,9 +26,8 @@ export function periodicRecords(state: OperationalWorkflowState, types = periodi
       lane: record.lane ?? '',
       driver: record.driver ?? '',
     });
-    const wrongPciMethod = record.surveyType === 'PCI' &&
-      record.technicalData?.pciMethod !== (state.productionTests.PCI.pciManual === false ? 'AI' : 'Manual');
-    if (errors.length || wrongPciMethod) incomplete.push(record);
+    const wrongMethod = dailyProductionMethodError(record, state.productionTests);
+    if (errors.length || wrongMethod) incomplete.push(record);
     else eligible.push(record);
   }
   return { records, held, eligible, incomplete };

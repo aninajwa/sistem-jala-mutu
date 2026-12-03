@@ -8,7 +8,7 @@ import { INITIAL_WORKFLOW, evaluateProductionTest, evaluateLrsGate, notification
 import { fieldReadiness, canMarkFinalReport, correctionClosureErrors, applyClosedCorrection, dueScheduledBackup, semesterTwoReadiness, termReadiness, workflowDocumentReferences } from './flowRules';
 import { pairStatistics, repeatStatistics, f1 } from './measurements';
 import { specialCorrectionErrors } from './correctionRules';
-import { PRODUCTION_REFERENCE_CHECKS, dailyChecks, evaluateDailySurvey } from './surveyStandards';
+import { PRODUCTION_REFERENCE_CHECKS, dailyChecks, dailyFields, dailyProductionMethodError, evaluateDailySurvey, legacyRoutineFields } from './surveyStandards';
 
 const fresh=()=>{
   const state=structuredClone(INITIAL_WORKFLOW);
@@ -296,9 +296,50 @@ test('KAK 2026 IRI and PCI limits retain exact inclusive and exclusive boundarie
 
 // KAK 2026 11.4: routine inspection has its own form and follow-up, not a fabricated detail NK.
 test('jembatan rutin memakai formulir rutin, tanpa memaksa NK detail',()=>{
- const r={...record,surveyType:'Jembatan' as const,tool:'Formulir Survei',lengthKm:0,technicalData:{assetId:'BR-RUTIN',longitude:'98',latitude:'3',evidence:'FOTO',inspection:'Rutin',routineForm:'INVI-J-RUTIN',routineCondition:'Akses terganggu',routineFollowup:'Perlu penelaahan'}};
+ const r={...record,surveyType:'Jembatan' as const,tool:'Formulir Survei',lengthKm:0,technicalData:{assetId:'BR-RUTIN',longitude:'98',latitude:'3',evidence:'FOTO',inspection:'Rutin',routineForm:'INVI-J-RUTIN',routineAdministration:'FORM-ADM',routineSecurity:'Akses terganggu',routineSafety:'Perlu pengamanan',routineComfort:'Gangguan pengguna',routineOngoingWorks:'Rehabilitasi',routineSocial:'Akses warga terganggu',routineInventoryUpdate:'Perlu penelaahan',routineDetailUpdate:'Tidak ada',routineEmergency:'Ya',routineEmergencyReason:'Pengamanan akses',routineSpecial:'Tidak'}};
  r.dailyToolCheck=Object.fromEntries(dailyChecks(r).map(k=>[k,true]));
  assert.deepEqual(evaluateDailySurvey(r),[]);
  assert.ok(evaluateDailySurvey({...r,technicalData:{...r.technicalData,routineForm:''}}).length);
  assert.ok(evaluateDailySurvey({...r,technicalData:{...r.technicalData,inspection:'Detail'}}).length);
 });
+
+
+test('pemeriksaan rutin: seluruh data KAK 11.4 wajib tersedia, kondisi buruk bukan kegagalan survei',()=>{
+ const r={...record,surveyType:'Jembatan' as const,tool:'Formulir Survei',lengthKm:0,technicalData:{assetId:'BR-RUTIN',longitude:'98',latitude:'3',evidence:'FOTO',inspection:'Rutin',routineForm:'A.3',routineAdministration:'ADM',routineSecurity:'Rusak',routineSafety:'Tidak aman',routineComfort:'Terganggu',routineOngoingWorks:'Tidak ada',routineSocial:'Keluhan warga',routineInventoryUpdate:'Tidak ada',routineDetailUpdate:'Perlu pembaruan',routineEmergency:'Ya',routineEmergencyReason:'Pengamanan akses',routineSpecial:'Ya',routineSpecialReason:'Evaluasi struktur'}};
+ r.dailyToolCheck=Object.fromEntries(dailyChecks(r).map(k=>[k,true]));
+ assert.deepEqual(evaluateDailySurvey(r),[]);
+ for(const field of dailyFields(r).filter(f=>!f.optional)) assert.ok(evaluateDailySurvey({...r,technicalData:{...r.technicalData,[field.key]:''}}).length,field.key);
+ assert.ok(!dailyFields(r).some(f=>f.key==='condition'));
+ const noNeeds={...r,technicalData:{...r.technicalData,routineEmergency:'Tidak',routineSpecial:'Tidak',routineEmergencyReason:'',routineSpecialReason:''}};
+ assert.deepEqual(evaluateDailySurvey(noNeeds),[]);
+ const old={...r,technicalData:{assetId:'BR-RUTIN',longitude:'98',latitude:'3',evidence:'FOTO',inspection:'Rutin',routineForm:'A.3',routineCondition:'Akses terganggu',routineFollowup:'Perlu penelaahan'}};
+ const before=structuredClone(old);assert.equal(legacyRoutineFields(old).length,2);assert.ok(evaluateDailySurvey(old).length);assert.deepEqual(old,before);
+});
+
+test('metode harian PCI dan lendutan mengikuti metode produksi; FWD tidak menerima alat lain',()=>{
+ const tests=fresh().productionTests;
+ const pci={surveyType:'PCI' as const,technicalData:{pciMethod:'AI'}};
+ assert.equal(dailyProductionMethodError(pci,{...tests,PCI:{...tests.PCI,pciManual:false}}),undefined);
+ assert.match(dailyProductionMethodError(pci,{...tests,PCI:{...tests.PCI,pciManual:true}})!,/Manual/);
+ const lwd={surveyType:'Lendutan' as const,technicalData:{method:'LWD'}};
+ assert.equal(dailyProductionMethodError(lwd,{...tests,Lendutan:{...tests.Lendutan,deflectionMethod:'LWD'}}),undefined);
+ assert.match(dailyProductionMethodError(lwd,{...tests,Lendutan:{...tests.Lendutan,deflectionMethod:'FWD'}})!,/FWD/);
+ assert.equal(dailyProductionMethodError({...lwd,surveyType:'IRI'},tests),undefined);
+ const fwd={...record,surveyType:'Lendutan' as const,tool:'FWD Dynatest',lengthKm:0,technicalData:{assetId:'FWD-1',longitude:'98',latitude:'3',evidence:'RAW',method:'FWD',station:'1',temperature:'27',drops:'2',load:'40',slope:'2',sensors:'7',geophones:'0 200 300 450 600 900 1200'}};
+ fwd.dailyToolCheck=Object.fromEntries(dailyChecks(fwd).map(k=>[k,true]));
+ assert.deepEqual(evaluateDailySurvey(fwd),[]);
+ assert.ok(evaluateDailySurvey({...fwd,tool:'GPS Navigasi'}).some(e=>e.includes('Metode lendutan')));
+});
+
+
+test('nomor ruas dan STA dapat dicatat tanpa menebak identitas atau menolak rekaman lama',()=>{
+ const r={...record,technicalData:{assetId:'STA-01',longitude:'98',latitude:'3',evidence:'RAW',iriClass:'Kelas 1',crew:'3',recorder:'Pencatat',targetSpeed:'50',actualSpeed:'50',longWarmup:'Tidak',warmup:'5'}};
+ r.dailyToolCheck=Object.fromEntries(dailyChecks(r).map(k=>[k,true]));
+ assert.deepEqual(evaluateDailySurvey(r),[]);
+ for(const key of ['roadNumber','stationing'])assert.equal(dailyFields(r).find(f=>f.key===key)?.optional,true);
+ const filled={...r,technicalData:{...r.technicalData,roadNumber:'R-01',stationing:'10+100'}};
+ assert.deepEqual(evaluateDailySurvey(filled),[]);
+ assert.equal(Object.hasOwn(r.technicalData,'roadNumber'),false);
+});
+
+test('drainase records actual source object and five-class condition without making poor condition a QA failure',()=>{const r={...record,surveyType:'Drainase' as const,technicalData:{assetId:'D-1',longitude:'98.6',latitude:'3.4',evidence:'RAW',drainageObject:'Gorong-gorong',drainageCondition:'Rusak berat',drainageForm:'INDRAIN'}};const ready={...r,dailyToolCheck:Object.fromEntries(dailyChecks(r).map(key=>[key,true]))};assert.deepEqual(evaluateDailySurvey(ready),[]);assert.ok(evaluateDailySurvey({...ready,technicalData:{...ready.technicalData,drainageCondition:'Tidak diketahui'}}).some(e=>e.includes('Kondisi drainase')));});

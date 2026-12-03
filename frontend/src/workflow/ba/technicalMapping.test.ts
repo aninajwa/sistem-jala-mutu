@@ -88,3 +88,11 @@ test('Verval documents do not import Audit 2 sampling as their own evidence',()=
   assert.ok(!Object.values(technicalFields(t,state,'IRI',{start:'',end:''})).some(v=>v.includes('AUDIT ONLY')));
  }
 });
+
+test('BA audit preserves separate bridge denominators, not a pooled percentage',()=>{
+ const state=createDemoWorkflow('complete'),template=BA_TEMPLATES.find(t=>t.id==='audit')!;
+ state.audits[1].samplingCoverage={Jembatan:{sourceRecords:12,sampledSourceRecords:3,populationUnits:12,sampledUnits:3,bridgeGroups:{Rutin:{populationUnits:11,sampledUnits:2},Detail:{populationUnits:1,sampledUnits:1}}}};
+ const mapped=technicalFields(template,state,'Jembatan',{start:'',end:''},2);
+ const field=template.fields.find(f=>f.section==='1.4 Metode Sampling'&&/persentase data/i.test(f.label))!;
+ assert.equal(mapped[field.id],'Rutin: 2/11 jembatan (18.18%); Detail: 1/1 jembatan (100%)');
+});

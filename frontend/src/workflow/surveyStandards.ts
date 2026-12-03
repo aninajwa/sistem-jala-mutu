@@ -1,7 +1,9 @@
 import type { DailySurveyRecord, ProductionTest, SurveyType } from './model';
 
-export type TechnicalField = { key: string; label: string; options?: string[]; numeric?: boolean };
+export type TechnicalField = { key: string; label: string; options?: string[]; numeric?: boolean; multiline?: boolean; optional?: boolean };
 const text = (key: string, label: string): TechnicalField => ({ key, label });
+const optionalText = (key: string, label: string): TechnicalField => ({ key, label, optional: true });
+const narrative = (key: string, label: string): TechnicalField => ({ key, label, multiline: true });
 const number = (key: string, label: string): TechnicalField => ({ key, label, numeric: true });
 const choice = (key: string, label: string, options: string[]): TechnicalField => ({ key, label, options });
 
@@ -48,9 +50,48 @@ export function productionFields(type: SurveyType, test: ProductionTest) {
   return PRODUCTION_FIELDS[type];
 }
 
+/** KAK 2026 §11.4: ringkasan QA/QC dan rujukan dokumen INVI-J, bukan pengganti A.1–A.3. */
+function bridgeRoutineFields(data: Record<string, string>): TechnicalField[] {
+  return [
+    text('routineForm','Referensi formulir rutin (INVI-J / A.3)'),
+    narrative('routineAdministration','Data administrasi / referensi'),
+    narrative('routineSecurity','Kondisi keamanan'),
+    narrative('routineSafety','Kondisi keselamatan'),
+    narrative('routineComfort','Kondisi kenyamanan'),
+    narrative('routineOngoingWorks','Penanganan berjalan (jika tidak ada, nyatakan tidak ada)'),
+    narrative('routineSocial','Kondisi sosial masyarakat sekitar jembatan'),
+    narrative('routineInventoryUpdate','Kebutuhan perbaikan data inventarisasi (jika tidak ada, nyatakan tidak ada)'),
+    narrative('routineDetailUpdate','Kebutuhan perbaikan data pemeriksaan detail (jika tidak ada, nyatakan tidak ada)'),
+    choice('routineEmergency','Perlu tindakan darurat?',['Ya','Tidak']),
+    ...(data.routineEmergency === 'Ya' ? [narrative('routineEmergencyReason','Alasan kebutuhan tindakan darurat')] : []),
+    choice('routineSpecial','Perlu pemeriksaan khusus?',['Ya','Tidak']),
+    ...(data.routineSpecial === 'Ya' ? [narrative('routineSpecialReason','Alasan kebutuhan pemeriksaan khusus')] : []),
+  ];
+}
+
+/** Never infer new observations from the former combined fields. Keep old values visible. */
+export function legacyRoutineFields(record: Pick<DailySurveyRecord, 'surveyType'|'technicalData'>): TechnicalField[] {
+  if (record.surveyType !== 'Jembatan' || record.technicalData?.inspection !== 'Rutin') return [];
+  return [narrative('routineCondition','Catatan kondisi terdahulu'), narrative('routineFollowup','Catatan tindak lanjut terdahulu')]
+    .filter(field => !!record.technicalData?.[field.key]?.trim());
+}
+
+/** Compare the chosen method to the production configuration; this does not decide technical approval. */
+export function dailyProductionMethodError(record: Pick<DailySurveyRecord,'surveyType'|'technicalData'>, tests: Pick<Record<SurveyType,ProductionTest>,'PCI'|'Lendutan'>): string | undefined {
+  if (record.surveyType === 'PCI') {
+    const expected = tests.PCI.pciManual === false ? 'AI' : 'Manual';
+    if (record.technicalData?.pciMethod !== expected) return `Metode PCI harus sesuai uji produksi (${expected}).`;
+  }
+  if (record.surveyType === 'Lendutan') {
+    const expected = tests.Lendutan.deflectionMethod ?? 'FWD';
+    if (record.technicalData?.method !== expected) return `Metode lendutan harus sesuai uji produksi (${expected}).`;
+  }
+  return undefined;
+}
+
 export function dailyFields(record: Pick<DailySurveyRecord, 'surveyType'|'technicalData'>): TechnicalField[] {
   const data = record.technicalData ?? {};
-  const location = [text('assetId','ID objek / titik / segmen'), number('longitude','Longitude WGS84'), number('latitude','Latitude WGS84'), text('evidence','Referensi formulir / raw / foto (simulasi)')];
+  const location = [text('assetId','ID objek / titik / segmen'), optionalText('roadNumber','Nomor ruas (jika tersedia)'), optionalText('stationing','STA / titik (jika tersedia)'), number('longitude','Longitude WGS84'), number('latitude','Latitude WGS84'), text('evidence','Referensi formulir / raw / foto (simulasi)')];
   switch (record.surveyType) {
     case 'IRI': return [...location, choice('iriClass','Kelas alat IRI',['Kelas 1','Kelas 3']), number('crew','Jumlah personel'), text('recorder','Nama pencatat'), number('targetSpeed','Target kecepatan (km/jam)'), number('actualSpeed','Kecepatan aktual (km/jam)'), choice('longWarmup','IRI >8 atau kondisi dingin/basah?',['Tidak','Ya']), number('warmup','Pemanasan (menit)')];
     case 'PCI': return [...location, choice('pciMethod','Metode PCI',['Manual','AI']), number('pci','Nilai PCI (0–100)'), text('sampleUnit','ID unit sampel / seksi'), text('distressForm','Referensi jenis, tingkat dan kuantitas kerusakan')];
@@ -58,12 +99,12 @@ export function dailyFields(record: Pick<DailySurveyRecord, 'surveyType'|'techni
       ? [text('geophones','Konfigurasi ≥3 geophone dan jaraknya (mm)'), number('repeatDifferenceMicrons','Selisih ulangan (µm)'), number('repeatDifferencePercent','Selisih ulangan (%)')]
       : [choice('sensors','Jumlah sensor FWD',['7','9']), text('geophones','Jarak sensor sesuai konfigurasi (mm)')])];
     case 'Jembatan': return [...location, choice('inspection','Jenis pemeriksaan',['Inventarisasi','Detail','Rutin','Khusus']), ...(data.inspection === 'Rutin'
-      ? [text('routineForm','Referensi formulir pemeriksaan rutin (INVI-J / A.3)'), text('routineCondition','Kondisi keamanan, keselamatan dan kenyamanan'), text('routineFollowup','Penanganan berjalan, kebutuhan perbaikan data, tindakan darurat atau pemeriksaan khusus (jika tidak ada, nyatakan tidak ada)')]
+      ? bridgeRoutineFields(data)
       : [number('condition','Nilai kondisi level 1 (0–5)'), text('elementForm','Referensi formulir elemen/kerusakan'), ...(data.inspection === 'Khusus' ? [text('specialPlan','Referensi rencana pemeriksaan khusus / NDT / geometri / uji beban')] : [])])];
     case 'Lereng': return [...location, choice('activity','Kegiatan lereng',['Inventarisasi baru','Inventarisasi ulang','Inventarisasi cepat','Inspeksi rutin','Inspeksi berkala','Inspeksi khusus']), number('kmStart','KM awal'), number('kmEnd','KM akhir'), text('middleCoordinate','Koordinat tengah (longitude,latitude)'), text('endCoordinate','Koordinat akhir (longitude,latitude)'), text('riskForm','Referensi formulir bahaya dan konsekuensi'), ...(data.activity?.startsWith('Inspeksi') ? [text('inventoryReference','Referensi inventarisasi yang sudah ada')] : [])];
     case 'Lalu Lintas': return [...location, choice('trafficMethod','Rancangan survei',['Durasi pendek','Menerus']), text('classification','Skema klasifikasi kendaraan'), number('plannedMinutes','Durasi yang direncanakan untuk rekaman ini (menit)'), number('maxGap','Data hilang menerus terlama (menit)'), text('logbook','Referensi logbook / raw / arsip')];
     case 'RNI': return [...location, number('fromSta','from_sta (decameter)'), number('toSta','to_sta (decameter)'), text('laneCode','lane_code (L1/L2/L3/R1/R2/R3)'), text('surfaceType','surf_type (kode)'), number('surfaceYear','surf_year'), number('laneWidth','lane_width (m)'), number('surfaceWidth','surf_width (m)'), text('inventoryForm','Referensi formulir lengkap 42 parameter RNI')];
-    case 'Drainase': return [...location, text('drainageForm','Referensi formulir dan metode kontrak (acuan teknis belum dilampirkan)')];
+    case 'Drainase': return [...location, choice('drainageObject','Jenis objek drainase',['Saluran samping jalan','Saluran tengah jalan','Gorong-gorong','Saluran terjunan lereng']), choice('drainageCondition','Kondisi drainase',['Sangat baik','Baik','Sedang','Rusak ringan','Rusak berat']), text('drainageForm','Referensi formulir inspeksi cepat / InDrain')];
   }
 }
 
@@ -90,7 +131,7 @@ export function evaluateDailySurvey(record: Omit<DailySurveyRecord,'id'>, existi
   const data = record.technicalData ?? {};
   const value = (key: string) => Number(data[key]);
   for (const field of dailyFields(record)) {
-    if (!data[field.key]?.trim()) errors.push(`${field.label} wajib diisi.`);
+    if (!data[field.key]?.trim()) { if (!field.optional) errors.push(`${field.label} wajib diisi.`); }
     else if (field.numeric && !Number.isFinite(value(field.key))) errors.push(`${field.label} harus angka valid.`);
     else if (field.options && !field.options.includes(data[field.key])) errors.push(`${field.label} tidak valid.`);
   }
@@ -98,7 +139,7 @@ export function evaluateDailySurvey(record: Omit<DailySurveyRecord,'id'>, existi
   if (!dailyChecks(record).every(key => record.dailyToolCheck[key])) errors.push('Pemeriksaan harian sesuai jenis/metode belum lengkap.');
   if (!record.operator.trim() || !record.rawValue.trim() || !record.lane.trim() || !record.time || !record.date) errors.push('Metadata waktu, lajur, operator dan raw wajib lengkap.');
   if (record.surveyType === 'IRI' && ((data.iriClass === 'Kelas 3') !== (record.tool === 'IRI Tipe Respon'))) errors.push('Kelas IRI harus sesuai alat yang digunakan.');
-  if (record.surveyType === 'Lendutan' && ((data.method === 'LWD') !== (record.tool === 'LWD'))) errors.push('Metode lendutan harus sesuai alat yang digunakan.');
+  if (record.surveyType === 'Lendutan' && (data.method === 'LWD' ? !/^LWD(?:\b|$)/i.test((record.tool??'').trim()) : data.method !== 'FWD' || !/^FWD(?:\b|$)/i.test((record.tool??'').trim()))) errors.push('Metode lendutan harus sesuai alat yang digunakan.');
   if (!Number.isFinite(record.lengthKm) || record.lengthKm < 0 || !['Jembatan','Lereng','Lendutan','Lalu Lintas'].includes(record.surveyType) && record.lengthKm <= 0) errors.push('Panjang tidak valid; survei linier memerlukan panjang >0.');
   if (record.surveyType === 'IRI') {
     if (!Number.isInteger(value('crew')) || value('crew') < 3 || !record.driver.trim()) errors.push('IRI memerlukan minimal 3 personel: pengemudi, operator dan pencatat.');

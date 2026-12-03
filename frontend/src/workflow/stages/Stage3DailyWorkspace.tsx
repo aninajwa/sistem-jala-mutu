@@ -6,7 +6,7 @@ import { DocumentAttachments } from '../DocumentAttachments';
 import { usePersistedDraft } from '../../hooks/usePersistedDraft';
 import { recordDailyChange } from '../workflowRevisions';
 import { BackupSnapshot, DailySurveyRecord, daysBetween, SurveyType } from '../model';
-import { dailyChecks, dailyFields, evaluateDailySurvey } from '../surveyStandards';
+import { dailyChecks, dailyFields, dailyProductionMethodError, evaluateDailySurvey, legacyRoutineFields } from '../surveyStandards';
 import { VALIDATION_SOURCE_OPTIONS, STAGE3_SOURCE_MODE_PRESENTATION } from '../workflowConfig';
 import { Stage3DailyRecordsTable } from './Stage3DailyRecordsTable';
 import type { WorkflowStageProps } from './stageSupport';
@@ -51,7 +51,8 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
   const stageReady = preparationReady && calibrationReady && methodApproved && bridgeReady;
   const assignedPeople = dailyAssignedPeople(state.calibrations, daily.surveyType);
   const checks = dailyChecks(daily);
-  const technicalErrors = sourceReadOnly ? [] : evaluateDailySurvey({ ...daily, dailyToolCheck: dailyTool }, state.dailyRecords.filter(r => r.id !== editingId));
+  const methodError = dailyProductionMethodError(daily, state.productionTests);
+  const technicalErrors = sourceReadOnly ? [] : [...evaluateDailySurvey({ ...daily, dailyToolCheck: dailyTool }, state.dailyRecords.filter(r => r.id !== editingId)), ...(methodError ? [methodError] : [])];
   const essentialComplete = !!daily.road && !!daily.operator.trim() && !!daily.rawValue.trim() && !!daily.date && !!daily.time && !!daily.lane.trim() && daily.date <= state.simulationDate && Number.isFinite(daily.lengthKm) && daily.lengthKm >= 0;
   const canSave = canWrite && stageReady && !sourceReadOnly && essentialComplete && (technicalErrors.length === 0 || (daily.state === 'Survei Ulang' && !!daily.eventNotes.trim()));
   const scopedRecords = state.dailyRecords.filter(r => state.project.routes.includes(r.road) && state.project.surveyTypes.includes(r.surveyType));
@@ -191,10 +192,11 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
               {daily.surveyType === 'IRI' && <CheckRow id="daily-speed-lane" label="Kecepatan dan jejak roda sesuai" checked={daily.speedAndLaneCompliant} onChange={v => setValue('speedAndLaneCompliant', v)} />}
               {(daily.surveyType === 'IRI' || daily.surveyType === 'PCI') && <CheckRow id="daily-surface-dry" label="Permukaan kering" checked={daily.surfaceDry} onChange={v => setValue('surfaceDry', v)} />}
               {daily.surveyType === 'PCI' && <CheckRow id="daily-glare-free" label="Pencahayaan citra memadai" checked={daily.glareFree} onChange={v => setValue('glareFree', v)} />}
+              {legacyRoutineFields(daily).map(field => <Field key={field.key} label={field.label}><textarea readOnly value={daily.technicalData?.[field.key] ?? ''} /></Field>)}
               {dailyFields(daily).map(field => <Field key={field.key} label={field.label.replace(' (simulasi)', '').replace(' (acuan teknis belum dilampirkan)', '')}>
                 {field.options ? <select data-testid={`input-daily-technical-${field.key}`} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)}>
                   <option value="">Pilih</option>{field.options.map(value => <option key={value} value={value}>{value}</option>)}
-                </select> : <input data-testid={`input-daily-technical-${field.key}`} type={field.numeric ? 'number' : 'text'} step={field.numeric ? 'any' : undefined} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)} />}
+                </select> : field.multiline ? <textarea data-testid={`input-daily-technical-${field.key}`} rows={3} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)} /> : <input data-testid={`input-daily-technical-${field.key}`} type={field.numeric ? 'number' : 'text'} step={field.numeric ? 'any' : undefined} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)} />}
               </Field>)}
               <Field label="Ringkasan hasil / referensi data mentah"><input data-testid="input-daily-raw" value={daily.rawValue} onChange={e => setValue('rawValue', e.target.value)} /></Field>
               <Field label="Faktor pengganggu"><input data-testid="input-daily-disturbances" value={daily.disturbances} onChange={e => setValue('disturbances', e.target.value)} /></Field>

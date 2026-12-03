@@ -1,4 +1,5 @@
 import { submittedPeriodicRecords } from './periodicRecords';
+import {bridgePeriodValidationIssues} from './bridgePeriodSampling';
 import {CYCLE_PROTOCOLS,CYCLE_SHARED_PROTOCOLS,type OperationalWorkflowState,type SurveyType} from './model';
 import {periodicSurveyTypes} from './reviewReadiness';
 import {sourceInspectionStatus} from './repository/sourceChecklistRepository';
@@ -25,6 +26,7 @@ export function periodicBaBlockers(state:OperationalWorkflowState,certificate:st
     types.includes('PCI')&&(pci==null||!Number.isFinite(pci)||pci<0||pci>(state.productionTests.PCI.pciManual===false?8:10)))errors.push('Protokol atau hasil konsistensi belum memenuhi.');
  if(cycle.userReview!=='Sesuai'||types.some(type=>cycle.surveyReviews?.[type]?.decision!=='Sesuai')||cycle.reviewPendingTypes?.length)errors.push('Review Balai perlu diselesaikan/diulang.');
  if(state.corrections.some(c=>['Konsistensi gagal','Temuan proses verval'].includes(c.source)&&c.status!=='Ditutup'&&(c.cyclePeriod===undefined||c.cyclePeriod===period)))errors.push('Tindak lanjut temuan periode masih terbuka.');
+ if(types.includes('Jembatan'))errors.push(...bridgePeriodValidationIssues(state));
  if(!certificate.trim())errors.push('Referensi BA wajib diisi.');
  return errors;
 }
