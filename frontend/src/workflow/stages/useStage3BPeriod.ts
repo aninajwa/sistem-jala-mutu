@@ -3,6 +3,7 @@ import { localPersistence } from '../repository/localPersistence';
 import { useCallback, useEffect, useState } from "react";
 import type { OperationalWorkflowState } from "../model";
 import { switchWorkflowCyclePeriod } from "../cyclePeriodTransition";
+import { useDraftPersistenceAllowed } from "../../hooks/usePersistedDraft";
 
 type UpdateWorkflow = (
   updater: (current: OperationalWorkflowState) => OperationalWorkflowState,
@@ -31,6 +32,7 @@ export function useStage3BPeriod(
   currentPeriod?: number,
   onReadOnlyPeriod?: (period: number) => void,
 ) {
+  const persistenceAllowed=useDraftPersistenceAllowed();
   const [stage3BCompletion, setStage3BCompletion] =
     useState<Completion>(emptyCompletion);
   const storageKey = `jala-stage3b-active-period:${packageId}`;
@@ -38,13 +40,13 @@ export function useStage3BPeriod(
   const activeStage3BPeriod = Number.isSafeInteger(currentPeriod) && Number(currentPeriod) >= 1
     ? Number(currentPeriod) : 1;
   useEffect(() => {
-    if (onReadOnlyPeriod) return;
+    if (!persistenceAllowed || onReadOnlyPeriod) return;
     try {
       localPersistence.setItem(storageKey, String(activeStage3BPeriod));
     } catch {
       // Periode tetap mengikuti state paket meskipun penyimpanan UI gagal.
     }
-  }, [storageKey, activeStage3BPeriod, onReadOnlyPeriod]);
+  }, [storageKey, activeStage3BPeriod, persistenceAllowed, onReadOnlyPeriod]);
   const [stage3bPeriodRange, setStage3BPeriodRange] = useState<{
     start: string;
     end: string;

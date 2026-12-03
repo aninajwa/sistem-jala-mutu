@@ -382,6 +382,9 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
         ? "Referensi BA persetujuan metode dicatat pada simulasi"
         : "Metode dikembalikan untuk revisi",
     );
+    if (decision === "Disetujui") {
+      onNavigate?.("/entry:Survei harian");
+    }
   };
   const roleAction = <>
           <div id="stage2-role-action" />

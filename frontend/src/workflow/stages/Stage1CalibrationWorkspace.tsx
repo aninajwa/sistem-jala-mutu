@@ -18,6 +18,8 @@ import {localPersistence} from '../repository/localPersistence';
 import {pendingCalibrationFinding,calibrationFindingCases} from '../calibrationCorrectionBridge';
 import {calibrationSourceSignature, calibrationReviewIsCurrent, calibrationReviewEntries, CALIBRATION_REVIEW_SUBJECTS, calibrationSubjectEvidenceReady, canRespondToCalibrationReview} from '../calibrationReview';
 import { SourceAlignmentChecklist } from "../SourceAlignmentChecklist";
+import { Stage1IriDraftChecklist } from "../../pages/Stage1IriDraftChecklist";
+import { mapServerSurveyType } from "../../pages/serverStage1Adapter";
 import { sourceDocument, sourceDocumentKey } from "../sourceDocumentModel";
 import { validateSourceDocument } from "../sourceFormValidation";
 import { readLocal } from "../repository/localPersistence";
@@ -32,18 +34,20 @@ import {
   idNow,
   invalidateDependentStages,
   Panel,
+  SERVER_STAGE1_MUTATION_POLICY,
 } from "./stageSupport";
 import { useWorkflowStage } from "./useWorkflowStage";
 
 import '../stage1Workspace.css';
 export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
-  const { selection, state, onUpdate, setNotice, onNavigate } = props;
+  const { selection, state, onUpdate, setNotice, onNavigate, serverReadOnly = false, serverStatusNote, serverAssignments = [] } = props;
   const { baAccess, commit, heading } = useWorkflowStage(props);
-  const [draft,setDraft]=usePersistedDraft<Record<string,string>>(`jala-ui-draft:${state.project.id}:${state.role}:Stage1CalibrationWorkspace`,{});
-  const [newCalibration, setNewCalibration] = usePersistedDraft<Partial<CalibrationRecord>>(`jala-ui-draft:${state.project.id}:${state.role}:newCalibration`,{});
+  const localDraftsEnabled = !serverReadOnly || SERVER_STAGE1_MUTATION_POLICY.localPersistence;
+  const [draft,setDraft]=usePersistedDraft<Record<string,string>>(`jala-ui-draft:${state.project.id}:${state.role}:Stage1CalibrationWorkspace`,{},localDraftsEnabled);
+  const [newCalibration, setNewCalibration] = usePersistedDraft<Partial<CalibrationRecord>>(`jala-ui-draft:${state.project.id}:${state.role}:newCalibration`,{},localDraftsEnabled);
   const [calEditId, setCalEditId] = useState("");
   const [calibrationSurvey, setCalibrationSurvey] = useState<SurveyType>(
-    state.project.surveyTypes[0] || "IRI",
+    serverReadOnly ? "IRI" : state.project.surveyTypes[0] || "IRI",
   );
   const [reviewFormOpen,setReviewFormOpen]=useState(false);
   const [findingSubject,setFindingSubject]=useState<CalibrationReviewSubject|null>(null);
@@ -75,10 +79,18 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   const canEditCalibration = state.role === "Penyedia Jasa / Ketua Tim";
 
   const scopedSurveyTypes = state.project.surveyTypes;
+  // IRI's server-backed saved draft is an existing record, not evidence of
+  // declared contract scope. Keep its read path reachable independently.
+  const availableSurveyTypes = serverReadOnly && !scopedSurveyTypes.includes('IRI')
+    ? [...scopedSurveyTypes, 'IRI' as SurveyType]
+    : scopedSurveyTypes;
+  const observedSurveyTypes = new Set((state.project.surveyScopeSurveys ?? [])
+    .map(survey => mapServerSurveyType({ kode: survey.kode ?? '', nama: survey.nama ?? '' }))
+    .filter((type): type is SurveyType => type !== null));
 
-  const activeSurvey = scopedSurveyTypes.includes(calibrationSurvey)
+  const activeSurvey = availableSurveyTypes.includes(calibrationSurvey)
     ? calibrationSurvey
-    : scopedSurveyTypes[0] || "IRI";
+    : availableSurveyTypes[0] || "IRI";
 
   const equipmentForSurvey = dailyEquipment[activeSurvey] || [];
   const readAssignmentOptions = () => {
@@ -241,6 +253,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     </div>}
   </section>;
   const isSurveyReady = (type: SurveyType) => {
+    if (serverReadOnly) return false;
     const records = state.calibrations.filter(
       (record) => record.surveyType === type,
     );
@@ -256,11 +269,12 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   const readySurveyCount = scopedSurveyTypes.filter(isSurveyReady).length;
 
   const allSurveyReady =
+    !serverReadOnly &&
     scopedSurveyTypes.length > 0 &&
     readySurveyCount === scopedSurveyTypes.length;
 
   const setTypeCheck = (type: SurveyType, value: boolean) => {
-    if (!canEditCalibration||state.calibrationChecklist[type]===value) return;
+    if ((serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.checklistWrite) || !canEditCalibration||state.calibrationChecklist[type]===value) return;
 
     commit(`Checklist kalibrasi & validasi ${type}`, type, (s) => ({
       ...invalidateDependentStages(
@@ -275,7 +289,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   };
 
   const beginAddCalibration = () => {
-    if (!canEditCalibration) return;
+    if (!canEditCalibration || (serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.calibrationWrite)) return;
 
     const id = idNow("CAL");
 
@@ -298,7 +312,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   };
 
   const beginEditCalibration = (record: CalibrationRecord) => {
-    if (!canEditCalibration) return;
+    if (!canEditCalibration || (serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.calibrationWrite)) return;
 
     setCalibrationSurvey(record.surveyType || activeSurvey);
 
@@ -319,7 +333,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   };
 
   const addCalibration = () => {
-    if (!canEditCalibration) {
+    if (!canEditCalibration || (serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.calibrationWrite)) {
       setNotice(
         "Hanya Penyedia Jasa / Ketua Tim yang dapat mengubah penugasan alat dan personel.",
       );
@@ -428,10 +442,11 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     return (
       <section className="stage1-clean stage1-readonly" data-testid="stage1-readonly-workspace">
         {heading("Tahap 1", isBalai ? "Pemeriksaan Kalibrasi" : isDirectorate ? "Pemantauan Kalibrasi" : "Data Kalibrasi Paket", "")}
-        <div className="stage1-topline">
+        {/* Local readiness count; in server mode the PIC confirmation panel shows the real status. */}
+        {!serverReadOnly && <div className="stage1-topline">
           <span>{readySurveyCount} dari {scopedSurveyTypes.length} jenis survei lengkap dan tervalidasi</span>
           <Badge tone={allSurveyReady ? "good" : "warn"}>{allSurveyReady ? "Lengkap" : "Belum lengkap"}</Badge>
-        </div>
+        </div>}
         <div className="stage1-survey-picker" role="group" aria-label="Pilih jenis survei">
           {scopedSurveyTypes.map((type) => <button type="button" key={type} className={`wf-button ${activeSurvey === type ? "primary" : ""}`} onClick={() => changeSurvey(type)} aria-pressed={activeSurvey === type}>{type}</button>)}
         </div>
@@ -462,7 +477,8 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
           <summary>Rincian checklist kalibrasi · {activeSurvey} <Badge tone={state.calibrationChecklist[activeSurvey] ? "good" : "warn"}>{state.calibrationChecklist[activeSurvey] ? "Tercatat" : "Belum lengkap"}</Badge></summary>
           <SourceAlignmentChecklist pciManual={state.productionTests.PCI.pciManual !== false} projectInfo={state.project} packageId={state.project.id} phase="calibration" surveyTypes={[activeSurvey]} role={state.role} editableRoles={["Penyedia Jasa / Ketua Tim"]} title={`Checklist Kalibrasi & Validasi · ${activeSurvey}`} defaultSurvey={activeSurvey} hideSurveySelector />
         </details>
-        {reviewSummary(isBalai)}
+        {/* Per-item review is local; the server records PIC review as the Stage 1 confirmation. */}
+        {!serverReadOnly && reviewSummary(isBalai)}
         <div className="stage1-document-link">{baAccess("kalibrasi", "Lihat BA Kalibrasi & Validasi")}</div>
       </section>
     );
@@ -471,7 +487,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   return (
     <section className="stage1-clean stage1-provider" data-testid="stage1-provider-workspace">
       {heading("Tahap 1", "Kalibrasi & Validasi Awal", "")}
-      <div className="stage1-topline"><span>{readySurveyCount} dari {scopedSurveyTypes.length} jenis survei lengkap dan tervalidasi</span><Badge tone={allSurveyReady ? "good" : "warn"}>{allSurveyReady ? "Lengkap" : "Belum lengkap"}</Badge></div>
+      {!serverReadOnly && <div className="stage1-topline"><span>{readySurveyCount} dari {scopedSurveyTypes.length} jenis survei lengkap dan tervalidasi</span><Badge tone={allSurveyReady ? "good" : "warn"}>{allSurveyReady ? "Lengkap" : "Belum lengkap"}</Badge></div>}
 
       {/* ================================================
             JENIS SURVEI
@@ -479,8 +495,13 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
 
       <div id="stage1-survey-work" />
       <div className="stage1-survey-container" aria-label="Jenis survei">
+        {serverReadOnly && (
+          <p className="wf-note" style={{ marginTop: 0 }}>
+            Tab menavigasi scope asosiasi yang tersedia atau rekod kerja Tahap 1 yang sudah ada; rekod tim/kalibrasi bukan deklarasi scope kontrak.
+          </p>
+        )}
         <div className="calibration-survey-tabs">
-          {scopedSurveyTypes.map((type) => (
+          {availableSurveyTypes.map((type) => (
             <button
               type="button"
               key={type}
@@ -496,6 +517,11 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
               >
                 {isSurveyReady(type) ? "Lengkap" : "Belum lengkap"}
               </span>
+              {serverReadOnly && (
+                <small style={{ display: 'block', marginTop: 4, fontWeight: 500 }}>
+                  {observedSurveyTypes.has(type) ? 'Asosiasi lokasi teramati' : type === 'IRI' ? 'Akses checklist IRI' : 'Navigasi rekod kerja'}
+                </small>
+              )}
             </button>
           ))}
         </div>
@@ -516,6 +542,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             <Button
               id="button-open-calibration-form"
               kind="primary"
+              disabled={serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.calibrationWrite}
               onClick={beginAddCalibration}
             >
               <Plus size={13} />
@@ -523,10 +550,11 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             </Button>
           )}
         </div>
+        {serverReadOnly && <p className="wf-note">Tim, alat, personel dan kalibrasi diubah lewat bagian Tim &amp; Alat serta Kalibrasi &amp; Sijil di bawah.</p>}
 
         {surveyRecords.length === 0 ? (
           <div className="wf-callout warn">
-            Belum ada alat/personel yang ditugaskan untuk {activeSurvey}.
+            {serverReadOnly ? `Belum ada rekod kalibrasi server yang dapat dipadankan untuk ${activeSurvey}. Penugasan server yang tersedia dipaparkan di bawah.` : `Belum ada alat/personel yang ditugaskan untuk ${activeSurvey}.`}
           </div>
         ) : (
           <div className="calibration-record-list">
@@ -584,6 +612,10 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                         <small>PIC / personel</small>
                         <strong>{record.personInCharge}</strong>
                       </div>
+                      {serverReadOnly && record.serverIds && <div className="full">
+                        <small>Relasi ID server (kalibrasi / alat / tim / personel)</small>
+                        <strong>#{record.serverIds.calibrationId} / #{record.serverIds.equipmentId} / #{record.serverIds.teamId} / {record.serverIds.personId ? `#${record.serverIds.personId}` : 'Belum ditetapkan'}</strong>
+                      </div>}
                     </div>
 
                     <div className="calibration-record-flags">
@@ -600,7 +632,10 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                       </Badge>
                     </div>
 
-                    <div className="calibration-record-evidence">
+                    {serverReadOnly ? <div className="calibration-record-evidence">
+                      <div className="wf-callout">Sertifikat server: {record.certificateReference || 'Belum tersedia pada rekod server.'}</div>
+                      <div className="wf-callout">Bukti/personel: {record.personInCharge || 'Belum tersedia'} — kelayakan belum dinilai oleh backend.</div>
+                    </div> : <div className="calibration-record-evidence">
                       <EvidenceAttachment
                         packageId={state.project.id}
                         evidenceId={`calibration-certificate-${record.id}`}
@@ -616,12 +651,13 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                         editable={false}
                         compact
                       />
-                    </div>
+                    </div>}
 
                     {canEditCalibration && (
                       <div className="wf-toolbar">
                         <Button
                           id={`button-edit-calibration-${record.id}`}
+                          disabled={serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.calibrationWrite}
                           onClick={() => beginEditCalibration(record)}
                         >
                           Edit penugasan
@@ -634,6 +670,12 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             })}
           </div>
         )}
+        {serverReadOnly && <div className="calibration-record-list" aria-label="Penugasan server">
+          {serverAssignments.filter(item => item.surveyType === activeSurvey).map(item => <div className="calibration-record-card" key={item.assignmentId}>
+            <div className="calibration-record-summary"><div><strong>{item.equipment}</strong><span>{item.serialNumber} · {item.personName}</span></div><Badge tone="info">Penugasan server</Badge></div>
+            <div className="package-readonly-grid"><div><small>Tim server</small><strong>#{item.teamId} · {item.teamName}</strong></div><div><small>Alat server</small><strong>#{item.equipmentId}</strong></div><div><small>Personel server</small><strong>{item.personId ? `#${item.personId}` : 'Belum ditetapkan'}</strong></div><div><small>Rekod kualifikasi</small><strong>{item.qualificationIds.length ? item.qualificationIds.map(id => `#${id}`).join(', ') : 'Belum tersedia'} · belum dinilai</strong></div></div>
+          </div>)}
+        </div>}
       </div>
 
       {/* ================================================
@@ -641,7 +683,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             hanya muncul ketika user meminta
             ================================================ */}
 
-      {canEditCalibration && calFormOpen && (
+      {canEditCalibration && !serverReadOnly && calFormOpen && (
         <section className="stage1-edit-form" aria-label="Form penugasan kalibrasi"><h3>{calEditId ? "Edit penugasan" : "Tambah penugasan"}</h3>
 
           <div className="wf-fields">
@@ -903,27 +945,36 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
       )}
 
 
-      <details className="stage1-inspection"><summary>Isi checklist kalibrasi · {activeSurvey} <span className="stage1-inspection-hint">Buka formulir</span></summary><SourceAlignmentChecklist pciManual={state.productionTests.PCI.pciManual!==false}
+      <details className="stage1-inspection" open={serverReadOnly}><summary>Isi checklist kalibrasi · {activeSurvey} <span className="stage1-inspection-hint">Buka formulir</span></summary>{serverReadOnly
+        ? <>
+          <div hidden={activeSurvey !== 'IRI'}>
+            <Stage1IriDraftChecklist packageId={state.project.id} enabled={state.role === "Penyedia Jasa / Ketua Tim"} />
+          </div>
+          {activeSurvey !== 'IRI' && <p className="wf-note">Draf checklist server pada slice ini hanya mendukung jenis survei IRI.</p>}
+        </>
+        : <SourceAlignmentChecklist pciManual={state.productionTests.PCI.pciManual!==false}
         projectInfo={state.project}
         packageId={state.project.id}
         phase="calibration"
         surveyTypes={[activeSurvey]}
         role={state.role}
-        editableRoles={["Penyedia Jasa / Ketua Tim"]}
+        editableRoles={serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.checklistWrite ? [] : ["Penyedia Jasa / Ketua Tim"]}
         title={`Checklist Kalibrasi & Validasi · ${activeSurvey}`}
         defaultSurvey={activeSurvey}
         hideSurveySelector
+        useLocalPersistence={localDraftsEnabled}
         onCompletionChange={(survey,complete)=>setSourceCompletion(old=>old[survey]===complete?old:{...old,[survey]:complete})}
         onAnswersChanged={()=>{if(state.calibrationChecklist[activeSurvey])setTypeCheck(activeSurvey,false);}}
-      />
-        {canEditCalibration && <div className="wf-toolbar"><button type="button" className="wf-button primary" data-testid="button-save-source-calibration" disabled={!sourceCompletion[activeSurvey]} onClick={() => { if (canEditCalibration && sourceCompletion[activeSurvey]) { setTypeCheck(activeSurvey, true); setNotice('Hasil checklist kalibrasi disimpan.'); } }}>Simpan hasil checklist {activeSurvey}</button></div>}
+      />}
+      {canEditCalibration&&!serverReadOnly&&<div className="wf-toolbar"><button type="button" className="wf-button primary" data-testid="button-save-source-calibration" disabled={serverReadOnly&&!SERVER_STAGE1_MUTATION_POLICY.checklistWrite||!sourceCompletion[activeSurvey]} onClick={()=>{if(!(serverReadOnly&&!SERVER_STAGE1_MUTATION_POLICY.checklistWrite)&&canEditCalibration&&sourceCompletion[activeSurvey]){setTypeCheck(activeSurvey,true);setNotice('Hasil checklist kalibrasi disimpan.');}}}>Simpan hasil checklist {activeSurvey}</button><span className="wf-note">{serverReadOnly ? 'Checklist kalibrasi: Belum terhubung ke server.' : 'Membuka halaman tidak mengubah persetujuan. Perubahan jawaban harus diperiksa dan disimpan kembali.'}</span></div>}
       </details>
 
-      {reviewSummary(false)}
+      {!serverReadOnly && reviewSummary(false)}
       <div className="stage1-next-row"><span>{allSurveyReady ? "Persiapan kalibrasi lengkap" : `Masih ada ${scopedSurveyTypes.length - readySurveyCount} jenis survei yang perlu dilengkapi atau divalidasi`}</span>
-        <Button id="button-stage1-next" kind="primary" disabled={!allSurveyReady} onClick={() => onNavigate("/entry:Validasi produksi")}>Lanjut ke Tahap 2 <ArrowRight size={13}/></Button>
+        <Button id="button-stage1-next" kind="primary" disabled={(serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.readinessNavigation) || !allSurveyReady} onClick={() => { if (!(serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.readinessNavigation)) onNavigate("/entry:Validasi produksi"); }}>Lanjut ke Tahap 2 <ArrowRight size={13}/></Button>
       </div>
 
+      {serverReadOnly && <p className="wf-note">{serverStatusNote || 'Readiness Tahap 1: Belum terhubung ke server. Navigasi seterusnya dinyahaktifkan.'}</p>}
       <div className="stage1-document-link">{baAccess("kalibrasi", "Buka BA Kalibrasi & Validasi")}</div>
     </section>
   );

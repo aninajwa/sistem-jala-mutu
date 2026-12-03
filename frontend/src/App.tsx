@@ -11,10 +11,11 @@ import { isRoleTestMode } from "./workflow/access/packageAccess";
 import { localPersistence } from "./workflow/repository/localPersistence";
 
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Route, Router as WouterRouter, Switch, useLocation } from "wouter";
+import { Route, Router as WouterRouter, Switch, useLocation, useSearch } from "wouter";
 import { CheckCircle2, CircleAlert } from "lucide-react";
 
 import { workflowSubmodules } from "./app/navigation";
+import "./app/admin-ui.css";
 
 import { AppSidebar } from "./components/app/AppSidebar";
 import { AppTopbar, MobileFilters } from "./components/app/AppTopbar";
@@ -27,43 +28,61 @@ import { usePackageStore } from "./hooks/usePackageStore";
 import { DEMO_SESSION_KEY } from "./lib/demoData";
 import { isInPeriod } from "./lib/periods";
 
-import ActionsPage from "./pages/ActionsPage";
+import { canViewAdminAccess } from "./pages/adminAccessModel";
 import { collectCorrections, correctionReturnTab, ROLE_TABS } from "./pages/corrections/correctionViewModel";
-import AuditPage from "./pages/AuditPage";
-import CompliancePage from "./pages/CompliancePage";
-const DashboardPage = lazy(() => import("./pages/DashboardPage"));
-import DocumentsPage from "./pages/DocumentsPage";
-import EntryPage from "./pages/EntryPage";
-import MasterPage from "./pages/MasterPage";
-import NotificationsPage from "./pages/NotificationsPage";
 import {
   startNotificationScheduler,
   resolveNotification,
   targetAvailable,
 } from "./workflow/notifications/notificationService";
 import type { Target } from "./workflow/notifications/notificationEvents";
-import PackageDetailPage from "./pages/PackageDetailPage";
-import PackagesPage from "./pages/PackagesPage";
-import ReportsPage from "./pages/ReportsPage";
-import VerificationPage from "./pages/VerificationPage";
-import DirectorateAuditPage from "./pages/DirectorateAuditPage";
-import AdminWorkflowMonitoringPage from "./pages/AdminWorkflowMonitoringPage";
-
-import { SubmoduleWorkspace } from "./SubmoduleWorkspace";
 import type { PageProps } from "./types";
+import { documentsPageUrl } from "./pages/serverPicDocumentsData";
+import { useServerReviewQueue } from "./pages/serverReviewQueue";
 
 import type { WorkflowRole } from "./workflow/model";
 import { derivePackageStage } from "./workflow/packageStore";
 import { buildRoleNavigation } from "./workflow/roleNavigation";
 import { ROLE_ROUTE_ACCESS, canAccessRoute } from "./workflow/workflowConfig";
+import { useServerTaskCount } from "./pages/serverNotificationCount";
+
+// Pages load on first visit; they all render inside the <Suspense> around the content area.
+const named = <M, K extends keyof M>(load: () => Promise<M>, key: K) =>
+  lazy(() => load().then(module => ({ default: module[key] as React.ComponentType<any> })));
+const ServerAdminMonitoringPage = named(() => import("./pages/ServerAdminPages"), "ServerAdminMonitoringPage");
+const ServerMasterPage = named(() => import("./pages/ServerAdminPages"), "ServerMasterPage");
+const ServerNotificationsPage = lazy(() => import("./pages/ServerNotificationsPage"));
+const ServerCompliancePage = named(() => import("./pages/ServerSummaryPages"), "ServerCompliancePage");
+const ServerReportsPage = named(() => import("./pages/ServerSummaryPages"), "ServerReportsPage");
+const ServerDirectorateAuditPage = named(() => import("./pages/audit/ServerDirectorateAuditPage"), "ServerDirectorateAuditPage");
+const ActionsPage = lazy(() => import("./pages/ActionsPage"));
+const AuditPage = lazy(() => import("./pages/AuditPage"));
+const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"));
+const AdminAccessPage = lazy(() => import("./pages/AdminAccessPage"));
+const AdminAuditTrailPage = lazy(() => import("./pages/AdminAuditTrailPage"));
+const CompliancePage = lazy(() => import("./pages/CompliancePage"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
+const EntryPage = lazy(() => import("./pages/EntryPage"));
+const MasterPage = lazy(() => import("./pages/MasterPage"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
+const PackageDetailPage = lazy(() => import("./pages/PackageDetailPage"));
+const ServerPackageWorkspace = named(() => import("./pages/PackageDetailPage"), "ServerPackageWorkspace");
+const PackagesPage = lazy(() => import("./pages/PackagesPage"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+const VerificationPage = lazy(() => import("./pages/VerificationPage"));
+const DirectorateAuditPage = lazy(() => import("./pages/DirectorateAuditPage"));
+const AdminWorkflowMonitoringPage = lazy(() => import("./pages/AdminWorkflowMonitoringPage"));
+const SubmoduleWorkspace = named(() => import("./SubmoduleWorkspace"), "SubmoduleWorkspace");
 
 type AppProps = {
-  /** Role from /api/me. Set = server mode (no local demo data). */
+  /** Set by AuthGate after /api/me; absent only in the dev-only role test mode. */
   authenticatedRole?: WorkflowRole;
+  userLabel?: string;
   onSignOut?: () => void;
 };
 
-function App({ authenticatedRole, onSignOut }: AppProps = {}) {
+export default function App({ authenticatedRole, userLabel, onSignOut }: AppProps = {}) {
   useResponsiveTables();
   const {
     packageStore,
@@ -77,7 +96,6 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
     setRole,
     updateWorkflow,
     mutationError,
-    serverLoading,
   } = usePackageStore(authenticatedRole);
 
   const {
@@ -100,9 +118,23 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
     setDemoNotice(message);
   };
 
-  // Local notification scheduler reads demo stores; off in server mode.
-  useEffect(() => (authenticatedRole ? undefined : startNotificationScheduler()), [authenticatedRole]);
+  // Local reminder scheduler only runs on demo data.
+  useEffect(() => {
+    if (authenticatedRole) return;
+    return startNotificationScheduler();
+  }, [authenticatedRole]);
   const [location, setLocation] = useLocation();
+  const serverTaskCount = useServerTaskCount(Boolean(authenticatedRole), location);
+  const query = useSearch();
+  const requestedPackageId = new URLSearchParams(query).get("paket");
+  const serverPackageId =
+    authenticatedRole && requestedPackageId && /^[1-9]\d*$/.test(requestedPackageId)
+      ? requestedPackageId
+      : null;
+  // Reviewer roles read the queue from the server; providers never see the Balai queue UI.
+  const serverReviewQueue = useServerReviewQueue(
+    !!authenticatedRole && authenticatedRole !== "Penyedia Jasa / Ketua Tim",
+  );
 
   const [balai, setBalai] = useState("Semua Balai");
   const [periode, setPeriode] = useState("Semester I 2027");
@@ -121,7 +153,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
 
   const [sessionActive, setSessionActive] = useState(
     () =>
-      Boolean(authenticatedRole) ||
+      !!authenticatedRole ||
       (isRoleTestMode() &&
         localPersistence.getItem(DEMO_SESSION_KEY) === "active"),
   );
@@ -132,7 +164,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
       canAccessRoute(packageStore.activeRole, selectedSubmodule.split(":")[0]));
   const isPackageWorkspace =
     routeAllowed &&
-    Boolean(activePackageId && activePackage) &&
+    Boolean(serverPackageId || (!authenticatedRole && activePackageId && activePackage)) &&
     (selectedSubmodule === "/packages:Ringkasan Paket" ||
       workflowSubmodules.has(selectedSubmodule));
 
@@ -141,9 +173,9 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
       buildRoleNavigation(
         packageStore.activeRole,
         isPackageWorkspace,
-        workflow ? derivePackageStage(workflow) : "Tahap 0",
+        !authenticatedRole && workflow ? derivePackageStage(workflow) : "Tahap 0",
       ),
-    [packageStore.activeRole, isPackageWorkspace, workflow],
+    [packageStore.activeRole, isPackageWorkspace, workflow, authenticatedRole],
   );
 
   useEffect(() => {
@@ -184,7 +216,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
         ? selected
         : "",
     );
-  }, [location]);
+  }, [location, query]);
 
   const scoped = useMemo(
     () =>
@@ -209,8 +241,8 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
   };
 
   const switchRole = () => {
-    if (authenticatedRole) {
-      onSignOut?.();
+    if (onSignOut) {
+      onSignOut();
       return;
     }
     localPersistence.removeItem(DEMO_SESSION_KEY);
@@ -242,11 +274,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
     ) {
       setSelectedSubmodule("");
       setActiveTab(selection.split(":")[1] || "Semua");
-      setLocation(
-        "/documents?tab=" +
-          encodeURIComponent(selection.split(":")[1] || "Semua") +
-          (isRoleTestMode() ? "&testRoles=1" : ""),
-      );
+      setLocation(documentsPageUrl(window.location.href, selection.split(":")[1] || "Semua"));
       return;
     }
     const url = new URL(window.location.href);
@@ -271,6 +299,17 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
   };
 
   const openPackage = (id: string) => {
+    if (authenticatedRole) {
+      // Server packages are addressed by numeric paket_id in the URL.
+      if (!/^[1-9]\d*$/.test(id)) {
+        setNotice("Pilih paket server melalui menu Paket.");
+        return;
+      }
+      setSelectedSubmodule("/packages:Ringkasan Paket");
+      setLocation(`/packages?paket=${encodeURIComponent(id)}&submodule=${encodeURIComponent("/packages:Ringkasan Paket")}`);
+      setNotice("");
+      return;
+    }
     if (!selectPackage(id)) {
       setNotice("Paket tidak ditemukan.");
       return;
@@ -292,6 +331,15 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
     selection,
     context,
   ) => {
+    if (authenticatedRole) {
+      if (!/^[1-9]\d*$/.test(id)) {
+        setNotice("Pilih paket server melalui menu Paket.");
+        return;
+      }
+      setSelectedSubmodule(selection);
+      setLocation(`${selection.split(":")[0]}?paket=${encodeURIComponent(id)}&submodule=${encodeURIComponent(selection)}`);
+      return;
+    }
     if (!scopedPackages[id] || !selectPackage(id)) {
       setNotice("Paket tidak tersedia dalam akses Anda.");
       return;
@@ -302,6 +350,13 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
   };
 
   const openCorrection = (packageId: string, correctionId: string) => {
+    if (authenticatedRole) {
+      // Server cases live in the package workspace, addressed by paket + koreksi in the URL.
+      const selection = "/actions:Koreksi berbukti";
+      setSelectedSubmodule(selection);
+      setLocation(`/actions?paket=${encodeURIComponent(packageId)}&koreksi=${encodeURIComponent(correctionId)}&submodule=${encodeURIComponent(selection)}`);
+      return;
+    }
     const target = scopedPackages[packageId];
     const correction = target?.corrections?.find(
       (item) => item.id === correctionId,
@@ -382,6 +437,13 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
       activityRef?: string;
     },
   ) => {
+    if (authenticatedRole) {
+      setSelectedSubmodule("");
+      setActiveTab("Semua");
+      setLocation(`/documents?tab=Semua&paket=${encodeURIComponent(id)}`);
+      setNotice("");
+      return;
+    }
     if (!selectPackage(id)) {
       setNotice("Paket tidak ditemukan.");
       return;
@@ -467,13 +529,14 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
     updateStatus,
     record,
     setNotice,
+    serverReviewQueue,
   };
 
   const roleVerificationPage =
     packageStore.activeRole === "Admin" ? (
-      <AdminWorkflowMonitoringPage {...pageProps} />
+      authenticatedRole ? <ServerAdminMonitoringPage {...pageProps} /> : <AdminWorkflowMonitoringPage {...pageProps} />
     ) : packageStore.activeRole === "Direktorat / Pusat" ? (
-      <DirectorateAuditPage {...pageProps} />
+      authenticatedRole ? <ServerDirectorateAuditPage {...pageProps} /> : <DirectorateAuditPage {...pageProps} />
     ) : packageStore.activeRole === "PIC Balai / Pengguna Jasa" ? (
       <VerificationPage {...pageProps} />
     ) : (
@@ -492,6 +555,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
       role={packageStore.activeRole}
       onOpen={openPackage}
       onOpenReview={openPackageReview}
+      serverReviewQueue={serverReviewQueue}
     />
   );
 
@@ -506,7 +570,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
 
   return (
     <WouterRouter>
-      <div className={`app-shell jm-shell b-shell v2-shell ${principal.role === "Penyedia Jasa / Ketua Tim" ? "v2-provider" : ""}`}>
+      <div className={`app-shell jm-shell b-shell v2-shell ${principal.role === "Penyedia Jasa / Ketua Tim" ? "v2-provider" : ""}${authenticatedRole === "Admin" ? " admin-shell" : ""}`}>
         <a className="jm-skip" href="#main-content">
           Lewati ke konten
         </a>
@@ -516,7 +580,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
           location={location}
           activeTab={activeTab}
           selectedSubmodule={selectedSubmodule}
-          activePackageId={activePackageId}
+          activePackageId={serverPackageId || (!authenticatedRole ? activePackageId : null)}
           isPackageWorkspace={isPackageWorkspace}
           onCloseMobile={() => setMobileOpen(false)}
           onClearSubmodule={clearSubmodule}
@@ -526,13 +590,18 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
         />
 
         <main className="main-area">
+          {authenticatedRole && !isPackageWorkspace && (
+            <div className="auth-local-notice">
+              Masuk sebagai {userLabel}. Semua data paket, tahap 0–6, koreksi, notifikasi, laporan dan dokumen dibaca dari server Supabase.
+            </div>
+          )}
           <AppTopbar
             isPackageWorkspace={
               isPackageWorkspace &&
               selectedSubmodule !== "/documents:BA & dokumen workflow" &&
               selectedSubmodule !== "/actions:Koreksi berbukti"
             }
-            packageName={activePackage?.project.packageName}
+            packageName={serverPackageId ? `Paket #${serverPackageId}` : activePackage?.project.packageName}
             location={location}
             navigation={visibleNav}
             balai={balai}
@@ -544,6 +613,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
             activeRole={packageStore.activeRole}
             onSwitchRole={switchRole}
             onOpenMobile={() => setMobileOpen(true)}
+            notificationCount={authenticatedRole ? serverTaskCount : undefined}
           />
 
           <div className="content" id="main-content" tabIndex={-1}>
@@ -590,9 +660,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
                 />
               )}
 
-              {serverLoading ? (
-                <LoadingState />
-              ) : !routeAllowed ? (
+              {!routeAllowed ? (
                 <Feedback
                   kind={
                     Object.values(ROLE_ROUTE_ACCESS).flat().includes(location)
@@ -616,7 +684,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
                 />
               ) : location === "/notifications" ||
                 selectedSubmodule.startsWith("/notifications:") ? (
-                <NotificationsPage
+                authenticatedRole ? <ServerNotificationsPage {...pageProps} /> : <NotificationsPage
                   {...pageProps}
                   principal={principal}
                   onOpen={openNotificationTarget}
@@ -629,10 +697,22 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
                 <DocumentsPage
                   {...pageProps}
                   activeTab={selectedSubmodule.split(":")[1]}
+                  authenticatedRole={authenticatedRole}
+                  packageId={serverPackageId}
+                />
+              ) : authenticatedRole && serverPackageId && workflowSubmodules.has(selectedSubmodule) ? (
+                <ServerPackageWorkspace
+                  key={`${serverPackageId}:${authenticatedRole}`}
+                  packageId={serverPackageId}
+                  role={authenticatedRole}
+                  selection={selectedSubmodule}
+                  onBack={backToPackages}
+                  onNavigate={navigateSubmodule}
+                  dirahShell
                 />
               ) : selectedSubmodule ? (
                 workflowSubmodules.has(selectedSubmodule) ? (
-                  activePackageId && activePackage ? (
+                  !authenticatedRole && activePackageId && activePackage ? (
                     <PackageDetailPage
                       // Every stage/role transition owns a fresh view tree. Prevent stale note toolbars
                       // from carrying over into another stage while preserving persisted audit state.
@@ -664,11 +744,11 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
               ) : (
                 <Switch>
                   <Route path="/">
-                    <DashboardPage {...pageProps} onOpenCorrection={openCorrection} />
+                    <DashboardPage {...pageProps} onOpenCorrection={openCorrection} dashboardAuthenticated={Boolean(authenticatedRole)} canCreatePackage={authenticatedRole === "Penyedia Jasa / Ketua Tim"} />
                   </Route>
 
                   <Route path="/data-master">
-                    <MasterPage {...pageProps} />
+                    {authenticatedRole ? <ServerMasterPage /> : <MasterPage {...pageProps} />}
                   </Route>
 
                   <Route path="/packages">{packageList}</Route>
@@ -682,37 +762,42 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
                   <Route path="/actions">
                     <ActionsPage
                       {...pageProps}
+                      authenticatedRole={authenticatedRole}
                       principal={principal}
                       onOpenCorrection={openCorrection}
                     />
                   </Route>
 
                   <Route path="/compliance">
-                    <CompliancePage {...pageProps} />
+                    {authenticatedRole ? <ServerCompliancePage {...pageProps} /> : <CompliancePage {...pageProps} />}
                   </Route>
 
                   <Route path="/reports">
-                    <ReportsPage
+                    {authenticatedRole ? <ServerReportsPage {...pageProps} principal={principal} /> : <ReportsPage
                       key={principal.id + principal.role}
                       {...pageProps}
                       principal={principal}
-                    />
+                    />}
                   </Route>
 
                   <Route path="/documents">
-                    <DocumentsPage {...pageProps} />
+                    <DocumentsPage {...pageProps} authenticatedRole={authenticatedRole} packageId={serverPackageId} />
                   </Route>
 
                   <Route path="/notifications">
-                    <NotificationsPage
+                    {authenticatedRole ? <ServerNotificationsPage {...pageProps} /> : <NotificationsPage
                       {...pageProps}
                       principal={principal}
                       onOpen={openNotificationTarget}
-                    />
+                    />}
                   </Route>
 
                   <Route path="/audit">
-                    <AuditPage {...pageProps} />
+                    {authenticatedRole && canViewAdminAccess(pageProps.workflow.role)
+                      ? pageProps.activeTab === "Hak akses" ? <AdminAccessPage />
+                        : pageProps.activeTab === "Jejak aktivitas" ? <AdminAuditTrailPage />
+                          : <AdminUsersPage />
+                      : <AuditPage {...pageProps} />}
                   </Route>
 
                   <Route>
@@ -740,18 +825,5 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
         )}
       </div>
     </WouterRouter>
-  );
-}
-
-export default function ApplicationEntry(props: AppProps = {}) {
-  if (props.authenticatedRole) return <App {...props} />;
-  // Production cannot initialize local stores or reuse forged simulation markers.
-  return isRoleTestMode() ? (
-    <App />
-  ) : (
-    <RoleEntryScreen
-      currentRole="Penyedia Jasa / Ketua Tim"
-      onEnter={() => {}}
-    />
   );
 }
