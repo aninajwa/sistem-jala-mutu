@@ -5,6 +5,8 @@ import type { PageProps } from '../types';
 import NotificationRow, { type RowTone } from './NotificationRow';
 import './notifications.css';
 import { daysLeft, dueText } from './serverNotificationTime';
+import NotificationCalendar from '../workflow/notifications/NotificationCalendar';
+import { toServerAgenda } from './serverAgenda';
 
 export type ServerNotification = {
   paket_id: number; nama_paket: string; judul: string; pesan: string;
@@ -22,6 +24,7 @@ export default function ServerNotificationsPage(p: PageProps) {
   const [query, setQuery] = useState('');
   const [pkg, setPkg] = useState('');
   const tasksOnly = p.activeTab === 'Tugas';
+  const scheduleView = p.activeTab === 'Jadwal';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,6 +39,8 @@ export default function ServerNotificationsPage(p: PageProps) {
   const tasks = all.filter(row => row.nada !== 'success');
   const dueSoon = tasks.filter(row => row.tenggat && daysLeft(row.tenggat) >= 0 && daysLeft(row.tenggat) <= 7).length;
   const overdue = tasks.filter(row => row.nada === 'danger' || (row.tenggat && daysLeft(row.tenggat) < 0)).length;
+  const agenda = useMemo(() => toServerAgenda(all), [all]);
+  const reminders = agenda.filter(o => !o.completed).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const packages = useMemo(() => [...new Map(all.map(row => [row.paket_id, row.nama_paket])).entries()], [all]);
   const list = (tasksOnly ? tasks : all).filter(row =>
     (!pkg || String(row.paket_id) === pkg) && `${row.judul} ${row.pesan} ${row.nama_paket}`.toLowerCase().includes(query.toLowerCase()));
@@ -43,8 +48,8 @@ export default function ServerNotificationsPage(p: PageProps) {
   return (
     <div className="notif-page" data-testid="server-notifications">
       <div className="notif-intro"><div>
-        <h1>{tasksOnly ? 'Perlu ditindaklanjuti' : 'Semua notifikasi'}</h1>
-        <p>Tugas aktif dihitung langsung dari data server dan hilang sendiri setelah pekerjaannya selesai.</p>
+        <h1>{scheduleView ? 'Jadwal & Pengingat' : tasksOnly ? 'Perlu ditindaklanjuti' : 'Semua notifikasi'}</h1>
+        <p>{scheduleView ? 'Tenggat verval, kalibrasi, termin dan koreksi dari data server, ditampilkan per tanggal.' : 'Tugas aktif dihitung langsung dari data server dan hilang sendiri setelah pekerjaannya selesai.'}</p>
       </div>
         <button type="button" className="notif-outline-btn" onClick={() => setRevision(value => value + 1)}>Muat ulang</button>
       </div>
@@ -59,6 +64,29 @@ export default function ServerNotificationsPage(p: PageProps) {
         <div className="notif-stat notif-stat-blue"><span className="notif-stat-icon"><CheckCheck size={20} /></span>
           <span><span className="notif-stat-number">{all.length - tasks.length}</span><span className="notif-stat-label">Paket selesai</span></span></div>
       </div>
+      {scheduleView ? (
+        <div className="notif-schedule-layout" data-testid="server-schedule">
+          <div className="notif-schedule-main">
+            <div className="notif-panel-title"><div>
+              <span className="notif-section-kicker">KALENDER KEGIATAN</span><h2>Agenda QA/QC</h2>
+              <p>Tanggal tenggat yang tercatat di server untuk penugasan Anda.</p>
+            </div></div>
+            <NotificationCalendar agenda={agenda} onOpen={target => { if (target.module === 'workflow') p.openPackageReview(target.packageId, target.selection); }} />
+          </div>
+          <section className="notif-side-panel">
+            <span className="notif-section-kicker">PENGINGAT</span><h2>Pengingat kegiatan</h2>
+            <p className="notif-muted">Diurutkan dari tenggat terdekat.</p>
+            {reminders.length ? reminders.slice(0, 8).map(o => (
+              <article className="notif-mini-item" key={o.id}>
+                <span className="notif-tag">{daysLeft(o.dueDate) < 0 ? 'Terlambat' : 'Pengingat'}</span>
+                <strong>{o.title}</strong>
+                <small>{o.packageId} · {dueText(o.dueDate)}</small>
+                <button type="button" onClick={() => o.target.module === 'workflow' && p.openPackageReview(o.target.packageId, o.target.selection)}>Lihat pengingat</button>
+              </article>
+            )) : <p className="notif-muted">{rows === null ? 'Memuat jadwal…' : 'Belum ada tenggat yang perlu diingatkan.'}</p>}
+          </section>
+        </div>
+      ) : <>
       <div className="wf-toolbar" style={{ margin: '12px 0' }}>
         <input aria-label="Cari notifikasi" placeholder="Cari judul atau paket…" value={query} onChange={e => setQuery(e.target.value)} />
         <select aria-label="Filter paket notifikasi" value={pkg} onChange={e => setPkg(e.target.value)}>
@@ -84,6 +112,7 @@ export default function ServerNotificationsPage(p: PageProps) {
           />
         ))}
       </div>
+      </>}
     </div>
   );
 }
