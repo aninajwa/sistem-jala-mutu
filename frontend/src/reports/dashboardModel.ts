@@ -36,7 +36,7 @@ export function uniqueRows(rows: ReportRow[]) {
 }
 export function groupRows(
   rows: ReportRow[],
-  field: Exclude<keyof ReportRow, "lengthKm">,
+  field: keyof ReportRow,
 ): ChartPoint[] {
   const groups = new Map<string, number>();
   for (const r of uniqueRows(rows)) {

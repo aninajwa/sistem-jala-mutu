@@ -25,13 +25,10 @@ export function RoleEntryScreen({
   currentRole,
   onEnter,
   adapter = unavailableAuth,
-  notice = "",
 }: {
-  currentRole?: WorkflowRole;
-  onEnter?: (role: WorkflowRole) => void;
+  currentRole: WorkflowRole;
+  onEnter: (role: WorkflowRole) => void;
   adapter?: AuthAdapter;
-  /** Message from outside the form, e.g. an expired session. */
-  notice?: string;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -134,28 +131,28 @@ export function RoleEntryScreen({
               try {
                 const form = new FormData(e.currentTarget);
                 await adapter.signIn({
-                  username: String(form.get("username")).trim(),
+                  username: String(form.get("username")),
                   password: String(form.get("password")),
                 });
-              } catch (error) {
                 setMessage(
-                  error instanceof Error && error.message
-                    ? error.message
-                    : "Tidak dapat masuk. Periksa akun atau coba kembali.",
+                  "Sesi diterima. Pengaitan identitas backend ke ruang kerja memerlukan integrasi.",
+                );
+              } catch {
+                setMessage(
+                  "Tidak dapat masuk. Periksa akun atau coba kembali.",
                 );
               } finally {
                 setBusy(false);
               }
             }}
           >
-            <label htmlFor="jm-username">Email</label>
+            <label htmlFor="jm-username">Nama pengguna</label>
             <input
               id="jm-username"
               name="username"
-              type="email"
               autoComplete="username"
               required
-              placeholder="Email akun Anda"
+              placeholder="Nama pengguna Anda"
               disabled={busy}
             />
             <label htmlFor="jm-password">Kata sandi</label>
@@ -182,15 +179,21 @@ export function RoleEntryScreen({
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            {!adapter.available && (
-              <BlockerSummary title="Login belum tersedia pada lingkungan ini.">
-                <br />
-                Koneksi autentikasi sedang disiapkan.
-              </BlockerSummary>
-            )}
-            {(message || notice) && (
+            <BlockerSummary
+              title={
+                adapter.available
+                  ? "Akses sesuai penugasan"
+                  : "Login belum tersedia pada lingkungan ini."
+              }
+            >
+              <br />
+              {adapter.available
+                ? "Gunakan identitas akun yang sah."
+                : "Koneksi autentikasi sedang disiapkan."}
+            </BlockerSummary>
+            {message && (
               <p className="jm-form-message" role="alert">
-                {message || notice}
+                {message}
               </p>
             )}
             <button
@@ -214,7 +217,7 @@ export function RoleEntryScreen({
               </div>
             ))}
           </div>
-          {isRoleTestMode() && onEnter && (
+          {isRoleTestMode() && (
             <details
               className="jm-dev-access"
               open={

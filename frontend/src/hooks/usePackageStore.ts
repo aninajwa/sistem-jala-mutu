@@ -15,53 +15,34 @@ WorkflowRole,
 } from '../workflow/model';
 
 import {
-createInitialPackageStore,
-  PACKAGE_STORE_KEY,
+PACKAGE_STORE_KEY,
 loadWorkflowPackageStore,
 type WorkflowPackageStore,
 } from '../workflow/packageStore';
 
 
-export function usePackageStore(authenticatedRole?: WorkflowRole) {
+export function usePackageStore() {
   const [mutationError, setMutationError] = useState("");
   const [packageStore, setPackageStore] =
-    useState<WorkflowPackageStore>(() => {
-      const saved = authenticatedRole
-        ? { ...createInitialPackageStore(), activeRole: authenticatedRole, activePackageId: null, packages: {} }
-        : packageRepository.load();
-      const store = !authenticatedRole && import.meta.env.DEV
-        ? addCorrectionDemoPackages(saved)
-        : saved;
+  useState<WorkflowPackageStore>(() => {
+    const saved = packageRepository.load();
 
-      return authenticatedRole
-        ? {
-            ...store,
-            activeRole: authenticatedRole,
-            activePackageId: null,
-            packages: Object.fromEntries(
-              Object.entries(store.packages).map(([id, state]) => [
-                id,
-                { ...state, role: authenticatedRole },
-              ]),
-            ),
-          }
-        : store;
-    });
+    return import.meta.env.DEV
+      ? addCorrectionDemoPackages(saved)
+      : saved;
+  });
 
   // Penyimpanan sementara sebelum integrasi API.
   useEffect(() => {
-    if (authenticatedRole) return;
     try {
       packageRepository.save(packageStore);
     } catch (error) {
       console.error('Gagal menyimpan paket:', error);
       setMutationError("Penyimpanan paket gagal. Perubahan mungkin hilang saat halaman dimuat ulang.");
     }
-  }, [packageStore, authenticatedRole]);
+  }, [packageStore]);
 
-  const principal=authenticatedRole
-    ? { id:`authenticated:${authenticatedRole}`, role:authenticatedRole, packageIds:[], balaiIds:[], source:'server' as const }
-    : localPrincipal(packageStore.activeRole,packageStore.packages);
+  const principal=localPrincipal(packageStore.activeRole,packageStore.packages);
   const scopedPackages=visiblePackages(packageStore.packages,principal);
   const activePackageId = packageStore.activePackageId&&scopedPackages[packageStore.activePackageId]?packageStore.activePackageId:null;
 
@@ -96,7 +77,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   };
 
   const setRole = (role: WorkflowRole) => {
-    if(authenticatedRole || (!isRoleTestMode()&&role!==packageStore.activeRole))return;
+    if(!isRoleTestMode()&&role!==packageStore.activeRole)return;
     setPackageStore(current => ({
       ...current,
       activeRole: role,
