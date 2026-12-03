@@ -57,7 +57,13 @@ import { derivePackageStage } from "./workflow/packageStore";
 import { buildRoleNavigation } from "./workflow/roleNavigation";
 import { ROLE_ROUTE_ACCESS, canAccessRoute } from "./workflow/workflowConfig";
 
-function App() {
+type AppProps = {
+  /** Role from /api/me. Set = server mode (no local demo data). */
+  authenticatedRole?: WorkflowRole;
+  onSignOut?: () => void;
+};
+
+function App({ authenticatedRole, onSignOut }: AppProps = {}) {
   useResponsiveTables();
   const {
     packageStore,
@@ -71,7 +77,8 @@ function App() {
     setRole,
     updateWorkflow,
     mutationError,
-  } = usePackageStore();
+    serverLoading,
+  } = usePackageStore(authenticatedRole);
 
   const {
     store,
@@ -85,7 +92,7 @@ function App() {
     beginEdit,
     openNew,
     closeDialog,
-  } = useDemoStore(packageStore.activeRole);
+  } = useDemoStore(packageStore.activeRole, !authenticatedRole);
 
   const [noticeTone, setNoticeTone] = useState<"error" | undefined>();
   const setNotice = (message: string, tone?: "error") => {
@@ -93,7 +100,8 @@ function App() {
     setDemoNotice(message);
   };
 
-  useEffect(startNotificationScheduler, []);
+  // Local notification scheduler reads demo stores; off in server mode.
+  useEffect(() => (authenticatedRole ? undefined : startNotificationScheduler()), [authenticatedRole]);
   const [location, setLocation] = useLocation();
 
   const [balai, setBalai] = useState("Semua Balai");
@@ -113,8 +121,9 @@ function App() {
 
   const [sessionActive, setSessionActive] = useState(
     () =>
-      isRoleTestMode() &&
-      localPersistence.getItem(DEMO_SESSION_KEY) === "active",
+      Boolean(authenticatedRole) ||
+      (isRoleTestMode() &&
+        localPersistence.getItem(DEMO_SESSION_KEY) === "active"),
   );
 
   const routeAllowed =
@@ -200,6 +209,10 @@ function App() {
   };
 
   const switchRole = () => {
+    if (authenticatedRole) {
+      onSignOut?.();
+      return;
+    }
     localPersistence.removeItem(DEMO_SESSION_KEY);
     setSessionActive(false);
     setSelectedSubmodule("");
@@ -577,7 +590,9 @@ function App() {
                 />
               )}
 
-              {!routeAllowed ? (
+              {serverLoading ? (
+                <LoadingState />
+              ) : !routeAllowed ? (
                 <Feedback
                   kind={
                     Object.values(ROLE_ROUTE_ACCESS).flat().includes(location)
@@ -728,7 +743,8 @@ function App() {
   );
 }
 
-export default function ApplicationEntry() {
+export default function ApplicationEntry(props: AppProps = {}) {
+  if (props.authenticatedRole) return <App {...props} />;
   // Production cannot initialize local stores or reuse forged simulation markers.
   return isRoleTestMode() ? (
     <App />

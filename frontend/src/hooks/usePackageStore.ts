@@ -6,6 +6,7 @@ import {localPrincipal,canViewPackage,visiblePackages,isRoleTestMode} from '../w
 import {resolveEditablePackageId} from '../workflow/access/resolveEditablePackageId';
 import { localPersistence } from '../workflow/repository/localPersistence';
 import { addCorrectionDemoPackages } from "../workflow/testing/correctionDemoPackages";
+import { loadServerPackages, serverPrincipal } from "../pages/serverPackages";
 
 import { useEffect,useState } from 'react';
 
@@ -21,10 +22,13 @@ type WorkflowPackageStore,
 } from '../workflow/packageStore';
 
 
-export function usePackageStore() {
+/** With authenticatedRole, packages come from the backend (/api/paket); no local demo data or saves. */
+export function usePackageStore(authenticatedRole?: WorkflowRole) {
   const [mutationError, setMutationError] = useState("");
+  const [serverLoading, setServerLoading] = useState(Boolean(authenticatedRole));
   const [packageStore, setPackageStore] =
   useState<WorkflowPackageStore>(() => {
+    if (authenticatedRole) return { activePackageId: null, activeRole: authenticatedRole, packages: {} };
     const saved = packageRepository.load();
 
     return import.meta.env.DEV
@@ -32,17 +36,31 @@ export function usePackageStore() {
       : saved;
   });
 
+  useEffect(() => {
+    if (!authenticatedRole) return;
+    const controller = new AbortController();
+    setServerLoading(true);
+    loadServerPackages(authenticatedRole, controller.signal)
+      .then(packages => { if (!controller.signal.aborted) setPackageStore(current => ({ ...current, packages })); })
+      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Daftar paket server gagal dimuat."); })
+      .finally(() => { if (!controller.signal.aborted) setServerLoading(false); });
+    return () => controller.abort();
+  }, [authenticatedRole]);
+
   // Penyimpanan sementara sebelum integrasi API.
   useEffect(() => {
+    if (authenticatedRole) return;
     try {
       packageRepository.save(packageStore);
     } catch (error) {
       console.error('Gagal menyimpan paket:', error);
       setMutationError("Penyimpanan paket gagal. Perubahan mungkin hilang saat halaman dimuat ulang.");
     }
-  }, [packageStore]);
+  }, [packageStore, authenticatedRole]);
 
-  const principal=localPrincipal(packageStore.activeRole,packageStore.packages);
+  const principal=authenticatedRole
+    ? serverPrincipal(authenticatedRole,Object.keys(packageStore.packages))
+    : localPrincipal(packageStore.activeRole,packageStore.packages);
   const scopedPackages=visiblePackages(packageStore.packages,principal);
   const activePackageId = packageStore.activePackageId&&scopedPackages[packageStore.activePackageId]?packageStore.activePackageId:null;
 
@@ -100,6 +118,11 @@ export function usePackageStore() {
     _object: string,
   ) => {
     setMutationError("");
+    if (authenticatedRole) {
+      // shortcut: workflow writes are not wired to the backend yet.
+      setMutationError("Perubahan tidak disimpan. Aksi ini belum tersambung ke server.");
+      return;
+    }
     setPackageStore(current => {
       // The stage workspace renders the first role-visible package when a
       // direct URL has no active selection. Persist the same package when
@@ -137,5 +160,6 @@ export function usePackageStore() {
     setRole,
     updateWorkflow,
     mutationError,
+    serverLoading,
   };
 }

@@ -9,15 +9,16 @@ import type { WorkflowRole } from '../workflow/model';
  * Menyimpan seluruh state demo lokal beserta aksi CRUD dan state dialog.
  * Pakai satu hook agar App hanya mengurus shell, filter, dan routing.
  */
-export function useDemoStore(activeRole: WorkflowRole) {
-  const [store, setStore] = useState<DemoStore>(loadDemoStore);
+export function useDemoStore(activeRole: WorkflowRole, demo = true) {
+  // Server mode: logged-in users never see local demo records.
+  const [store, setStore] = useState<DemoStore>(() => demo ? loadDemoStore() : { surveys: [], findings: [], docs: [], logs: [] });
   const [modal, setModal] = useState<RecordType | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    localPersistence.setItem(DEMO_STORE_KEY, JSON.stringify(store));
-  }, [store]);
+    if (demo) localPersistence.setItem(DEMO_STORE_KEY, JSON.stringify(store));
+  }, [store, demo]);
 
   const record = (activity: string, object: string, changes?: {oldValue?:string;newValue?:string}) =>
     setStore(prev => ({
@@ -43,7 +44,7 @@ export function useDemoStore(activeRole: WorkflowRole) {
       ],
     }));
 
-  const demoAllowed = (type:RecordType)=>type==='master'?activeRole==='Admin':type==='survey'?activeRole==='Penyedia Jasa / Ketua Tim':type==='finding'?activeRole==='Penyedia Jasa / Ketua Tim':false;
+  const demoAllowed = (type:RecordType)=>!demo?false:type==='master'?activeRole==='Admin':type==='survey'?activeRole==='Penyedia Jasa / Ketua Tim':type==='finding'?activeRole==='Penyedia Jasa / Ketua Tim':false;
   const addOrEdit = (type: RecordType, form: Record<string, string>) => {
     if(!demoAllowed(type)){setNotice('Perubahan demo ditolak: bukan kewenangan peran aktif.');return;}
     const id =
