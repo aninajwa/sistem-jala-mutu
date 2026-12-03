@@ -25,10 +25,13 @@ export function RoleEntryScreen({
   currentRole,
   onEnter,
   adapter = unavailableAuth,
+  notice = "",
 }: {
-  currentRole: WorkflowRole;
-  onEnter: (role: WorkflowRole) => void;
+  currentRole?: WorkflowRole;
+  onEnter?: (role: WorkflowRole) => void;
   adapter?: AuthAdapter;
+  /** Pesan dari luar form, mis. sesi berakhir atau konfigurasi login. */
+  notice?: string;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -131,28 +134,29 @@ export function RoleEntryScreen({
               try {
                 const form = new FormData(e.currentTarget);
                 await adapter.signIn({
-                  username: String(form.get("username")),
+                  username: String(form.get("username")).trim(),
                   password: String(form.get("password")),
                 });
+                setMessage("Sesi diterima. Memuat ruang kerja…");
+              } catch (error) {
                 setMessage(
-                  "Sesi diterima. Pengaitan identitas backend ke ruang kerja memerlukan integrasi.",
-                );
-              } catch {
-                setMessage(
-                  "Tidak dapat masuk. Periksa akun atau coba kembali.",
+                  error instanceof Error && error.message
+                    ? error.message
+                    : "Tidak dapat masuk. Periksa akun atau coba kembali.",
                 );
               } finally {
                 setBusy(false);
               }
             }}
           >
-            <label htmlFor="jm-username">Nama pengguna</label>
+            <label htmlFor="jm-username">Email</label>
             <input
               id="jm-username"
               name="username"
+              type="email"
               autoComplete="username"
               required
-              placeholder="Nama pengguna Anda"
+              placeholder="Email akun Anda"
               disabled={busy}
             />
             <label htmlFor="jm-password">Kata sandi</label>
@@ -191,9 +195,9 @@ export function RoleEntryScreen({
                 ? "Gunakan identitas akun yang sah."
                 : "Koneksi autentikasi sedang disiapkan."}
             </BlockerSummary>
-            {message && (
+            {(message || notice) && (
               <p className="jm-form-message" role="alert">
-                {message}
+                {message || notice}
               </p>
             )}
             <button
@@ -217,7 +221,7 @@ export function RoleEntryScreen({
               </div>
             ))}
           </div>
-          {isRoleTestMode() && (
+          {isRoleTestMode() && onEnter && (
             <details
               className="jm-dev-access"
               open={
