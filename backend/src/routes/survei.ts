@@ -102,6 +102,13 @@ router.get('/kepatuhan', async (_req, res) => {
   res.json({ data });
 });
 
+// Jadwal & Pengingat: every key date in scope, finished ones included; needs migration 20261203070000.
+router.get('/jadwal', async (_req, res) => {
+  if (process.env.SCHEDULE_RPC !== 'true') throw new ApiError(503, 'Jadwal belum diaktifkan.');
+  const data = await supabaseRequest('/rest/v1/rpc/baca_jadwal_saya', res.locals.identity.token, { method: 'POST', body: '{}' });
+  res.json({ data });
+});
+
 router.post('/paket/:id/pemeriksaan-harian-alat', async (req, res) => {
   if (!dailyEquipmentCheckEnabled()) throw new ApiError(503, DAILY_EQUIPMENT_CHECK_OFF);
   const { identity } = res.locals;

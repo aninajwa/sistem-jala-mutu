@@ -6,7 +6,7 @@ import NotificationRow, { type RowTone } from './NotificationRow';
 import './notifications.css';
 import { daysLeft, dueText } from './serverNotificationTime';
 import NotificationCalendar from '../workflow/notifications/NotificationCalendar';
-import { toServerAgenda } from './serverAgenda';
+import { toScheduleAgenda, toServerAgenda, type ScheduleItem } from './serverAgenda';
 
 export type ServerNotification = {
   paket_id: number; nama_paket: string; judul: string; pesan: string;
@@ -25,6 +25,17 @@ export default function ServerNotificationsPage(p: PageProps) {
   const [pkg, setPkg] = useState('');
   const tasksOnly = p.activeTab === 'Tugas';
   const scheduleView = p.activeTab === 'Jadwal';
+  const [schedule, setSchedule] = useState<ScheduleItem[] | null>(null);
+
+  useEffect(() => {
+    if (!scheduleView) return;
+    const controller = new AbortController();
+    // Full history (finished packages too). Gate off or error: fall back to active notifications only.
+    apiRequest<{ data: ScheduleItem[] }>('/jadwal', { signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted) setSchedule(Array.isArray(result.data) ? result.data : null); })
+      .catch(() => { if (!controller.signal.aborted) setSchedule(null); });
+    return () => controller.abort();
+  }, [scheduleView, revision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,7 +50,7 @@ export default function ServerNotificationsPage(p: PageProps) {
   const tasks = all.filter(row => row.nada !== 'success');
   const dueSoon = tasks.filter(row => row.tenggat && daysLeft(row.tenggat) >= 0 && daysLeft(row.tenggat) <= 7).length;
   const overdue = tasks.filter(row => row.nada === 'danger' || (row.tenggat && daysLeft(row.tenggat) < 0)).length;
-  const agenda = useMemo(() => toServerAgenda(all), [all]);
+  const agenda = useMemo(() => (schedule ? toScheduleAgenda(schedule) : toServerAgenda(all)), [schedule, all]);
   const reminders = agenda.filter(o => !o.completed).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const packages = useMemo(() => [...new Map(all.map(row => [row.paket_id, row.nama_paket])).entries()], [all]);
   const list = (tasksOnly ? tasks : all).filter(row =>

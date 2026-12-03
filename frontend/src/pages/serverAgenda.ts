@@ -19,3 +19,12 @@ export function toServerAgenda(rows: ServerRow[]): Obligation[] {
     } satisfies Obligation];
   });
 }
+
+export type ScheduleItem = { paket_id: number; nama_paket: string; jenis: string; judul: string; tanggal: string | null; selesai: boolean; tautan: string };
+
+/** GET /jadwal (baca_jadwal_saya): all key dates, finished ones as history for the calendar's "kegiatan selesai" toggle. */
+export function toScheduleAgenda(items: ScheduleItem[] | null | undefined): Obligation[] {
+  if (!Array.isArray(items)) return [];
+  return toServerAgenda(items.map(item => ({ paket_id: item.paket_id, nama_paket: item.nama_paket, judul: item.judul, pesan: item.jenis,
+    nada: item.selesai ? 'success' : 'action', tautan: item.tautan, tenggat: item.tanggal })));
+}
