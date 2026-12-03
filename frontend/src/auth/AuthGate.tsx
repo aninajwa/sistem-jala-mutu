@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ComponentProps, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentProps } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { isRoleTestMode } from '../workflow/access/packageAccess';
 import { setPersistenceNamespace } from '../workflow/repository/localPersistence';
@@ -7,6 +7,9 @@ import { assignedRoles, roleForSession, type Identity } from './identity';
 import { preserveSessionForSameUser } from './sessionStability';
 import type { WorkflowRole } from '../workflow/model';
 import './auth.css';
+import '../design/paket-a.css';
+import { RoleEntryScreen } from '../components/app/RoleEntryScreen';
+import type { AuthAdapter } from './adapter';
 
 // The app is most of the bundle; the login form and session check must not wait for it.
 const LazyApp = lazy(() => import('../App'));
@@ -67,29 +70,20 @@ function AuthenticatedApp() {
 function Frame({ children }: { children: React.ReactNode }) {
   return <main className="auth-screen"><section className="auth-card"><div className="auth-brand">JALA <b>MUTU</b></div>{children}</section></main>;
 }
+// Login uses Dira's entry design; the form signs in through Supabase Auth.
+const supabaseAuth: AuthAdapter = {
+  available: !!supabase && !authConfigurationError,
+  async signIn({ username, password }) {
+    let result;
+    try { result = await supabase!.auth.signInWithPassword({ email: username, password }); }
+    catch { throw new Error('Layanan login tidak dapat dihubungi. Coba lagi.'); }
+    const { error } = result;
+    if (error) throw new Error(error.code === 'invalid_credentials' ? 'Email atau password salah.' : error.code === 'email_not_confirmed' ? 'Email akun belum dikonfirmasi.' : 'Login gagal. Periksa koneksi dan data akun, lalu coba lagi.');
+  },
+  async signOut() { await supabase?.auth.signOut({ scope: 'local' }); },
+};
 function LoginForm({ message }: { message: string }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!supabase || busy) return;
-    setBusy(true); setError('');
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) setError(error.code === 'invalid_credentials' ? 'Email atau password salah.' : error.code === 'email_not_confirmed' ? 'Email akun belum dikonfirmasi.' : 'Login gagal. Periksa koneksi dan data akun, lalu coba lagi.');
-    } catch { setError('Layanan login tidak dapat dihubungi. Coba lagi.'); }
-    finally { setPassword(''); setBusy(false); }
-  }
-  return <Frame><h1>Masuk ke Jala Mutu</h1><p>Gunakan email akun yang terdaftar. Peran mengikuti penugasan akun.</p>
-    <form onSubmit={submit}>
-      <label htmlFor="login-email">Email</label><input id="login-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} disabled={busy} />
-      <label htmlFor="login-password">Password</label><input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} disabled={busy} />
-      {(authConfigurationError || error || message) && <p role="alert" className="auth-error">{authConfigurationError || error || message}</p>}
-      <button type="submit" disabled={busy || !!authConfigurationError}>{busy ? 'Sedang masuk…' : 'Masuk'}</button>
-    </form>
-  </Frame>;
+  return <RoleEntryScreen adapter={supabaseAuth} notice={authConfigurationError || message} />;
 }
 // Pimpinan has no editing role in the existing workflow UI. Use a read-only server list.
 function LeadershipHome({ name, onSignOut }: { name: string; onSignOut: () => Promise<void> }) {
