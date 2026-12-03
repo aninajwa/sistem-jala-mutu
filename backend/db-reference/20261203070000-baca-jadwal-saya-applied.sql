@@ -1,4 +1,4 @@
--- PRATINJAU (belum dipasang). Jadwal & Pengingat: semua tanggal penting per paket, termasuk yang sudah selesai.
+-- DIPASANG di Jala-Mutu 2026-12-03. Jadwal & Pengingat: semua tanggal penting per paket, termasuk yang sudah selesai.
 -- Baca saja; cakupan sama dengan baca_kepatuhan_dashboard (Penyedia pemilik, PIC sesuai Balai/paket, Direktorat & Admin semua).
 create or replace function public.baca_jadwal_saya()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
