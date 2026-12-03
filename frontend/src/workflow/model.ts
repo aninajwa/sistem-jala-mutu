@@ -409,6 +409,8 @@ export type OperationalWorkflowState = {
     surveyVersions: Record<string, number>; reviewVersions: Record<string, number>;
     konfirmasi: { status: string; versi: number; catatan: string | null; snapshot_sesuai: boolean; stage2_allowed: boolean };
   };
+  /** Server mode only: Tahap 2 test versions per survey and the submission version/status (efektif = approval still current). */
+  serverStage2Production?: { versions: Record<string, number>; submissionVersion: number; status: string; efektif: boolean };
   balaiDecisionHistory?: Array<{stage:'Tahap 0'|'Tahap 2'|'Tahap 6'; recordedAt:string; actor:WorkflowRole; previousDecision:string; decision:string; previousNote:string; note:string; previousReference?:string; reference?:string}>;
   pciMethodDrafts?: Partial<Record<"manual" | "ai", ProductionTest>>;
   flowContractVersion?: number;
