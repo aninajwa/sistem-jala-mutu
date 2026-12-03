@@ -1044,6 +1044,24 @@ paths:
         "502": { $ref: "#/components/responses/UpstreamError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
+  /kepatuhan:
+    get:
+      operationId: getComplianceDashboard
+      tags: [survei]
+      summary: Dashboard Lapis 2 (per jenis survei) dan Lapis 3 (peringkat Balai)
+      description: Baca saja lewat RPC `baca_kepatuhan_dashboard`, dalam cakupan paket pengguna. Tanpa gate `COMPLIANCE_RPC=true` endpoint menjawab 503.
+      responses:
+        "200":
+          description: "`data` berisi per_jenis dan per_balai."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectDataEnvelope"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "502": { $ref: "#/components/responses/UpstreamError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/volume:
     parameters:
       - $ref: "#/components/parameters/PackageId"

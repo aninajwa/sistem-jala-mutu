@@ -317,6 +317,10 @@ before(async () => {
       return send({alat:e,penugasan:a,kalibrasi_belum_dinilai:true});
     }
 
+    if (url.pathname==='/rest/v1/rpc/baca_kepatuhan_dashboard') {
+      if(token==='foreign-package')return send({code:'42501',message:'Profil tidak berwenang'},403);
+      return send({per_jenis:[{kode:'IRI',uji:9,konsisten:5,kepatuhan_persen:56}],per_balai:[{nama:'Balai A',peringkat:1,kepatuhan_persen:100}]});
+    }
     if (url.pathname==='/rest/v1/rpc/baca_volume_lokasi_paket') {
       let raw='';for await(const chunk of req)raw+=chunk;lastRpc=JSON.parse(raw);
       if(lastRpc.p_paket_id===999)return send({code:'P0002',message:'Paket tidak ditemukan'},404);
@@ -737,7 +741,7 @@ before(async () => {
   const probe = http.createServer(); await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port; await new Promise(resolve => probe.close(resolve));
   base = `http://127.0.0.1:${port}/api`;
-  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', VOLUME_READ_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
+  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
   let ready = false;
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/healthz')).ok) { ready = true; break; } } catch {} await delay(50); }
   assert.ok(ready, 'server starts');
@@ -2130,4 +2134,11 @@ test('volume targets are read through the scoped RPC only',async()=>{
   assert.equal((await request('/paket/3/volume','foreign-package')).status,403);
   assert.equal((await request('/paket/999/volume','reviewer')).status,404);
   assert.equal((await request('/paket/no/volume','reviewer')).status,400);
+});
+
+test('compliance dashboard (Lapis 2/3) is read through one scoped RPC',async()=>{
+  assert.equal((await request('/kepatuhan',null)).status,401);
+  const ok=await request('/kepatuhan','reviewer');
+  assert.equal(ok.status,200);assert.equal(ok.body.data.per_jenis[0].kepatuhan_persen,56);assert.equal(ok.body.data.per_balai[0].peringkat,1);
+  assert.equal((await request('/kepatuhan','foreign-package')).status,403);
 });

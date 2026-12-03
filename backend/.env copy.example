@@ -18,3 +18,4 @@ DAILY_EQUIPMENT_CHECK_RPCS=false
 # Antrean review satu panggilan. Rancangan migrasi 20261201000000 belum dipasang; biarkan false.
 REVIEW_QUEUE_RPC=false
 VOLUME_READ_RPC=false
+COMPLIANCE_RPC=false
