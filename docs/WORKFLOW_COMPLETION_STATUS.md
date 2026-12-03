@@ -290,3 +290,4 @@ Migrasi yang dipasang (`backend/db-reference/*-applied.sql`):
   - Kunci alat: `simpan_sesi_survei` menolak (55000) alat tanpa kalibrasi berlaku pada tanggal sesi.
 
 Frontend: `CompliancePanels` menampilkan kartu ringkasan, kolom lulus validasi, tren bulanan dan skor Balai. Uji: `npm run typecheck`, `npm run test:domain` 849/849, backend `npm test` 43/43.
+- Perbaikan 2026-12-03: `siklus_verval.jatuh_tempo` kini NOT NULL (migrasi `20261203060000_verval_jatuh_tempo_wajib`; paket 9 dari prototipe TEST/QA memakai `periode_selesai`). Halaman Verval tidak crash lagi bila tanggal kosong (`daysUntil` aman null). Dialog Dirah (Buat Paket) kini scroll di dalam dialog.

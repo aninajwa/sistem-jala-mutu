@@ -124,7 +124,7 @@ export function ServerVervalWorkspace({ packageId, role, onNavigate }: { package
             <div className="wf-kpi"><div className="wf-kpi-label">Siklus aktif</div><div className="wf-kpi-value">{active ? `Ke-${active.siklus_ke}` : '—'}</div>
               <div className="wf-note">{active ? STATUS_LABEL[active.status].label : 'Tidak ada siklus terbuka'}</div></div>
             <div className="wf-kpi"><div className="wf-kpi-label">Jatuh tempo</div>
-              <div className="wf-kpi-value">{active ? (dueDays! < 0 ? 'Terlambat' : dueDays === 0 ? 'Hari ini' : `${dueDays} hari`) : '—'}</div>
+              <div className="wf-kpi-value">{dueDays === null ? (active ? 'Belum ditetapkan' : '—') : dueDays < 0 ? 'Terlambat' : dueDays === 0 ? 'Hari ini' : `${dueDays} hari`}</div>
               <div className="wf-note">{active ? formatDate(active.jatuh_tempo) : ''}</div></div>
           </div>
           {actions.includes('open') && <div className="wf-toolbar"><button type="button" className="wf-button primary" data-testid="verval-open" disabled={busy || refreshing} onClick={() => void openCycle()}><Plus size={13} /> Buka siklus {pkg.siklus.length ? `ke-${pkg.siklus.length + 1}` : 'pertama'}</button></div>}

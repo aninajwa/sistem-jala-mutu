@@ -9,7 +9,7 @@ export type VervalTest = {
   rata_rata: number | null; simpangan_baku: number | null; kv_persen: number | null; ulangan: VervalRepeat[];
 };
 export type VervalCycleRow = {
-  siklus_id: number; siklus_ke: number; periode_mulai: string; periode_selesai: string; jatuh_tempo: string;
+  siklus_id: number; siklus_ke: number; periode_mulai: string; periode_selesai: string; jatuh_tempo: string | null;
   status: VervalStatus; versi: number; nomor_ba: string | null; catatan_review: string | null;
   panjang_km: number; jumlah_sesi: number; terlambat: boolean; koreksi_terbuka: number; uji: VervalTest[];
 };
@@ -94,8 +94,10 @@ export function vervalActions(pkg: VervalPackage, cycle: VervalCycleRow | null, 
   return actions;
 }
 
-export function daysUntil(date: string, today = new Date()) {
-  const [y, m, d] = date.split('-').map(Number);
+export function daysUntil(date: string | null | undefined, today = new Date()): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date ?? '');
+  if (!match) return null; // old TEST/QA cycles were created without a due date
+  const [y, m, d] = match.slice(1).map(Number);
   const due = Date.UTC(y, m - 1, d);
   const now = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((due - now) / 86400000);
