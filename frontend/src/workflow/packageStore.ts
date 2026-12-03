@@ -1015,6 +1015,7 @@ export function loadWorkflowPackageStore():
 export function derivePackageStage(
   state: OperationalWorkflowState,
 ): string {
+  if (state.serverStage) return state.serverStage.tahap;
   const incomplete = evaluateWorkflowGates(state).find(gate => !gate.readyToComplete);
   if (incomplete) return incomplete.stage;
   const { acceptance } = state;
@@ -1030,6 +1031,10 @@ export function packageWaitingFor(
   state: OperationalWorkflowState,
 ): string {
   const stage = derivePackageStage(state);
+  if (state.serverStage) {
+    // Server packages: only the stages with one fixed owner; the rest depend on submission state not loaded here.
+    return stage === 'Tahap 1' || stage === 'Tahap 3A' || stage === 'Tahap 4' ? 'Penyedia' : stage === 'Tahap 6' ? 'PIC Balai' : '-';
+  }
   switch (stage) {
     case 'Tahap 0':
       return state.project.preparation.reportApproval === 'Diajukan' ? 'PIC Balai' : 'Penyedia';
@@ -1065,6 +1070,11 @@ export function packageWaitingFor(
 export function packageStatus(
   state: OperationalWorkflowState,
 ): string {
+  if (state.serverStage) {
+    // Local form checks would run on blank data; use server facts only.
+    if (state.serverStage.openCorrections > 0) return 'Perlu tindak lanjut';
+    return state.serverStage.tahap === 'Selesai' ? 'Diterima' : 'Berjalan';
+  }
   if (
     state.corrections.some(
       item =>

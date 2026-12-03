@@ -397,6 +397,8 @@ export type OperationalWorkflowState = {
   baScopedEvidence?: import("./ba/scopedEvidence").ScopedEvidence[];
   correctionRevisionHistory?: import("./correctionRevisionHistory").CorrectionRevisionEntry[];
   reviewActivityHistory?: ReviewActivity[];
+  /** Set only for server packages (/api/paket-tahap). Overrides the locally derived stage. */
+  serverStage?: { tahap: string; keterangan: string; openCorrections: number };
   balaiDecisionHistory?: Array<{stage:'Tahap 0'|'Tahap 2'|'Tahap 6'; recordedAt:string; actor:WorkflowRole; previousDecision:string; decision:string; previousNote:string; note:string; previousReference?:string; reference?:string}>;
   pciMethodDrafts?: Partial<Record<"manual" | "ai", ProductionTest>>;
   flowContractVersion?: number;

@@ -160,6 +160,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     setRole,
     updateWorkflow,
     mutationError,
+    clearMutationError: () => setMutationError(""),
     serverLoading,
   };
 }
