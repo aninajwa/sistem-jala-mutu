@@ -1,3 +1,4 @@
+import { documentNavigation } from "./documents/documentNavigation";
 import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
@@ -165,9 +166,8 @@ export function buildRoleNavigation(
         label: "Beranda Pekerjaan",
         icon: Gauge,
         children: [
-          { label: "Dashboard utama", href: "/", tab: "Semua" },
-          { label: "Hasil per survei", href: "/", tab: "Kepatuhan" },
-          { label: "Tren pencatatan", href: "/", tab: "Tren" },
+          { label: "Dashboard Pekerjaan", href: "/", tab: "Semua" },
+          { label: "Progres Survei", href: "/", tab: "Kepatuhan" },
         ],
       },
       packageNav,
@@ -187,13 +187,12 @@ export function buildRoleNavigation(
       },
       {
         path: "/reports",
-        label: "Dashboard & Laporan",
+        label: "Pelaporan",
         icon: TrendingUp,
         children: [
-          { label: "Dashboard Operasional", href: "/reports", tab: "Semua" },
           { label: "Rekap & Ekspor", href: "/reports", tab: "Rekap & Ekspor" },
           {
-            label: "Laporan periodik",
+            label: "Laporan Periodik",
             href: "/reports",
             tab: "Laporan periodik",
           },
@@ -203,15 +202,7 @@ export function buildRoleNavigation(
         path: "/documents",
         label: "Dokumen Mutu",
         icon: BookOpen,
-        children: [
-          { label: "Tugas Dokumen", href: "/documents", tab: "Tugas Dokumen" },
-          { label: "Siapkan BA", href: "/documents", tab: "Siapkan BA" },
-          {
-            label: "Riwayat Dokumen",
-            href: "/documents",
-            tab: "Riwayat Dokumen",
-          },
-        ],
+        children: documentNavigation(role),
       },
       {
         path: "/notifications",
@@ -241,9 +232,8 @@ export function buildRoleNavigation(
         label: "Beranda Balai",
         icon: Gauge,
         children: [
-          { label: "Dashboard utama", href: "/", tab: "Semua" },
-          { label: "Hasil per survei", href: "/", tab: "Kepatuhan" },
-          { label: "Tren pencatatan", href: "/", tab: "Tren" },
+          { label: "Dashboard Pengawasan", href: "/", tab: "Semua" },
+          { label: "Ringkasan Pemeriksaan", href: "/", tab: "Kepatuhan" },
         ],
       },
       packageNav,
@@ -289,28 +279,20 @@ export function buildRoleNavigation(
         ],
       },
       {
-        path: "/compliance",
-        label: "Analisis & Kepatuhan",
-        icon: BarChart3,
+        path: "/compliance", label: "Analisis & Kepatuhan", icon: BarChart3,
         children: [
-          { label: "Evaluasi paket", href: "/compliance", tab: "Semua" },
-          { label: "Tren rekaman", href: "/compliance", tab: "Tren" },
-          {
-            label: "Perbandingan Paket",
-            href: "/compliance",
-            tab: "Peringkat",
-          },
+          { label: "Evaluasi Mutu Paket", href: "/compliance", tab: "Semua" },
+          { label: "Analisis Ketidaksesuaian", href: "/compliance", tab: "Ketidaksesuaian" },
         ],
       },
       {
         path: "/reports",
-        label: "Dashboard & Laporan",
+        label: "Pelaporan",
         icon: TrendingUp,
         children: [
-          { label: "Dashboard Operasional", href: "/reports", tab: "Semua" },
           { label: "Rekap & Ekspor", href: "/reports", tab: "Rekap & Ekspor" },
           {
-            label: "Laporan periodik",
+            label: "Monitoring Laporan",
             href: "/reports",
             tab: "Laporan periodik",
           },
@@ -320,19 +302,7 @@ export function buildRoleNavigation(
         path: "/documents",
         label: "Dokumen Mutu",
         icon: BookOpen,
-        children: [
-          {
-            label: "Antrian Pemeriksaan",
-            href: "/documents",
-            tab: "Antrian Pemeriksaan",
-          },
-          { label: "Dokumen Paket", href: "/documents", tab: "Dokumen Paket" },
-          {
-            label: "Riwayat Pemeriksaan",
-            href: "/documents",
-            tab: "Riwayat Pemeriksaan",
-          },
-        ],
+        children: documentNavigation(role),
       },
       {
         path: "/notifications",
@@ -362,9 +332,8 @@ export function buildRoleNavigation(
         label: "Ringkasan Nasional",
         icon: Gauge,
         children: [
-          { label: "Dashboard nasional", href: "/", tab: "Semua" },
-          { label: "Paket perlu perhatian", href: "/", tab: "Perlu perhatian" },
-          { label: "Tren mutu nasional", href: "/", tab: "Tren" },
+          { label: "Dashboard Nasional", href: "/", tab: "Semua" },
+          { label: "Paket Perlu Perhatian", href: "/", tab: "Perlu perhatian" },
         ],
       },
       packageNav,
@@ -406,9 +375,9 @@ export function buildRoleNavigation(
             tab: "Temuan Lintas Paket",
           },
           {
-            label: "Audit Tingkat 3",
+            label: "Tindak Lanjut Audit 3",
             href: "/actions",
-            tab: "Audit Tingkat 3",
+            tab: "Tindak Lanjut Audit 3",
           },
           {
             label: "Verifikasi Ulang",
@@ -419,32 +388,21 @@ export function buildRoleNavigation(
         ],
       },
       {
-        path: "/compliance",
-        label: "Analisis & Kepatuhan",
-        icon: BarChart3,
+        path: "/compliance", label: "Analisis & Kepatuhan", icon: BarChart3,
         children: [
-          {
-            label: "Pengawasan lintas Balai",
-            href: "/compliance",
-            tab: "Semua",
-          },
-          { label: "Tren rekaman", href: "/compliance", tab: "Tren" },
-          {
-            label: "Perbandingan Balai",
-            href: "/compliance",
-            tab: "Peringkat",
-          },
+          { label: "Kepatuhan per Jenis Survei", href: "/compliance", tab: "Semua" },
+          { label: "Kepatuhan per Balai", href: "/compliance", tab: "Peringkat" },
+          { label: "Tren Mutu QA/QC", href: "/compliance", tab: "Tren" },
         ],
       },
       {
         path: "/reports",
-        label: "Dashboard & Laporan",
+        label: "Pelaporan",
         icon: TrendingUp,
         children: [
-          { label: "Dashboard Operasional", href: "/reports", tab: "Semua" },
           { label: "Rekap & Ekspor", href: "/reports", tab: "Rekap & Ekspor" },
           {
-            label: "Laporan periodik",
+            label: "Monitoring Laporan",
             href: "/reports",
             tab: "Laporan periodik",
           },
@@ -454,19 +412,7 @@ export function buildRoleNavigation(
         path: "/documents",
         label: "Dokumen Mutu",
         icon: BookOpen,
-        children: [
-          {
-            label: "Audit & Dokumen Pusat",
-            href: "/documents",
-            tab: "Audit & Dokumen Pusat",
-          },
-          {
-            label: "Monitoring Lintas Balai",
-            href: "/documents",
-            tab: "Monitoring Lintas Balai",
-          },
-          { label: "Riwayat Audit", href: "/documents", tab: "Riwayat Audit" },
-        ],
+        children: documentNavigation(role),
       },
       {
         path: "/notifications",
@@ -495,8 +441,7 @@ export function buildRoleNavigation(
       label: "Ringkasan Sistem",
       icon: Gauge,
       children: [
-        { label: "Dashboard sistem", href: "/", tab: "Semua" },
-        { label: "Status workflow", href: "/", tab: "Workflow" },
+        { label: "Dashboard Sistem", href: "/", tab: "Semua" },
       ],
     },
     {
@@ -542,38 +487,18 @@ export function buildRoleNavigation(
           tab: "Monitoring Kasus",
         },
         {
-          label: "Notifikasi & SLA",
+          label: "Pemantauan Tenggat",
           href: "/actions",
-          tab: "Notifikasi & SLA",
+          tab: "Pemantauan Tenggat",
         },
-        { label: "Data Referensi", href: "/actions", tab: "Data Referensi" },
-      ],
-    },
-    {
-      path: "/compliance",
-      label: "Analisis & Kepatuhan",
-      icon: BarChart3,
-      children: [
-        { label: "Ketersediaan bukti", href: "/compliance", tab: "Semua" },
-        { label: "Perbandingan Balai", href: "/compliance", tab: "Peringkat" },
+        { label: "Riwayat", href: "/actions", tab: "Riwayat" },
       ],
     },
     {
       path: "/documents",
       label: "Dokumen Mutu",
       icon: BookOpen,
-      children: [
-        {
-          label: "Monitoring Dokumen",
-          href: "/documents",
-          tab: "Monitoring Dokumen",
-        },
-        {
-          label: "Arsip & Lampiran",
-          href: "/documents",
-          tab: "Arsip & Lampiran",
-        },
-      ],
+      children: documentNavigation(role),
     },
     {
       path: "/notifications",
@@ -593,9 +518,11 @@ export function buildRoleNavigation(
       label: "Administrasi & Akses",
       icon: Settings,
       children: [
-        { label: "Pengguna & Peran", href: "/audit", tab: "Pengguna" },
+        { label: "Pengguna & Penugasan", href: "/audit", tab: "Pengguna" },
         { label: "Hak Akses", href: "/audit", tab: "Hak akses" },
         { label: "Jejak Aktivitas", href: "/audit", tab: "Jejak aktivitas" },
+        { label: "Keamanan Akun", href: "/audit", tab: "Keamanan akun" },
+        { label: "Riwayat Backup", href: "/audit", tab: "Riwayat backup" },
       ],
     },
   ];

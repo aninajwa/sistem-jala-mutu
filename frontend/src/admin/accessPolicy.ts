@@ -30,7 +30,7 @@ export function operationsFor(role: AdminAccessRole, area: AccessArea): readonly
 export function allowed(role: AdminAccessRole, area: AccessArea, operation: AccessOperation): boolean {
   return operationsFor(role, area).includes(operation);
 }
-export type TrailRecord = { id: string; waktu: string; pengguna: string; aktivitas: string; objek: string; hasil: string };
+export type TrailRecord = { id: string; waktu: string; pengguna: string; aktivitas: string; objek: string; hasil: string; oldValue?:string; newValue?:string };
 export function filterTrail(rows: readonly TrailRecord[], query: string): TrailRecord[] {
   const needle = query.trim().toLocaleLowerCase('id-ID');
   if (!needle) return [...rows];
@@ -43,8 +43,8 @@ export function csvCell(value: string): string {
   return `"${safe.replaceAll('"', '""')}"`;
 }
 export function trailCsv(rows: readonly TrailRecord[]): string {
-  const cols: Array<keyof TrailRecord> = ['id','waktu','pengguna','aktivitas','objek','hasil'];
-  return '\uFEFF' + [cols.map(csvCell).join(';'), ...rows.map(row => cols.map(key => csvCell(row[key])).join(';'))].join('\r\n');
+  const cols: Array<keyof TrailRecord> = ['id','waktu','pengguna','aktivitas','objek','hasil','oldValue','newValue'];
+  return '\uFEFF' + [cols.map(csvCell).join(';'), ...rows.map(row => cols.map(key => csvCell(row[key] ?? "")).join(';'))].join('\r\n');
 }
 
 /** Ringkasan kebutuhan otorisasi: cakupan/aksi tidak membentuk izin server. */

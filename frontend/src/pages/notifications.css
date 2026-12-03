@@ -98,3 +98,9 @@
 .notif-page .notif-layout-inbox {
   display: block;
 }
+
+/* Compact notification filter; scope limited to this module. */
+.notif-page .b-filter-panel-content{padding:10px;gap:8px}
+.notif-page .notif-toolbar{padding:0;background:transparent;margin:0}
+.notif-page .notif-results{padding:6px 0}
+.notif-page .notif-panel-title{margin-bottom:10px}

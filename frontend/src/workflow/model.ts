@@ -1,3 +1,5 @@
+import { KAK_PRODUCTION_LIMITS as limits } from './kakProductionLimits';
+import { isAdministrativeReminder } from './correctionSourcePolicy';
 import { localPersistence } from './repository/localPersistence';
 import { productionFields, PRODUCTION_REFERENCE_CHECKS } from './surveyStandards';
 
@@ -60,6 +62,9 @@ export type CalibrationRecord = {
   trainingVerified: boolean;
   standardReference?: string;
   certificateReference?: string;
+  /** Optional local reference; operational names and serial remain historical snapshots. */
+  equipmentMasterRef?: string;
+  personnelMasterRef?: string;
   surveyType?: SurveyType;
   /** Stable references retained when this view model came from authenticated API data. */
   serverIds?: { calibrationId: number; equipmentId: number; teamId: number; personId: number | null; qualificationIds: number[]; documentId: number | null };
@@ -170,6 +175,8 @@ export type DailySurveyRecord = {
 };
 
 export type VervalCycle = {
+  submittedRecordIds?: string[];
+  providerResubmissionRequired?: boolean;
   reviewPendingTypes?: SurveyType[];
   surveyReviews?: Partial<Record<SurveyType,{decision: "Belum Diperiksa"|"Sesuai"|"Temuan"; note:string; reviewedAt:string; evidenceReferences?:string[]}>>;
   requiresReview?: boolean;
@@ -190,6 +197,7 @@ export type VervalCycle = {
   userReview?: 'Belum Diperiksa' | 'Sesuai' | 'Temuan';
   userReviewNote?: string;
   bridgeValidatedPercent?: number;
+  bridgeValidatedSampleIds?: string[];
   bridgeValidationReport?: string;
   finalValidationLocation?: string;
   finalToolUnchanged?: boolean;
@@ -214,6 +222,10 @@ export type SubmissionState = {
   targetSystems: string[];
   validationStatus: 'Draft' | 'VALID' | 'Error';
   validationMessage: string;
+  /** Konfirmasi kesiapan lokal saja; tidak sama dengan VALID dari sistem sumber. */
+  localReadinessConfirmed?: boolean;
+  /** Referensi serah berkas kepada pemeriksa; hanya pencatatan lokal, bukan validasi SMD. */
+  reviewHandoverReference?: string;
   /** V&V bertahap generik hanya untuk jenis survei yang tidak memiliki checklist staged khusus pada sumber. */
   stagedReviews?: Partial<Record<SurveyType, { decision: 'Belum Diperiksa' | 'Sesuai' | 'Temuan'; note: string; reviewedAt: string }>>;
   coordinatesBoundToLrs?: boolean;
@@ -243,9 +255,18 @@ export type AuditSamplingCoverage = {
   sampledUnits: number;
   populationKm?: number;
   sampledKm?: number;
+  bridgeGroups?: Partial<Record<'Rutin'|'Detail',{populationUnits:number;sampledUnits:number}>>;
+};
+
+export type AuditClarification = {
+  id: string;
+  requestedAt: string;
+  note: string;
+  response?: { note: string; reference: string; respondedAt: string; actor: WorkflowRole };
 };
 
 export type AuditLevel = {
+  clarifications?: AuditClarification[];
   requiresReview?: boolean;
   reviewReason?: string;
   history?: Omit<AuditLevel, "history">[];
@@ -256,6 +277,8 @@ export type AuditLevel = {
   sampleUnits?: AuditSampleUnit[];
   /** Denominator populasi yang dipakai saat sampel dibuat. Opsional agar histori RC2 lama tetap dapat dibaca. */
   samplingCoverage?: Partial<Record<SurveyType, AuditSamplingCoverage>>;
+  /** Rujukan kebutuhan/cakupan audit Direktorat non-Jembatan; bukan penetapan persentase KAK. */
+  samplingBasisReference?: string;
   decisionNote: string;
   baNumber: string;
   bridgeTrustScore: number;
@@ -274,9 +297,15 @@ export type AcceptanceTerm = {
 };
 
 export type CorrectionCase = {
+  /** Immutable origin of a finding from a scoped staged inspection. */
+  stagedActivityFinding?: import("./ba/scopedCorrectionLink").StagedActivityFinding;
+  /** Method captured from the failed production test; absent on legacy cases. */
+  originPciMethod?: "Manual" | "AI";
   /** Exact origin of a formal calibration finding; immutable after creation. */
   calibrationFinding?: { surveyType: SurveyType; subject: CalibrationReviewSubject; sourceSignature: string; reviewedAt: string };
   cyclePeriod?: number;
+  /** Referensi bukti pemeriksaan asal, berbeda dari bukti usulan/pelaksanaan. */
+  originReference?: string;
   id: string;
   source: string;
   blockedStage: string;
@@ -302,11 +331,14 @@ export type CorrectionCase = {
   linkedRecordId?: string;
   /** Referensi tindakan nyata pada sistem sumber / rekaman lapangan setelah disetujui. */
   executionReference?: string;
+  executionResult?: import("./correctionFormEngine").CorrectionExecution;
   /** Referensi hasil pemeriksaan ulang oleh Pengguna Jasa pada tahap sumber. */
   retestReference?: string;
   /** Alasan ketidaklulusan hasil uji ulang, ditulis oleh pemeriksa. */
   retestFailureReason?: string;
+  /** Legacy review checklist; not evidence of individual electronic approval. */
   verification?: { surveyor: boolean; teamLeader: boolean; balai: boolean };
+  verificationEvidence?: import("./correctionVerificationEvidence").CorrectionVerificationEvidenceMap;
   reviewNote?: string;
   ruleScenario?: string;
   ruleChecks?: Record<string, boolean>;
@@ -366,6 +398,10 @@ export type ReviewActivity = {
 };
 
 export type OperationalWorkflowState = {
+  /** Server mode: audit facts come from the server, which already gated Tahap 4; skip local prerequisite checks. */
+  serverAuditFacts?: boolean;
+  baScopedEvidence?: import("./ba/scopedEvidence").ScopedEvidence[];
+  correctionRevisionHistory?: import("./correctionRevisionHistory").CorrectionRevisionEntry[];
   reviewActivityHistory?: ReviewActivity[];
   balaiDecisionHistory?: Array<{stage:'Tahap 0'|'Tahap 2'|'Tahap 6'; recordedAt:string; actor:WorkflowRole; previousDecision:string; decision:string; previousNote:string; note:string; previousReference?:string; reference?:string}>;
   pciMethodDrafts?: Partial<Record<"manual" | "ai", ProductionTest>>;
@@ -745,19 +781,19 @@ export function evaluateProductionTest(type: SurveyType, test: ProductionTest) {
     add('Uji coba ≥10 km', `${test.trialKm} km`, test.trialKm >= 10);
     add('5 seksi × 0,5 km dan 5 pengulangan', `${test.sections} seksi × ${test.sectionLengthKm} km · ${test.repeats} ulangan`, test.sections >= 5 && test.sectionLengthKm === 0.5 && test.repeats >= 5);
     add('5 ulangan pada 40 / 50 / >60 km/jam', `${test.speedTrials40} / ${test.speedTrials50} / ${test.speedTrialsAbove60}`, test.speedTrials40 >= 5 && test.speedTrials50 >= 5 && test.speedTrialsAbove60 >= 5);
-    add('0,95 ≤ A ≤ 1,05', test.coefficientA.toFixed(3), test.coefficientA >= 0.95 && test.coefficientA <= 1.05);
-    add('−0,25 ≤ B ≤ 0,25 m/km', test.coefficientB.toFixed(3), test.coefficientB >= -0.25 && test.coefficientB <= 0.25);
-    add('R² ≥0,95', test.rSquared.toFixed(2), test.rSquared >= 0.95);
-    add('CV ≤5%', `${test.coefficientVariation.toFixed(1)}%`, test.coefficientVariation <= 5);
-  } else if (type === 'PCI') {
-    // KAK 2026 §11.2.4, subsection 'Untuk Penggunaan Teknologi berbasis AI'.
-    if (test.pciManual === false) {
-      add('Lebih dari 50% segmen berselisih ≤5 poin', `${test.segmentsWithinFive}%`, test.segmentsWithinFive > 50);
-      add('Maksimum 12% segmen berselisih ≥15 poin', `${test.segmentsAtLeastFifteen}%`, test.segmentsAtLeastFifteen <= 12);
-      add('Enam seksi benchmark mewakili kategori kondisi', `${test.sections} seksi`, test.sections >= 6 && test.pciBenchmarkBalanced === true);
-      add('Lima pengulangan PCI dan SD ≤8', `${test.repeats} ulangan; SD ${test.standardDeviation}`, test.repeats >= 5 && test.standardDeviation <= 8);
-      add('F1 sebelum QA ≥0,8 dan sesudah QA ≥0,9', `F1 ${test.f1Before} → ${test.f1After}`, test.f1Before >= 0.8 && test.f1After >= 0.9); // KAK 11.2.2 / 11.2.6. No additional mAP threshold is specified.
-    }
+    add('0,95 ≤ A ≤ 1,05', test.coefficientA.toFixed(3), test.coefficientA >= limits.iriA.min && test.coefficientA <= limits.iriA.max);
+    add('−0,25 ≤ B ≤ 0,25 m/km', test.coefficientB.toFixed(3), test.coefficientB >= limits.iriB.min && test.coefficientB <= limits.iriB.max);
+    add('R² ≥0,95', test.rSquared.toFixed(2), test.rSquared >= limits.iriR2.min);
+    add('CV ≤5%', `${test.coefficientVariation.toFixed(1)}%`, test.coefficientVariation <= limits.iriCV.max);
+ } else if (type === 'PCI') {
+  // KAK 2026 §11.2.4, subsection 'Untuk Penggunaan Teknologi berbasis AI'.
+  if(test.pciManual===false){
+  add('Lebih dari 50% segmen berselisih ≤5 poin',`${test.segmentsWithinFive}%`,test.segmentsWithinFive>limits.pciWithinFive.exclusiveMin);
+  add('Maksimum 12% segmen berselisih ≥15 poin',`${test.segmentsAtLeastFifteen}%`,test.segmentsAtLeastFifteen<=limits.pciAtLeastFifteen.max);
+    add('Enam seksi benchmark mewakili kategori kondisi',`${test.sections} seksi`,test.sections>=6&&test.pciBenchmarkBalanced===true);
+    add('Lima pengulangan PCI dan SD ≤8',`${test.repeats} ulangan; SD ${test.standardDeviation}`,test.repeats>=5&&test.standardDeviation<=8);
+    add('F1 sebelum QA ≥0,8 dan sesudah QA ≥0,9',`F1 ${test.f1Before} → ${test.f1After}`,test.f1Before>=limits.pciF1Before.min&&test.f1After>=limits.pciF1After.min); // KAK 11.2.2 / 11.2.6. No additional mAP threshold is specified.
+  }
 
     const detail =
       test.productionDetails ?? {};
@@ -1614,8 +1650,11 @@ export function evaluateProductionTest(type: SurveyType, test: ProductionTest) {
 export function samplingRule(type: SurveyType, level: 1 | 2 | 3) {
   if (type === 'Lendutan' && level === 2) return { label: 'Sampling Pengguna Jasa · ketentuan sementara, belum terverifikasi terhadap dokumen sumber', rate: 5, unit: 'titik lendutan; persentase belum terverifikasi' };
   if (level === 1) return { label: 'Audit Penyedia Jasa', rate: 100, unit: 'seluruh data' };
-  if (level === 3) return { label: 'Audit Direktorat', rate: 1, unit: 'minimum 1% data' };
-  if (type === 'Jembatan' || type === 'Lereng' || type === 'Lendutan') {
+  if (level === 3) return type === 'Jembatan'
+    ? { label: 'Audit Direktorat', rate: 1, unit: 'minimum 1% jembatan atau sesuai kebutuhan tingkat kepercayaan' }
+    : { label: 'Audit Direktorat', rate: 0, unit: 'cakupan penilaian ulang ditetapkan sesuai pemeriksaan; tidak ada persentase otomatis' };
+  if (type === 'Jembatan') return {label:'Sampling Pengguna Jasa',rate:10,unit:'masing-masing populasi jembatan Rutin dan Detail'};
+  if (type === 'Lereng' || type === 'Lendutan') {
     return { label: 'Sampling Pengguna Jasa', rate: 10, unit: type === 'Lendutan' ? 'titik lendutan' : 'data/lokasi' };
   }
   if (type === 'Lalu Lintas') return { label: 'Sampling Pengguna Jasa', rate: 100, unit: '10 menit per hari' };
@@ -1677,10 +1716,10 @@ export function notificationsFor(state: OperationalWorkflowState) {
       object: state.project.packageName,
     }]),
     ...state.acceptance.terms.filter(term => !term.complete).map(term => ({ id: `term-${term.id}`, title: `Termin ${term.id} (${term.percentage}%)`, due: term.dueDate, object: term.milestone })),
-    ...state.corrections.filter(item => item.status !== 'Ditutup' && !item.source.startsWith('Notifikasi H+0')).map(item => ({ id: `correction-${item.id}`, title: 'Tindak lanjut kasus koreksi', due: item.dueDate, object: `${item.id} · ${item.owner}` })),
-    ...(!state.acceptance.terms.find(term => term.id === 'T3')?.complete ? [
-      ...(!state.submission || state.submission.validationStatus !== 'VALID' ? [{ id: 'semester-one-upload', title: 'Upload Semester I (minggu ke-1 Juni)', due: '2027-06-07', object: state.project.packageName }] : []),
-      ...(!state.audits.every(a => a.status === 'Lulus') ? [{ id: 'semester-one-objections', title: 'Sanggah Semester I (minggu ke-2 Juni)', due: '2027-06-14', object: state.project.packageName }] : []),
+    ...state.corrections.filter(item=>item.status!=='Ditutup'&&!isAdministrativeReminder(item.source)).map(item=>({id:`correction-${item.id}`,title:'Tindak lanjut kasus koreksi',due:item.dueDate,object:`${item.id} · ${item.owner}`})),
+    ...(!state.acceptance.terms.find(term=>term.id==='T3')?.complete ? [
+      ...(!state.submission||state.submission.validationStatus!=='VALID'?[{id:'semester-one-upload',title:'Upload Semester I (minggu ke-1 Juni)',due:'2027-06-07',object:state.project.packageName}]:[]),
+      ...(!state.audits.every(a=>a.status==='Lulus')?[{id:'semester-one-objections',title:'Sanggah Semester I (minggu ke-2 Juni)',due:'2027-06-14',object:state.project.packageName}]:[]),
     ] : []),
     ...(!state.acceptance.terms.find(term => term.id === 'T4')?.complete ? [
       ...(!state.acceptance.semesterTwoEvidence?.uploadValid ? [{ id: 'semester-two-upload', title: 'Upload IRI Semester II (minggu ke-3 November)', due: '2027-11-21', object: state.project.packageName }] : []),

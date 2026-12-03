@@ -1,3 +1,4 @@
+import { prepareReviewNavigation, clearReviewNavigation } from "./workflow/reviewNavigation";
 import { localPrincipal } from "./workflow/access/packageAccess";
 import "./design/v2.css";
 import { useResponsiveTables } from "./design/b/useResponsiveTables";
@@ -28,6 +29,7 @@ import { DEMO_SESSION_KEY } from "./lib/demoData";
 import { isInPeriod } from "./lib/periods";
 
 import { canViewAdminAccess } from "./pages/adminAccessModel";
+import { collectCorrections, correctionReturnTab, ROLE_TABS } from "./pages/corrections/correctionViewModel";
 import {
   startNotificationScheduler,
   resolveNotification,
@@ -53,7 +55,6 @@ const ServerNotificationsPage = lazy(() => import("./pages/ServerNotificationsPa
 const ServerCompliancePage = named(() => import("./pages/ServerSummaryPages"), "ServerCompliancePage");
 const ServerReportsPage = named(() => import("./pages/ServerSummaryPages"), "ServerReportsPage");
 const ServerDirectorateAuditPage = named(() => import("./pages/audit/ServerDirectorateAuditPage"), "ServerDirectorateAuditPage");
-const ProviderWorkHome = lazy(() => import("./pages/ProviderWorkHome"));
 const ActionsPage = lazy(() => import("./pages/ActionsPage"));
 const AuditPage = lazy(() => import("./pages/AuditPage"));
 const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"));
@@ -142,6 +143,7 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("Semua");
+  const [reviewNavigationVersion, setReviewNavigationVersion] = useState(0);
 
   const [selectedSubmodule, setSelectedSubmodule] = useState(() =>
     normalizeWorkflowSelection(
@@ -195,7 +197,8 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
         : "Semua",
     );
 
-    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+    const rawTab = new URLSearchParams(window.location.search).get("tab");
+    const requestedTab = location === "/actions" && rawTab === "Audit Tingkat 3" ? "Tindak Lanjut Audit 3" : rawTab;
     if (
       requestedTab &&
       visibleNav
@@ -312,6 +315,7 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
       return;
     }
 
+    clearReviewNavigation(sessionStorage, id);
     setSelectedSubmodule("/packages:Ringkasan Paket");
 
     setLocation(
@@ -340,16 +344,8 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
       setNotice("Paket tidak tersedia dalam akses Anda.");
       return;
     }
-    if (context?.period)
-      sessionStorage.setItem(
-        `jala-notification-period:${id}`,
-        String(context.period),
-      );
-    if (context?.auditLevel)
-      sessionStorage.setItem(
-        `jala-notification-audit:${id}`,
-        String(context.auditLevel),
-      );
+    prepareReviewNavigation(sessionStorage, id, selection, context, scopedPackages[id].project.surveyTypes);
+    setReviewNavigationVersion(version => version + 1);
     navigateSubmodule(selection);
   };
 
@@ -386,7 +382,18 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
       return;
     }
 
-    navigateSubmodule("/actions:Koreksi berbukti");
+    // Carry only queue context, not query parameters from unrelated modules.
+    const params = new URLSearchParams();
+    params.set("submodule", "/actions:Koreksi berbukti");
+    if (location === "/actions" && !selectedSubmodule) {
+      if (ROLE_TABS[principal.role].includes(activeTab)) params.set("tab", activeTab);
+      const filter = new URLSearchParams(window.location.search).get("package");
+      if (filter === packageId) params.set("package", filter);
+    }
+    if (isRoleTestMode()) params.set("testRoles", "1");
+    setSelectedSubmodule("/actions:Koreksi berbukti");
+    setLocation(`/actions?${params}`);
+    setMobileOpen(false);
   };
 
   const openNotificationTarget = (target: Target, notificationId?: string) => {
@@ -413,16 +420,8 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
     }
     if (!selectPackage(checked.packageId))
       throw new Error("Penugasan paket tidak tersedia.");
-    if (checked.period)
-      sessionStorage.setItem(
-        `jala-notification-period:${checked.packageId}`,
-        String(checked.period),
-      );
-    if (checked.auditLevel)
-      sessionStorage.setItem(
-        `jala-notification-audit:${checked.packageId}`,
-        String(checked.auditLevel),
-      );
+    prepareReviewNavigation(sessionStorage, checked.packageId, checked.selection, checked, state.project.surveyTypes);
+    setReviewNavigationVersion(version => version + 1);
     navigateSubmodule(checked.selection);
   };
 
@@ -434,6 +433,8 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
       period?: number;
       auditLevel?: number;
       returnTo?: string;
+      acceptanceScope?: import("./workflow/ba/documentIdentity").AcceptanceScope;
+      activityRef?: string;
     },
   ) => {
     if (authenticatedRole) {
@@ -457,6 +458,8 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
           period: context?.period ?? scopedPackages[id]?.activeCyclePeriod ?? 1,
           survey: context?.survey,
           auditLevel: context?.auditLevel,
+          acceptanceScope: context?.acceptanceScope,
+          activityRef: context?.activityRef,
         }),
       );
 
@@ -479,9 +482,24 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
   };
 
   const returnToCorrections = () => {
+    const params = new URLSearchParams();
+    const fromCase = selectedSubmodule === "/actions:Koreksi berbukti";
+    const origin = new URLSearchParams(window.location.search);
+    let item;
+    if (fromCase && activePackageId && scopedPackages[activePackageId]) {
+      try {
+        const id = localPersistence.getItem(`jala-correction-selection:${activePackageId}`);
+        item = collectCorrections({ [activePackageId]: scopedPackages[activePackageId] }).find(row => row.id === id);
+      } catch { /* Queue navigation remains available without local selection. */ }
+    }
+    const tab = correctionReturnTab(principal.role, fromCase ? origin.get("tab") ?? "" : "", item);
+    params.set("tab", tab);
+    const filter = origin.get("package");
+    if (fromCase && filter && filter === activePackageId && Object.hasOwn(scopedPackages, filter)) params.set("package", filter);
+    if (isRoleTestMode()) params.set("testRoles", "1");
     setSelectedSubmodule("");
-    setActiveTab("Semua");
-    setLocation(isRoleTestMode() ? "/actions?testRoles=1" : "/actions");
+    setActiveTab(tab);
+    setLocation(`/actions?${params}`);
   };
 
   const backToPackages = () => {
@@ -495,6 +513,7 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
     workflow,
     packages: scopedPackages,
     openPackage,
+    openCorrection,
     openPackageReview,
     openPackageBA,
     balai,
@@ -579,7 +598,8 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
           <AppTopbar
             isPackageWorkspace={
               isPackageWorkspace &&
-              selectedSubmodule !== "/documents:BA & dokumen workflow"
+              selectedSubmodule !== "/documents:BA & dokumen workflow" &&
+              selectedSubmodule !== "/actions:Koreksi berbukti"
             }
             packageName={serverPackageId ? `Paket #${serverPackageId}` : activePackage?.project.packageName}
             location={location}
@@ -608,7 +628,7 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
                   {mutationError}
                 </div>
               ) : (
-                notice && (
+                notice && !(location === "/actions" && notice === "Workspace paket dibuka.") && (
                   <div
                     className={
                       noticeTone === "error" ? "notice notice-error" : "notice"
@@ -694,6 +714,9 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
                 workflowSubmodules.has(selectedSubmodule) ? (
                   !authenticatedRole && activePackageId && activePackage ? (
                     <PackageDetailPage
+                      // Every stage/role transition owns a fresh view tree. Prevent stale note toolbars
+                      // from carrying over into another stage while preserving persisted audit state.
+                      key={`${activePackageId}:${selectedSubmodule}:${activePackage.role}:${reviewNavigationVersion}`}
                       packageId={activePackageId}
                       workflow={activePackage}
                       principal={principal}
@@ -721,9 +744,7 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
               ) : (
                 <Switch>
                   <Route path="/">
-                    {!authenticatedRole && principal.role === "Penyedia Jasa / Ketua Tim" && activeTab === "Semua"
-                      ? <ProviderWorkHome {...pageProps} onOpenCorrection={openCorrection} />
-                      : <DashboardPage {...pageProps} dashboardAuthenticated={Boolean(authenticatedRole)} canCreatePackage={authenticatedRole === "Penyedia Jasa / Ketua Tim"} />}
+                    <DashboardPage {...pageProps} onOpenCorrection={openCorrection} dashboardAuthenticated={Boolean(authenticatedRole)} canCreatePackage={authenticatedRole === "Penyedia Jasa / Ketua Tim"} />
                   </Route>
 
                   <Route path="/data-master">
@@ -742,6 +763,7 @@ export default function App({ authenticatedRole, userLabel, onSignOut }: AppProp
                     <ActionsPage
                       {...pageProps}
                       authenticatedRole={authenticatedRole}
+                      principal={principal}
                       onOpenCorrection={openCorrection}
                     />
                   </Route>

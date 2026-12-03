@@ -15,3 +15,19 @@
 .directorate-history-entry:last-child{border-bottom:0}
 .directorate-history-entry p{margin:5px 0;overflow-wrap:anywhere;white-space:pre-wrap}
 @media(max-width:600px){.directorate-history-table{min-width:620px}}
+
+/* Scope all finishing rules to Admin Monitoring; shared Balai/Direktorat styles unchanged. */
+.admin-monitor-workspace .admin-monitor-mobile-tabs{display:none}
+@media(max-width:780px){.admin-monitor-workspace .admin-monitor-mobile-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+.admin-monitor-workspace .admin-monitor-reasons ul,.admin-monitor-workspace .admin-monitor-blockers{margin:4px 0 10px;padding-left:20px;line-height:1.6;overflow-wrap:anywhere}
+.admin-monitor-workspace .admin-monitor-reasons strong{font-size:13px}
+.admin-monitor-workspace .admin-detail-dialog h2{font-weight:700}
+.admin-monitor-workspace .admin-detail-dialog>button{margin-top:16px}
+.b-shell .admin-monitor-workspace [data-testid="kpi-admin-monitor-0"]{background:linear-gradient(120deg,#fff,#ecf8f7);border-color:#d3e8e7}
+.b-shell .admin-monitor-workspace [data-testid="kpi-admin-monitor-0"] .kpi-icon{background:#dff3f0;color:#007a79}
+.b-shell .admin-monitor-workspace [data-testid="kpi-admin-monitor-1"]{background:linear-gradient(120deg,#fff,#edf4ff);border-color:#d8e6f6}
+.b-shell .admin-monitor-workspace [data-testid="kpi-admin-monitor-1"] .kpi-icon{background:#e4efff;color:#3272b7}
+.b-shell .admin-monitor-workspace [data-testid="kpi-admin-monitor-2"]{background:linear-gradient(120deg,#fff,#fff7e9);border-color:#efe2c9}
+.b-shell .admin-monitor-workspace [data-testid="kpi-admin-monitor-2"] .kpi-icon{background:#fff0cf;color:#b67920}
+.b-shell .admin-monitor-workspace [data-testid="kpi-admin-monitor-3"]{background:linear-gradient(120deg,#fff,#f3efff);border-color:#e3dcf7}
+.b-shell .admin-monitor-workspace [data-testid="kpi-admin-monitor-3"] .kpi-icon{background:#ebe6ff;color:#7660bc}

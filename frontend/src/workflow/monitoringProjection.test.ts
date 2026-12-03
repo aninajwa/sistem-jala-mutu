@@ -1,15 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {INITIAL_WORKFLOW} from './model';
-import {directorateAuditRows,adminReviewRows,adminAuditRows} from './monitoringProjection';
+import {createDemoWorkflow} from './demoScenario';
+import {directorateAuditRows,adminReviewRows,adminAuditRows,adminAuditCounts,effectiveAuditStatus} from './monitoringProjection';
 import type {OperationalWorkflowState} from './model';
+import {CALIBRATION_REVIEW_SUBJECTS,calibrationSourceSignature} from './calibrationReview';
+import {effectiveProductionApproval} from './productionReadiness';
 
-const packageWith=(internal:'Lulus'|'Belum Dimulai',balai:'Lulus'|'Klarifikasi'|'Belum Dimulai',central:'Belum Dimulai'|'Dalam Review'|'Lulus'|'Ditolak',validation:'Draft'|'VALID'='VALID'):OperationalWorkflowState=>({
- ...structuredClone(INITIAL_WORKFLOW),
- project:{...structuredClone(INITIAL_WORKFLOW.project),id:`TEST-${central}-${balai}`,packageName:'Paket uji',balai:'Balai uji'},
+const packageWith=(internal:'Lulus'|'Belum Dimulai',balai:'Lulus'|'Klarifikasi'|'Belum Dimulai',central:'Belum Dimulai'|'Dalam Review'|'Lulus'|'Ditolak',validation:'Draft'|'VALID'='VALID'):OperationalWorkflowState=>{
+ const state:OperationalWorkflowState={
+ ...createDemoWorkflow('complete'),
+ project:{...structuredClone(INITIAL_WORKFLOW.project),id:`TEST-${central}-${balai}`,packageName:'Paket uji',balai:'Balai uji',surveyTypes:['IRI']},
  audits:[{...structuredClone(INITIAL_WORKFLOW.audits[0]),status:internal},{...structuredClone(INITIAL_WORKFLOW.audits[1]),status:balai},{...structuredClone(INITIAL_WORKFLOW.audits[2]),status:central}],
- submission:{...structuredClone(INITIAL_WORKFLOW.submission),validationStatus:validation},
-});
+ submission:{...createDemoWorkflow('complete').submission,validationStatus:validation},
+};
+ // Isolated one-survey fixture with matching synthetic calibration review.
+ for(const type of state.project.surveyTypes){
+  const entry={result:'Sesuai' as const,note:'Fixture uji Direktorat',evidenceReference:'TEST-CAL',reviewedAt:state.simulationDate,reviewer:'PIC Balai / Pengguna Jasa' as const,sourceSignature:calibrationSourceSignature(state,type)};
+  state.calibrationReviews={...state.calibrationReviews,[type]:{...entry,subject:'Hasil kalibrasi',sections:Object.fromEntries(CALIBRATION_REVIEW_SUBJECTS.map(subject=>[subject,entry]))}};
+ }
+ assert.equal(effectiveProductionApproval(state),true);
+ return state;
+};
 const bucket=(p:OperationalWorkflowState)=>directorateAuditRows({[p.project.id]:p})[0].status;
 test('level 3 ready only with levels 1-2 passed and VALID submission',()=>{
  assert.equal(bucket(packageWith('Lulus','Lulus','Belum Dimulai')),'siap');
@@ -17,7 +29,7 @@ test('level 3 ready only with levels 1-2 passed and VALID submission',()=>{
  assert.equal(bucket(packageWith('Lulus','Lulus','Belum Dimulai','Draft')),'tertahan');
 });
 test('level 3 ongoing is not counted as a new ready task',()=>{
- assert.equal(bucket(packageWith('Lulus','Klarifikasi','Dalam Review')),'berjalan');
+ assert.equal(bucket(packageWith('Lulus','Klarifikasi','Dalam Review')),'tertahan');
  assert.equal(bucket(packageWith('Lulus','Lulus','Dalam Review')),'berjalan');
 });
 test('clarification and rejection do not count as ready',()=>{
@@ -57,4 +69,18 @@ test('directorate history shows only real current/snapshot states and never inve
  assert.equal(entries[1].status,'Lulus');
  assert.equal(entries[1].note,'Hasil lama tersimpan');
  assert.equal(JSON.stringify(p),before);
+});
+
+test('admin counts are exclusive and re-review status matches display',()=>{
+ const p=packageWith('Lulus','Lulus','Dalam Review');
+ p.audits[0].requiresReview=true;p.audits[2].requiresReview=true;
+ const rows=adminAuditRows({x:p});
+ assert.deepEqual(adminAuditCounts(rows),[0,0,2,1]);
+ assert.equal(effectiveAuditStatus(p.audits[2]),'Perlu Pemeriksaan Ulang');
+ assert.equal(p.audits[2].status,'Dalam Review');
+});
+test('missing operational documents block new and ongoing directorate work but retain history',()=>{
+ const p=packageWith('Lulus','Lulus','Dalam Review');p.submission.rawFileName='';
+ assert.equal(bucket(p),'tertahan');assert.equal(p.audits[2].status,'Dalam Review');
+ p.audits[2].status='Lulus';assert.equal(bucket(p),'riwayat');
 });

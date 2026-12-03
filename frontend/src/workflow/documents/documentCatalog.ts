@@ -1,4 +1,7 @@
-import {automaticFields,fieldsFor} from '../ba/docxEngine';
+import {scopedAutofill} from '../ba/scopedAutofill';
+import {canAutofillLiveSource} from '../ba/scopedSource';
+import {parseBaKey,parseBaAttachmentScope} from '../ba/documentIdentity';
+import {automaticFields,fieldsFor} from '../ba/baTemplateModel';
 import {technicalFields} from '../ba/technicalMapping';
 import {baFieldErrors} from '../ba/fieldValidation';
 import {periodRange} from '../stages/periodSchedule';
@@ -10,7 +13,7 @@ import {
 } from "../repository/evidenceLinks";
 import type { OperationalWorkflowState } from "../model";
 import { localPersistence } from "../repository/localPersistence";
-import { BA_TEMPLATES, type BaKind } from "../ba/docxEngine";
+import { BA_TEMPLATES, type BaKind } from "../ba/baTemplateModel";
 import {
   baKey,
   documentRepository,
@@ -61,6 +64,7 @@ export const documentStages: Record<
     category: "Audit & penerimaan",
   },
 };
+export const documentStageFor=(identity:Pick<BaIdentity,'kind'|'survey'>)=>identity.kind==='penerimaan'&&identity.survey==='Survei Pendahuluan'?{label:'Tahap 0',selection:'/entry:Persiapan & SPMK',category:'Persiapan'}:documentStages[identity.kind];
 export const isPeriodicBa = (kind: BaKind) =>
   ["konsistensi", "internal", "duaMingguan"].includes(kind);
 export function availablePeriods(state: OperationalWorkflowState) {
@@ -77,26 +81,16 @@ export function availablePeriods(state: OperationalWorkflowState) {
 /** Read existing identities without a migration, destructive index, or Cartesian product of empty drafts. */
 export function listPackageDocuments(state: OperationalWorkflowState) {
   const rows = [];
-  for (const key of localPersistence.keys?.() ?? []) {
-    const prefix = `jala-ba-source-v1:${state.project.id}:`;
-    if (!key.startsWith(prefix)) continue;
-    const suffix = key.slice(prefix.length),
-      match = /^([^:]+):(\d+):(.+):(\d+)$/.exec(suffix);
-    if (!match) continue;
-    const template = BA_TEMPLATES.find((t) => t.id === match[1]);
+  const evidenceKeys=new Set((state.baScopedEvidence??[]).map(e=>baKey(e.identity)));
+  for (const key of new Set([...(localPersistence.keys?.() ?? []),...evidenceKeys])) {
+    const identity = parseBaKey(key);
+    if (!identity || identity.packageId !== state.project.id) continue;
+    const template = BA_TEMPLATES.find(t => t.id === identity.kind);
     if (!template) continue;
-    const identity: BaIdentity = {
-      packageId: state.project.id,
-      kind: template.id,
-      period: Number(match[2]),
-      survey: match[3],
-      auditLevel: Number(match[4]),
-    };
-    if (identity.auditLevel < 1 || identity.auditLevel > 3) continue;
     const record = documentRepository.read(identity);
     if (!record || !record.draft || !Array.isArray(record.versions)) continue;
     const latest = record.versions.at(-1);
-    if (!latest && !Object.keys(record.draft).length) continue;
+    if (!latest && !Object.keys(record.draft).length&&!evidenceKeys.has(key)) continue;
     const actors = documentActors(identity),
       stale =
         !!latest?.sourceFingerprint &&
@@ -105,7 +99,7 @@ export function listPackageDocuments(state: OperationalWorkflowState) {
     const context=identity.period?{...state,cycle}:state;
     const range=identity.period?periodRange(state.project.id,identity.period,state.project.surveyStartDate,state.project.surveyEndDate):{start:state.project.surveyStartDate??'',end:state.project.surveyEndDate??''};
     const locked=latest?.status==='submitted-local'||latest?.status==='reviewed-local';
-    const values=locked?latest.fields:{...record.draft,...automaticFields(template,context,identity.survey as SurveyType,range,identity.auditLevel as 1|2|3),...technicalFields(template,context,identity.survey as SurveyType,range,identity.auditLevel)};
+    const values=locked?latest.fields:{...record.draft,...(canAutofillLiveSource(identity)?{...automaticFields(template,context,identity.survey as SurveyType,range,identity.auditLevel as 1|2|3),...technicalFields(template,context,identity.survey as SurveyType,range,identity.auditLevel)}:scopedAutofill(template,state,identity))};
     const missing=baFieldErrors(identity.kind,identity.survey as SurveyType,values).length;
     rows.push({
       missing,
@@ -113,10 +107,9 @@ export function listPackageDocuments(state: OperationalWorkflowState) {
       id: baKey(identity),
       identity,
       title: documentTitles[template.id],
-      stage: documentStages[template.id],
-      status:
-        DOCUMENT_STATUS_LABELS[latest?.status ?? "local-draft"] ??
-        "Status lama",
+      stage: documentStageFor(identity),
+      status: !latest && !Object.keys(record.draft).length ? "Belum dibuat" :
+        DOCUMENT_STATUS_LABELS[latest?.status ?? "local-draft"] ?? "Status lama",
       version: latest?.version ?? 0,
       stale,
       updatedAt: latest?.createdAt,
@@ -137,20 +130,8 @@ export function attachmentLocation(
   );
   if (!state) return undefined;
   const suffix = key.slice(state.project.id.length);
-  const match = /^:ba-([^:]+)-p(\d+)-(.+)-audit([123]):documents:/.exec(suffix);
-  const template = match
-    ? BA_TEMPLATES.find((item) => item.id === match[1])
-    : undefined;
-  const identity: BaIdentity | undefined =
-    match && template
-      ? {
-          packageId: state.project.id,
-          kind: template.id,
-          period: Number(match[2]),
-          survey: match[3],
-          auditLevel: Number(match[4]),
-        }
-      : undefined;
+  const identity = parseBaAttachmentScope(state.project.id,key);
+  const template = identity ? BA_TEMPLATES.find(item=>item.id===identity.kind) : undefined;
   const scope = key.includes(":documents:")
     ? key.slice(0, key.indexOf(":documents:"))
     : undefined;
@@ -170,7 +151,7 @@ export function attachmentLocation(
   };
   const stageMatch = /:stage([0-6])([ab])?/i.exec(suffix);
   const stage = identity
-    ? documentStages[identity.kind].label
+    ? documentStageFor(identity).label
     : source
       ? (phaseStages[source.phase] ?? "Tahap belum terpetakan")
       : stageMatch
@@ -178,7 +159,7 @@ export function attachmentLocation(
         : "Tahap belum terpetakan";
   const period = /::period-(\d+):/.exec(suffix)?.[1];
   const label = identity
-    ? `${template!.title} · ${documentStages[identity.kind].label} · ${identity.survey}${identity.period ? ` · Periode ${identity.period}` : ""}${identity.kind === "audit" ? ` · Audit ${identity.auditLevel}` : ""}`
+    ? `${template!.title} · ${documentStageFor(identity).label} · ${identity.survey}${identity.period ? ` · Periode ${identity.period}` : ""}${identity.kind === "audit" ? ` · Audit ${identity.auditLevel}` : ""}${identity.acceptanceScope?` · ${identity.acceptanceScope==='final'?'Penerimaan akhir':identity.acceptanceScope}`:""}${identity.activityRef?` · Kegiatan ${identity.activityRef}`:""}`
     : [
         stage,
         source?.survey,
@@ -191,6 +172,7 @@ export function attachmentLocation(
     packageId: state.project.id,
     packageName: state.project.packageName,
     identity,
+    sourceSurvey: source?.survey,
     label,
   };
 }

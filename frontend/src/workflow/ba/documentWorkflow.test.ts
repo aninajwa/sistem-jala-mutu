@@ -1,3 +1,4 @@
+import {CALIBRATION_REVIEW_SUBJECTS,calibrationSourceSignature} from '../calibrationReview';
 import {filledSourceFixture} from '../testing/sourceFixture';
 import {sourceDocumentKey} from '../sourceDocumentModel';
 import {STAGE3B_DOCX_CANDIDATES} from '../stage3bChecklistData.docx-candidate';
@@ -6,12 +7,12 @@ import assert from 'node:assert/strict';
 import {createDemoWorkflow} from '../demoScenario';
 import {documentActionErrors,documentFingerprint} from './documentWorkflow';
 import {baDecisionErrors} from './baRules';
-import {saveDocumentDraft,transitionDocument as rawTransitionDocument} from './documentService';
+import {saveDraftVersion,saveDocumentDraft,transitionDocument as rawTransitionDocument} from '../testing/documentServiceFixture';
 import {documentRepository,type BaIdentity} from './documentRepository';
 const P='Penyedia Jasa / Ketua Tim' as const,B='PIC Balai / Pengguna Jasa' as const;
 const identity:BaIdentity={packageId:'isolated',kind:'audit',period:0,survey:'IRI',auditLevel:1};
 import {sourceDocument} from '../sourceDocumentModel';
-import {BA_TEMPLATES,fieldsFor} from './docxEngine';
+import {BA_TEMPLATES,fieldsFor} from './baTemplateModel';
 import type {SurveyType} from '../model';
 function transitionDocument(...args:Parameters<typeof rawTransitionDocument>){const template=BA_TEMPLATES.find(item=>item.id===args[1].kind)!;const filled=Object.fromEntries(fieldsFor(template,args[1].survey as SurveyType).map(field=>[field.id,field.choices?.[0]??'Isian pengujian terisolasi']));args[3]={...filled,...args[3]};return rawTransitionDocument(...args);}
 function setup(){const memory=new Map<string,string>();Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(key:string)=>memory.get(key)??null,setItem:(key:string,value:string)=>memory.set(key,value),removeItem:(key:string)=>memory.delete(key)}});const state=createDemoWorkflow('complete');state.role=P;state.project.id=identity.packageId;for(const phase of ['audit','calibration','consistency','internal','periodic14','staged']){const d=sourceDocument('IRI',phase)!;const scope=phase==='audit'?identity.packageId+'::audit-1':identity.packageId;localStorage.setItem(sourceDocumentKey(scope,d.id),JSON.stringify(filledSourceFixture(d)));}return state;}
@@ -36,7 +37,7 @@ test('unsubmitted documents, missing fields, missing reasons and blocked gate ca
  assert.throws(()=>transitionDocument(state,identity,'submit',{},'hash',1,'',0),/isian/);
  transitionDocument(state,identity,'submit',{},'hash',0,'',0);
  assert.throws(()=>transitionDocument(state,identity,'reject',{},'hash',0,'',1),/alasan/);
- state.audits[0].status='Dalam Review';assert.throws(()=>transitionDocument(state,identity,'approve',{},'hash',0,'',1),/belum lulus/);
+ state.audits[0].status='Dalam Review';assert.throws(()=>transitionDocument(state,identity,'approve',{},'hash',0,'',1),/Keputusan audit.*belum tercatat/);
 });
 test('stale source and stale revision are rejected; rejection preserves the submitted fields',()=>{
  const state=setup();transitionDocument(state,identity,'submit',{result:'lama'},'hash',0,'',0);state.productionTests.IRI.coefficientVariation=20;
@@ -87,10 +88,17 @@ for(const kind of ['duaMingguan','bertahap'] as const){
 
 test('final acceptance BA draft readiness follows stage-5 audits, never final acceptance flag',()=>{
  const state=setup(),acceptance={...identity,kind:'penerimaan' as const};
+ // Synthetic single-survey acceptance fixture: preserve the real production guard.
+ state.project.surveyTypes=['IRI'];
+ const review={result:'Sesuai' as const,note:'Pemeriksaan uji',evidenceReference:'BA-UJI',reviewedAt:state.simulationDate,reviewer:B,sourceSignature:calibrationSourceSignature(state,'IRI')};
+ state.calibrationReviews={IRI:{...review,subject:'Hasil kalibrasi',sections:Object.fromEntries(CALIBRATION_REVIEW_SUBJECTS.map(subject=>[subject,review]))}};
  state.acceptance.finalAcceptance=false;
  state.submission.validationStatus='VALID';
  state.audits.forEach(a=>{a.status='Lulus';a.requiresReview=false;});
  assert.deepEqual(baDecisionErrors(state,'penerimaan',1),[]);
+ const savedReviews=state.calibrationReviews;state.calibrationReviews={};
+ assert.ok(baDecisionErrors(state,'penerimaan',1).length>0,'Missing calibration review blocks acceptance');
+ state.calibrationReviews=savedReviews;
  state.audits[2].requiresReview=true;
  assert.ok(baDecisionErrors(state,'penerimaan',1).length>0);
  assert.ok(documentActionErrors(state,acceptance,'submit',undefined,0,'').length>0);
@@ -100,4 +108,78 @@ test('final acceptance BA draft readiness follows stage-5 audits, never final ac
  state.audits[1].status='Lulus';
  state.submission.validationStatus='Draft';
  assert.ok(baDecisionErrors(state,'penerimaan',1).length>0);
+});
+
+ test('explicit draft checkpoint persists the exact saved fields',()=>{
+ const state=setup();saveDocumentDraft(state,identity,{name:'lama'});
+ const saved=saveDraftVersion(state,identity,{name:'baru'},'hash',0);
+ assert.deepEqual(documentRepository.read(identity).draft,saved.fields);
+ });
+ test('review cannot silently substitute the submitted template or source fingerprint',()=>{
+ const state=setup();const submitted=transitionDocument(state,identity,'submit',{},'hash',0,'',0);
+ assert.throws(()=>transitionDocument(state,identity,'approve',{},'different',0,'',1),/Template BA berubah/);
+ state.productionTests.IRI.coefficientVariation=20;
+ const rejected=transitionDocument(state,identity,'reject',{},'different',0,'Data berubah',1);
+ assert.equal(rejected.templateHash,submitted.templateHash);assert.equal(rejected.sourceFingerprint,submitted.sourceFingerprint);assert.deepEqual(rejected.sourceSnapshot,JSON.parse(JSON.stringify(submitted.sourceSnapshot)));
+ });
+ test('unknown BA identity cannot save a draft',()=>{
+ const state=setup();const invalid={...identity,kind:'unknown'} as unknown as BaIdentity;
+ assert.throws(()=>saveDocumentDraft(state,invalid,{}),/Format BA/);
+ });
+
+
+test('DM-01: adverse audit can be recorded without changing audit status or signing the BA',()=>{
+ const state=setup();state.audits[0].status='Ditolak';state.audits[0].decisionNote='Temuan sumber harus diperbaiki';
+ transitionDocument(state,identity,'submit',{},'hash',0,'',0);
+ assert.throws(()=>transitionDocument(state,identity,'approve',{},'hash',0,'',1),/tindak lanjut audit ditolak/);
+ const before=JSON.stringify(state);
+ const reviewed=transitionDocument(state,identity,'approve',{},'hash',0,'Tindak lanjut temuan',1);
+ assert.equal(reviewed.status,'reviewed-local');assert.equal(reviewed.officiallySigned,false);
+ assert.equal(state.audits[0].status,'Ditolak');assert.equal(JSON.stringify(state),before);
+});
+test('DM-01: adverse audit requires a source decision note and current review',()=>{
+ const state=setup();state.audits[0].status='Ditolak';state.audits[0].decisionNote='';
+ assert.match(baDecisionErrors(state,'audit',1).join(' '),/Alasan/);
+ state.audits[0].decisionNote='Temuan';state.audits[0].requiresReview=true;
+ assert.match(baDecisionErrors(state,'audit',1).join(' '),/review ulang/);
+ state.audits[0].requiresReview=false;assert.deepEqual(baDecisionErrors(state,'audit',1),[]);
+});
+
+test('preliminary BA records a local decision before Stage 5 without approving Stage 0 or Stage 6',()=>{
+ const state=setup();state.role=B;state.project.preparation.reportApproval='Draft';state.acceptance.finalAcceptance=false;state.audits.forEach(a=>a.status='Belum Dimulai');
+ const id:BaIdentity={...identity,kind:'penerimaan',survey:'Survei Pendahuluan'};
+ const before=JSON.stringify(state);const template=BA_TEMPLATES.find(t=>t.id==='penerimaan')!;
+ const fields={...Object.fromEntries(fieldsFor(template,'Survei Pendahuluan').map(f=>[f.id,f.choices?.[0]??'Data uji'])),__year:'2026'};
+ rawTransitionDocument(state,id,'submit',fields,template.sha256,0,'',0);
+ rawTransitionDocument(state,id,'approve',fields,template.sha256,0,'Pemeriksaan dokumen',1);
+ assert.equal(documentRepository.read(id).versions.at(-1)?.status,'reviewed-local');
+ assert.equal(JSON.stringify(state),before);
+});
+test('preliminary BA fingerprint isolates production and final acceptance changes but detects preparation changes',()=>{
+ const state=setup();const id:BaIdentity={...identity,kind:'penerimaan',survey:'Survei Pendahuluan'};
+ const before=documentFingerprint(state,id);state.acceptance.finalAcceptance=!state.acceptance.finalAcceptance;state.productionTests.IRI.trialKm+=1;
+ assert.equal(documentFingerprint(state,id),before);state.project.preparation.reviewerNote='Perubahan persiapan';assert.notEqual(documentFingerprint(state,id),before);
+});
+
+import {assignmentMasterOptions,assignmentToolSnapshot,assignmentPersonSnapshot} from '../../admin/masterOperational';
+import {registryRows,changeLocalMasterStatus,updateLocalMasterEntry,MASTER_REGISTRY_KEY,type MasterEntry} from '../../admin/masterRegistry';
+import {builtinMasterId} from '../../admin/masterReference';
+test('master edits and deactivation do not rewrite submitted BA or package calibration identity',()=>{
+ const state=setup();const org=state.project.contractor;
+ const entries:MasterEntry[]=[{id:'tool1',category:'Alat survei',name:'Alat Uji',fields:{surveyId:builtinMasterId('Jenis survei','IRI'),nomorSeri:'SERIAL-UJI',penyedia:org},createdAt:'old'},{id:'person1',category:'Personel',name:'Personel Uji',fields:{penyedia:org},createdAt:'old'}];
+ const rows=registryRows([],['IRI'],[],entries),opts=assignmentMasterOptions(rows,'IRI',org);
+ const original=state.calibrations.find(r=>r.surveyType==='IRI')!;
+ // Capture identity, then add explicit test evidence independently of master identity.
+ const calibration={...original,...assignmentToolSnapshot(opts.tools[0]),...assignmentPersonSnapshot(opts.people[0]),year:2026,condition:'Baik',lastCalibrated:'2026-01-01',dueDate:'2027-12-31',qualificationValid:true,trainingVerified:true,certificateReference:'BA-UJI',standardReference:'STANDAR-UJI'};
+ state.calibrations=state.calibrations.map(r=>r.id===original.id?calibration:r);
+ localStorage.setItem(MASTER_REGISTRY_KEY,JSON.stringify(entries));
+ const calIdentity={...identity,kind:'kalibrasi' as const};
+ const fingerprint=documentFingerprint(state,calIdentity),reviewFingerprint=calibrationSourceSignature(state,'IRI');
+ transitionDocument(state,calIdentity,'submit',{serial:'SERIAL-UJI',person:'Personel Uji'},'hash',0,'',0);
+ const submitted=structuredClone(documentRepository.read(calIdentity));
+ const edited=updateLocalMasterEntry(entries,'tool1',{penyedia:'Organisasi lain'},rows);localStorage.setItem(MASTER_REGISTRY_KEY,JSON.stringify(changeLocalMasterStatus(edited,'person1','Nonaktif')));
+ assert.equal(documentFingerprint(state,calIdentity),fingerprint);assert.equal(calibrationSourceSignature(state,'IRI'),reviewFingerprint);
+ assert.deepEqual(documentRepository.read(calIdentity),submitted);
+ assert.equal(state.calibrations.find(r=>r.id===original.id)?.serialNumber,'SERIAL-UJI');
+ assert.equal(state.calibrations.find(r=>r.id===original.id)?.equipmentMasterRef,'tool1');
 });

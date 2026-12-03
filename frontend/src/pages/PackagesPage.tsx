@@ -21,7 +21,6 @@ import {
   MapPin,
   Search,
   ClipboardList,
-  FolderOpen,
   Archive,
   Plus,
 } from "lucide-react";
@@ -65,8 +64,8 @@ function LocalPackagesPage({
     serverPackageStatuses ? serverPackageStatusLabel(serverPackageStatuses[s.project.id]) : packageStatus(s);
   const waitingOf = (s: OperationalWorkflowState) =>
     serverPackageStatuses ? serverStageText(serverStages?.[s.project.id]) : packageWaitingFor(s);
-  const [compact, setCompact] = useState(false);
   const provider = role === "Penyedia Jasa / Ketua Tim";
+  const [compact, setCompact] = useState(false);
   const [search, setSearch] = useState("");
   const [balai, setBalai] = useState("");
   const [status, setStatus] = useState("");
@@ -151,13 +150,13 @@ function LocalPackagesPage({
               <option key={v}>{v}</option>
             ))}
           </select>
-          {!provider && <button
+          <button
             className="btn"
             aria-pressed={compact}
             onClick={() => setCompact(!compact)}
           >
             {compact ? "Tampilan kartu" : "Tampilan ringkas"}
-          </button>}
+          </button>
         </div>
       </FilterPanel>
       <div className="b-catalog-caption">

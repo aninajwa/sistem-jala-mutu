@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { ShieldCheck } from "lucide-react";
 import type { PageProps } from "../../types";
@@ -11,7 +11,6 @@ export const empty = (
     Belum ada data tercatat pada cakupan dan filter ini.
   </div>
 );
-
 export type ChartRow = { name: string; value: number };
 export function ChartDetail({
   name,
@@ -41,9 +40,11 @@ export function ChartDetail({
 export function Columns({
   rows,
   unit = "rekaman",
+  detail,
 }: {
   rows: ChartRow[];
   unit?: string;
+  detail?: (name: string) => ReactNode;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   if (!rows.length) return empty;
@@ -81,13 +82,14 @@ export function Columns({
           onClose={() => setSelected(null)}
         />
       )}
+      {active && detail && <div className="bi-record-detail">{detail(active.name)}</div>}
       <p className="ds-chart-note">
         Pilih kolom untuk melihat rincian jumlah {unit}.
       </p>
     </div>
   );
 }
-export function Bars({ rows, unit = "rekaman" }: { rows: ChartRow[]; unit?: string }) {
+export function Bars({ rows, unit = "rekaman", detail }: { rows: ChartRow[]; unit?: string; detail?: (name: string) => ReactNode }) {
   const [selected, setSelected] = useState<string | null>(null);
   if (!rows.length) return empty;
   const max = Math.max(1, ...rows.map((r) => r.value));
@@ -123,11 +125,12 @@ export function Bars({ rows, unit = "rekaman" }: { rows: ChartRow[]; unit?: stri
           onClose={() => setSelected(null)}
         />
       )}
+      {active && detail && <div className="bi-record-detail">{detail(active.name)}</div>}
       <p className="ds-chart-note">Pilih kategori untuk melihat rincian.</p>
     </div>
   );
 }
-export function Trend({ rows }: { rows: { label: string; records: number }[] }) {
+export function Trend({ rows, detail, label = "Rekaman survei" }: { rows: { label: string; records: number }[]; detail?: (month: string) => ReactNode; label?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   if (!rows.length) return empty;
   const max = Math.max(1, ...rows.map((r) => r.records));
@@ -151,7 +154,7 @@ export function Trend({ rows }: { rows: { label: string; records: number }[] }) 
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label="Tren rekaman survei per bulan"
+        aria-label={`${label} per bulan`}
       >
         {[0, 0.5, 1].map((t) => (
           <g key={t}>
@@ -178,7 +181,7 @@ export function Trend({ rows }: { rows: { label: string; records: number }[] }) 
           <polyline
             points={points}
             fill="none"
-            stroke="#1686c6"
+            stroke="#438B96"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -190,12 +193,12 @@ export function Trend({ rows }: { rows: { label: string; records: number }[] }) 
               cx={x(i)}
               cy={y(r.records)}
               r="5"
-              fill={selected === r.label ? "#ef9b42" : "#1686c6"}
+              fill={selected === r.label ? "#C49A59" : "#438B96"}
               stroke="white"
               strokeWidth="2"
             >
               <title>
-                {r.label}: {r.records} rekaman
+                {r.label}: {r.records}
               </title>
             </circle>
             <text
@@ -240,14 +243,15 @@ export function Trend({ rows }: { rows: { label: string; records: number }[] }) 
           onClose={() => setSelected(null)}
         />
       )}
+      {active && detail && <div className="bi-record-detail">{detail(active.label)}</div>}
       <p className="ds-chart-note">
-        Rekaman tercatat per bulan, bukan tren tingkat kelulusan. Pilih bulan
+        Rekaman tercatat per bulan. Pilih bulan
         untuk rincian.
       </p>
     </div>
   );
 }
-export function Donut({ open, closed }: { open: number; closed: number }) {
+export function Donut({ open, closed, detail }: { open: number; closed: number; detail?: (status: "Terbuka" | "Ditutup") => ReactNode }) {
   const [selected, setSelected] = useState<"Terbuka" | "Ditutup" | null>(null);
   const total = open + closed;
   if (!total) return empty;
@@ -259,7 +263,7 @@ export function Donut({ open, closed }: { open: number; closed: number }) {
         role="img"
         aria-label={`${closed} ditutup dari ${total} kasus`}
         style={{
-          background: `conic-gradient(#159c90 0 ${pct}%,#ef9b42 ${pct}% 100%)`,
+          background: `conic-gradient(#398D85 0 ${pct}%,#C49A59 ${pct}% 100%)`,
         }}
       >
         <div className="ds-donut-hole">
@@ -270,8 +274,8 @@ export function Donut({ open, closed }: { open: number; closed: number }) {
       <div className="ds-donut-legend">
         {(
           [
-            { name: "Terbuka", value: open, color: "#ef9b42" },
-            { name: "Ditutup", value: closed, color: "#159c90" },
+            { name: "Terbuka", value: open, color: "#C49A59" },
+            { name: "Ditutup", value: closed, color: "#398D85" },
           ] as const
         ).map((r) => (
           <button
@@ -298,6 +302,7 @@ export function Donut({ open, closed }: { open: number; closed: number }) {
             unit="kasus"
             onClose={() => setSelected(null)}
           />
+          {detail && <div className="bi-record-detail">{detail(selected)}</div>}
         </div>
       )}
     </div>
@@ -313,7 +318,7 @@ export function StatusStack({
   const [selected, setSelected] = useState<string | null>(null);
   const total = rows.reduce((n, r) => n + r.value, 0);
   if (!total) return empty;
-  const palette = ["#ef9b42", "#139f96", "#1686c6", "#a785c8"];
+  const palette = ["#C49A59", "#398D85", "#438B96", "#708C9C"];
   const active = rows.find((r) => r.name === selected);
   return (
     <div className="panel-body ds-stack">
@@ -334,7 +339,7 @@ export function StatusStack({
               onClick={() => setSelected(selected === r.name ? null : r.name)}
               style={{
                 width: `${(r.value / total) * 100}%`,
-                background: palette[i % palette.length],
+                background: palette[rows.indexOf(r) % palette.length],
               }}
               className="ds-stack-segment"
             />
@@ -577,8 +582,8 @@ export function SurveyInspectionPanel({
                                   </small>
                                   <small>
                                     {r.evidenceReferences.length
-                                      ? `Referensi bukti tercatat (${r.evidenceReferences.length}) · status lokal ditampilkan di bawah; keabsahan dan server belum diverifikasi`
-                                      : "Status bukti: belum ada referensi eksplisit pada keputusan review"}
+                                      ? `${r.evidenceReferences.length} referensi bukti`
+                                      : "Belum ada referensi bukti"}
                                   </small>
                                   {r.evidenceReferences.map((ref) => (
                                     <ReviewEvidenceLocalStatus
@@ -710,3 +715,4 @@ export function AttentionList({
     </div>
   );
 }
+

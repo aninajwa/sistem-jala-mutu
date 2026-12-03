@@ -1,3 +1,4 @@
+import {workflowTrail,proposalSnapshot,trailDisplayFields} from "../admin/adminTrail";
 import { FilterPanel } from "../design/b/FilterPanel";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -15,20 +16,23 @@ import {
   MASTER_REGISTRY_KEY,
   parseRegistry,
   registryRows,
+  activeMasterRows,
 } from "../admin/masterRegistry";
-import { describePermission } from "../admin/accessPolicy";
+import { ADMIN_READ_FIXTURE_KEY, parseAdminReadModel } from "../admin/adminReadModel";
+import { validateAssignmentConsistency, proposalBalaiLookup, proposalBalaiAliasError } from "../admin/assignmentConsistency";
+import { moduleAreas, moduleAccess } from "../admin/moduleAccess";
 import type { PageProps } from "../types";
 import {
-  accessAreas,
   adminAccessRoles,
   filterTrail,
-  operationsFor,
   trailCsv,
   type AdminAccessRole,
 } from "../admin/accessPolicy";
 import {
   ACCOUNT_DRAFT_KEY,
   createAccountDraft,
+  finalizeAssignments,
+  validateProposalReferences,
   parseAccountDrafts,
   roleAssignmentLabel,
   scopeForRole,
@@ -38,25 +42,28 @@ import {
 } from "../admin/accountDrafts";
 
 const subpages = [
-  { id: "Pengguna", label: "Pengguna & Peran" },
+  { id: "Pengguna", label: "Pengguna & Penugasan" },
   { id: "Hak akses", label: "Hak Akses" },
   { id: "Jejak aktivitas", label: "Jejak Aktivitas" },
+  { id: "Keamanan akun", label: "Keamanan Akun" },
+  { id: "Riwayat backup", label: "Riwayat Backup" },
 ] as const;
-const nameOf = (op: string) =>
-  (
-    ({
-      lihat: "Lihat",
-      tulis: "Isi/Ubah",
-      setujui: "Putuskan",
-      kelola: "Kelola",
-    }) as Record<string, string>
-  )[op] ?? op;
-
 export default function AuditPage(p: PageProps) {
   const selected =
     subpages.find((tab) => tab.id === p.activeTab)?.id ?? "Pengguna";
   const [selectedRole, setSelectedRole] = useState<AdminAccessRole>("Admin");
+  const [adminRead] = useState(()=>{try{return import.meta.env.DEV && import.meta.env.VITE_ADMIN_FIXTURE === "true" ? parseAdminReadModel(sessionStorage.getItem(ADMIN_READ_FIXTURE_KEY)) : null;}catch{return null;}});
+  const [backupQuery,setBackupQuery]=useState("");
+  const [loginResult,setLoginResult]=useState("");
+  const [securityQuery,setSecurityQuery]=useState("");
+  const securityMatches=(id:string,username:string)=>[id,username].some(v=>v.toLowerCase().includes(securityQuery.trim().toLowerCase()));
+  const securityRows=adminRead?.accounts.filter(a=>securityMatches(a.id,a.username))??[];
+  const loginRows=adminRead?.logins.filter(l=>(!loginResult||String(l.berhasil)===loginResult)&&securityMatches(l.userId,adminRead?.accounts.find(a=>a.id===l.userId)?.username??l.userId))??[];
+  const [userQuery, setUserQuery] = useState("");
+  const [userRole, setUserRole] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [trailQuery, setTrailQuery] = useState("");
+  const [trailResult, setTrailResult] = useState("");
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<AccountDraft[]>(() => {
     try {
@@ -69,6 +76,7 @@ export default function AuditPage(p: PageProps) {
   const [proposalName, setProposalName] = useState("");
   const [proposalEmail, setProposalEmail] = useState("");
   const [proposalOrganization, setProposalOrganization] = useState("");
+  const [proposalPersonnel, setProposalPersonnel] = useState("");
   const [proposalRole, setProposalRole] = useState<AdminAccessRole>(
     "Penyedia Jasa / Ketua Tim",
   );
@@ -78,37 +86,44 @@ export default function AuditPage(p: PageProps) {
   const [proposalAssignments, setProposalAssignments] = useState<
     ProposedAssignment[]
   >([]);
+  const [assignmentPending,setAssignmentPending] = useState(false);
   const [proposalError, setProposalError] = useState("");
   const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
   // Berkas pilihan hanya berasal dari data master dan daftar paket aplikasi.
-  const balaiRefs = useMemo(() => {
+  const masterRefs = useMemo(() => {
     let entries: ReturnType<typeof parseRegistry> = [];
     try {
       entries = parseRegistry(localStorage.getItem(MASTER_REGISTRY_KEY));
     } catch {
       /* Data master belum tersedia. */
     }
-    return registryRows(balais, surveiTypes, p.store.docs, entries)
-      .filter((row) => row.category === "Balai & wilayah")
-      .map((row) => ({ id: row.id, name: row.name }));
+    return registryRows(balais, surveiTypes, p.store.docs, entries);
   }, [p.store.docs]);
+  const balaiRefs = masterRefs.filter(row => row.category === "Balai & wilayah");
+  const personnelRefs = masterRefs.filter(row => row.category === "Personel");
+  const balaiLookup = proposalBalaiLookup(masterRefs);
+  const activeBalaiRefs = activeMasterRows(balaiRefs).filter(r=>balaiLookup.get(r.id)?.id===r.id);
+  const activePersonnelRefs = activeMasterRows(personnelRefs);
   const packageRefs = useMemo(
     () =>
       Object.entries(p.packages).map(([id, state]) => ({
         id,
         name: state.project.packageName || id,
+        contractor: state.project.contractor, balai: state.project.balai,
       })),
     [p.packages],
   );
+  const orgName = proposalOrganization.trim().toLocaleLowerCase("id-ID");
+  const matchesOrg = (value: string) => !orgName || !value.trim() || value.trim().toLocaleLowerCase("id-ID") === orgName;
   const scopeOptions =
     proposalScopeType === "balai"
-      ? balaiRefs
+      ? activeBalaiRefs.filter(x=>matchesOrg(x.name))
       : proposalScopeType === "paket"
-        ? packageRefs
+        ? packageRefs.filter(x=>matchesOrg(proposalRole === "Penyedia Jasa / Ketua Tim" ? x.contractor : x.balai))
         : [];
   const assignmentDisplay = (a: ProposedAssignment) => {
     if (a.scopeType === "balai")
-      return `${a.role} · Balai: ${balaiRefs.find((x) => x.id === a.scopeRef)?.name ?? a.scopeRef}`;
+      return `${a.role} · Balai: ${balaiLookup.get(a.scopeRef)?.name ?? a.scopeRef}`;
     if (a.scopeType === "paket")
       return `${a.role} · Paket: ${packageRefs.find((x) => x.id === a.scopeRef)?.name ?? a.scopeRef}`;
     return roleAssignmentLabel(a);
@@ -118,9 +133,10 @@ export default function AuditPage(p: PageProps) {
       sessionStorage.setItem(ACCOUNT_DRAFT_KEY, JSON.stringify(next));
     } catch {
       setProposalError("Penyimpanan usulan tidak tersedia pada sesi ini.");
-      return;
+      return false;
     }
     setDrafts(next);
+    return true;
   };
   const appendAssignment = () => {
     const next = {
@@ -147,33 +163,45 @@ export default function AuditPage(p: PageProps) {
         (a) =>
           a.role === next.role &&
           a.scopeType === next.scopeType &&
-          a.scopeRef.toLowerCase() === next.scopeRef.toLowerCase(),
+          (next.scopeType === "balai" ? balaiLookup.get(a.scopeRef)?.id === balaiLookup.get(next.scopeRef)?.id : a.scopeRef.toLowerCase() === next.scopeRef.toLowerCase()),
       )
     ) {
       setProposalError("Penugasan yang sama sudah tercatat.");
       return;
     }
     setProposalAssignments([...proposalAssignments, next]);
+    setAssignmentPending(false);
     setProposalScopeRef("");
     setProposalError("");
   };
   const saveProposal = () => {
     try {
-      const candidate = createAccountDraft(
-        {
+      const input = {
           username: proposalName,
           email: proposalEmail,
           organization: proposalOrganization,
-          assignments: proposalAssignments,
-        },
-        drafts,
-        crypto.randomUUID(),
-        new Date().toISOString(),
+          assignments: finalizeAssignments(proposalAssignments, {role:proposalRole, scopeType:proposalScopeType, scopeRef:proposalScopeRef}, assignmentPending),
+          personnelRef: proposalPersonnel || undefined,
+        };
+      const aliasError=proposalBalaiAliasError(input,balaiLookup);
+      if(aliasError) throw new Error(aliasError);
+      const referenceError = validateProposalReferences(input,{balai:[...balaiLookup].filter(([,x])=>x.status==="Aktif").map(([id])=>id),paket:packageRefs.map(x=>x.id),personnel:activePersonnelRefs.map(x=>x.id)});
+      if(referenceError) throw new Error(referenceError);
+      const consistencyError=validateAssignmentConsistency(input,{packages:packageRefs,balais:[...balaiLookup].map(([id,row])=>({id,name:row.name})),personnel:personnelRefs.map(x=>({id:x.id,organization:x.fields.penyedia}))});
+      if(consistencyError) throw new Error(consistencyError);
+      const candidate = createAccountDraft(input,
+        drafts.filter(d=>d.id!==editingId),
+        editingId ?? crypto.randomUUID(),
+        drafts.find(d=>d.id===editingId)?.createdAt ?? new Date().toISOString(),
       );
-      persistDrafts([...drafts, candidate]);
+      if (!persistDrafts(editingId ? drafts.map(d=>d.id===editingId?candidate:d) : [...drafts, candidate])) return;
+      p.record(editingId ? "Ubah usulan akun" : "Tambah usulan akun", candidate.id + " · " + candidate.username, {oldValue:proposalSnapshot(drafts.find(d=>d.id===editingId)),newValue:proposalSnapshot(candidate)});
+      setAssignmentPending(false);
+      setEditingId(null);
       setProposalName("");
       setProposalEmail("");
       setProposalOrganization("");
+      setProposalPersonnel("");
       setProposalAssignments([]);
       setProposalError("");
       setShowProposalForm(false);
@@ -185,18 +213,21 @@ export default function AuditPage(p: PageProps) {
       );
     }
   };
+  const visibleDrafts = drafts.filter(d=>(!userRole || d.assignments.some(a=>a.role===userRole)) && [d.username,d.email,d.organization,...d.assignments.map(assignmentDisplay)].some(v=>v.toLowerCase().includes(userQuery.trim().toLowerCase())));
+  const editDraft = (d:AccountDraft) => {setAssignmentPending(false);setProposalScopeRef("");setProposalRole(d.assignments[0].role);setProposalScopeType(d.assignments[0].scopeType);setEditingId(d.id);setProposalName(d.username);setProposalEmail(d.email);setProposalOrganization(d.organization);setProposalPersonnel(d.personnelRef ?? "");setProposalAssignments(d.assignments);setProposalError("");setSelectedDraftId(null);setShowProposalForm(true);};
   const selectedDraft = drafts.find((d) => d.id === selectedDraftId) ?? null;
   const exampleIds = useMemo(
     () => new Set(demoStoreSeed.logs.map((log) => log.id)),
     [],
   );
+  const allTrailRows = useMemo(()=>[...p.store.logs.filter(log=>!exampleIds.has(log.id)),...workflowTrail(p.packages)], [p.store.logs,p.packages,exampleIds]);
   const rows = useMemo(
     () =>
       filterTrail(
-        p.store.logs.filter((log) => !exampleIds.has(log.id)),
+        allTrailRows.filter((log) => !trailResult || log.hasil === trailResult),
         trailQuery,
       ),
-    [p.store.logs, trailQuery, exampleIds],
+    [allTrailRows, trailQuery, trailResult],
   );
   const detail = rows.find((log) => log.id === selectedLogId) ?? null;
   const closeDetail = () => {
@@ -226,30 +257,13 @@ export default function AuditPage(p: PageProps) {
 
   return (
     <div className="b-admin-workspace" data-testid="admin-access-workspace">
+      <style>{`.b-admin-workspace .b-module-kicker{display:none}`}</style>
       <PageHeading
-        label="Administrasi & Akses"
-        detail="Pengguna, kewenangan peran, dan riwayat aktivitas"
+        label={subpages.find(tab => tab.id === selected)?.label ?? "Pengguna & Penugasan"}
+        detail={selected === "Pengguna" ? "Kelola usulan identitas dan penugasan pengguna." : selected === "Hak akses" ? "Kewenangan baca, tulis dan setujui per modul." : selected === "Jejak aktivitas" ? "Telusuri rekaman aktivitas pengguna." : selected === "Keamanan akun" ? "Status keamanan dan riwayat login." : "Riwayat pencadangan data paket."}
       />
-      <div
-        className="toolbar"
-        role="tablist"
-        aria-label="Bagian Administrasi dan Akses"
-        style={{ marginBottom: 16, flexWrap: "wrap" }}
-      >
-        {subpages.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={selected === tab.id}
-            className={`btn ${selected === tab.id ? "primary" : ""}`}
-            onClick={() => p.setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
 
+      {adminRead && <p className="subtle">Data uji administrasi</p>}
       {selected === "Pengguna" && (
         <>
           <div
@@ -292,13 +306,14 @@ export default function AuditPage(p: PageProps) {
             </div>
           </div>
           <Section
-            title="Usulan akun dan penugasan"
+            title="Daftar pengguna"
             icon={Users}
             extra={
               <button
                 className="btn primary"
                 type="button"
                 onClick={() => {
+                  setAssignmentPending(false);setProposalRole("Penyedia Jasa / Ketua Tim");setProposalScopeType("paket");setEditingId(null); setProposalName(""); setProposalEmail(""); setProposalOrganization(""); setProposalPersonnel(""); setProposalAssignments([]); setProposalScopeRef("");
                   setShowProposalForm((v) => !v);
                   setProposalError("");
                 }}
@@ -311,7 +326,7 @@ export default function AuditPage(p: PageProps) {
           >
             <div className="panel-body">
               <p className="subtle">
-                Usulan tersimpan sebagai persiapan akun. Akun belum aktif.
+                Usulan akun belum aktif.
               </p>
               {showProposalForm && (
                 <div
@@ -323,7 +338,7 @@ export default function AuditPage(p: PageProps) {
                     margin: "14px 0",
                   }}
                 >
-                  <h3 style={{ marginBottom: 12 }}>Tambah usulan akun</h3>
+                  <h3 style={{ marginBottom: 12 }}>{editingId ? "Ubah usulan akun" : "Tambah usulan akun"}</h3>
                   <div className="grid-two">
                     <div className="field">
                       <label htmlFor="proposed-username">Username *</label>
@@ -354,8 +369,15 @@ export default function AuditPage(p: PageProps) {
                         onChange={(e) =>
                           setProposalOrganization(e.target.value)
                         }
-                        placeholder="Nama instansi"
+                        placeholder="Nama sesuai Balai atau organisasi paket"
                       />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="proposed-personnel">Personel terkait (opsional)</label>
+                      <select id="proposed-personnel" value={proposalPersonnel} onChange={e=>setProposalPersonnel(e.target.value)}>
+                        <option value="">Tidak ditautkan</option>
+                        {activePersonnelRefs.map(row=><option key={row.id} value={row.id}>{row.name}{row.fields.penyedia ? ` · ${row.fields.penyedia}` : ""}</option>)}
+                      </select>
                     </div>
                   </div>
                   <h3 style={{ margin: "14px 0 8px" }}>
@@ -369,6 +391,7 @@ export default function AuditPage(p: PageProps) {
                         value={proposalRole}
                         onChange={(e) => {
                           const role = e.target.value as AdminAccessRole;
+                          setAssignmentPending(true);
                           setProposalRole(role);
                           setProposalScopeType(scopeForRole[role][0]);
                           setProposalScopeRef("");
@@ -387,6 +410,7 @@ export default function AuditPage(p: PageProps) {
                         id="proposed-scope"
                         value={proposalScopeType}
                         onChange={(e) => {
+                          setAssignmentPending(true);
                           setProposalScopeType(
                             e.target.value as ProposedAssignment["scopeType"],
                           );
@@ -411,7 +435,7 @@ export default function AuditPage(p: PageProps) {
                         <select
                           id="proposed-scope-ref"
                           value={proposalScopeRef}
-                          onChange={(e) => setProposalScopeRef(e.target.value)}
+                          onChange={(e) => {setAssignmentPending(true);setProposalScopeRef(e.target.value);}}
                           disabled={scopeOptions.length === 0}
                         >
                           <option value="">
@@ -505,14 +529,14 @@ export default function AuditPage(p: PageProps) {
                   </div>
                 </div>
               )}
-              {drafts.length === 0 ? (
+              <div className="grid-two" style={{marginBottom:12}}>
+                <div className="field"><label htmlFor="admin-user-query">Cari pengguna</label><input id="admin-user-query" value={userQuery} onChange={e=>setUserQuery(e.target.value)} placeholder="Nama, email, instansi atau paket" /></div>
+                <div className="field"><label htmlFor="admin-user-role">Peran pengguna</label><select id="admin-user-role" value={userRole} onChange={e=>setUserRole(e.target.value)}><option value="">Semua peran</option>{adminAccessRoles.map(r=><option key={r}>{r}</option>)}</select></div>
+              </div>
+              {visibleDrafts.length === 0 ? (
                 <div className="empty" data-testid="admin-users-empty">
                   <Users size={22} />
-                  <strong>Belum ada usulan akun</strong>
-                  <span>
-                    Tambahkan usulan akun untuk menyiapkan identitas dan
-                    penugasan pengguna.
-                  </span>
+                  <strong>{drafts.length ? "Tidak ada usulan yang cocok" : "Belum ada usulan akun"}</strong>
                 </div>
               ) : (
                 <div className="table-wrap">
@@ -527,14 +551,14 @@ export default function AuditPage(p: PageProps) {
                       </tr>
                     </thead>
                     <tbody>
-                      {drafts.map((d) => (
+                      {visibleDrafts.map((d) => (
                         <tr key={d.id}>
                           <td>
                             <strong>{d.username}</strong>
                             <div className="subtle">{d.email}</div>
                           </td>
                           <td>{d.organization}</td>
-                          <td>{d.assignments.length} peran/cakupan</td>
+                          <td>{d.assignments.map(assignmentDisplay).join("; ")}</td>
                           <td>Belum aktif</td>
                           <td>
                             <div className="toolbar">
@@ -545,13 +569,13 @@ export default function AuditPage(p: PageProps) {
                               >
                                 Detail
                               </button>
+                              <button className="btn sm" type="button" onClick={()=>editDraft(d)}>Ubah</button>
                               <button
                                 className="btn sm"
                                 type="button"
                                 onClick={() => {
-                                  persistDrafts(
-                                    drafts.filter((x) => x.id !== d.id),
-                                  );
+                                  if (!persistDrafts(drafts.filter((x) => x.id !== d.id))) return;
+                                  p.record("Hapus usulan akun", d.id + " · " + d.username, {oldValue:proposalSnapshot(d)});
                                   if (selectedDraftId === d.id)
                                     setSelectedDraftId(null);
                                 }}
@@ -568,36 +592,6 @@ export default function AuditPage(p: PageProps) {
                   </table>
                 </div>
               )}
-            </div>
-          </Section>
-          <Section title="Peran yang dikenali sistem" icon={ShieldCheck}>
-            <div className="table-wrap">
-              <table data-testid="admin-roles-table">
-                <thead>
-                  <tr>
-                    <th>Peran</th>
-                    <th>Fungsi utama</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {adminAccessRoles.map((role) => (
-                    <tr key={role}>
-                      <td>
-                        <strong>{role}</strong>
-                      </td>
-                      <td>
-                        {role === "Admin"
-                          ? "Mengelola referensi, peran, dan konfigurasi; bukan pengesah QA/QC"
-                          : role === "Direktorat / Pusat"
-                            ? "Audit tingkat pusat sesuai penugasan"
-                            : role === "PIC Balai / Pengguna Jasa"
-                              ? "Pemeriksaan dan keputusan Balai sesuai penugasan"
-                              : "Pencatatan, pengajuan, dan perbaikan data survei"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           </Section>
         </>
@@ -624,30 +618,29 @@ export default function AuditPage(p: PageProps) {
                   ))}
                 </select>
               </div>
+              <p className="subtle">Hak berlaku sesuai penugasan, jenis pekerjaan dan tahap. Setujui dokumen berarti keputusan pemeriksaan lokal, bukan pengesahan resmi.</p>
               <div className="table-wrap">
                 <table data-testid="admin-permission-table">
                   <thead>
                     <tr>
-                      <th>Area</th>
-                      <th>Hak peran</th>
+                      <th>Modul</th>
+                      <th>Baca</th>
+                      <th>Tulis</th>
+                      <th>Setujui</th>
                       <th>Cakupan dan ketentuan</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {accessAreas.map((area) => (
-                      <tr key={area.id}>
-                        <td>
-                          <strong>{area.label}</strong>
-                          <div className="subtle">{area.detail}</div>
-                        </td>
-                        <td>
-                          {operationsFor(selectedRole, area.id)
-                            .map(nameOf)
-                            .join(", ") || "Tidak diberikan"}
-                        </td>
-                        <td>{describePermission(selectedRole, area.id)}</td>
-                      </tr>
-                    ))}
+                    {moduleAreas.map(([id, label]) => {
+                      const access = moduleAccess(selectedRole, id);
+                      return <tr key={id}>
+                        <td><strong>{label}</strong></td>
+                        <td>{access.baca ? "Ya" : "—"}</td>
+                        <td>{access.tulis ? "Ya" : "—"}</td>
+                        <td>{access.setujui ? "Ya" : "—"}</td>
+                        <td>{access.scope}</td>
+                      </tr>;
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -676,10 +669,11 @@ export default function AuditPage(p: PageProps) {
             <div className="panel-body">
               <FilterPanel
                 title="Filter aktivitas"
-                activeCount={Number(Boolean(trailQuery.trim()))}
-                onReset={() => setTrailQuery("")}
+                activeCount={Number(Boolean(trailQuery.trim())) + Number(Boolean(trailResult))}
+                onReset={() => { setTrailQuery(""); setTrailResult(""); }}
               >
-                <div className="field" style={{ maxWidth: 460 }}>
+                <div className="grid-two">
+                <div className="field">
                   <label htmlFor="admin-trail-search">Cari aktivitas</label>
                   <div
                     style={{ display: "flex", alignItems: "center", gap: 8 }}
@@ -692,6 +686,14 @@ export default function AuditPage(p: PageProps) {
                       placeholder="Pengguna, tindakan, objek, atau hasil"
                     />
                   </div>
+                </div>
+                <div className="field">
+                  <label htmlFor="admin-trail-result">Hasil aktivitas</label>
+                  <select id="admin-trail-result" value={trailResult} onChange={e => setTrailResult(e.target.value)}>
+                    <option value="">Semua hasil</option>
+                    {[...new Set(allTrailRows.map(log => log.hasil))].sort().map(value => <option key={value}>{value}</option>)}
+                  </select>
+                </div>
                 </div>
               </FilterPanel>
             </div>
@@ -735,6 +737,19 @@ export default function AuditPage(p: PageProps) {
           </Section>
         </>
       )}
+      {selected === "Keamanan akun" && <>
+      <Section title="Status keamanan pengguna" icon={ShieldCheck}>
+        <div className="panel-body"><div className="field"><label htmlFor="admin-security-query">Cari pengguna</label><input id="admin-security-query" value={securityQuery} onChange={e=>setSecurityQuery(e.target.value)} placeholder="Username atau identitas pengguna"/></div></div>
+        <div className="table-wrap"><table><thead><tr><th>Pengguna</th><th>MFA</th><th>Gagal login</th><th>Penguncian</th></tr></thead><tbody>{securityRows.map(a=><tr key={a.id}><td>{a.username}</td><td>{a.mfaActive?"Aktif":"Tidak aktif"}</td><td>{a.failedLogins}</td><td>{a.locked?"Terkunci":"Tidak terkunci"}</td></tr>)}{!securityRows.length&&<tr><td colSpan={4} className="empty">{adminRead?"Tidak ada akun yang cocok":"Status keamanan akun belum tersedia."}</td></tr>}</tbody></table></div>
+      </Section>
+      <Section title="Riwayat login" icon={ShieldCheck}>
+        <div className="panel-body"><div className="field" style={{maxWidth:260}}><label htmlFor="admin-login-result">Hasil login</label><select id="admin-login-result" value={loginResult} onChange={e=>setLoginResult(e.target.value)}><option value="">Semua hasil</option><option value="true">Berhasil</option><option value="false">Gagal</option></select></div></div>
+        <div className="table-wrap"><table><thead><tr><th>Pengguna</th><th>Waktu</th><th>Hasil login</th><th>Alamat IP</th></tr></thead><tbody>{loginRows.map(l=><tr key={l.id}><td>{adminRead?.accounts.find(a=>a.id===l.userId)?.username??l.userId}</td><td>{new Date(l.waktu).toLocaleString("id-ID")}</td><td>{l.berhasil?"Berhasil":"Gagal"}</td><td>{l.ipAddress}</td></tr>)}{!adminRead&&<tr><td colSpan={4}><div className="empty" data-testid="admin-login-unavailable">Riwayat login belum tersedia.</div></td></tr>}{adminRead&&!loginRows.length&&<tr><td colSpan={4} className="empty">Tidak ada riwayat yang cocok.</td></tr>}</tbody></table></div>
+      </Section></>}
+      {selected === "Riwayat backup" && <Section title="Pencadangan data paket" icon={ClipboardList}>
+        <div className="panel-body"><div className="field"><label htmlFor="admin-backup-query">Cari pencadangan</label><input id="admin-backup-query" value={backupQuery} onChange={e=>setBackupQuery(e.target.value)} placeholder="Paket, media atau lokasi" /></div></div>
+        <div className="table-wrap"><table><thead><tr><th>Paket</th><th>Media</th><th>Lokasi</th><th>Waktu</th><th>Hasil</th></tr></thead><tbody>{adminRead?.backups.filter(b=>[b.packageId,packageRefs.find(p=>p.id===b.packageId)?.name??"",b.media,b.lokasi].some(x=>x.toLowerCase().includes(backupQuery.trim().toLowerCase()))).map(b=><tr key={b.id}><td>{packageRefs.find(p=>p.id===b.packageId)?.name??b.packageId}</td><td>{b.media}</td><td>{b.lokasi}</td><td>{new Date(b.waktu).toLocaleString("id-ID")}</td><td>{b.berhasil?"Berhasil":"Gagal"}</td></tr>)}{!adminRead&&<tr><td colSpan={5}><div className="empty" data-testid="admin-backup-unavailable">Riwayat pencadangan belum tersedia.</div></td></tr>}{adminRead&&!adminRead.backups.some(b=>[b.packageId,packageRefs.find(p=>p.id===b.packageId)?.name??"",b.media,b.lokasi].some(x=>x.toLowerCase().includes(backupQuery.trim().toLowerCase())))&&<tr><td colSpan={5} className="empty">Tidak ada pencadangan yang cocok.</td></tr>}</tbody></table></div>
+      </Section>}
       {selectedDraft && (
         <div
           className="overlay"
@@ -779,6 +794,10 @@ export default function AuditPage(p: PageProps) {
               <div className="quality-check">
                 <span>Instansi/organisasi</span>
                 <strong>{selectedDraft.organization}</strong>
+              </div>
+              <div className="quality-check">
+                <span>Personel terkait</span>
+                <strong>{selectedDraft.personnelRef ? personnelRefs.find(row=>row.id===selectedDraft.personnelRef)?.name ?? "Referensi tidak tersedia" : "Tidak ditautkan"}</strong>
               </div>
               <div className="quality-check">
                 <span>Dibuat pada</span>
@@ -855,7 +874,22 @@ export default function AuditPage(p: PageProps) {
                   <strong>{value}</strong>
                 </div>
               ))}
+              <h4 style={{ margin: "15px 0 6px" }}>Perubahan data</h4>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,210px),1fr))",gap:12}}>
+                {([ ["Sebelum",detail.oldValue], ["Sesudah",detail.newValue] ] as const).map(([label,raw])=>(
+                  <section key={label} aria-label={label} data-testid={label === "Sebelum" ? "trail-before" : "trail-after"} style={{border:"1px solid var(--border, #d5e3eb)",borderRadius:8,padding:12,minWidth:0}}>
+                    <h4 style={{margin:"0 0 10px"}}>{label}</h4>
+                    {trailDisplayFields(raw,(key,value,parent)=>{
+                      if(key==="scopeType") return scopeLabels[value as ProposedAssignment["scopeType"]] ?? value;
+                      if(key==="scopeRef") return (parent.scopeType==="paket"?packageRefs.find(x=>x.id===value)?.name:parent.scopeType==="balai"?balaiLookup.get(value)?.name:undefined) ?? value;
+                      if(key==="personnelRef") return personnelRefs.find(x=>x.id===value)?.name ?? value;
+                      return value;
+                    }).map((field,i)=>(<div key={i} style={{marginBottom:8,overflowWrap:"anywhere"}}>{field.label&&<div className="subtle">{field.label}</div>}<strong>{field.value}</strong></div>))}
+                  </section>
+                ))}
+              </div>
               <h4 style={{ margin: "15px 0 6px" }}>Identitas rekaman</h4>
+              <div className="quality-check"><span>Alamat IP</span><strong>Tidak tersedia</strong></div>
               <div className="quality-check">
                 <span>ID aktivitas</span>
                 <strong>{detail.id}</strong>

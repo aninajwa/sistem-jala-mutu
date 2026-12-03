@@ -94,15 +94,17 @@ try {
         try {
           await page.goto(
             `http://127.0.0.1:${port}${t.route}${t.route.includes("?") ? "&" : "?"}testRoles=1`,
+            {waitUntil:"domcontentloaded",timeout:45000},
           );
           await page.locator(".topbar").waitFor();
+          await page.locator(".jm-loading").waitFor({state:"detached"});
           if (t.name === "dashboard")
             await page
-              .locator(before ? ".ds-work-queue" : ".b-dashboard")
+              .locator(before ? ".ds-work-queue" : "[data-testid=dashboard-work-queue]")
               .waitFor();
           if (t.name.startsWith("stage-")) {
             const heading = page
-              .locator(".package-detail-page .wf-title")
+              .locator("[data-testid=operational-workflow-workspace]")
               .first();
             await heading.waitFor();
             const stage = PACKAGE_WORKFLOW_ITEMS.find(
@@ -110,7 +112,7 @@ try {
             )!;
             const expected = stagePresentation(role, stage.code);
             assert.equal(
-              await page.locator(".c-stage-layout").getAttribute("data-mode"),
+              await page.locator(".v2-stage-scene").getAttribute("data-mode"),
               expected.mode,
             );
             record.stageMode = expected.mode;
@@ -161,7 +163,7 @@ try {
                 saved,
               );
             }
-            await page.locator(".c-stage-context").scrollIntoViewIfNeeded();
+            await page.locator(".v2-stage-scene").scrollIntoViewIfNeeded();
           }
           await page.waitForTimeout(80);
           record.url = new URL(page.url()).pathname;
@@ -199,6 +201,7 @@ try {
           console.log("FAIL", role, width, t.name, String(e));
         }
         records.push(record);
+        fs.writeFileSync(path.join(output,"progress.json"), JSON.stringify({completed:false,records,errors},null,2));
       }
     }
     await context.close();

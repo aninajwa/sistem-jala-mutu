@@ -1,3 +1,4 @@
+import {openReportTab, assertReadOnlyReportMonitoring, storedDrafts} from "./reportAcceptanceInteractions";
 import { openFilterPanels } from "./filterInteractions";
 import { createServer } from "vite";
 import fs from "node:fs/promises";
@@ -157,10 +158,7 @@ try {
     assert.equal(capabilities.secure, false);
     assert.equal(capabilities.randomUUID, "undefined");
     assert.equal(capabilities.getRandomValues, "function");
-    await page
-      .getByRole("button", { name: "Laporan periodik", exact: true })
-      .last()
-      .click();
+    await openReportTab(page,"Penyedia Jasa / Ketua Tim","periodic");
     await page
       .getByText("crypto.randomUUID is not a function", { exact: false })
       .first()
@@ -212,74 +210,14 @@ try {
           await context.close();
           continue;
         }
-        await page.locator("[data-chart]").first().waitFor();
-        await openFilterPanels(page);
-        assert.equal(await page.locator("[data-chart]").count(), 4);
-        assert.equal(
-          await page
-            .getByText("RAHASIA DI LUAR AKSES", { exact: false })
-            .count(),
-          0,
-        );
-        const expected =
-          index === 0
-            ? ["trend", "types", "actions", "packages"]
-            : index === 1
-              ? ["packages", "reviews", "actions", "trend"]
-              : ["regions", "trend", "actions", "reviews"];
-        assert.deepEqual(
-          await page
-            .locator("[data-chart]")
-            .evaluateAll((els: any[]) => els.map((e) => e.dataset.chart)),
-          expected,
-        );
-        await noOverflow(page, "dashboard");
-        await page.screenshot({
-          path: `${out}/initial-${index}-${width}.png`,
-          fullPage: true,
-        });
-        const chart = page.locator(
-          index === 0
-            ? "[data-chart=packages]"
-            : "[data-chart=" + expected[0] + "]",
-        );
-        const target = chart.locator(".recharts-rectangle").first();
-        await target.waitFor();
-        await target.scrollIntoViewIfNeeded();
-        const box = await target.boundingBox();
-        assert.ok(box);
-        if (width < 768) {
-          await page.touchscreen.tap(
-            box.x + box.width / 2,
-            box.y + box.height / 2,
-          );
-        } else
-          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await chart
-          .locator(".recharts-tooltip-wrapper")
-          .waitFor({ state: "visible" });
-        assert.ok(
-          (await chart.locator(".recharts-tooltip-wrapper").innerText())
-            .length > 0,
-        );
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.screenshot({
-          path: `${out}/dashboard-${index}-${width}.png`,
-          fullPage: true,
-        });
-        await openFilterPanels(page);
-        await page
-          .getByLabel("Tanggal awal", { exact: true })
-          .fill("2035-01-01");
-        assert.equal(
-          await page
-            .getByText("Belum ada data pada cakupan ini.", { exact: true })
-            .count(),
-          4,
-        );
-        await page
-          .getByRole("button", { name: "Reset filter", exact: true })
-          .click();
+        await openReportTab(page,role,"recap");
+        assert.equal(await page.locator('[data-chart]').count(),0,'Legacy chart dashboard is not part of current report workspace');
+        assert.equal(await page.getByText('RAHASIA DI LUAR AKSES',{exact:false}).count(),0);
+        await noOverflow(page,'recap initial');
+        await page.getByLabel('Tanggal awal',{exact:true}).fill('2035-01-01');
+        assert.equal(await page.locator('[data-testid=table-report-rows] tbody tr').count(),0);
+        assert.equal(await page.getByTestId('button-export-report').isDisabled(),true);
+        await page.getByRole('button',{name:'Reset filter',exact:true}).click();
         await page.locator(".rv-filter-more summary").click();
         await openFilterPanels(page);
         await page
@@ -289,10 +227,7 @@ try {
         await page.locator(".rv-filter-more summary").click();
         await openFilterPanels(page);
         await page.getByLabel("Paket", { exact: true }).selectOption("A");
-        await page
-          .getByRole("button", { name: "Lihat Semua · Aktivitas", exact: true })
-          .first()
-          .click();
+        assert.equal(await page.getByLabel("Jenis rekap",{exact:true}).inputValue(),"activities");
         assert.equal(
           await page.getByLabel("Paket", { exact: true }).inputValue(),
           "A",
@@ -359,26 +294,16 @@ try {
         await page
           .getByRole("button", { name: "Tutup rincian", exact: true })
           .click();
-        await page
-          .getByRole("button", { name: "Laporan periodik", exact: true })
-          .last()
-          .click();
-        if (width < 768) {
-          assert.equal(
-            await page.locator(".rv-report-catalog").getAttribute("open"),
-            null,
-          );
-          await page.locator(".rv-report-catalog > summary").click();
-          assert.equal(
-            await page.locator(".rv-report-catalog button").count(),
-            4,
-          );
-          assert.equal(
-            await page.locator(".rv-report-catalog button").first().isVisible(),
-            true,
-          );
-          await page.locator(".rv-report-catalog > summary").click();
-        }
+        await openReportTab(page,role,"periodic");
+        if(index!==0) {
+          await assertReadOnlyReportMonitoring(page,"A");
+          await noOverflow(page,'monitoring recap');
+        } else {
+          const catalog=page.locator('details.rv-report-catalog').filter({has:page.locator('summary').filter({hasText:/^Jenis laporan periodik$/})});
+          await catalog.waitFor();
+          if(await catalog.getAttribute('open')===null) await catalog.locator(':scope > summary').click();
+          assert.equal(await catalog.getByRole('button',{name:/^Susun draf/}).count(),CATALOG.length);
+          await catalog.locator(':scope > summary').click();
         await openFilterPanels(page);
         await page
           .getByLabel("Paket laporan", { exact: true })
@@ -391,7 +316,6 @@ try {
         await page
           .getByLabel("Akhir periode", { exact: true })
           .fill("2026-11-07");
-        if (index === 0) {
           await page
             .getByRole("button", { name: "Simpan versi draf", exact: true })
             .click();
@@ -441,7 +365,7 @@ try {
             .getByRole("button", { name: "Simpan versi draf", exact: true })
             .click();
           await page
-            .getByText("Draf lokal versi 1 tersimpan.", { exact: true })
+            .getByText("Draf versi 1 tersimpan pada perangkat ini.", { exact: true })
             .waitFor();
           await openFilterPanels(page);
           await page.getByLabel("Kendala", { exact: true }).fill("Revisi HTTP");
@@ -449,7 +373,7 @@ try {
             .getByRole("button", { name: "Simpan versi draf", exact: true })
             .click();
           await page
-            .getByText("Draf lokal versi 2 tersimpan.", { exact: true })
+            .getByText("Draf versi 2 tersimpan pada perangkat ini.", { exact: true })
             .waitFor();
           await page
             .getByRole("button", { name: "Buka versi 1", exact: true })
@@ -458,24 +382,16 @@ try {
             await page.getByLabel("Kendala", { exact: true }).inputValue(),
             "Uraian HTTP Kendala",
           );
-          const jsonDl = page.waitForEvent("download");
-          await page
-            .getByRole("button", { name: "Unduh draf JSON", exact: true })
-            .click();
-          const jsonFile = await jsonDl;
-          const json = JSON.parse(
-            await fs.readFile((await jsonFile.path())!, "utf8"),
-          );
-          assert.match(json.id, /^[a-f0-9-]{36}$/);
-          assert.equal(json.version, 1);
-          assert.equal(json.attachments[0].name, "bukti.png");
-          assert.match(json.sifat, /BELUM DISAHKAN/);
-          await jsonFile.saveAs(`${out}/draft-${width}.json`);
+          const htmlDl=page.waitForEvent('download');
+          await page.getByRole('button',{name:'Unduh draf (cetak/PDF)',exact:true}).click();
+          const htmlFile=await htmlDl;
+          const html=await fs.readFile((await htmlFile.path())!,'utf8');
+          assert.match(html,/BELUM DISAHKAN/); assert.match(html,/bukti\.png/); assert.match(html,/Uraian HTTP Kendala/); assert.doesNotMatch(html,/<script/i);
+          const json=(await storedDrafts(page)).find((d:any)=>d.version===1);
+          assert.match(json.id,/^[a-f0-9-]{36}$/); assert.equal(json.version,1); assert.equal(json.attachments[0].name,'bukti.png');
+          await htmlFile.saveAs(`${out}/draft-${width}.html`);
           await page.reload();
-          await page
-            .getByRole("button", { name: "Laporan periodik", exact: true })
-            .last()
-            .click();
+          await openReportTab(page,"Penyedia Jasa / Ketua Tim","periodic");
           await page
             .getByRole("button", { name: "Buka versi 2", exact: true })
             .click();
@@ -523,22 +439,8 @@ try {
               .getByRole("button", { name: "Buka versi 2", exact: true })
               .click();
           }
-        } else
-          assert.equal(
-            await page
-              .getByRole("button", { name: "Simpan versi draf", exact: true })
-              .count(),
-            0,
-          );
-        assert.equal(
-          await page
-            .getByRole("button", {
-              name: "Ajukan · belum tersedia",
-              exact: true,
-            })
-            .isDisabled(),
-          true,
-        );
+          assert.equal(await page.getByRole('button',{name:/^Ajukan/}).count(),0);
+        }
         await noOverflow(page, "periodic");
         await page.screenshot({
           path: `${out}/periodic-${index}-${width}.png`,
@@ -549,15 +451,14 @@ try {
           width,
           capabilities,
           checks: [
-            "role charts",
-            "tooltip hover/touch",
+            "current recap and role-specific reporting",
             "empty state",
             "filters preserved",
             "search",
             "pagination",
             "CSV",
             "internal table scroll",
-            "draft HTTP",
+            "draft HTTP / read-only monitoring",
             "permissions",
             "no overflow",
           ],
@@ -567,10 +468,7 @@ try {
       }
   if (!process.env.EXPECT_BASELINE_CRASH && !process.env.TEST_ROLE) {
     const { page, context } = await setup(roles[0], 360);
-    await page
-      .getByRole("button", { name: "Laporan periodik", exact: true })
-      .last()
-      .click();
+    await openReportTab(page,"Penyedia Jasa / Ketua Tim","periodic");
     await openFilterPanels(page);
     await page.getByLabel("Paket laporan", { exact: true }).selectOption("A");
     await openFilterPanels(page);
@@ -590,18 +488,16 @@ try {
         .getByRole("button", { name: "Simpan versi draf", exact: true })
         .click();
       await page
-        .getByText("Draf lokal versi 1 tersimpan.", { exact: true })
+        .getByText("Draf versi 1 tersimpan pada perangkat ini.", { exact: true })
         .waitFor();
-      const downloadPromise = page.waitForEvent("download");
-      await page
-        .getByRole("button", { name: "Unduh draf JSON", exact: true })
-        .click();
-      const file = await downloadPromise;
-      const exported = JSON.parse(
-        await fs.readFile((await file.path())!, "utf8"),
-      );
-      assert.equal(exported.kind, item.id);
-      assert.equal(exported.content.length, 4);
+      const downloadPromise=page.waitForEvent('download');
+      await page.getByRole('button',{name:'Unduh draf (cetak/PDF)',exact:true}).click();
+      const file=await downloadPromise;
+      const exported=await fs.readFile((await file.path())!,'utf8');
+      assert.match(exported,/BELUM DISAHKAN/); assert.ok(exported.includes(item.name));
+      const stored=(await storedDrafts(page)).find((d:any)=>d.kind===item.id);
+      assert.equal(stored.content.length,item.sections.length);
+
     }
     assert.equal(
       await page.evaluate(() => {
@@ -659,10 +555,7 @@ try {
     );
     await page.evaluate((k) => localStorage.setItem(k, "CORRUPT"), key);
     await page.reload();
-    await page
-      .getByRole("button", { name: "Laporan periodik", exact: true })
-      .last()
-      .click();
+    await openReportTab(page,"Penyedia Jasa / Ketua Tim","periodic");
     await page
       .getByText("Data draf tidak dapat dibaca.", { exact: false })
       .first()

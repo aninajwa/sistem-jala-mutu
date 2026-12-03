@@ -1,5 +1,10 @@
+import { CALIBRATION_REVIEW_SUBJECTS, calibrationSourceSignature } from '../src/workflow/calibrationReview';
+import { sourceDocument, sourceDocumentKey } from '../src/workflow/sourceDocumentModel';
+import { sourceFormFixture } from '../src/workflow/testing/sourceFormFixture';
+import { evaluateStageGate } from '../src/workflow/workflowGate';
+import { withCompleteDailyRecord } from '../src/workflow/testing/dailyRecordFixture';
 import { openFilterPanels } from "./filterInteractions";
-import { fillSourceForm, prepareIriPeriod } from "./sourceFormInteractions";
+import { fillSourceForm, prepareIriPeriod, selectPeriodicTask } from "./sourceFormInteractions";
 import { SURVEY_TYPES } from "../src/workflow/model";
 import { unzipSync, strFromU8 } from "fflate";
 import { chromium } from "playwright";
@@ -21,7 +26,7 @@ const port = Number(process.env.OPERATIONAL_PORT || 5173),
   baseUrl = `http://127.0.0.1:${port}`;
 const server = await createServer({
   configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
-  server: { host: "127.0.0.1", port, strictPort: true },
+  server: { host: "127.0.0.1", port, strictPort: true, watch: { ignored: ["**/test-artifacts/**"] } },
 });
 await server.listen();
 const executablePath = process.env.CHROMIUM_EXECUTABLE;
@@ -32,9 +37,7 @@ const browser = await chromium.launch({
     ? [
         "--no-sandbox",
         "--disable-dev-shm-usage",
-        "--use-gl=angle",
-        "--use-angle=swiftshader",
-        "--enable-unsafe-swiftshader",
+        "--disable-gpu",
         "--no-zygote",
       ]
     : [],
@@ -90,21 +93,67 @@ async function setup(
   role: WorkflowRole,
   allSourceTypes = false,
   scope?: SurveyType[],
-  initialScenario?: "preparation-draft" | "audit-review",
+  initialScenario?: "preparation-draft" | "audit-review" | "period-draft" | "editable-period-draft",
 ) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     acceptDownloads: true,
   });
   const state = { ...structuredClone(fixture), role };
+  const sourceAnswers: Record<string, string> = {};
   if (allSourceTypes) state.project.surveyTypes = [...SURVEY_TYPES];
   if (scope) state.project.surveyTypes = scope;
   if (initialScenario === "preparation-draft")
     state.project.preparation.reportApproval = "Draft";
-  if (initialScenario === "audit-review")
+  if (initialScenario === "audit-review") {
     state.audits[0].status = "Dalam Review";
+    for (const type of state.project.surveyTypes) {
+      const doc = sourceDocument(type, "calibration", state.productionTests.PCI.pciManual!==false)!;
+      sourceAnswers[sourceDocumentKey(state.project.id, doc.id)] = JSON.stringify(sourceFormFixture(doc, state.project));
+    }
+    const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => sourceAnswers[key] ?? null } });
+    try {
+      state.calibrationReviews = Object.fromEntries(state.project.surveyTypes.map(type=>{
+        const section={result:'Sesuai' as const, reviewer:roles[1], reviewedAt:state.simulationDate,note:'Bukti kalibrasi uji terisolasi',evidenceReference:'BA-KAL-UJI',sourceSignature:calibrationSourceSignature(state,type)};
+        return [type,{...section,subject:CALIBRATION_REVIEW_SUBJECTS[0],sections:Object.fromEntries(CALIBRATION_REVIEW_SUBJECTS.map(subject=>[subject,section]))}];
+      }));
+    } finally {
+      if(previousStorage)Object.defineProperty(globalThis,'localStorage',previousStorage);else Reflect.deleteProperty(globalThis,'localStorage');
+    }
+  }
+  if (initialScenario === "editable-period-draft") {
+    state.cycle = { ...state.cycle, selectedTypes: [...state.project.surveyTypes], periodCompleted: false,
+      submittedRecordIds: undefined, certificateId: "", userReview: "Belum Diperiksa",
+      surveyReviews: {}, reviewPendingTypes: [], requiresReview: false };
+  }
+  if (initialScenario === "period-draft") {
+    state.dailyRecords = state.dailyRecords.filter(record => record.surveyType === "IRI")
+      .map(record => withCompleteDailyRecord({ ...record, date: "2027-01-07", state: "Tercatat" }));
+    state.cycle = { ...state.cycle, selectedTypes: ["IRI"], periodCompleted: false,
+      submittedRecordIds: undefined, certificateId: "", userReview: "Belum Diperiksa",
+      surveyReviews: {}, reviewPendingTypes: [], requiresReview: false };
+    const doc = sourceDocument("IRI", "calibration")!;
+    sourceAnswers[sourceDocumentKey(state.project.id, doc.id)] = JSON.stringify(sourceFormFixture(doc, state.project));
+    const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => sourceAnswers[key] ?? null } });
+    try {
+      const section = {
+        result: 'Sesuai' as const, reviewer: roles[1], reviewedAt: state.simulationDate,
+        note: 'Kalibrasi IRI diperiksa untuk skenario BA', evidenceReference: 'BA-KAL-IRI-UJI',
+        sourceSignature: calibrationSourceSignature(state, 'IRI'),
+      };
+      state.calibrationReviews = { IRI: { ...section, subject: CALIBRATION_REVIEW_SUBJECTS[0],
+        sections: Object.fromEntries(CALIBRATION_REVIEW_SUBJECTS.map(subject => [subject, section])),
+      } };
+      assert.equal(evaluateStageGate(state, 'Tahap 2').readyToComplete, true);
+    } finally {
+      if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage);
+      else Reflect.deleteProperty(globalThis, 'localStorage');
+    }
+  }
   await context.addInitScript(
-    ({ key, state, role, origin }) => {
+    ({ key, state, role, origin, sourceAnswers }) => {
       if (
         location.origin !== origin ||
         sessionStorage.getItem("fixture-initialized")
@@ -120,11 +169,13 @@ async function setup(
         }),
       );
       localStorage.setItem("jala-mutu-demo-session-v1", "active");
+      for (const [key, value] of Object.entries(sourceAnswers)) localStorage.setItem(key, value);
     },
-    { key: PACKAGE_STORE_KEY, state, role, origin: baseUrl },
+    { key: PACKAGE_STORE_KEY, state, role, origin: baseUrl, sourceAnswers },
   );
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(45000);
   page.on("pageerror", (e) => errors.push(e.message));
   return { context, page };
 }
@@ -157,6 +208,18 @@ async function openFirstBaTextareaSection(page: any) {
   }
 
   throw new Error("Tidak ditemukan isian teks BA pada seluruh bagian formulir.");
+}
+
+/** Expand only document accordions needed by browser fixtures; no production DOM changes. */
+async function revealSourceSections(page: import("playwright").Page) {
+  await page.locator(".source-exact-checklist").first().evaluate(element => {
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    }
+    for (const detail of element.querySelectorAll("details")) {
+      if (detail instanceof HTMLDetailsElement) detail.open = true;
+    }
+  });
 }
 const selectedScenario = process.env.OPERATIONAL_SCENARIO;
 async function scenario(name: string, run: () => Promise<void>) {
@@ -242,7 +305,7 @@ try {
         await page
           .locator('[data-testid="operational-workflow-workspace"]')
           .waitFor();
-        await page.locator(".wf-title").first().waitFor();
+        await page.locator('[data-testid="operational-workflow-workspace"]').first().waitFor({ state: "visible" });
         assert.equal(
           await page.locator('[data-testid="select-global-balai"]').count(),
           0,
@@ -260,32 +323,41 @@ try {
           );
 
         if (i === 7) {
-          // Acceptance is a dedicated screen; package status belongs to the package hub.
-          // Check the actual role boundaries without requiring a removed stage selector.
+          // Tahap 6 now has separate tabs for each role. Assert the actual
+          // role-specific editor AFTER opening its tab. Do not weaken any
+          // permissions or acceptance readiness rules.
           const balai = roles[r] === "PIC Balai / Pengguna Jasa";
           const provider = roles[r] === "Penyedia Jasa / Ketua Tim";
+          const directorate = roles[r] === "Direktorat / Pusat";
           const decision = page.getByTestId("select-acceptance-decision");
-          assert.equal(await decision.count() > 0, balai,
-            `Role ${roles[r]}: only Balai sees the acceptance decision editor`);
-          assert.equal(await page.getByTestId("button-final-acceptance").count() > 0, balai,
-            `Role ${roles[r]}: only Balai sees the acceptance action`);
-          if (balai) {
-            assert.equal(await decision.isEnabled(), true,
-              "Balai acceptance editor must be enabled");
-          }
+          const finalAction = page.getByTestId("button-final-acceptance");
           const term = page.getByTestId("input-term-progress-T1");
           if (provider) {
+            await page.getByTestId("stage6-tab-terms").click();
             await term.waitFor({ state: "visible" });
             assert.equal(await term.isEnabled(), true,
-              "Provider term progress must be editable");
-          } else if (!balai) {
+              "Provider alone edits term progress in Termin & Laporan");
+            assert.equal(await decision.count(), 0);
+            assert.equal(await finalAction.count(), 0);
+          } else if (balai) {
+            await page.getByTestId("stage6-tab-decision").click();
+            await decision.waitFor({ state: "visible" });
+            assert.equal(await decision.isEnabled(), true);
+            await finalAction.waitFor({ state: "visible" });
             assert.equal(await term.count(), 0,
-              `Role ${roles[r]}: monitor must not render a disabled term editor`);
-            await page.getByRole("region", { name: "Monitoring penerimaan data" }).waitFor();
+              "Balai must not edit provider progress");
           } else {
-            assert.equal(await term.count(), 0,
-              "Balai reads term progress without provider input controls");
-            await page.getByTestId("table-acceptance-terms").waitFor();
+            await page.getByRole("region", {
+              name: directorate ? "Pengawasan teknis penerimaan" : "Administrasi penerimaan",
+            }).waitFor({ state: "visible" });
+            assert.equal(await decision.count(), 0,
+              "Monitor must not edit Balai acceptance");
+            assert.equal(await finalAction.count(), 0);
+            assert.equal(await term.count(), 0);
+            await page.getByTestId(directorate
+              ? "stage6-monitor-tab-audit" : "stage6-monitor-tab-terms").click();
+            // Both monitors can inspect, but cannot edit Balai decisions.
+            assert.equal(await decision.count(), 0);
           }
         }
         await page.waitForTimeout(450);
@@ -306,7 +378,7 @@ try {
           `${baseUrl}${selections[i].split(":")[0]}?testRoles=1&submodule=${encodeURIComponent(selections[i])}`,
         );
         await openFilterPanels(page);
-        await page.locator(".wf-title").first().waitFor();
+        await page.locator('[data-testid="operational-workflow-workspace"]').first().waitFor({ state: "visible" });
         await page.screenshot({
           animations: "disabled",
           path: `${output}/screenshots/mobile-role-${r}-stage-${i}.png`,
@@ -454,7 +526,7 @@ try {
       );
     if (template.id === "kalibrasi")
       assert.ok(
-        text.includes("berikutnya dijadwalkan pada: [BELUM DIISI]"),
+        text.includes("berikutnya dijadwalkan pada: [dd/mm/yyyy]"),
         "Unknown next calibration date must not be fabricated",
       );
 
@@ -485,11 +557,12 @@ try {
     );
     await openFilterPanels(page);
     await page.getByTestId("button-audit-level-2").click();
+    await page.getByTestId("stage5-tab-keputusan").click();
+    await page.getByTestId("select-audit-status-2").selectOption("Ditolak");
     await page.getByTestId("select-audit-rejection-type-2").selectOption("PCI");
     await page
       .getByTestId("input-audit-rejection-2")
       .fill("Bukti pembanding belum sesuai");
-    await page.getByTestId("select-audit-status-2").selectOption("Ditolak");
     await page
       .getByRole("button", { name: "Simpan keputusan / BA", exact: true })
       .click();
@@ -648,7 +721,7 @@ try {
 
   // Real BA review/rejection/revision cycle; all input is explicitly isolated test data.
   await scenario("operational-4", async () => {
-    const { context, page } = await setup(roles[0], false, ["IRI"]);
+    const { context, page } = await setup(roles[0], false, ["IRI"], "period-draft");
     const url =
       baseUrl +
       "/documents?testRoles=1&submodule=" +
@@ -673,8 +746,7 @@ try {
       );
       await openDocument();
     }
-    // The periodic source form is owned by Balai. Complete it before submission,
-    // so the submitted fingerprint records the answers that will be reviewed.
+    // Complete the Penyedia submission and Balai review before preparing its BA document.
     await openDocument();
     await prepareIriPeriod(page, actor);
     await actor(roles[0]);
@@ -813,6 +885,7 @@ try {
       encodeURIComponent(selections[6]);
     await page.goto(url);
     await openFilterPanels(page);
+    await page.getByTestId("stage5-tab-keputusan").click();
     await page.getByTestId("select-audit-status-1").selectOption("Lulus");
     assert.equal(
       await page.evaluate(
@@ -824,6 +897,7 @@ try {
       "Dalam Review",
       "Blank source checklist must block Lulus",
     );
+    await page.getByTestId("stage5-tab-formulir").click();
     let interacted = 0;
     for (const type of fixture.project.surveyTypes) {
       await page
@@ -835,17 +909,21 @@ try {
         .count();
     }
     await page.reload();
+    await page.getByTestId("stage5-tab-keputusan").click();
     await page.getByTestId("select-audit-status-1").selectOption("Lulus");
+    // The status selector edits a local draft; a decision is not persisted until Save.
+    await page.getByTestId("button-save-audit-1").click();
+    const savedAudit = await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)!).packages["PAKET-DEMO-001"].audits[0],
+      PACKAGE_STORE_KEY,
+    );
     assert.equal(
-      await page.evaluate(
-        (key) =>
-          JSON.parse(localStorage.getItem(key)!).packages["PAKET-DEMO-001"]
-            .audits[0].status,
-        PACKAGE_STORE_KEY,
-      ),
+      savedAudit.status,
       "Lulus",
+      `Audit 1 has a seeded BA and must persist after valid source review and explicit Save; actual status=${savedAudit.status}. Inspect remaining gates.`,
     );
     await page.getByTestId("button-audit-level-2").click();
+    await page.getByTestId("stage5-tab-formulir").click();
     assert.equal(
       await page
         .locator(".source-exact-checklist input[type=radio]:checked")
@@ -933,6 +1011,7 @@ try {
         .getByRole("button", { name: new RegExp("^" + type + "(?:\\s|$)") })
         .first()
         .click();
+      await revealSourceSections(page);
       for (const section of await page
         .locator(".source-exact-checklist .structured-checklist-section")
         .all())
@@ -947,6 +1026,7 @@ try {
       surveys.push(type);
     }
     await page.reload();
+    await revealSourceSections(page);
     for (const section of await page
       .locator(".source-exact-checklist .structured-checklist-section")
       .all())
@@ -1012,7 +1092,7 @@ try {
     await context.close();
   });
   await scenario("operational-9", async () => {
-    const { context, page } = await setup(roles[0]);
+    const { context, page } = await setup(roles[0], false, ["PCI"], "editable-period-draft");
     await page.goto(
       baseUrl +
         "/verification?testRoles=1&submodule=" +
@@ -1023,6 +1103,7 @@ try {
     await form
       .getByLabel("Jenis survei checklist sumber", { exact: true })
       .selectOption("PCI");
+    await revealSourceSections(page);
     for (const details of await form
       .locator(".structured-checklist-section")
       .all())
@@ -1033,6 +1114,9 @@ try {
       .all())
       if ((await details.getAttribute("open")) === null)
         await details.locator(":scope > summary").click();
+    // This scalar lives inside the nested Rincian hasil accordion.
+    // Re-open after changing source survey, since React can remount the form.
+    await revealSourceSections(page);
     await form
       .getByLabel(
         "D. ANALISIS STATISTIK KONSISTENSI, Standar Deviasi PCI, Nilai",
@@ -1053,7 +1137,7 @@ try {
   });
   // Restored Word controls, bridge numeric evaluation, multi-file evidence and refresh.
   await scenario("operational-10", async () => {
-    const { context, page } = await setup(roles[0], true);
+    const { context, page } = await setup(roles[0], true, undefined, "editable-period-draft");
     await page.goto(
       baseUrl +
         "/documents?testRoles=1&submodule=" +
@@ -1065,6 +1149,27 @@ try {
       .first()
       .click();
     const form = page.locator(".source-exact-checklist");
+    // Reopen the actual disclosure ancestors after every route change/remount.
+    // Keep the assertion on visible attachment count and real file bytes.
+    async function showAttachment(target: import("playwright").Locator) {
+      await target.waitFor({ state: "attached" });
+      for (let attempt = 0; attempt < 4; attempt++) {
+        for (const detail of (await target.locator("xpath=ancestor::details").all()).reverse()) {
+          if ((await detail.getAttribute("open")) === null) await detail.locator(":scope > summary").click();
+        }
+        if (await target.isVisible()) return;
+        // A React remount can close a disclosure during asynchronous file loading.
+        await target.waitFor({ state: "visible", timeout: 1000 }).catch(() => undefined);
+      }
+      await target.waitFor({ state: "visible" });
+    }
+    async function attachmentCount(area: import("playwright").Locator, count: number) {
+      const counter = area.locator(":scope > .wf-panel-head > span").filter({ hasText: new RegExp(`^${count} berkas$`) });
+      // Wait for IndexedDB/file availability to settle, then reveal the panel.
+      await showAttachment(counter);
+    }
+    const bridgeFiles = form.locator(".documents-area");
+    await revealSourceSections(page);
     assert.equal(
       await form
         .locator("summary")
@@ -1110,13 +1215,15 @@ try {
         buffer: Buffer.from("Bukti uji 2"),
       },
     ]);
-    await form.getByText("2 berkas", { exact: true }).waitFor();
+    await revealSourceSections(page);
+    await attachmentCount(bridgeFiles, 2);
     await page.reload();
     await page
       .getByRole("button", { name: /^Jembatan(?:\s|$)/ })
       .first()
       .click();
-    await form.getByText("2 berkas", { exact: true }).waitFor();
+    await revealSourceSections(page);
+    await attachmentCount(bridgeFiles, 2);
     for (const section of await form
       .locator(".structured-checklist-section")
       .all())
@@ -1132,11 +1239,12 @@ try {
     const firstFile = form
       .locator(".document-file")
       .filter({ has: page.getByText("uji-1.txt", { exact: true }) });
-    await firstFile
-      .locator("details")
-      .first()
-      .locator(":scope > summary")
-      .click();
+    const linkDetails = firstFile.locator("details").filter({ has: page.getByLabel("Tambah keterkaitan uji-1.txt", { exact: true }) });
+    const ensureLinkDetailsOpen = async () => {
+      if ((await linkDetails.getAttribute("open")) === null)
+        await linkDetails.locator(":scope > summary").click();
+    };
+    await ensureLinkDetailsOpen();
     const linkSelect = firstFile.getByLabel("Tambah keterkaitan uji-1.txt", {
       exact: true,
     });
@@ -1148,7 +1256,12 @@ try {
           .map((option) => (option as HTMLOptionElement).value),
       );
     assert.equal(choices.length, 2);
-    for (const value of choices) await linkSelect.selectOption(value);
+    for (const value of choices) {
+      await ensureLinkDetailsOpen();
+      await linkSelect.waitFor({ state: "visible" });
+      await linkSelect.selectOption(value);
+    }
+    await ensureLinkDetailsOpen();
     await firstFile
       .getByText(/2 butir/)
       .first()
@@ -1159,7 +1272,9 @@ try {
         encodeURIComponent(selections[4]),
     );
     await openFilterPanels(page);
+    await selectPeriodicTask(page, "Konsistensi");
     const periodFiles = page.locator(".source-exact-checklist .documents-area");
+    await showAttachment(periodFiles);
     await periodFiles
       .getByRole("button", { name: "Gunakan berkas tersimpan", exact: true })
       .click();
@@ -1173,7 +1288,7 @@ try {
       .getAttribute("value");
     assert.ok(saved);
     await reuse.selectOption(saved!);
-    await periodFiles.getByText("1 berkas", { exact: true }).waitFor();
+    await attachmentCount(periodFiles, 1);
     const downloadEvent = page.waitForEvent("download");
     await periodFiles
       .getByRole("button", { name: "Unduh", exact: true })
@@ -1190,7 +1305,7 @@ try {
         exact: true,
       })
       .click();
-    await periodFiles.getByText("0 berkas", { exact: true }).waitFor();
+    await attachmentCount(periodFiles, 0);
     await page.goto(
       baseUrl +
         "/documents?testRoles=1&submodule=" +
@@ -1201,7 +1316,7 @@ try {
       .getByRole("button", { name: /^Jembatan(?:\s|$)/ })
       .first()
       .click();
-    await form.getByText("2 berkas", { exact: true }).waitFor();
+    await attachmentCount(bridgeFiles, 2);
     const restored = form
       .locator(".document-file")
       .filter({ has: page.getByText("uji-1.txt", { exact: true }) });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ClipboardList } from 'lucide-react';
 import type { OperationalWorkflowState, DailySurveyRecord } from '../model';
-import { dailyChecks, dailyFields } from '../surveyStandards';
+import { dailyChecks, dailyFields, legacyRoutineFields } from '../surveyStandards';
 
 type Props = { state: OperationalWorkflowState; onEdit?: (record: DailySurveyRecord) => void };
 
@@ -66,7 +66,7 @@ export function Stage3DailyRecordsTable({ state, onEdit }: Props) {
                     <p>{record.rawValue || 'Hasil belum tersedia'}</p>
                     {record.disturbances && <p>Gangguan: {record.disturbances}</p>}
                     {record.eventNotes && <p>Catatan: {record.eventNotes}</p>}
-                    <details><summary>Data teknis {record.surveyType}</summary><dl>{dailyFields(record).map(field => <span className="stage3a-datum" key={field.key}><dt>{field.label.replace(' (simulasi)', '')}</dt><dd>{record.technicalData?.[field.key] || '—'}</dd></span>)}</dl></details>
+                    <details><summary>Data teknis {record.surveyType}</summary><dl>{[...dailyFields(record), ...legacyRoutineFields(record)].map(field => <span className="stage3a-datum" key={field.key}><dt>{field.label.replace(' (simulasi)', '')}</dt><dd>{record.technicalData?.[field.key] || '—'}</dd></span>)}</dl></details>
                   </div>}
                 </div>}
               </article>;

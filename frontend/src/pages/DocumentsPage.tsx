@@ -1,7 +1,7 @@
 import { ServerDocuments } from './ServerPicDocuments';
 import { FilterPanel } from "../design/b/FilterPanel";
-import { WorkspaceHeading, StatePill } from "../design/b/Patterns";
-import { FileCheck2, ArrowRight } from "lucide-react";
+import { WorkspaceHeading, StatePill, MetricTile } from "../design/b/Patterns";
+import { FileCheck2, ArrowRight, Clock, FilePenLine } from "lucide-react";
 import "../workflow/ui09.css";
 import { DocumentInsights09 } from "../workflow/documents/DocumentInsights09";
 import { SOURCE_FORM_CHANGED } from "../workflow/repository/workflowReconciliation";
@@ -9,15 +9,15 @@ import { BA_DOCUMENT_CHANGED } from "../workflow/ba/documentRepository";
 import "../workflow/checkpoint09.css";
 import { useEffect, useMemo, useState } from "react";
 import { FileText, FolderOpen } from "lucide-react";
-import { documentRepository } from "../workflow/ba/documentRepository";
+import { documentRepository, baKey } from "../workflow/ba/documentRepository";
 import { DOCUMENT_STATUS_LABELS } from "../workflow/ba/documentWorkflow";
-import { PageHeading } from "../components/app/AppComponents";
 import type { PageProps } from "../types";
 import { SURVEY_TYPES, type WorkflowRole } from "../workflow/model";
+import { roleViews } from "../workflow/documents/documentNavigation";
+import { desiredView, getVisible, labelFor, statusText, submitted, completed, revision, draft, audit3, type DocumentRow as Row } from "../workflow/documents/documentWorkspaceModel";
 import { DocumentPicker } from "../workflow/documents/DocumentPicker";
 import {
   attachmentLocation,
-  documentRoleFocus,
   listPackageDocuments,
 } from "../workflow/documents/documentCatalog";
 import {
@@ -28,157 +28,9 @@ import {
 import "../workflow/documents/documents.css";
 import "./documentsRole.css";
 
-type Row = ReturnType<typeof listPackageDocuments>[number] & {
-  packageName: string;
-  balai: string;
-};
-type WorkView =
-  | "tasks"
-  | "prepare"
-  | "history"
-  | "queue"
-  | "packages"
-  | "audit"
-  | "monitor"
-  | "archive";
 const provider = "Penyedia Jasa / Ketua Tim";
 const balai = "PIC Balai / Pengguna Jasa";
 const directorate = "Direktorat / Pusat";
-const submitted = (r: Row) => r.localStatus === "submitted-local";
-const completed = (r: Row) => r.localStatus === "reviewed-local";
-const revision = (r: Row) =>
-  r.localStatus === "revision-requested-local" ||
-  r.localStatus === "rejected-local";
-const draft = (r: Row) => r.localStatus === "local-draft" || revision(r);
-const audit3 = (r: Row) =>
-  r.identity.kind === "audit" && r.identity.auditLevel === 3;
-const roleViews: Record<
-  WorkflowRole,
-  { id: WorkView; label: string; summary: string }[]
-> = {
-  [provider]: [
-    {
-      id: "tasks",
-      label: "Tugas Dokumen",
-      summary: "Lanjutkan draft dan revisi dalam kewenangan Anda.",
-    },
-    {
-      id: "prepare",
-      label: "Siapkan BA",
-      summary: "Pilih format dokumen sesuai penanggung jawab dan tahap sumber.",
-    },
-    {
-      id: "history",
-      label: "Riwayat Dokumen",
-      summary:
-        "Lihat dokumen yang sudah diajukan, diperiksa, dan versi sebelumnya.",
-    },
-  ],
-  [balai]: [
-    {
-      id: "queue",
-      label: "Antrian Pemeriksaan",
-      summary: "Periksa hanya dokumen yang benar-benar masuk untuk Balai.",
-    },
-    {
-      id: "packages",
-      label: "Dokumen Paket",
-      summary: "Pantau kelengkapan dokumen paket dalam kewenangan Balai.",
-    },
-    {
-      id: "history",
-      label: "Riwayat Pemeriksaan",
-      summary: "Telusuri keputusan dan permintaan perbaikan dokumen.",
-    },
-  ],
-  [directorate]: [
-    {
-      id: "audit",
-      label: "Audit & Dokumen Pusat",
-      summary: "Dokumen Audit Tingkat 3 dan tindak lanjut pemeriksaan pusat.",
-    },
-    {
-      id: "monitor",
-      label: "Monitoring Lintas Balai",
-      summary: "Lihat dokumen lintas Balai sesuai cakupan akses.",
-    },
-    {
-      id: "history",
-      label: "Riwayat Audit",
-      summary: "Telusuri arsip dan hasil pemeriksaan audit pusat.",
-    },
-  ],
-  Admin: [
-    {
-      id: "monitor",
-      label: "Monitoring Dokumen",
-      summary:
-        "Pantau status dan kelengkapan, tanpa mengubah keputusan teknis.",
-    },
-    {
-      id: "archive",
-      label: "Arsip & Lampiran",
-      summary: "Telusuri rekaman, histori, dan lampiran paket.",
-    },
-  ],
-};
-function desiredView(role: WorkflowRole, tab: string): WorkView {
-  const allowed = roleViews[role];
-  const hit = allowed.find((x) => x.label === tab);
-  if (hit) return hit.id;
-  if (tab === "Format dokumen" || tab === "Berita acara")
-    return role === provider ? "prepare" : allowed[0].id;
-  return allowed[0].id;
-}
-function getVisible(rows: Row[], role: WorkflowRole, view: WorkView): Row[] {
-  switch (view) {
-    case "tasks":
-      return rows.filter((r) => r.authors.includes(role) && draft(r));
-    case "queue":
-      return rows.filter((r) => r.reviewer === balai && submitted(r));
-    case "audit":
-      return rows.filter(audit3);
-    case "history":
-      return rows.filter((r) => {
-        const versions = documentRepository.read(r.identity).versions;
-        const decision = versions.some((v) =>
-          [
-            "revision-requested-local",
-            "rejected-local",
-            "reviewed-local",
-          ].includes(v.status),
-        );
-        return role === directorate
-          ? audit3(r) && decision
-          : role === balai
-            ? r.reviewer === balai && decision
-            : r.authors.includes(role) && versions.length > 0;
-      });
-    default:
-      return rows;
-  }
-}
-function labelFor(row: Row, role: WorkflowRole) {
-  if (role === "Admin") return "Lihat dokumen";
-  if (role === provider) {
-    if (row.authors.includes(role) && draft(row))
-      return revision(row) ? "Perbaiki revisi" : "Lanjutkan draft";
-    return "Lihat status";
-  }
-  if (role === balai && row.reviewer === role && submitted(row))
-    return "Periksa dokumen";
-  if (
-    role === directorate &&
-    audit3(row) &&
-    row.reviewer === role &&
-    submitted(row)
-  )
-    return "Periksa audit";
-  return "Lihat dokumen";
-}
-function statusText(row: Row) {
-  return row.stale ? "Data sumber berubah · " + row.status : row.status;
-}
 type DocumentsPageProps = PageProps & { authenticatedRole?: WorkflowRole; packageId?: string | null };
 
 // Logged-in users (every role) read package documents and Berita Acara from the server; demo mode keeps the local catalog.
@@ -199,6 +51,7 @@ function LocalDocumentsPage(p: PageProps) {
   const [showAll, setShowAll] = useState(false);
   const [, refresh] = useState(0);
   const [notice, setNotice] = useState("");
+  useEffect(() => { setQuery(""); setPackageId(""); setSurvey(""); setStatus(""); setShowAll(false); setNotice(""); }, [role, view]);
   useEffect(() => {
     const update = () => refresh((x) => x + 1);
     window.addEventListener(SOURCE_FORM_CHANGED, update);
@@ -219,38 +72,37 @@ function LocalDocumentsPage(p: PageProps) {
       balai: state.project.balai ?? "Belum ditentukan",
     })),
   );
-  const viewRows = getVisible(all, role, view);
   const filteredAll = all.filter(
     (r) =>
       (!packageId || r.identity.packageId === packageId) &&
       (!survey || r.identity.survey === survey) &&
       (!status || r.status === status) &&
-      `${r.title} ${r.packageName} ${r.balai} ${r.identity.survey} ${r.identity.packageId}`
+      `${r.title} ${r.packageName} ${r.balai} ${r.identity.survey} ${r.identity.packageId} ${r.identity.activityRef ?? ""} ${r.identity.acceptanceScope ?? ""}`
         .toLowerCase()
-        .includes(query.toLowerCase()),
+        .includes(query.trim().toLowerCase()),
   );
-  const rows = getVisible(filteredAll, role, view);
+  const rows = getVisible(filteredAll, role, view, id => documentRepository.read(id).versions);
   const pageRows = view === "tasks" && !showAll ? rows.slice(0, 5) : rows;
   const counts = useMemo(
     () =>
       role === provider
         ? [
             {
-              label: "Draft / perlu revisi",
+              label: "Perlu disiapkan / revisi",
               value: filteredAll.filter(
                 (r) => r.authors.includes(role) && draft(r),
               ).length,
             },
             {
-              label: "Menunggu pemeriksaan",
+              label: "Perlu pemeriksaan internal",
               value: filteredAll.filter(
-                (r) => r.authors.includes(role) && submitted(r),
+                (r) => r.reviewer === role && submitted(r),
               ).length,
             },
             {
-              label: "Pemeriksaan selesai",
+              label: "Menunggu pemeriksa lain",
               value: filteredAll.filter(
-                (r) => r.authors.includes(role) && completed(r),
+                (r) => r.authors.includes(role) && r.reviewer !== role && submitted(r),
               ).length,
             },
           ]
@@ -278,7 +130,7 @@ function LocalDocumentsPage(p: PageProps) {
           : role === directorate
             ? [
                 {
-                  label: "Audit 3 tercatat",
+                  label: "Dokumen Audit 3",
                   value: filteredAll.filter(audit3).length,
                 },
                 {
@@ -287,12 +139,12 @@ function LocalDocumentsPage(p: PageProps) {
                     .length,
                 },
                 {
-                  label: "Balai tercakup",
+                  label: "Balai dengan dokumen",
                   value: new Set(filteredAll.map((r) => r.balai)).size,
                 },
               ]
             : [
-                { label: "Dokumen tercatat", value: filteredAll.length },
+                { label: "Dokumen tercatat", value: filteredAll.filter(r=>r.status!=="Belum dibuat").length },
                 {
                   label: "Sumber berubah",
                   value: filteredAll.filter((r) => r.stale).length,
@@ -307,14 +159,15 @@ function LocalDocumentsPage(p: PageProps) {
   const open = (row: Row) =>
     p.openPackageBA(row.identity.packageId, row.identity.kind, {
       ...row.identity,
-      returnTo: `/documents:${p.activeTab}`,
+      returnTo: `/documents:${roleViews[role].find(item=>item.id===view)?.label ?? roleViews[role][0].label}`,
     });
-  const files = Object.entries(attachmentRepository.metadata()).filter(
-    ([key, meta]) =>
-      Object.keys(p.packages).some((id) => key.startsWith(id + ":")) &&
-      (!packageId || key.startsWith(packageId + ":")) &&
-      `${key} ${meta.name}`.toLowerCase().includes(query.toLowerCase()),
-  );
+  const files = Object.entries(attachmentRepository.metadata()).filter(([key,meta]) => {
+    const location = attachmentLocation(key,p.packages);
+    if (!location || (packageId && location.packageId !== packageId)) return false;
+    if (survey && location.identity?.survey !== survey && location.sourceSurvey !== survey) return false;
+    if (status && (!location.identity || !all.some(r => r.id === baKey(location.identity!) && r.status === status))) return false;
+    return `${meta.name} ${location.packageName} ${location.label}`.toLowerCase().includes(query.trim().toLowerCase());
+  });
   const active =
     roleViews[role].find((item) => item.id === view) ?? roleViews[role][0];
   const isCatalog = view === "prepare";
@@ -354,6 +207,7 @@ function LocalDocumentsPage(p: PageProps) {
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
+  const visibleCounts = isArchive ? [{label:"Dokumen berarsip",value:rows.length},{label:"Berkas tertaut",value:files.length},{label:"Catatan lama",value:!packageId&&!survey&&!status?legacyDocs.length:0}] : counts;
   return (
     <main className="documents-page dr-page">
       <WorkspaceHeading
@@ -361,62 +215,30 @@ function LocalDocumentsPage(p: PageProps) {
         title={active.label}
         description={active.summary}
       />
-      {role !== provider && (
-      <nav className="b-view-tabs" aria-label="Kategori dokumen">
-        {roleViews[role].map((item) => (
-          <button
-            key={item.id}
-            aria-current={item.id === view ? "page" : undefined}
-            onClick={() => p.setActiveTab(item.label)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-      )}
       {!isCatalog && (
-        <details className="ui09-insights">
-          <summary>Grafik status & cakupan dokumen</summary>
-          <DocumentInsights09 rows={filteredAll} />
-        </details>
-      )}
-
-      {!isCatalog && (
-        <div className="dr-metrics">
-          {counts.map((c) => (
-            <div className="dr-metric" key={c.label}>
-              <span>{c.label}</span>
-              <strong>{c.value}</strong>
-            </div>
-          ))}
+        <div className="b-metrics dm-metrics" aria-label="Ringkasan Dokumen Mutu">
+          {visibleCounts.map((c, index) => <MetricTile key={c.label} label={c.label} value={c.value} icon={[FilePenLine, Clock, FileCheck2][index]} tone={["blue", "amber", "teal"][index]} />)}
         </div>
       )}
-      {!isCatalog && role !== "Admin" && role !== provider && (
-        <details className="dr-panel">
-          <summary>Siapkan BA dalam kewenangan Anda</summary>
-          <DocumentPicker
-            packages={p.packages}
-            openPackageBA={p.openPackageBA}
-            role={role}
-          />
-        </details>
+      {!isCatalog && role === directorate && view === "audit" && (
+        <details className="dr-panel dr-prepare"><summary>Siapkan BA Audit 3</summary><DocumentPicker key={role} packages={p.packages} openPackageBA={p.openPackageBA} role={role} /></details>
       )}
       {isCatalog ? (
         <section className="dr-panel">
           <h3>Siapkan dokumen dari format resmi</h3>
           <DocumentPicker
+            key={role}
             packages={p.packages}
             openPackageBA={p.openPackageBA}
             role={role}
           />
+          {all.some(r => r.authors.includes(role) && draft(r)) && <div className="dr-prepare-list"><h3>Draft dan revisi Anda</h3>{all.filter(r => r.authors.includes(role) && draft(r)).map(r => <article className="dr-record b-document-record" key={r.id}><div className="dr-record-main"><strong>{r.title}</strong><span>{r.packageName} · {r.identity.survey}{r.identity.activityRef ? ` · Kegiatan ${r.identity.activityRef}` : ""}{r.identity.acceptanceScope ? ` · ${r.identity.acceptanceScope}` : ""}</span><StatePill tone={revision(r) ? "amber" : "blue"}>{statusText(r)}</StatePill></div><button className="btn sm primary" type="button" onClick={() => open(r)}>{labelFor(r, role)}</button></article>)}</div>}
         </section>
       ) : (
         <>
           {view === "audit" && (
             <p className="dr-guidance">
-              Keputusan Audit Tingkat 3 dilakukan oleh Direktorat pada Tahap 5.
-              Pemeriksaan BA lokal tidak menggantikan keputusan teknis maupun
-              pengesahan resmi.
+              Catat keputusan Audit Tingkat 3 pada Tahap 5. Pemeriksaan BA bukan pengesahan resmi.
             </p>
           )}
           <section className="dr-panel">
@@ -431,7 +253,7 @@ function LocalDocumentsPage(p: PageProps) {
                       : view === "history"
                         ? "Dokumen dan keputusan terdahulu"
                         : view === "archive"
-                          ? "Rekaman dokumen"
+                          ? "Dokumen dengan riwayat"
                           : "Dokumen dalam cakupan"}
               </h3>
               <span>{rows.length} dokumen</span>
@@ -454,13 +276,7 @@ function LocalDocumentsPage(p: PageProps) {
                         placeholder="Nama dokumen atau paket"
                       />
                     </label>
-                    <details className="ui09-doc-filters">
-                      <summary>
-                        Filter paket, survei & status
-                        {[packageId, survey, status].filter(Boolean).length
-                          ? ` (${[packageId, survey, status].filter(Boolean).length} aktif)`
-                          : ""}
-                      </summary>
+                    <div className="ui09-doc-filters">
                       <div className="ui09-doc-filter-fields">
                         <label>
                           Paket
@@ -488,7 +304,7 @@ function LocalDocumentsPage(p: PageProps) {
                             onChange={(e) => setSurvey(e.target.value)}
                           >
                             <option value="">Semua survei</option>
-                            {SURVEY_TYPES.map((t) => (
+                            {[...SURVEY_TYPES, "Survei Pendahuluan"].map((t) => (
                               <option key={t}>{t}</option>
                             ))}
                           </select>
@@ -507,7 +323,7 @@ function LocalDocumentsPage(p: PageProps) {
                           </select>
                         </label>
                       </div>
-                    </details>
+                    </div>
                   </div>
                   <button
                     className="btn sm"
@@ -545,8 +361,7 @@ function LocalDocumentsPage(p: PageProps) {
                         {group.rows.filter(submitted).length} menunggu
                         pemeriksaan · {group.rows.filter(revision).length} perlu
                         tindak lanjut · {group.rows.filter(completed).length}{" "}
-                        selesai diperiksa. Jumlah ini berdasarkan dokumen yang
-                        sudah tercatat, bukan seluruh BA yang diwajibkan.
+                        selesai diperiksa.
                       </p>
                       {group.rows.map((r) => (
                         <article
@@ -569,7 +384,10 @@ function LocalDocumentsPage(p: PageProps) {
                                 : ""}
                             </span>
                             <span className="b-document-state">
-                              {statusText(r)}
+                              <StatePill tone={revision(r) || r.stale ? "amber" : completed(r) ? "teal" : "blue"}>{statusText(r)}</StatePill>
+                              {r.version ? ` · Versi ${r.version}` : ""}
+                              {r.identity.acceptanceScope ? ` · ${r.identity.acceptanceScope === "final" ? "Penerimaan akhir" : r.identity.acceptanceScope}` : ""}
+                              {r.identity.activityRef ? ` · Kegiatan ${r.identity.activityRef}` : ""}
                               {r.missing
                                 ? ` · ${r.missing} isian belum lengkap`
                                 : ""}
@@ -580,7 +398,7 @@ function LocalDocumentsPage(p: PageProps) {
                             type="button"
                             onClick={() => open(r)}
                           >
-                            Lihat dokumen
+                            {labelFor(r, role)}
                           </button>
                         </article>
                       ))}
@@ -607,7 +425,10 @@ function LocalDocumentsPage(p: PageProps) {
                             : ""}
                         </span>
                         <span className="b-document-state">
-                          {statusText(r)}
+                          <StatePill tone={revision(r) || r.stale ? "amber" : completed(r) ? "teal" : "blue"}>{statusText(r)}</StatePill>
+                              {r.version ? ` · Versi ${r.version}` : ""}
+                              {r.identity.acceptanceScope ? ` · ${r.identity.acceptanceScope === "final" ? "Penerimaan akhir" : r.identity.acceptanceScope}` : ""}
+                              {r.identity.activityRef ? ` · Kegiatan ${r.identity.activityRef}` : ""}
                           {r.missing
                             ? ` · ${r.missing} isian belum lengkap`
                             : ""}
@@ -656,12 +477,12 @@ function LocalDocumentsPage(p: PageProps) {
                 <strong>Tidak ada dokumen pada bagian ini</strong>
                 <p>
                   {view === "tasks"
-                    ? "Tidak ada draft atau revisi yang perlu dilanjutkan."
+                    ? "Tidak ada draft, revisi atau pemeriksaan internal yang perlu dikerjakan."
                     : view === "history"
-                      ? "Belum ada dokumen dengan riwayat pemeriksaan sesuai cakupan."
+                      ? "Belum ada riwayat pemeriksaan."
                       : view === "audit"
                         ? "Belum ada dokumen Audit Tingkat 3 tercatat. Lihat pekerjaan audit dari Tahap 5 paket."
-                        : "Belum ada rekaman yang sesuai. Dokumen yang belum dibuat tidak dihitung sebagai draft."}
+                        : "Belum ada dokumen yang sesuai."}
                 </p>
               </div>
             )}
@@ -682,10 +503,7 @@ function LocalDocumentsPage(p: PageProps) {
               <FileText />
               <div>
                 <strong>Perlu menyiapkan BA lain?</strong>
-                <p>
-                  Pilih format sesuai kewenangan dan jenis survei paket. Tidak
-                  semua format wajib dibuat sekaligus.
-                </p>
+                <p>Pilih paket dan format BA.</p>
               </div>
               <button
                 type="button"
@@ -696,6 +514,7 @@ function LocalDocumentsPage(p: PageProps) {
               </button>
             </div>
           )}
+          {view === "monitor" && <details className="ui09-insights"><summary>Grafik status & cakupan dokumen</summary><DocumentInsights09 rows={filteredAll} /></details>}
           {isArchive && (
             <section className="dr-panel">
               <h3>Berkas sumber dan lampiran paket</h3>
@@ -721,7 +540,7 @@ function LocalDocumentsPage(p: PageProps) {
                           if (record) downloadLocalFile(record);
                           else
                             setNotice(
-                              "Berkas belum tersedia di perangkat ini; pemulihan membutuhkan sumber atau server dokumen.",
+                              "Berkas belum tersedia untuk diunduh.",
                             );
                         }}
                       >
@@ -736,7 +555,7 @@ function LocalDocumentsPage(p: PageProps) {
               {notice && <p role="status">{notice}</p>}
             </section>
           )}
-          {(isArchive || view === "history") && p.store.docs.length > 0 && (
+          {isArchive && role === "Admin" && !packageId && !survey && !status && p.store.docs.length > 0 && (
             <section className="dr-panel">
               <div className="dr-panel-head">
                 <h3>Catatan dokumen lama</h3>
@@ -745,10 +564,7 @@ function LocalDocumentsPage(p: PageProps) {
                 </span>
               </div>
               <p>
-                Catatan ini merupakan metadata lama, bukan BA yang telah
-                disahkan. Belum tersedia tautan berkas yang dapat diverifikasi
-                sehingga tombol unduh tidak ditampilkan. Rekaman asli tetap
-                dipertahankan.
+                Catatan arsip tanpa berkas asli.
               </p>
               {legacyDocs.length ? (
                 legacyDocs.map((d) => (

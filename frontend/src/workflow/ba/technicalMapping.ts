@@ -23,7 +23,7 @@ function fillCoverageField(field:TemplateField,records:DailySurveyRecord[],surve
  const roadRecords=road?records.filter(record=>record.road===road):[];
  if(label==='jenis survei'||label==='jenis survey')return row===0?survey:undefined;
  if(label==='ruas'||label==='ruas/lokasi'||label==='nama ruas')return road;
- if(label==='panjang/jumlah')return roadRecords.length?`${roadRecords.length} rekaman sumber`:undefined;
+ if(label==='panjang/jumlah')return undefined; // Volume must be evidenced, not inferred from record count.
  if(label==='tanggal'){
   const dates=unique(roadRecords.map(record=>record.date)).sort();
   return dates.length===1?dates[0]:dates.length?`${dates[0]} s.d. ${dates.at(-1)}`:undefined;
@@ -61,6 +61,9 @@ function auditField(field:TemplateField,state:OperationalWorkflowState,survey:Su
   if(/persentase data/.test(label)){
    const coverage=audit.samplingCoverage?.[survey];
    if(coverage){
+    if(survey==='Jembatan'&&audit.level===2&&coverage.bridgeGroups){
+     return (['Rutin','Detail'] as const).map(kind=>{const group=coverage.bridgeGroups?.[kind];return group?`${kind}: ${group.sampledUnits}/${group.populationUnits} jembatan${group.populationUnits?` (${pct(group.sampledUnits,group.populationUnits)})`:''}`:undefined;}).filter(Boolean).join('; ');
+    }
     const useLength=typeof coverage.populationKm==='number'&&coverage.populationKm>0&&typeof coverage.sampledKm==='number';
     const percentage=useLength?pct(coverage.sampledKm??0,coverage.populationKm??0):pct(coverage.sampledUnits,coverage.populationUnits);
     if(percentage)return useLength
@@ -99,7 +102,10 @@ function auditField(field:TemplateField,state:OperationalWorkflowState,survey:Su
  * or infer survey population length from repeated daily records.
  */
 export function technicalFields(template:BaTemplate,state:OperationalWorkflowState,survey:SurveyType,range:{start:string;end:string},auditLevel=1){
- const values:Record<string,string>={};const production=state.productionTests[survey];
+ const values:Record<string,string>={};
+ // Preliminary acceptance is not a production survey. No Stage 6 outcome or production evidence may be copied into it.
+ if((survey as string)==='Survei Pendahuluan')return values;
+ const production=state.productionTests[survey];
  const records=state.calibrations.filter(record=>record.surveyType===survey);
  const daily=state.dailyRecords.filter(record=>record.surveyType===survey&&record.state==='Tercatat'&&inRange(record,range));
  const audit=state.audits[auditLevel-1];
@@ -111,10 +117,10 @@ export function technicalFields(template:BaTemplate,state:OperationalWorkflowSta
   let value:string|undefined;
 
   if(['internal','duaMingguan','bertahap'].includes(template.id)&&/3\.1 Cakupan Data/.test(section))value=fillCoverageField(field,daily,survey,range);
-  if(['internal','duaMingguan','bertahap'].includes(template.id)&&/5\.[12]\./.test(section))value=mapSurveyResultField(field,state,survey,daily);
+  if(template.id==='duaMingguan'&&/5\.[12]\./.test(section))value=mapSurveyResultField(field,state,survey,daily);
 
   if(template.id==='penerimaan'){
-   const roads=unique(daily.map(record=>record.road));const road=roads[(field.tableRow??1)-1];const rowRecords=road?daily.filter(record=>record.road===road):[];const rowRecord=rowRecords[0];
+   const roads=unique(daily.map(record=>record.road));const road=roads[(field.tableRow??1)-1];const rowRecords=road?daily.filter(record=>record.road===road):[];const rowRecord=rowRecords.length===1?rowRecords[0]:undefined;
    if(field.target?.kind==='cell'&&road){
     if(/^nama ruas$/i.test(field.label))value=road;
     if(/^jenis survei$/i.test(field.label))value=survey;
@@ -136,7 +142,7 @@ export function technicalFields(template:BaTemplate,state:OperationalWorkflowSta
     const choice=state.project.semester==='Semester I'?'Penerimaan Data Semester I':'Penerimaan Data Semester II dan menjadi salah satu syarat pembayaran tagihan PIHAK KEDUA untuk periode waktu yang sesuai.';
     if(field.choices?.includes(choice))value=choice;
    }
-   if(/^Nomor:/i.test(context)&&state.acceptance.finalAcceptance&&state.acceptance.finalAcceptanceBa)value=state.acceptance.finalAcceptanceBa;
+   // Acceptance document number requires an explicit scope; do not borrow the final BA number.
    if(/^Nama\s*:/i.test(context)&&/Perusahaan\s*:/i.test(context)&&field.match===2)value=state.project.contractor;
   }
 
@@ -186,21 +192,14 @@ export function technicalFields(template:BaTemplate,state:OperationalWorkflowSta
   if(template.id==='duaMingguan'){
    if(/berikan kesimpulan (status|tentang kualitas)/.test(label)&&state.cycle.userReview&&state.cycle.userReview!=='Belum Diperiksa')value=`${state.cycle.userReview}${state.cycle.userReviewNote?': '+state.cycle.userReviewNote:''}`;
    if(/detail data yang telah divalidasi/.test(label)&&daily.length)value=daily.map(record=>`${record.road} · ${record.date} · ${recordReference(record)}`).join('\n');
-   if(/detail hasil verifikasi data sampling/.test(label)){
-    const reviewed=state.audits[1]?.sampleUnits?.filter(unit=>unit.surveyType===survey&&unit.reviewStatus&&unit.reviewStatus!=='Belum Diperiksa')??[];
-    if(reviewed.length)value=reviewed.map(unit=>`${unit.road} · ${unit.unitKey} · ${unit.reviewStatus}${unit.evidenceReference?` · ${unit.evidenceReference}`:''}`).join('\n');
-   }
    if(/data mentah hasil survei/.test(label)&&state.submission.rawFileName)value=state.submission.rawFileName;
   }
 
   if(template.id==='bertahap'){
    if(/4\.1 Survei Pendahuluan/.test(section)&&/selesai\/dalam proses\/belum dilaksanakan/.test(label))value=state.project.preparation.reportApproval==='Disetujui'?'Selesai':state.project.preparation.reportApproval==='Draft'?'Belum Dilaksanakan':'Dalam Proses';
-   if(/4\.2 Pengumpulan Data Lapangan/.test(section)&&/selesai\/dalam proses\/belum dilaksanakan/.test(label))value=daily.length?(state.project.surveyEndDate&&state.simulationDate>=state.project.surveyEndDate?'Selesai':'Dalam Proses'):'Belum Dilaksanakan';
+   if(/4\.2 Pengumpulan Data Lapangan/.test(section)&&/selesai\/dalam proses\/belum dilaksanakan/.test(label))value=daily.length?'Dalam Proses':undefined;
    if(/4\.3 Validasi Internal/.test(section)&&/selesai\/dalam proses\/belum dilaksanakan/.test(label))value=state.cycle.consistency==='Konsisten'?'Selesai':state.cycle.periodCompleted?'Dalam Proses':'Belum Dilaksanakan';
-   if(/5\.2 Pemeriksaan Data Sampling/.test(section)){
-    const unit=(state.audits[1].sampleUnits??[]).filter(item=>item.surveyType===survey)[(field.tableRow??1)-1];
-    if(unit){if(label==='ruas/lokasi')value=`${unit.road} · ${unit.unitKey}`;if(label==='jenis survei')value=unit.surveyType;if(label==='hasil')value=unit.reviewStatus;if(label==='catatan')value=unit.reviewNote||unit.evidenceReference;}
-   }
+
   }
 
   if(template.id==='audit')value=auditField(field,state,survey,audit,auditLevel,daily,corrections)??value;

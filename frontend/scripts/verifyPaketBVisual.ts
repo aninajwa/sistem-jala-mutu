@@ -91,15 +91,17 @@ try {
         try {
           await page.goto(
             `http://127.0.0.1:${port}${t.route}${t.route.includes("?") ? "&" : "?"}testRoles=1`,
+            {waitUntil:"domcontentloaded",timeout:45000},
           );
           await page.locator(".topbar").waitFor();
+          await page.locator(".jm-loading").waitFor({state:"detached"});
           if (t.name === "dashboard")
             await page
-              .locator(before ? ".ds-work-queue" : ".b-dashboard")
+              .locator(before ? ".ds-work-queue" : "[data-testid=dashboard-work-queue]")
               .waitFor();
           if (t.name.startsWith("stage-")) {
             const heading = page
-              .locator(".package-detail-page .wf-title")
+              .locator("[data-testid=operational-workflow-workspace]")
               .first();
             await heading.waitFor();
             await heading.scrollIntoViewIfNeeded();
@@ -132,6 +134,7 @@ try {
           console.log("FAIL", role, width, t.name, String(e));
         }
         records.push(record);
+        fs.writeFileSync(path.join(output,"progress.json"), JSON.stringify({completed:false,records,errors},null,2));
       }
     }
     await context.close();

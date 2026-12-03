@@ -15,6 +15,7 @@ export function DirectorateMap({
   onSelect,
   adapter = unavailableGeography,
   showAllBalai = false,
+  statusByBalai,
 }: {
   balais: readonly { name: string; packages: number }[];
   selected: string;
@@ -22,6 +23,7 @@ export function DirectorateMap({
   adapter?: BalaiGeographyAdapter;
   /** National view: draw every Balai with a point, not only those with packages in scope. */
   showAllBalai?: boolean;
+  statusByBalai?: Record<string,{active:number;passed:number;packages:number}>;
 }) {
   const target = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
@@ -116,15 +118,19 @@ export function DirectorateMap({
     for (const location of locations) {
       const count = packageCounts.get(location.balai) ?? 0;
       const active = selected === location.balai;
+      const status = statusByBalai?.[location.balai];
+      const statusColor = status?.active ? "#C49A59" : status && status.packages > 0 && status.passed === status.packages ? "#398D85" : "#8FA5AE";
       const point = L.circleMarker([location.latitude, location.longitude], {
         radius: active ? 9 : count ? 7 : 4,
         color: count ? "#0d697d" : "#7b8a93",
-        fillColor: count ? "#148e98" : "#b8c4ca",
+        fillColor: statusByBalai ? statusColor : count ? "#148e98" : "#b8c4ca",
         fillOpacity: count ? 0.9 : 0.7,
         weight: active ? 3 : 2,
       });
       const label = document.createElement("span");
-      label.textContent = `${location.label} · ${count} paket`;
+      label.textContent = status
+        ? `${location.label} · ${status.packages} paket · ${status.active} kasus aktif · ${status.passed} audit 3 lulus`
+        : `${location.label} · ${count} paket`;
       point.bindTooltip(label);
       // Only a Balai with packages in scope can filter the dashboard; others are tooltip only.
       if (count) point.on("click", () => callback.current(location.balai));
@@ -138,7 +144,7 @@ export function DirectorateMap({
         ),
         { maxZoom: 11, padding: [30, 30], animate: false },
       );
-  }, [locations, selected, packageCounts]);
+  }, [locations, selected, packageCounts, statusByBalai]);
   useEffect(() => {
     country.current?.setStyle({ fillOpacity: tiles && !tileError ? 0.12 : 1 });
   }, [tiles, tileError]);
@@ -239,6 +245,7 @@ export function DirectorateMap({
           lokal.
         </p>
       )}
+      <p className="subtle">Penanda: jingga = kasus aktif; teal = semua paket lulus Audit 3 tanpa kasus aktif; abu-abu = kondisi lainnya. Bukan keputusan penerimaan data.</p>
       <div className="b-map-selection">
         <label>
           Balai pada peta / cakupan

@@ -45,7 +45,7 @@ export function useWorkflowStage({
       | "audit"
       | "penerimaan",
     period = 0,
-    context?: {survey?:string;auditLevel?:1|2|3},
+    context?: {survey?:string;auditLevel?:1|2|3;acceptanceScope?:import("../ba/documentIdentity").AcceptanceScope;activityRef?:string},
   ) => {
     if (serverReadOnly && !SERVER_STAGE1_MUTATION_POLICY.approval) return;
     try {
@@ -70,7 +70,7 @@ export function useWorkflowStage({
       | "penerimaan",
     label: string,
     period = 0,
-    context?: {survey?:string;auditLevel?:1|2|3},
+    context?: {survey?:string;auditLevel?:1|2|3;acceptanceScope?:import("../ba/documentIdentity").AcceptanceScope;activityRef?:string},
   ) => (
     <button
       type="button"

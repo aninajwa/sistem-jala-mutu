@@ -12,7 +12,10 @@ import { createDemoWorkflow } from "../src/workflow/demoScenario";
 import { PACKAGE_STORE_KEY } from "../src/workflow/packageStore";
 import { BA_TEMPLATES, fieldsFor } from "../src/workflow/ba/docxEngine";
 import { baKey, type BaIdentity } from "../src/workflow/ba/documentRepository";
-import type { WorkflowRole } from "../src/workflow/model";
+import { documentNavigation } from "../src/workflow/documents/documentNavigation";
+import { appendScopedEvidence } from "../src/workflow/ba/scopedEvidence";
+import { scopedVolumeRules } from "../src/workflow/ba/scopedVolume";
+import type { WorkflowRole, OperationalWorkflowState } from "../src/workflow/model";
 
 const output = process.env.TEST_ARTIFACTS || "test-artifacts/documents";
 fs.mkdirSync(output, { recursive: true });
@@ -76,6 +79,8 @@ const record = (
     ],
   };
 };
+const legacyInternalKey = `jala-ba-draft-v1:${internal.packageId}:internal:p2:IRI`;
+const legacyInternalValue = JSON.stringify({nomor:"BA-LAMA-UJI",catatan:"Catatan riwayat uji terisolasi"});
 const seededRecords = Object.fromEntries([
   [baKey(internal), record(internal, "local-draft")],
   [baKey(joint), record(joint, "submitted-local")],
@@ -88,10 +93,13 @@ let completed = false,
   browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const server = await createServer({
   configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
-  server: { host: "127.0.0.1", port: 5178, strictPort: true },
+  server: { host: "127.0.0.1", port: 5178, strictPort: true, watch: { ignored: ["**/test-artifacts/**"] } },
 });
 try {
   await server.listen();
+  phase = "Vite HTTP readiness";
+  const startup = await fetch(origin, {signal: AbortSignal.timeout(20000)});
+  assert.ok(startup.ok && (await startup.text()).includes('id="root"'), "Vite entry point unavailable");
   phase = "browser launch";
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_EXECUTABLE,
@@ -103,7 +111,7 @@ try {
     acceptDownloads: true,
   });
   await context.addInitScript(
-    ({ state, key, records, origin }) => {
+    ({ state, key, records, origin, legacyInternalKey, legacyInternalValue }) => {
       if (
         location.origin !== origin ||
         sessionStorage.getItem("documents-seeded")
@@ -119,6 +127,7 @@ try {
         }),
       );
       localStorage.setItem("jala-mutu-demo-session-v1", "active");
+      localStorage.setItem(legacyInternalKey, legacyInternalValue);
       for (const [key, value] of Object.entries(records))
         localStorage.setItem(key, JSON.stringify(value));
       localStorage.setItem(
@@ -126,17 +135,30 @@ try {
         '{"nomor":"ARSIP-TETAP"}',
       );
     },
-    { state, key: PACKAGE_STORE_KEY, records: seededRecords, origin },
+    { state, key: PACKAGE_STORE_KEY, records: seededRecords, origin, legacyInternalKey, legacyInternalValue },
   );
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   const goto = async (tab?: string) => {
-    await page.goto(
-      `${origin}/documents?testRoles=1${tab ? "&tab=" + encodeURIComponent(tab) : ""}`,
-      { waitUntil: "domcontentloaded" },
-    );
-    await openFilterPanels(page);
-    await page.locator("main.documents-page").waitFor({ state: "visible" });
+    const url = `${origin}/documents?testRoles=1${tab ? "&tab=" + encodeURIComponent(tab) : ""}`;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+        assert.ok(response?.ok(), `Document route HTTP status: ${response?.status()}`);
+        await page.locator(".app-shell .topbar").waitFor({ state: "visible", timeout: 60000 });
+        await page.locator(".jm-loading").waitFor({ state: "detached", timeout: 60000 });
+        await page.locator("main.documents-page").waitFor({ state: "visible", timeout: 60000 });
+        assert.equal(new URL(page.url()).pathname, "/documents");
+        await openFilterPanels(page);
+        return;
+      } catch (error) {
+        const prefix = `${output}/navigation-${Date.now()}-${attempt}`;
+        fs.writeFileSync(`${prefix}.txt`, `${url}\n${page.url()}\n${String(error)}`);
+        try { await page.screenshot({path:`${prefix}.png`,timeout:5000}); } catch {}
+        try { fs.writeFileSync(`${prefix}-dom.txt`,await page.locator('body').innerText({timeout:3000})); } catch {}
+        if (attempt === 2) throw error;
+      }
+    }
   };
   const role = async (name: WorkflowRole, tab?: string) => {
     await page.evaluate(
@@ -186,11 +208,14 @@ try {
     .waitFor();
   assert.equal(
     await page
-      .getByRole("button", { name: "Simpan revisi draft", exact: true })
+      .getByRole("button", { name: "Simpan versi draft", exact: true })
       .count(),
     1,
     "Provider may edit owned local draft",
   );
+  await page.getByRole("button", {name:"Riwayat (1)",exact:true}).click();
+  await page.getByText("BA-LAMA-UJI", {exact:true}).waitFor();
+  assert.equal(await page.locator(".dm-legacy-notes input, .dm-legacy-notes textarea").count(), 0, "Old notes must be read-only");
   await page.getByText("Ganti konteks dokumen", { exact: true }).click();
   assert.equal(
     await page.getByLabel("Format BA", { exact: true }).inputValue(),
@@ -301,7 +326,7 @@ try {
     .waitFor();
   assert.equal(
     await page
-      .getByRole("button", { name: "Simpan revisi draft", exact: true })
+      .getByRole("button", { name: "Simpan versi draft", exact: true })
       .count(),
     0,
     "Balai cannot edit provider submitted draft",
@@ -313,9 +338,20 @@ try {
     1,
     "Balai can review submitted joint BA",
   );
-  results.push(
-    "Balai: submitted collaborative BA review is available without provider editing rights",
-  );
+  await page.getByLabel("Bagian dokumen yang diperiksa", {exact:true}).waitFor();
+  await page.getByLabel("Cari isi BA", {exact:true}).fill("tidak-ada-isian-uji");
+  await page.getByText("Tidak ada isian yang sesuai.", {exact:true}).waitFor();
+  await page.getByLabel("Cari isi BA", {exact:true}).fill("");
+  await page.getByRole("button", {name:"Data sumber",exact:true}).click();
+  await page.getByRole("heading", {name:"Data dan bukti dari tahap asal",exact:true}).waitFor();
+  await page.getByRole("button", {name:"Lampiran",exact:true}).click();
+  await page.getByText("Lampiran khusus dokumen ini",{exact:true}).first().waitFor();
+  await page.getByRole("button", {name:"Isi BA",exact:true}).click();
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,"Editor review must fit 390px");
+  await page.screenshot({path:`${output}/balai-review-390.png`,animations:"disabled"});
+  await page.setViewportSize({width:1440,height:950});
+  results.push("Balai: section-based review, search, source evidence, attachments and mobile layout");
 
   phase = "Directorate audit level 3";
   await role(DIRECTORATE, "Audit & Dokumen Pusat");
@@ -360,7 +396,7 @@ try {
     .waitFor();
   assert.equal(
     await page
-      .getByRole("button", { name: "Simpan revisi draft", exact: true })
+      .getByRole("button", { name: "Simpan versi draft", exact: true })
       .count(),
     0,
   );
@@ -379,6 +415,40 @@ try {
   results.push(
     "Admin: monitors existing documents without draft or review actions",
   );
+
+  phase = "all role workspaces";
+  for(const [roleIndex, actor] of [PROVIDER,BALAI,DIRECTORATE,ADMIN].entries()) {
+    await page.setViewportSize({width:1440,height:950});
+    await role(actor);
+    const menu = page.locator(".nav-module-button").filter({hasText:"Dokumen Mutu"});
+    if(await menu.getAttribute("aria-expanded")!=="true") await menu.click();
+    for(const [index,item] of documentNavigation(actor).entries()) {
+      phase = `workspace ${actor}: ${item.label}`;
+      if(await menu.getAttribute("aria-expanded")!=="true") await menu.click();
+      await menu.locator("..").getByRole("button",{name:item.label,exact:true}).click();
+      await page.locator("main.documents-page").getByRole("heading",{name:item.label,exact:true}).waitFor();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+      const metrics = page.locator("main.documents-page .dm-metrics");
+      if (await metrics.count()) {
+        const cards = await metrics.evaluate(node => {
+          const style = getComputedStyle(node);
+          return {gap: parseFloat(style.columnGap), border: parseFloat(style.borderTopWidth), cards: Array.from(node.querySelectorAll(":scope > .b-metric"), item => ({radius: parseFloat(getComputedStyle(item).borderTopLeftRadius), border: parseFloat(getComputedStyle(item).borderTopWidth), rect:item.getBoundingClientRect().toJSON()}))};
+        });
+        assert.equal(cards.cards.length,3, `${item.label}: KPI count`);
+        assert.ok(cards.gap >= 8 && cards.border === 0, `${item.label}: separate KPI cards`);
+        assert.ok(cards.cards.every(card=>card.radius >= 6 && card.border > 0), `${item.label}: shared rounded card style`);
+        assert.ok(cards.cards.every((card,i)=>i===0 || card.rect.left>=cards.cards[i-1].rect.right+7),`${item.label}: desktop KPI spacing`);
+      }
+      await page.screenshot({path:`${output}/role-${roleIndex}-menu-${index}-1440.png`,animations:"disabled"});
+      await page.setViewportSize({width:390,height:844});
+      await goto(item.tab);
+      await page.locator("main.documents-page").getByRole("heading",{name:item.label,exact:true}).waitFor();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,`${item.label} overflow at 390px`);
+      await page.screenshot({path:`${output}/role-${roleIndex}-menu-${index}-390.png`,animations:"disabled"});
+      await page.setViewportSize({width:1440,height:950});
+    }
+  }
+  results.push("All 12 role menus resolve to their own workspace, desktop and mobile screenshots saved");
 
   phase = "layout, integrity";
   await role(PROVIDER, "Tugas Dokumen");
@@ -401,6 +471,48 @@ try {
     final["jala-ba-draft-v1:legacy-protected"],
     '{"nomor":"ARSIP-TETAP"}',
   );
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),legacyInternalKey),legacyInternalValue,"Old notes remain unchanged");
+  phase = "scoped activity and receipt picker";
+  // Additional fixture after the original history-integrity checks. No operational data.
+  let scopedState:OperationalWorkflowState = {...structuredClone(state),role:BALAI};
+  const sourceRecord = scopedState.dailyRecords.find(r=>r.state==='Tercatat' && r.surveyType==='IRI')!;
+  assert.ok(sourceRecord);
+  const firstActivity:BaIdentity = {...id('bertahap',0,1),activityRef:'uji_kegiatan_1'};
+  const secondActivity:BaIdentity = {...id('bertahap',0,1),activityRef:'uji_kegiatan_2'};
+  for (const identity of [firstActivity,secondActivity]) scopedState=appendScopedEvidence(scopedState,{identity,reference:identity.activityRef!,recordIds:[sourceRecord.id],volume:'',unit:'',note:'Bukti kegiatan uji browser',decision:'Sesuai'});
+  scopedState.acceptance.partialReceipts.push('BA penerimaan T2','BA penerimaan T3');
+  const t2:BaIdentity={...id('penerimaan',0,1),acceptanceScope:'T2'};
+  const t3:BaIdentity={...id('penerimaan',0,1),acceptanceScope:'T3'};
+  for(const identity of [t2,t3]) scopedState=appendScopedEvidence(scopedState,{identity,reference:`BA penerimaan ${identity.acceptanceScope}`,recordIds:[sourceRecord.id],volume:'1',unit:scopedVolumeRules.IRI.unit,note:'Bukti penerimaan uji browser'});
+  await page.evaluate(({key,state})=>{ const stored=JSON.parse(localStorage.getItem(key)!);stored.packages[state.project.id]=state;localStorage.setItem(key,JSON.stringify(stored)); },{key:PACKAGE_STORE_KEY,state:scopedState});
+  await page.setViewportSize({width:1440,height:950});
+  await role(PROVIDER,'Siapkan BA');
+  await page.getByLabel('Jenis dokumen BA',{exact:true}).selectOption('bertahap:1');
+  await page.getByLabel('Survei pilihan BA',{exact:true}).selectOption('IRI');
+  await page.getByLabel('Cakupan BA',{exact:true}).selectOption(baKey(secondActivity));
+  await page.getByRole('button',{name:'Mulai siapkan BA',exact:true}).click();
+  await page.getByRole('heading',{name:'Berita acara dan dokumen pemeriksaan'}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jala-ba-navigation-v2')!).activityRef),secondActivity.activityRef);
+  await page.getByText('Ganti konteks dokumen',{exact:true}).click();
+  assert.equal(await page.getByLabel('Cakupan BA',{exact:true}).inputValue(),baKey(secondActivity));
+  await page.getByLabel('Cakupan BA',{exact:true}).selectOption(baKey(firstActivity));
+  await page.getByRole('button',{name:'Data sumber',exact:true}).click();
+  await page.getByRole('heading',{name:'Bukti kegiatan',exact:true}).waitFor();
+  await page.getByText(/uji_kegiatan_1 · 1 rekaman/).waitFor();
+  await page.screenshot({path:`${output}/scoped-activity-source.png`,animations:'disabled'});
+  await role(BALAI,'Siapkan BA');
+  await page.getByLabel('Jenis dokumen BA',{exact:true}).selectOption('penerimaan:1');
+  await page.getByLabel('Survei pilihan BA',{exact:true}).selectOption('IRI');
+  await page.getByLabel('Cakupan BA',{exact:true}).selectOption(baKey(t3));
+  await page.getByRole('button',{name:'Mulai siapkan BA',exact:true}).click();
+  await page.getByRole('heading',{name:'Berita acara dan dokumen pemeriksaan'}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jala-ba-navigation-v2')!).acceptanceScope),'T3');
+  await page.getByText('Ganti konteks dokumen',{exact:true}).click();
+  assert.equal(await page.getByLabel('Cakupan BA',{exact:true}).inputValue(),baKey(t3));
+  await page.getByRole('button',{name:'Data sumber',exact:true}).click();
+  await page.getByText(/BA penerimaan T3 · 1 rekaman/).waitFor();
+  await page.screenshot({path:`${output}/scoped-receipt-source.png`,animations:'disabled'});
+  results.push('Scoped picker and editor retain exact activity or receipt identity and show its recorded evidence');
   assert.deepEqual(errors, [], "Browser should have no uncaught page errors");
   results.push(
     "390px list has no page overflow; document versions and legacy data remain unchanged; no browser errors",

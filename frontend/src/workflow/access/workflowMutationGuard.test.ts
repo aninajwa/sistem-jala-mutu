@@ -36,7 +36,7 @@ test('Directorate level 3 approval requires Balai and valid submission',()=>{
 });
 test('Balai level 2 approval requires level 1',()=>{
  assert.ok(check(B,s=>{s.audits[1].status='Lulus';}));
- const old=fixture(B);old.audits[0].status='Lulus';const next=structuredClone(old);next.audits[1].status='Lulus';
+ const old=fixture(B);old.project.surveyTypes=['IRI'];old.audits[0].status='Lulus';const next=structuredClone(old);next.audits[1].status='Lulus';
  assert.equal(workflowMutationError(old,next,B),undefined);
 });
 test('Final acceptance rejects a direct flag even with Balai and Directorate audits',()=>{
@@ -96,3 +96,73 @@ test('Balai rejection preserves Directorate audit snapshot and marks it for re-r
  invented.audits[2].history?.push({...before.audits[2],decisionNote:'Riwayat palsu'});
  assert.match(workflowMutationError(before,invented,B)??'',/tingkat 3/);
 });
+
+test('partial receipt cannot bypass readiness and a term cannot be completed without prior receipt',()=>{
+ const before=fixture(B); before.acceptance.partialReceipts=[]; before.acceptance.terms[0].complete=false; before.productionApproval='Draft';
+ const receipt=structuredClone(before);receipt.acceptance.partialReceipts.push('BA penerimaan T1');
+ assert.match(workflowMutationError(before,receipt,B)??'',/Penerimaan parsial tertahan/);
+ const provider={...before,role:P};const completed=structuredClone(provider);completed.acceptance.terms[0].complete=true;
+ assert.match(workflowMutationError(provider,completed,P)??'',/BA penerimaan parsial/);
+ const illicit=structuredClone(before);illicit.acceptance.terms[0].complete=true;assert.ok(workflowMutationError(before,illicit,B));
+});
+
+import {applySubmissionEdit} from '../submissionEdit';
+test('Balai staged Lendutan review may invalidate later audits without rewriting decisions',()=>{
+ const before=fixture(B); before.project.surveyTypes=['Lendutan'];
+ before.audits.forEach(a=>{a.status='Lulus';});
+ const after=applySubmissionEdit(before,{stagedReviews:{Lendutan:{decision:'Sesuai',note:'Bukti diperiksa',reviewedAt:before.simulationDate}}});
+ assert.equal(workflowMutationError(before,after,B),undefined);
+ assert.equal(after.audits[2].requiresReview,true);
+ assert.equal(after.audits[2].status,'Lulus');
+ const bad=structuredClone(after);bad.audits[2].decisionNote='Keputusan palsu';
+ assert.ok(workflowMutationError(before,bad,B));
+ const foreign=applySubmissionEdit(before,{stagedReviews:{IRI:{decision:'Sesuai',note:'Bukti',reviewedAt:before.simulationDate}}});
+ assert.ok(workflowMutationError(before,foreign,B));
+ const journaled=retainDecisionHistory(before,after);
+ journaled.events=[{id:'test-staged',date:before.simulationDate,actor:B,action:'Review V&V bertahap Lendutan',object:before.project.packageName,oldValue:'',newValue:''},...before.events];
+ assert.equal(workflowMutationError(before,journaled,B),undefined);
+});
+
+test('Balai staged review note preserves historical decision date and denies fabricated fields',()=>{
+ const before=fixture(B);before.project.surveyTypes=['Lendutan'];
+ before.audits.forEach(a=>{a.status='Lulus';});
+ const draft=applySubmissionEdit(before,{stagedReviews:{Lendutan:{decision:'Belum Diperiksa',note:'Catatan awal',reviewedAt:''}}});
+ assert.equal(workflowMutationError(before,draft,B),undefined);
+ before.submission.stagedReviews={Lendutan:{decision:'Sesuai',note:'Catatan awal',reviewedAt:'2026-01-01'}};
+ const review={...before.submission.stagedReviews.Lendutan!,note:'Catatan tambahan'};
+ const edited=applySubmissionEdit(before,{stagedReviews:{Lendutan:review}});
+ assert.equal(workflowMutationError(before,edited,B),undefined);
+ const falsified=applySubmissionEdit(before,{stagedReviews:{Lendutan:{...review,reviewedAt:'2099-12-31'}}});
+ assert.ok(workflowMutationError(before,falsified,B));
+ const illicit=structuredClone(edited);illicit.submission.rawFileName='diganti Balai';
+ assert.ok(workflowMutationError(before,illicit,B));
+ const unreasoned=applySubmissionEdit(before,{stagedReviews:{Lendutan:{decision:'Temuan',note:' ',reviewedAt:before.simulationDate}}});
+ assert.ok(workflowMutationError(before,unreasoned,B));
+ const foreignRole={...before,role:P};
+ assert.ok(workflowMutationError(foreignRole,{...edited,role:P},P));
+});
+
+test('No interactive role can create external VALID status, even with an internal audit and a local reference',()=>{
+ for(const role of [P,B,D,A]) {
+  const old=fixture(role);old.submission.validationStatus='Draft';old.submission.localReadinessConfirmed=true;old.submission.reviewHandoverReference='REF-LOKAL';old.audits[0].status='Lulus';
+  const next=structuredClone(old);next.submission.validationStatus='VALID';
+  assert.match(workflowMutationError(old,next,role)??'',/sistem sumber/);
+ }
+});
+
+
+test('contract identity is not editable through any QA/QC role',()=>{
+ for(const role of [P,B,D,A])for(const mutate of [
+  (s:ReturnType<typeof fixture>)=>{s.project.balai='Balai lain';},
+  (s:ReturnType<typeof fixture>)=>{s.project.contractor='Penyedia lain';},
+  (s:ReturnType<typeof fixture>)=>{s.project.routes=['Ruas di luar kontrak'];},
+  (s:ReturnType<typeof fixture>)=>{s.project.surveyTypes=['RNI'];},
+ ]) assert.match(check(role,mutate)??'',/lingkup kontrak/);
+});
+
+test('provider schedule is still editable without changing contract identity',()=>{
+ assert.equal(check(P,s=>{s.project.surveyStartDate='2027-05-01';s.project.surveyEndDate='2027-05-28';}),undefined);
+ for(const role of [B,D,A])assert.match(check(role,s=>{s.project.surveyStartDate='2027-05-01';})??'',/Jadwal/);
+});
+
+test('Balai cannot bypass bridge sample integrity on a new approval',()=>{const old=fixture(B);old.project.surveyTypes=['Jembatan'];old.audits[0].status='Lulus';const next=structuredClone(old);next.audits[1].status='Lulus';assert.ok(workflowMutationError(old,next,B));});
