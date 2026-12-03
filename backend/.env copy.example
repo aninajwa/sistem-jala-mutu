@@ -25,3 +25,5 @@ SCHEDULE_RPC=false
 STAGE1_R28_ASSIGNMENT_RPC=false
 # Tahap 1 R28 checklist + pemeriksaan PIC + konfirmasi otomatis (migrasi 20261203140000)
 STAGE1_R28_REVIEW_RPC=false
+# Tahap 2 R28 validasi produksi + keputusan PIC (migrasi 20261204010000)
+STAGE2_R28_PRODUKSI_RPC=false

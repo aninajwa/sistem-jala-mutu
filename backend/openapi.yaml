@@ -2314,6 +2314,168 @@ paths:
         "409":
           $ref: '#/components/responses/Conflict'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/tahap2-r28:
+    get:
+      operationId: getPaketIdTahap2R28
+      tags: [kalibrasi]
+      summary: "Baca validasi produksi Tahap 2 R28"
+      description: "Route `stage2-r28.ts`. Gate `STAGE2_R28_PRODUKSI_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_produksi_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/tahap2-r28/produksi/{kode}:
+    put:
+      operationId: putPaketIdTahap2R28ProduksiKode
+      tags: [kalibrasi]
+      summary: "Simpan hasil uji produksi R28 satu survei (Penyedia)"
+      description: "Route `stage2-r28.ts`. Gate `STAGE2_R28_PRODUKSI_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kode
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Z][A-Z_]{1,49}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_produksi_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/tahap2-r28/pengajuan:
+    post:
+      operationId: postPaketIdTahap2R28Pengajuan
+      tags: [kalibrasi]
+      summary: "Ajukan hasil validasi produksi R28 (Penyedia)"
+      description: "Route `stage2-r28.ts`. Gate `STAGE2_R28_PRODUKSI_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_produksi_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/tahap2-r28/review:
+    post:
+      operationId: postPaketIdTahap2R28Review
+      tags: [kalibrasi]
+      summary: "Keputusan PIC atas validasi produksi R28"
+      description: "Route `stage2-r28.ts`. Gate `STAGE2_R28_PRODUKSI_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_produksi_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/tahap2-r28/catatan:
+    put:
+      operationId: putPaketIdTahap2R28Catatan
+      tags: [kalibrasi]
+      summary: "Simpan catatan PIC validasi produksi R28"
+      description: "Route `stage2-r28.ts`. Gate `STAGE2_R28_PRODUKSI_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_produksi_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/kalibrasi-r28:
     post:
       operationId: postPaketIdKalibrasiR28
