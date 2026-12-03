@@ -1,5 +1,6 @@
 import { CreatePackageDialog } from "./CreatePackageDialog";
 import { AdminRecentActivity } from "./AdminAuditTrailPage";
+import { packageStageOf } from "./packageStageOf";
 import { serverStageText, type ServerPackageStage } from "./useServerPackageStages";
 import { useServerEnrichedPackages } from "./useServerEnrichedPackages";
 import { useServerVolumes } from "./serverVolume";
@@ -88,11 +89,11 @@ function DashboardPageContent(p: DashboardProps) {
     queue = withServerStages(dashboardWorkQueue(packages, role), p.serverStages),
     reviews = p.serverReviewQueue ?? balaiReviewQueue(packages),
     audits = directorateAuditRows(packages).filter(a => {
-      const stage = derivePackageStage(a.state);
+      const stage = packageStageOf(a.state, p.serverStages);
       const central = a.state.audits.find(x => x.level === 3);
       return stage === "Tahap 5" || stage === "Tahap 6" || stage === "Selesai" || Boolean(central && (central.status !== "Belum Dimulai" || central.requiresReview)) || currentCases.some(c => c.packageId === a.state.project.id && c.status !== "Ditutup");
     }).map(a => {
-      const stage = derivePackageStage(a.state);
+      const stage = packageStageOf(a.state, p.serverStages);
       return ["Tahap 5", "Tahap 6", "Selesai"].includes(stage) ? a : {...a, reason: `${stage} · Tindak lanjut temuan atau pemeriksaan yang tercatat`};
     });
   const entries = Object.values(packages),
@@ -791,7 +792,7 @@ function DashboardPageContent(p: DashboardProps) {
         </> : provider ? <>
           <WorkPanel title="Aktivitas survei menurut jenis"><Columns rows={biSurveyRows} detail={sessionDetail}/></WorkPanel>
           <WorkPanel title="Tren pelaksanaan survei"><Trend rows={biTrendRows} detail={monthDetail}/></WorkPanel>
-          <WorkPanel title="Tahapan pekerjaan saat ini"><Bars rows={Array.from(new Set(entries.map(derivePackageStage))).map(name=>({name,value:entries.filter(s=>derivePackageStage(s)===name).length}))} unit="paket" detail={name=>packageDetail(s=>derivePackageStage(s)===name)}/></WorkPanel>
+          <WorkPanel title="Tahapan pekerjaan saat ini"><Bars rows={Array.from(new Set(entries.map(s=>packageStageOf(s,p.serverStages)))).map(name=>({name,value:entries.filter(s=>packageStageOf(s,p.serverStages)===name).length}))} unit="paket" detail={name=>packageDetail(s=>packageStageOf(s,p.serverStages)===name)}/></WorkPanel>
           <WorkPanel title="Status tindakan perbaikan"><Donut open={currentCases.filter(c=>c.status!=="Ditutup").length} closed={currentCases.filter(c=>c.status==="Ditutup").length} detail={status=>caseDetail(c=>status==="Ditutup"?c.status==="Ditutup":c.status!=="Ditutup")}/></WorkPanel>
         </> : balai ? <>
           <WorkPanel title="Keputusan pemeriksaan tercatat"><Columns rows={["Sesuai","Temuan"].map(name=>({name,value:metrics.surveyReviews.filter(r=>r.decision===name).length}))} unit="keputusan" detail={reviewDetail}/></WorkPanel>
