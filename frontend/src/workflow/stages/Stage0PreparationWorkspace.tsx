@@ -266,6 +266,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               prep.sourceReviews,
               (k, v) => setCheck("sourceReviews", k, v),
               !canEditChecklist,
+              true,
             )},
               {id:'plan',title:'Rencana survei lapangan',complete:PREPARATION_FIELD_PLAN.filter(item=>!!prep.fieldPlan[item]).length,total:PREPARATION_FIELD_PLAN.length,content:renderChecklist(
               "Rencana survei lapangan",
@@ -274,6 +275,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               prep.fieldPlan,
               (k, v) => setCheck("fieldPlan", k, v),
               !canEditChecklist,
+              true,
             )},
               {id:'coordination',title:'Koordinasi & uji kesiapan',complete:PREPARATION_COORDINATION.filter(item=>!!prep.coordination[item]).length,total:PREPARATION_COORDINATION.length,content:renderChecklist(
               "Koordinasi & uji kesiapan",
@@ -282,6 +284,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               prep.coordination,
               (k, v) => setCheck("coordination", k, v),
               !canEditChecklist,
+              true,
             )},
               {id:'documents',title:'Dokumen pendahuluan',complete:PREPARATION_DOCUMENTS.filter(item=>!!prep.documents[item]).length,total:PREPARATION_DOCUMENTS.length,content:renderChecklist(
               "Dokumen pendahuluan",
@@ -290,6 +293,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               prep.documents,
               (k, v) => setCheck("documents", k, v),
               !canEditChecklist,
+              true,
             )}
             ]} />
 

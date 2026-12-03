@@ -399,6 +399,8 @@ export type OperationalWorkflowState = {
   reviewActivityHistory?: ReviewActivity[];
   /** Set only for server packages (/api/paket-tahap). Overrides the locally derived stage. */
   serverStage?: { tahap: string; keterangan: string; openCorrections: number };
+  /** Set after Tahap 0 is read from the server: checklist version, R28 label to item_id, unmatched items. */
+  serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[] };
   balaiDecisionHistory?: Array<{stage:'Tahap 0'|'Tahap 2'|'Tahap 6'; recordedAt:string; actor:WorkflowRole; previousDecision:string; decision:string; previousNote:string; note:string; previousReference?:string; reference?:string}>;
   pciMethodDrafts?: Partial<Record<"manual" | "ai", ProductionTest>>;
   flowContractVersion?: number;
