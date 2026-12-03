@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PREPARATION_COORDINATION, PREPARATION_DOCUMENTS, PREPARATION_FIELD_PLAN, PREPARATION_SOURCE_REVIEWS } from '../workflow/model';
 import { blankPackageState } from '../workflow/packageStore';
-import { applyServerPreparation, preparationActions, type ServerChecklist, type ServerPreparationSubmission } from './serverPreparation';
+import { retainDecisionHistory } from '../workflow/workflowRevisions';
+import { applyPreparationCheck } from '../workflow/access/providerChecklistCascade';
+import { applyServerPreparation, preparationActions, serverDocumentTarget, type ServerChecklist, type ServerPreparationSubmission } from './serverPreparation';
 
 const groups = [
   ['Telaah data awal', 'AWAL', PREPARATION_SOURCE_REVIEWS],
@@ -39,7 +41,7 @@ test('a server item whose code or text differs from R28 is reported, not mapped'
   const changed = checklist();
   changed.items[0] = { ...changed.items[0], uraian: 'Teks lain' };
   const state = applyServerPreparation(base(), changed, submission());
-  assert.equal(state.serverPreparation?.itemIds['Survei tahun sebelumnya'], undefined);
+  assert.equal(state.serverPreparation?.itemIds['sourceReviews:Survei tahun sebelumnya'], undefined);
   assert.match(state.serverPreparation?.gaps.join(' ') ?? '', /AWAL-01/);
 });
 
@@ -80,4 +82,45 @@ test('changes the server cannot store return null (save is refused)', () => {
   other.productionApproval = 'Diajukan';
   assert.equal(preparationActions(prev, other), null);
   assert.equal(preparationActions(base(), base()), null); // not loaded from server
+});
+
+test('evidence slots DOK-01 and DOK-09 carry item id and linked document', () => {
+  const list = checklist();
+  list.items = list.items.map(item => item.kode === 'DOK-01' ? { ...item, bukti_dokumen_id: 55 } : item);
+  const state = applyServerPreparation(base(), list, submission());
+  assert.deepEqual(state.serverPreparation?.evidence, {
+    'DOK-01': { itemId: items.find(i => i.kode === 'DOK-01')!.item_id, documentId: 55 },
+    'DOK-09': { itemId: items.find(i => i.kode === 'DOK-09')!.item_id, documentId: null },
+  });
+});
+
+test('only Laporan Pendahuluan and Program Mutu have a server document type', () => {
+  assert.deepEqual(serverDocumentTarget('Laporan Pendahuluan'), { jenis: 'LAPORAN_PENDAHULUAN', kode: 'DOK-01' });
+  assert.deepEqual(serverDocumentTarget('Program Mutu / Quality Management Plan'), { jenis: 'PROGRAM_MUTU', kode: 'DOK-09' });
+  assert.equal(serverDocumentTarget('RMPK'), null);
+});
+
+test('a real R28 tick (applyPreparationCheck) becomes a checklist PATCH', () => {
+  const prev = { ...applyServerPreparation(base(), checklist(), submission()), role: 'Penyedia Jasa / Ketua Tim' as const };
+  const next = applyPreparationCheck(prev, 'sourceReviews', 'Survei tahun sebelumnya', true);
+  assert.notEqual(next, prev);
+  assert.deepEqual(preparationActions(prev, next), [{ kind: 'checklist', expected_version: 3, jawaban: [
+    { item_id: items.find(i => i.kode === 'AWAL-01')!.item_id, jawaban: 'Ya' },
+  ] }]);
+});
+
+test('a label used in two groups maps to the item of its own group', () => {
+  const label = 'Rencana validasi per 200 km';
+  const prev = { ...applyServerPreparation(base(), checklist(), submission()), role: 'Penyedia Jasa / Ketua Tim' as const };
+  const next = applyPreparationCheck(prev, 'fieldPlan', label, true);
+  assert.deepEqual(preparationActions(prev, next), [{ kind: 'checklist', expected_version: 3, jawaban: [
+    { item_id: items.find(i => i.kode === 'LAP-05')!.item_id, jawaban: 'Ya' },
+  ] }]);
+});
+
+test('a real R28 submit (with its local history) becomes one submit call', () => {
+  const prev = applyServerPreparation(base(), checklist(), submission());
+  const proposed = { ...prev, project: { ...prev.project, preparation: { ...prev.project.preparation, reportApproval: 'Diajukan' as const } } };
+  const next = retainDecisionHistory(prev, proposed);
+  assert.deepEqual(preparationActions(prev, next), [{ kind: 'submit', expected_version: 3 }]);
 });

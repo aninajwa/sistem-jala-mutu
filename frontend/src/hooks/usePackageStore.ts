@@ -7,7 +7,7 @@ import {resolveEditablePackageId} from '../workflow/access/resolveEditablePackag
 import { localPersistence } from '../workflow/repository/localPersistence';
 import { addCorrectionDemoPackages } from "../workflow/testing/correctionDemoPackages";
 import { loadServerPackages, serverPrincipal } from "../pages/serverPackages";
-import { loadServerPreparation, preparationActions, runPreparationActions } from "../pages/serverPreparation";
+import { PREPARATION_CHANGED, loadServerPreparation, preparationActions, runPreparationActions } from "../pages/serverPreparation";
 
 import { useEffect,useRef,useState } from "react";
 
@@ -124,6 +124,22 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     return () => controller.abort();
   // packageStore is read once per package; reloads happen after saves.
   }, [shownId, shownLoaded]);
+  // A document upload changed the checklist (evidence link, version): re-read it.
+  const [preparationReload, setPreparationReload] = useState(0);
+  useEffect(() => {
+    const bump = () => setPreparationReload(value => value + 1);
+    window.addEventListener(PREPARATION_CHANGED, bump);
+    return () => window.removeEventListener(PREPARATION_CHANGED, bump);
+  }, []);
+  useEffect(() => {
+    if (!shownId || !preparationReload) return;
+    const controller = new AbortController();
+    loadServerPreparation(packageStore.packages[shownId], controller.signal)
+      .then(next => { if (!controller.signal.aborted) setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } })); })
+      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data persiapan server gagal dimuat."); });
+    return () => controller.abort();
+  // Runs only when an upload asks for it.
+  }, [preparationReload]);
 
   const saving = useRef(false);
   const saveToServer = (update: (current: OperationalWorkflowState) => OperationalWorkflowState) => {

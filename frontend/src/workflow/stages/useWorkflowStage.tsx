@@ -5,7 +5,7 @@ import {RoleWorkSection} from '../RoleWorkSection';
 import {displayText} from '../displayText';
 import { localPersistence } from '../repository/localPersistence';
 import { FileText } from "lucide-react";
-import { workflowMutationError } from "../workflowMutationPermissions";
+import { commitState } from "./commitState";
 import {
   retainDecisionHistory,
 } from "../workflowRevisions";
@@ -87,34 +87,13 @@ export function useWorkflowStage({
     const eventId = idNow("EVT");
     onUpdate(
       (current) => {
-        const proposed = updater(current);
-        if (proposed === current) return current;
-        const error = workflowMutationError(current, proposed, selection);
-        if (error) {
-          setNotice(error, "error");
+        const result = commitState(current, updater, activity, object, eventId, selection);
+        if (result.error !== undefined) {
+          setNotice(result.error, "error");
           return current;
         }
-        const next = retainDecisionHistory(current, proposed);
-        const changes = collectAuditChanges(current, next);
-        const event: WorkflowEvent = {
-          id: eventId,
-          date: current.simulationDate,
-          actor: current.role,
-          action: activity,
-          object,
-          oldValue:
-            changes
-              .map((change) => `${change.path}: ${change.before}`)
-              .join(" · ")
-              .slice(0, 600) || "Tidak ada perubahan nilai",
-          newValue:
-            changes
-              .map((change) => `${change.path}: ${change.after}`)
-              .join(" · ")
-              .slice(0, 600) || "Tidak ada perubahan nilai",
-        };
-        if (notice) setNotice(notice);
-        return { ...next, events: [event, ...next.events] };
+        if (notice && result.state !== current) setNotice(notice);
+        return result.state;
       },
       activity,
       object,
