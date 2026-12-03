@@ -112,10 +112,10 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     }));
   };
 
-  // Server mode: read the wired stages (Tahap 0, Tahap 1 penugasan) of the package on screen once; saves reload them.
+  // Server mode: read the wired stages (Tahap 0, Tahap 1 penugasan + pemeriksaan) of the package on screen once; saves reload them.
   const shownServerPackage = authenticatedRole && packageStore.packages[workflow.project.id] ? workflow : null;
   const shownId = shownServerPackage?.project.id ?? null;
-  const shownLoaded = Boolean(shownServerPackage?.serverPreparation && shownServerPackage.serverCalibration);
+  const shownLoaded = Boolean(shownServerPackage?.serverPreparation && shownServerPackage.serverCalibration && shownServerPackage.serverStage1Review);
   useEffect(() => {
     if (!shownId || shownLoaded) return;
     const controller = new AbortController();
