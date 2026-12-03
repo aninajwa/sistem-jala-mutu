@@ -11,7 +11,7 @@ export interface AuthAdapter {
   signIn(credentials: {
     username: string;
     password: string;
-  }): Promise<AuthSession>;
+  }): Promise<void>;
   signOut(): Promise<void>;
 }
 export const unavailableAuth: AuthAdapter = {
