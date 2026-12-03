@@ -7,8 +7,9 @@ import {resolveEditablePackageId} from '../workflow/access/resolveEditablePackag
 import { localPersistence } from '../workflow/repository/localPersistence';
 import { addCorrectionDemoPackages } from "../workflow/testing/correctionDemoPackages";
 import { loadServerPackages, serverPrincipal } from "../pages/serverPackages";
+import { loadServerPreparation, preparationActions, runPreparationActions } from "../pages/serverPreparation";
 
-import { useEffect,useState } from 'react';
+import { useEffect,useRef,useState } from "react";
 
 import type {
 OperationalWorkflowState,
@@ -110,6 +111,48 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     }));
   };
 
+  // Server mode: read Tahap 0 of the package on screen once; saves reload it.
+  const shownServerPackage = authenticatedRole && packageStore.packages[workflow.project.id] ? workflow : null;
+  const shownId = shownServerPackage?.project.id ?? null;
+  const shownLoaded = Boolean(shownServerPackage?.serverPreparation);
+  useEffect(() => {
+    if (!shownId || shownLoaded) return;
+    const controller = new AbortController();
+    loadServerPreparation(packageStore.packages[shownId], controller.signal)
+      .then(next => { if (!controller.signal.aborted) setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } })); })
+      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data persiapan server gagal dimuat."); });
+    return () => controller.abort();
+  // packageStore is read once per package; reloads happen after saves.
+  }, [shownId, shownLoaded]);
+
+  const saving = useRef(false);
+  const saveToServer = (update: (current: OperationalWorkflowState) => OperationalWorkflowState) => {
+    const previous = shownServerPackage && authenticatedRole ? { ...shownServerPackage, role: authenticatedRole } : null;
+    if (!previous) { setMutationError("Perubahan tidak disimpan. Buka paket yang tersedia dari Paket Saya."); return; }
+    if (saving.current) { setMutationError("Penyimpanan sebelumnya masih berjalan. Tunggu sebentar."); return; }
+    const proposed = update(previous);
+    if (proposed === previous) return;
+    const violation = workflowMutationError(previous, proposed, previous.role);
+    if (violation) { setMutationError("Perubahan tidak disimpan. " + violation); return; }
+    let actions;
+    try { actions = preparationActions(previous, proposed); }
+    catch (error) { setMutationError("Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "")); return; }
+    if (!actions) { setMutationError("Perubahan tidak disimpan. Aksi ini belum tersambung ke server."); return; }
+    const id = previous.project.id;
+    saving.current = true;
+    // Show the change at once; the server read below replaces it (or restores the old state on failure).
+    setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
+    runPreparationActions(id, actions)
+      .catch(error => { setMutationError("Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.")); })
+      .then(() => loadServerPreparation(previous))
+      .then(next => setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } })))
+      .catch(() => {
+        setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: previous } }));
+        setMutationError("Status persiapan belum dapat dibaca ulang dari server. Muat ulang halaman.");
+      })
+      .finally(() => { saving.current = false; });
+  };
+
   const updateWorkflow = (
     update: (
       current: OperationalWorkflowState,
@@ -119,8 +162,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   ) => {
     setMutationError("");
     if (authenticatedRole) {
-      // shortcut: workflow writes are not wired to the backend yet.
-      setMutationError("Perubahan tidak disimpan. Aksi ini belum tersambung ke server.");
+      saveToServer(update);
       return;
     }
     setPackageStore(current => {

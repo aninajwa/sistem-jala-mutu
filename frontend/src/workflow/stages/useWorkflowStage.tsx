@@ -184,8 +184,9 @@ export function useWorkflowStage({
     checked: Record<string, boolean>,
     onToggle: (key: string, on: boolean) => void,
     disabled = false,
+    alwaysOpen = false,
   ) => (
-    <RoleWorkSection primary={!disabled} title={displayText(title)}><ChecklistPanel
+    <RoleWorkSection primary={alwaysOpen || !disabled} title={displayText(title)}><ChecklistPanel
       title={displayText(title)}
       icon={icon}
       items={items.map((item) => ({
