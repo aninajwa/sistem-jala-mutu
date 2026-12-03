@@ -291,3 +291,4 @@ Migrasi yang dipasang (`backend/db-reference/*-applied.sql`):
 
 Frontend: `CompliancePanels` menampilkan kartu ringkasan, kolom lulus validasi, tren bulanan dan skor Balai. Uji: `npm run typecheck`, `npm run test:domain` 849/849, backend `npm test` 43/43.
 - Perbaikan 2026-12-03: `siklus_verval.jatuh_tempo` kini NOT NULL (migrasi `20261203060000_verval_jatuh_tempo_wajib`; paket 9 dari prototipe TEST/QA memakai `periode_selesai`). Halaman Verval tidak crash lagi bila tanggal kosong (`daysUntil` aman null). Dialog Dirah (Buat Paket) kini scroll di dalam dialog.
+- Jadwal & Pengingat (2026-12-03): migrasi `20261203070000_baca_jadwal_saya` dipasang (baca saja). `GET /jadwal` (gate `SCHEDULE_RPC`) mengirim tanggal verval, termin, koreksi, kalibrasi dan penerimaan akhir dengan tanda `selesai`; kalender Dira menampilkan yang aktif, riwayat lewat centang "kegiatan selesai".
