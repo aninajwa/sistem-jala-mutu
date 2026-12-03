@@ -95,6 +95,13 @@ router.get('/paket/:id/volume', async (req, res) => {
   res.json({ data });
 });
 
+// Dashboard Lapis 2 (per survey type) and Lapis 3 (Balai ranking); needs migration 20261203020000.
+router.get('/kepatuhan', async (_req, res) => {
+  if (process.env.COMPLIANCE_RPC !== 'true') throw new ApiError(503, 'Dashboard kepatuhan belum diaktifkan.');
+  const data = await supabaseRequest('/rest/v1/rpc/baca_kepatuhan_dashboard', res.locals.identity.token, { method: 'POST', body: '{}' });
+  res.json({ data });
+});
+
 router.post('/paket/:id/pemeriksaan-harian-alat', async (req, res) => {
   if (!dailyEquipmentCheckEnabled()) throw new ApiError(503, DAILY_EQUIPMENT_CHECK_OFF);
   const { identity } = res.locals;

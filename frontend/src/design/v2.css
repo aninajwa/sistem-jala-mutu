@@ -174,3 +174,10 @@
 .jm-notif-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; color: var(--v2-ink, #162b3c); text-decoration: none; }
 .jm-notif-bell:hover, .jm-notif-bell:focus-visible { background: var(--v2-surface, #f1f6f6); }
 .jm-notif-badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #c62828; color: #fff; font-size: .68rem; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+/* Dashboard Lapis 2/3 (compliance tables from GET /kepatuhan). */
+.jm-compliance { display: grid; gap: 16px; margin-top: 16px; }
+.jm-compliance-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.jm-compliance-table th, .jm-compliance-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--v2-line, #cedadd); }
+.jm-compliance-table th { color: var(--v2-muted, #455d6b); font-weight: 600; font-size: .8rem; }
+.jm-compliance-table td strong { color: var(--v2-accent, #08685d); }
+.jm-compliance .wf-panel, .jm-compliance > * { overflow-x: auto; }
