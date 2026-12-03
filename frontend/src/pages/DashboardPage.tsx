@@ -2,6 +2,7 @@ import { CreatePackageDialog } from "./CreatePackageDialog";
 import { AdminRecentActivity } from "./AdminAuditTrailPage";
 import { serverStageText, type ServerPackageStage } from "./useServerPackageStages";
 import { useServerEnrichedPackages } from "./useServerEnrichedPackages";
+import { useServerVolumes } from "./serverVolume";
 import { projectDecisionHistory } from "./biDecisionHistory";
 import { VolumeProgressPanel } from "./VolumeProgressPanel";
 import ProviderWorkHome from "./ProviderWorkHome";
@@ -814,6 +815,7 @@ function AuthenticatedDirahDashboard({ p }: { p: DashboardProps }) {
   const { reload } = enriched;
   const state = enriched.error ? { status: "error" as const, message: enriched.error } : { status: enriched.loading ? "loading" as const : "ready" as const, truncated: false };
   const serverStages = enriched.stages;
+  const biVolumes = useServerVolumes(Object.keys(enriched.packages).sort().join(","));
   const [viewMode, setViewMode] = useState<"dirah" | "server">("dirah");
   const [createPackageOpen, setCreatePackageOpen] = useState(false);
   if (viewMode === "server") {
@@ -842,6 +844,7 @@ function AuthenticatedDirahDashboard({ p }: { p: DashboardProps }) {
       <DashboardPageContent
         {...p}
         packages={enriched.packages}
+        biVolumes={biVolumes}
         serverStages={serverStages ?? {}}
         onCreatePackage={() => setCreatePackageOpen(true)}
       />

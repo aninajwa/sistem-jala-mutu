@@ -57,9 +57,17 @@ type ReviewedCycle = { siklus_ke: number; status: string; catatan_review: string
  */
 export function attachVervalReviews(packages: Record<string, OperationalWorkflowState>, cycles: Record<string, ReviewedCycle[]>) {
   return Object.fromEntries(Object.entries(packages).map(([id, state]) => {
-    const reviewed = (cycles[id] ?? []).filter(c => (c.status === 'DITERIMA' || c.status === 'PERLU_PERBAIKAN') && c.direview_pada)
-      .sort((a, b) => b.siklus_ke - a.siklus_ke)[0];
+    const decided = (cycles[id] ?? []).filter(c => (c.status === 'DITERIMA' || c.status === 'PERLU_PERBAIKAN') && c.direview_pada)
+      .sort((a, b) => b.siklus_ke - a.siklus_ke);
+    const reviewed = decided[0];
     if (!reviewed) return [id, state];
+    // Each PIC verval decision feeds Dirah's "Riwayat keputusan" (projectDecisionHistory).
+    const reviewActivityHistory = [...decided].reverse().map(c => {
+      const status = c.status === 'DITERIMA' ? 'Sesuai' : 'Temuan';
+      return { id: `verval:${id}:${c.siklus_ke}`, recordedAt: c.direview_pada!, actor: 'PIC Balai / Pengguna Jasa' as const,
+        stage: 'Tahap 3B' as const, period: c.siklus_ke, action: 'keputusan' as const, previousStatus: 'Menunggu review', status,
+        previousNote: '', note: c.catatan_review ?? `BA Verval ${c.nomor_ba ?? ''}`.trim() };
+    });
     const decision = reviewed.status === 'DITERIMA' ? 'Sesuai' as const : 'Temuan' as const;
     const types = [...new Set(reviewed.uji.map(u => u.jenis_kode))].filter(code => (SURVEY_TYPES as readonly string[]).includes(code)) as SurveyType[];
     const surveyReviews = Object.fromEntries(types.map(type => [type, {
@@ -67,6 +75,6 @@ export function attachVervalReviews(packages: Record<string, OperationalWorkflow
       note: reviewed.catatan_review ?? `BA Verval ${reviewed.nomor_ba ?? ''} · siklus ke-${reviewed.siklus_ke}`,
     }]));
     const surveyTypes = [...new Set([...state.project.surveyTypes, ...types])];
-    return [id, { ...state, project: { ...state.project, surveyTypes }, activeCyclePeriod: reviewed.siklus_ke, cycle: { ...state.cycle, requiresReview: false, reviewPendingTypes: [], surveyReviews } }];
+    return [id, { ...state, reviewActivityHistory, project: { ...state.project, surveyTypes }, activeCyclePeriod: reviewed.siklus_ke, cycle: { ...state.cycle, requiresReview: false, reviewPendingTypes: [], surveyReviews } }];
   }));
 }

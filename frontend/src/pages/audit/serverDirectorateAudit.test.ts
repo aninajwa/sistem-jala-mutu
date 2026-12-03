@@ -50,3 +50,17 @@ test('the latest PIC verval decision becomes the per-survey review result', () =
   assert.equal(out[3].activeCyclePeriod, 2);
   assert.deepEqual(out[3].project.surveyTypes, ['IRI']);
 });
+
+test('every reviewed PIC verval cycle becomes a decision in the dashboard history', async () => {
+  const { projectDecisionHistory } = await import('../biDecisionHistory');
+  const out = attachVervalReviews({ 3: base('3') }, { 3: [
+    { siklus_ke: 1, status: 'DITERIMA', catatan_review: null, direview_pada: '2026-11-25T03:00:00Z', nomor_ba: 'BA-1', uji: [{ jenis_kode: 'IRI' }] },
+    { siklus_ke: 2, status: 'PERLU_PERBAIKAN', catatan_review: 'Ulangi uji', direview_pada: '2026-11-26T03:00:00Z', nomor_ba: 'BA-2', uji: [{ jenis_kode: 'IRI' }] },
+    { siklus_ke: 3, status: 'BERJALAN', catatan_review: null, direview_pada: null, nomor_ba: null, uji: [] },
+  ] });
+  const history = projectDecisionHistory(out);
+  assert.deepEqual(history.map(e => [e.actor, e.stage, e.period, e.status, e.month]), [
+    ['PIC Balai / Pengguna Jasa', 'Tahap 3B', 1, 'Sesuai', '2026-11'],
+    ['PIC Balai / Pengguna Jasa', 'Tahap 3B', 2, 'Temuan', '2026-11'],
+  ]);
+});
