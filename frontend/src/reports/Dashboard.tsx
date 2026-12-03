@@ -213,7 +213,6 @@ export default function Dashboard({
   open: (kind: ReportKind, patch?: Partial<ReportFilter>) => void;
 }) {
   const m = dashboardModel(role, data, packages, filter),
-    surveyedKm = m.data.activities.reduce((total, row) => total + (row.lengthKm ?? 0), 0),
     provider = role.startsWith("Penyedia"),
     central = role.startsWith("Direktorat");
   const packageMetric = {
@@ -332,14 +331,14 @@ export default function Dashboard({
             </div>
           );
         })}
-        <div className={`rv-kpi ${surveyedKm > 0 ? "" : "rv-kpi-unavailable"}`}>
-          <span className={`rv-kpi-icon ${surveyedKm > 0 ? "rv-blue" : "rv-neutral"}`}>
+        <div className="rv-kpi rv-kpi-unavailable">
+          <span className="rv-kpi-icon rv-neutral">
             <Route size={20} />
           </span>
           <span className="rv-kpi-copy">
             <span className="rv-kpi-label">Panjang survei</span>
-            <strong>{surveyedKm > 0 ? `${surveyedKm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} km` : "—"}</strong>
-            <small>{surveyedKm > 0 ? "Panjang tercapai pada sesi survei • filter aktif" : "Belum ada panjang tercatat pada sesi survei"}</small>
+            <strong>—</strong>
+            <small>Data kilometer belum tersedia</small>
           </span>
         </div>
       </div>

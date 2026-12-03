@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import type { RoleNavItem } from "./roleNavigation";
-// The sidebar's own rules (.nav-children, .nav-child) live here. Pages are lazy-loaded, so the
-// sidebar must load this itself or its sub-items lose their layout outside a package workspace.
-import "./workflow.css";
 
 type Props = {
   navigation: RoleNavItem[];

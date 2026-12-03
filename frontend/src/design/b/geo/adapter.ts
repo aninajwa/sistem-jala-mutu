@@ -14,33 +14,9 @@ export const unavailableGeography: BalaiGeographyAdapter = {
     return [];
   },
 };
-/**
- * GET /balai rows (balai_id, kode, nama, lat, lon) as map points. The point is the
- * city of the Balai office (approximate); rows without lat/lon are not drawn.
- */
-export function balaiRowsToLocations(rows: unknown): unknown[] {
-  if (!Array.isArray(rows)) return [];
-  return rows.flatMap((row) => {
-    const r = row as { balai_id?: unknown; kode?: unknown; nama?: unknown; lat?: unknown; lon?: unknown } | null;
-    const name = typeof r?.nama === "string" ? r.nama.trim() : "";
-    if (!r || !name || r.lat == null || r.lon == null) return [];
-    const latitude = Number(r.lat), longitude = Number(r.lon);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
-    return [{
-      id: `balai-${String(r.balai_id)}`,
-      label: name,
-      latitude,
-      longitude,
-      sourceId: typeof r.kode === "string" && r.kode ? r.kode : `balai-${String(r.balai_id)}`,
-      sourceSystem: "jala-mutu.balai",
-      balai: name,
-    }];
-  });
-}
-/** `allowed = null` keeps every balai (national view). */
 export function scopedBalaiLocations(
   values: readonly unknown[],
-  allowed: ReadonlySet<string> | null,
+  allowed: ReadonlySet<string>,
 ): BalaiLocation[] {
   const seen = new Set<string>();
   return values.flatMap((value) => {
@@ -49,7 +25,7 @@ export function scopedBalaiLocations(
     if (
       !point ||
       typeof balai !== "string" ||
-      (allowed !== null && !allowed.has(balai)) ||
+      !allowed.has(balai) ||
       seen.has(point.id)
     )
       return [];

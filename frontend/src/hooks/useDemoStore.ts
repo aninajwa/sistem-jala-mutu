@@ -9,19 +9,18 @@ import type { WorkflowRole } from '../workflow/model';
  * Menyimpan seluruh state demo lokal beserta aksi CRUD dan state dialog.
  * Pakai satu hook agar App hanya mengurus shell, filter, dan routing.
  */
-export function useDemoStore(activeRole: WorkflowRole, enabled = true) {
-  const [store, setStore] = useState<DemoStore>(() => enabled ? loadDemoStore() : { surveys: [], findings: [], docs: [], logs: [] });
+export function useDemoStore(activeRole: WorkflowRole, demo = true) {
+  // Server mode: logged-in users never see local demo records.
+  const [store, setStore] = useState<DemoStore>(() => demo ? loadDemoStore() : { surveys: [], findings: [], docs: [], logs: [] });
   const [modal, setModal] = useState<RecordType | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    if (!enabled) return;
-    localPersistence.setItem(DEMO_STORE_KEY, JSON.stringify(store));
-  }, [store, enabled]);
+    if (demo) localPersistence.setItem(DEMO_STORE_KEY, JSON.stringify(store));
+  }, [store, demo]);
 
-  const record = (activity: string, object: string, changes?: {oldValue?:string;newValue?:string}) => {
-    if (!enabled) return;
+  const record = (activity: string, object: string, changes?: {oldValue?:string;newValue?:string}) =>
     setStore(prev => ({
       ...prev,
       logs: [
@@ -44,11 +43,9 @@ export function useDemoStore(activeRole: WorkflowRole, enabled = true) {
         ...prev.logs,
       ],
     }));
-  };
 
-  const demoAllowed = (type:RecordType)=>type==='master'?activeRole==='Admin':type==='survey'?activeRole==='Penyedia Jasa / Ketua Tim':type==='finding'?activeRole==='Penyedia Jasa / Ketua Tim':false;
+  const demoAllowed = (type:RecordType)=>!demo?false:type==='master'?activeRole==='Admin':type==='survey'?activeRole==='Penyedia Jasa / Ketua Tim':type==='finding'?activeRole==='Penyedia Jasa / Ketua Tim':false;
   const addOrEdit = (type: RecordType, form: Record<string, string>) => {
-    if (!enabled) return;
     if(!demoAllowed(type)){setNotice('Perubahan demo ditolak: bukan kewenangan peran aktif.');return;}
     const id =
       editing ||
@@ -127,7 +124,6 @@ export function useDemoStore(activeRole: WorkflowRole, enabled = true) {
   };
 
   const updateStatus = (type: 'survey' | 'finding' | 'doc', id: string, status: string) => {
-    if (!enabled) return;
     if(!demoAllowed(type)){setNotice('Perubahan status ditolak: bukan kewenangan peran aktif.');return;}
     setStore(p =>
       type === 'survey'
@@ -142,14 +138,12 @@ export function useDemoStore(activeRole: WorkflowRole, enabled = true) {
   };
 
   const beginEdit = (type: RecordType, id: string) => {
-    if (!enabled) return;
     if(!demoAllowed(type)){setNotice('Form ini hanya tersedia bagi peran yang berwenang.');return;}
     setEditing(id);
     setModal(type);
   };
 
   const openNew = (type: RecordType) => {
-    if (!enabled) return;
     if(!demoAllowed(type)){setNotice('Form ini hanya tersedia bagi peran yang berwenang.');return;}
     setEditing(null);
     setModal(type);
