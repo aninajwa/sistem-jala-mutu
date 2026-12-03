@@ -19,3 +19,5 @@ DAILY_EQUIPMENT_CHECK_RPCS=false
 REVIEW_QUEUE_RPC=false
 VOLUME_READ_RPC=false
 COMPLIANCE_RPC=false
+# Jadwal & Pengingat (GET /jadwal, RPC baca_jadwal_saya, migrasi 20261203070000)
+SCHEDULE_RPC=false

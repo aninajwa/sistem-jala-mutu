@@ -94,6 +94,7 @@ Gate di bawah ini fail-closed: kalau nilainya tidak `true`, endpoint terkait men
 | `REVIEW_QUEUE_RPC` | Antrean review (`GET /review-queue`) dalam satu panggilan RPC `baca_antrean_review`, bukan 3 RPC per paket. Butuh migrasi `20261201000000` (dipasang di Jala-Mutu 2026-12-02) |
 | `VOLUME_READ_RPC` | Target volume per lokasi (`GET /paket/:id/volume`) lewat RPC `baca_volume_lokasi_paket` untuk panel "Progres volume". Butuh migrasi `20261203000000` (dipasang di Jala-Mutu 2026-12-03) |
 | `COMPLIANCE_RPC` | Dashboard Lapis 2 (kepatuhan per jenis survei) dan Lapis 3 (peringkat Balai) lewat `GET /kepatuhan` dan RPC `baca_kepatuhan_dashboard`. Butuh migrasi `20261203020000` (dipasang di Jala-Mutu 2026-12-03) |
+| `SCHEDULE_RPC` | Jadwal & Pengingat (kalender notifikasi) lewat `GET /jadwal` dan RPC `baca_jadwal_saya`: tanggal verval, termin, koreksi, kalibrasi dan penerimaan akhir, termasuk yang sudah selesai. Butuh migrasi `20261203070000` |
 
 Di frontend, `VITE_ADMIN_ROLE_MUTATIONS_ENABLED` menampilkan aksi ubah peran.
 

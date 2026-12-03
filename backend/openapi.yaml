@@ -1062,6 +1062,24 @@ paths:
         "500": { $ref: "#/components/responses/InternalError" }
         "502": { $ref: "#/components/responses/UpstreamError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /jadwal:
+    get:
+      operationId: getSchedule
+      tags: [survei]
+      summary: Jadwal & Pengingat (tanggal penting per paket, termasuk yang sudah selesai)
+      description: Baca saja lewat RPC `baca_jadwal_saya`, dalam cakupan paket pengguna. Setiap butir berisi paket_id, nama_paket, jenis, judul, tanggal, selesai dan tautan. Tanpa gate `SCHEDULE_RPC=true` endpoint menjawab 503.
+      responses:
+        "200":
+          description: "`data` berisi daftar tanggal."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrayDataEnvelope"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "502": { $ref: "#/components/responses/UpstreamError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/volume:
     parameters:
       - $ref: "#/components/parameters/PackageId"
