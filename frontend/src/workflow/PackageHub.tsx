@@ -6,6 +6,9 @@ import { StageNavigator } from "../design/b/StageNavigator";
 import "./checkpoint09.css";
 import { useWorkflowReconciliation } from "../hooks/useWorkflowReconciliation";
 import { workflowFormIssues } from "./repository/workflowReconciliation";
+import { serverOverallProgress, serverStageFactFor, type ServerStageFacts } from './serverPackageStatus';
+import { declaredPackageSurveyScopeMessage } from './declaredPackageSurveyScope';
+import type { PackageWorkflowItem } from './roleNavigation';
 
 import {
   ArrowLeft,
@@ -228,7 +231,7 @@ export function PackagesPage({
 
                   <span>
                     <MapPinned size={13} />
-                    {state.project.routes.join(", ")}
+                    {state.project.routes.length ? state.project.routes.join(", ") : "Lintas Koridor Balai"}
                   </span>
                 </div>
 
@@ -290,18 +293,23 @@ export function PackageContextHeader({
   selection,
   onBack,
   onNavigate,
+  serverReadOnly = false,
+  serverStageStatuses,
 }: {
   state: OperationalWorkflowState;
   selection?: string;
   onBack: () => void;
   onNavigate?: (selection: string) => void;
   onCorrections?: () => void;
+  serverReadOnly?: boolean;
+  serverStageStatuses?: ServerStageFacts;
 }) {
   const issues = useWorkflowReconciliation(state);
   const current = PACKAGE_WORKFLOW_ITEMS.find(
     (item) => item.selection === selection,
   );
-  const process = derivePackageStage(state);
+  // Server mode: position follows server stage facts, never the local demo derivation.
+  const process = serverReadOnly ? serverProcessStage(serverStageStatuses) : derivePackageStage(state);
   const identity: Array<[string, string]> = [
     ["Balai", state.project.balai],
     ["Penyedia", state.project.contractor],
@@ -329,14 +337,15 @@ export function PackageContextHeader({
           </span>
           <h1>{state.project.packageName}</h1>
         </div>
-        <span className="wf-status info">
-          {issues.length ? "Perlu pemeriksaan" : packageStatus(state)}
+        <span className={`wf-status ${serverReadOnly && serverStageStatuses?.["Tahap 6"]?.state === "complete" ? "ok" : "info"}`} data-testid="package-header-status">
+          {serverReadOnly && serverStageStatuses?.["Tahap 6"]?.state === "complete" ? "Paket SELESAI" : serverReadOnly ? serverStageFactFor(process as PackageWorkflowItem["code"], serverStageStatuses).label : issues.length ? "Perlu pemeriksaan" : packageStatus(state)}
         </span>
       </div>
       <StageNavigator
         selection={selection}
         process={process}
         onNavigate={onNavigate}
+        completedStages={serverReadOnly ? serverCompletedStages(serverStageStatuses) : undefined}
       />
       <div className="ui09-package-compact">
         <span className="ui09-package-position">
@@ -356,7 +365,12 @@ export function PackageContextHeader({
               </div>
             ))}
           </div>
-          {issues.length > 0 && (
+          {serverReadOnly && (
+            <p className="ui09-aggregate-detail" role="note">
+              Progres server: {serverOverallProgress(serverStageStatuses)}. Status dan persetujuan per tahap hanya ditampilkan jika tersedia dari sumber server.
+            </p>
+          )}
+          {!serverReadOnly && issues.length > 0 && (
             <details className="ui09-source-issues">
               <summary>{issues.length} kelengkapan perlu ditinjau</summary>
               <ul>
@@ -397,13 +411,51 @@ export function PackageOverview({
   state,
   onNavigate,
   onCorrections,
+  serverReadOnly = false,
+  serverStageStatuses,
 }: {
   state: OperationalWorkflowState;
   onNavigate: (selection: string) => void;
   onCorrections: () => void;
+  serverReadOnly?: boolean;
+  serverStageStatuses?: ServerStageFacts;
 }) {
   const stage = derivePackageStage(state);
-  const sourceIssues = useWorkflowReconciliation(state);
+  const sourceIssues=useWorkflowReconciliation(state);
+  if (serverReadOnly) {
+    const preparation = serverStageFactFor('Tahap 0', serverStageStatuses);
+    const approved = preparation.state === 'complete';
+    return <div className="package-overview ui09-server-overview">
+      <section className="wf-panel" data-testid="package-survey-scope">
+        <div className="wf-panel-head"><h3>Jenis survei dalam paket</h3></div>
+        <div className="wf-body package-scope">
+          {(state.project.surveyScopeSurveys ?? []).length
+            ? state.project.surveyScopeSurveys!.map(type => <span key={type.jenis_survei_id}>{type.nama || type.kode || `Survei #${type.jenis_survei_id}`}{type.aktif === false ? ' · nonaktif' : ''}</span>)
+            : <span className="package-scope-unavailable">{declaredPackageSurveyScopeMessage(
+              state.project.surveyScopeDeclaredStatus,
+              state.project.surveyScopeStatus === 'loading' || state.project.surveyScopeStatus === 'error'
+                ? state.project.surveyScopeStatus
+                : undefined,
+            )}</span>}
+          {state.project.surveyScopeStatus !== 'loading' && state.project.surveyScopeStatus !== 'error' && (
+            <p className="wf-note">Asosiasi lokasi adalah pengamatan paket di lokasi_pekerjaan; tabel kontrak tidak menyimpan deklarasi scope survei. Tim/kalibrasi adalah rekod kerja terpisah.</p>
+          )}
+        </div>
+      </section>
+      <section className="package-next-action" aria-label="Status server paket">
+        <div className="package-next-copy">
+          <small>FAKTA TAHAP DARI SERVER</small>
+          <strong>{preparation.label}</strong>
+          <span>{approved
+            ? 'Persetujuan persiapan tercatat. Buka tahap berikutnya untuk melihat data dan persyaratannya; memilih halaman tidak mengubah status workflow.'
+            : 'Ringkasan status keseluruhan belum tersedia. Periksa persiapan untuk melihat status dan tindakan yang memang diizinkan.'}</span>
+        </div>
+        <button type="button" className="wf-button primary" onClick={() => onNavigate(approved ? '/documents:Kalibrasi & personel' : '/entry:Persiapan & SPMK')}>
+          {approved ? 'Lihat Tahap 1' : 'Lihat Persiapan'} <ArrowRight size={13}/>
+        </button>
+      </section>
+    </div>;
+  }
   const action = nextAction(state);
 
   const openFindings = state.corrections.filter(
@@ -507,4 +559,17 @@ export function PackageOverview({
       )}
     </div>
   );
+}
+
+/** Stages the server reports complete; drives the done marks on the stage rail. */
+function serverCompletedStages(facts?: ServerStageFacts): ReadonlySet<string> {
+  return new Set(PACKAGE_WORKFLOW_ITEMS.filter(item => serverStageFactFor(item.code, facts).state === "complete").map(item => item.code));
+}
+
+/** First workflow stage that the server has not reported complete. */
+function serverProcessStage(facts?: ServerStageFacts): string {
+  for (const item of PACKAGE_WORKFLOW_ITEMS) {
+    if (serverStageFactFor(item.code, facts).state !== "complete") return item.code;
+  }
+  return "Selesai";
 }

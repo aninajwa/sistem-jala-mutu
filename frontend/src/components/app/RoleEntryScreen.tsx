@@ -30,7 +30,7 @@ export function RoleEntryScreen({
   currentRole?: WorkflowRole;
   onEnter?: (role: WorkflowRole) => void;
   adapter?: AuthAdapter;
-  /** Pesan dari luar form, mis. sesi berakhir atau konfigurasi login. */
+  /** Message from outside the form, e.g. an expired session. */
   notice?: string;
 }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -137,7 +137,6 @@ export function RoleEntryScreen({
                   username: String(form.get("username")).trim(),
                   password: String(form.get("password")),
                 });
-                setMessage("Sesi diterima. Memuat ruang kerja…");
               } catch (error) {
                 setMessage(
                   error instanceof Error && error.message
@@ -183,18 +182,12 @@ export function RoleEntryScreen({
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            <BlockerSummary
-              title={
-                adapter.available
-                  ? "Akses sesuai penugasan"
-                  : "Login belum tersedia pada lingkungan ini."
-              }
-            >
-              <br />
-              {adapter.available
-                ? "Gunakan identitas akun yang sah."
-                : "Koneksi autentikasi sedang disiapkan."}
-            </BlockerSummary>
+            {!adapter.available && (
+              <BlockerSummary title="Login belum tersedia pada lingkungan ini.">
+                <br />
+                Koneksi autentikasi sedang disiapkan.
+              </BlockerSummary>
+            )}
             {(message || notice) && (
               <p className="jm-form-message" role="alert">
                 {message || notice}

@@ -1,6 +1,6 @@
 import { CALIBRATION_REVIEW_SUBJECTS, calibrationSourceSignature } from './calibrationReview';
 import { PRODUCTION_REFERENCE_CHECKS } from './surveyStandards';
-import { withProductionReferences } from './testing/productionFixture';
+import { withProductionReferences, withSuitableCalibrationReviews } from './testing/productionFixture';
 import {filledSourceFixture} from './testing/sourceFixture';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {sourceDocument} from './sourceDocumentModel';import {bridgeSamplingResult} from './sourceTechnicalEvaluation';import {switchPciMethod} from './pciMethods';import {createDemoWorkflow} from './demoScenario';import {evaluateStageGate} from './workflowGate';

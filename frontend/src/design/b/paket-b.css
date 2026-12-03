@@ -3307,6 +3307,10 @@
   overflow: hidden;
   background: #fff;
   max-width: calc(100vw - 32px);
+  /* Head stays put; long forms (Buat Paket) scroll inside the dialog, not the page behind it. */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
 }
 .b-shell .dialog-head {
   padding: 20px 23px;
@@ -3319,6 +3323,9 @@
 }
 .b-shell .dialog-content {
   padding: 22px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .b-shell .form-actions {
   gap: 12px;
@@ -5091,6 +5098,9 @@
   }
 }
 
+/* Completed stages on the package stage rail. */
+.jm-stage-stepper button.is-done > span { background: #0f766e; border-color: #0f766e; color: #fff; }
+.jm-stage-stepper button .jm-stage-done { color: #0f766e; margin-top: 2px; }
 /* Final visual: readable compact package context on narrow screens. */
 @media (max-width: 780px) {
   .b-shell .ui09-workspace .ui09-package-header {

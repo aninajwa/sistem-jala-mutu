@@ -14,7 +14,7 @@ export type DirectorateAuditRow = {
 export function directorateAuditRows(packages:Record<string,OperationalWorkflowState>):DirectorateAuditRow[]{
  return Object.values(packages).map(state=>{
   const internal=state.audits[0], balai=state.audits[1], central=state.audits[2];
-  const prepared=auditPackagePrepared(state);
+  const prepared=state.serverAuditFacts||auditPackagePrepared(state);
   const ready= auditReviewEligibility(state,3,prepared).canStart && internal.status==='Lulus'&&!internal.requiresReview&&balai.status==='Lulus'&&!balai.requiresReview&&state.submission.validationStatus==='VALID';
   const complete=central.status==='Lulus'&&!central.requiresReview;
   const rejected=central.status==='Ditolak'||Boolean(central.requiresReview)||central.status==='Klarifikasi';

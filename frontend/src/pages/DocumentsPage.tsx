@@ -1,3 +1,4 @@
+import { ServerDocuments } from './ServerPicDocuments';
 import { FilterPanel } from "../design/b/FilterPanel";
 import { WorkspaceHeading, StatePill, MetricTile } from "../design/b/Patterns";
 import { FileCheck2, ArrowRight, Clock, FilePenLine } from "lucide-react";
@@ -11,7 +12,7 @@ import { FileText, FolderOpen } from "lucide-react";
 import { documentRepository, baKey } from "../workflow/ba/documentRepository";
 import { DOCUMENT_STATUS_LABELS } from "../workflow/ba/documentWorkflow";
 import type { PageProps } from "../types";
-import { SURVEY_TYPES } from "../workflow/model";
+import { SURVEY_TYPES, type WorkflowRole } from "../workflow/model";
 import { roleViews } from "../workflow/documents/documentNavigation";
 import { desiredView, getVisible, labelFor, statusText, submitted, completed, revision, draft, audit3, type DocumentRow as Row } from "../workflow/documents/documentWorkspaceModel";
 import { DocumentPicker } from "../workflow/documents/DocumentPicker";
@@ -30,7 +31,17 @@ import "./documentsRole.css";
 const provider = "Penyedia Jasa / Ketua Tim";
 const balai = "PIC Balai / Pengguna Jasa";
 const directorate = "Direktorat / Pusat";
-export default function DocumentsPage(p: PageProps) {
+type DocumentsPageProps = PageProps & { authenticatedRole?: WorkflowRole; packageId?: string | null };
+
+// Logged-in users (every role) read package documents and Berita Acara from the server; demo mode keeps the local catalog.
+export default function DocumentsPage(p: DocumentsPageProps) {
+  if (p.authenticatedRole) {
+    return <ServerDocuments requestedPackageId={p.packageId ?? null} role={p.authenticatedRole} />;
+  }
+  return <LocalDocumentsPage {...p} />;
+}
+
+function LocalDocumentsPage(p: PageProps) {
   const role = p.workflow.role;
   const view = desiredView(role, p.activeTab);
   const [query, setQuery] = useState("");
