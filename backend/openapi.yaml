@@ -1044,6 +1044,28 @@ paths:
         "502": { $ref: "#/components/responses/UpstreamError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
+  /paket/{id}/volume:
+    parameters:
+      - $ref: "#/components/parameters/PackageId"
+    get:
+      operationId: listPackageVolumeTargets
+      tags: [survei]
+      summary: Target volume per lokasi pekerjaan paket
+      description: Baca saja lewat RPC `baca_volume_lokasi_paket`. Realisasi terverifikasi belum tersedia. Tanpa gate `VOLUME_READ_RPC=true` endpoint menjawab 503.
+      responses:
+        "200":
+          description: "`data` berisi lokasi_id, jenis_kode, semester, satuan, target_volume, lampiran."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrayDataEnvelope"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "502": { $ref: "#/components/responses/UpstreamError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/pemeriksaan-harian-alat:
     parameters:
       - $ref: "#/components/parameters/PackageId"

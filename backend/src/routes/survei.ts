@@ -86,6 +86,15 @@ router.get('/paket/:id/pemeriksaan-harian-alat', async (req, res) => {
   res.json({ data, page, page_size: 50 });
 });
 
+// Contract volume targets per work location (read-only; needs migration 20261203000000).
+router.get('/paket/:id/volume', async (req, res) => {
+  if (process.env.VOLUME_READ_RPC !== 'true') throw new ApiError(503, 'Data volume belum diaktifkan.');
+  const packageId = parseId(req.params.id, 'ID paket');
+  const data = await supabaseRequest('/rest/v1/rpc/baca_volume_lokasi_paket', res.locals.identity.token,
+    { method: 'POST', body: JSON.stringify({ p_paket_id: packageId }) });
+  res.json({ data });
+});
+
 router.post('/paket/:id/pemeriksaan-harian-alat', async (req, res) => {
   if (!dailyEquipmentCheckEnabled()) throw new ApiError(503, DAILY_EQUIPMENT_CHECK_OFF);
   const { identity } = res.locals;
