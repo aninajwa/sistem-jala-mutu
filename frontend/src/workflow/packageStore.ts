@@ -872,6 +872,13 @@ function packageB(): OperationalWorkflowState {
    INITIAL STORE
    ========================================================= */
 
+/** Blank Tahap 0 package (package A without its demo identity), base for server packages. */
+export function blankPackageState(): OperationalWorkflowState {
+  const state = packageA();
+  state.project = { ...state.project, id: '', packageName: '', contractor: '', contractNumber: '', balai: '', satker: '', ppk: '', routes: [], surveyTypes: [] };
+  return state;
+}
+
 export function createInitialPackageStore():
   WorkflowPackageStore {
   return {

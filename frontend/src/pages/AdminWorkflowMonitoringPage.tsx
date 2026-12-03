@@ -6,12 +6,11 @@ import {ClipboardCheck,Clock3,History,Search,ShieldCheck} from 'lucide-react';
 import {KPI,PageHeading,Section,Status} from '../components/app/AppComponents';
 import {adminAuditRows,adminReviewRows,adminAuditCounts,effectiveAuditStatus} from '../workflow/monitoringProjection';
 import type {PageProps} from '../types';
-import type {BalaiReviewItem} from '../workflow/balaiReviewQueue';
 import './verificationQueue.css';
 import './adminMonitoringDetail.css';
 
 /** Administrative monitoring is a read-only projection of real review and audit records. */
-export default function AdminWorkflowMonitoringPage(p:PageProps&{serverReviewRows?:BalaiReviewItem[]}){
+export default function AdminWorkflowMonitoringPage(p:PageProps){
  const [query,setQuery]=useState('');
  const [balai,setBalai]=useState('');
  const [status,setStatus]=useState('');
@@ -21,7 +20,7 @@ export default function AdminWorkflowMonitoringPage(p:PageProps&{serverReviewRow
  const auditOnly=p.activeTab==='Audit';
  const resetFilters=()=>{setQuery('');setBalai('');setStatus('');setStage('')};
  useEffect(()=>{resetFilters();setDetail(null)},[auditOnly]);
- const reviewRows=useMemo(()=>p.serverReviewRows??adminReviewRows(p.packages),[p.serverReviewRows,p.packages]);
+ const reviewRows=useMemo(()=>adminReviewRows(p.packages),[p.packages]);
  const auditRows=useMemo(()=>adminAuditRows(p.packages),[p.packages]);
  const balais=useMemo(()=>[...new Set(Object.values(p.packages).map(v=>v.project.balai))].sort(),[p.packages]);
  const reviewStages=[...new Set(reviewRows.map(r=>r.stage))];

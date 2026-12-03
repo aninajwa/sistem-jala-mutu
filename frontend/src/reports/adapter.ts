@@ -19,7 +19,7 @@ export function readLocalReports(input:Record<string,OperationalWorkflowState>, 
     result.rows[kind].push(group[0]);
    }
   };
-  append('activities',p.dailyRecords.filter(r=>!!r.id).map(r=>({...base,key:JSON.stringify([id,'activity',r.id]),survey:r.surveyType,date:isValidReviewDate(r.date)?r.date:'',dateBasis:'Tanggal kegiatan',status:r.state,reference:r.id,context:r.road||'Ruas belum diisi',lengthKm:Number(r.lengthKm)||0})));
+  append('activities',p.dailyRecords.filter(r=>!!r.id).map(r=>({...base,key:JSON.stringify([id,'activity',r.id]),survey:r.surveyType,date:isValidReviewDate(r.date)?r.date:'',dateBasis:'Tanggal kegiatan',status:r.state,reference:r.id,context:r.road||'Ruas belum diisi'})));
   const reviews:ReportRow[]=[];
   const addReview=(stage:string,source:typeof p.cycle.surveyReviews,pending:string[]=[])=>{
    for(const [survey,r] of Object.entries(source||{})) {
