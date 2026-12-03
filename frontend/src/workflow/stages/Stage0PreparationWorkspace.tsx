@@ -3,6 +3,7 @@ import '../stage0Workspace.css';
 import { canEditPreparationChecklist } from '../preparationChecklistLock';
 import {BalaiDecisionHistory} from '../BalaiDecisionHistory';
 import {DocumentAttachments} from '../DocumentAttachments';
+import {ServerStage0Documents} from '../ServerStage0Documents';
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
 import {
   Activity,
@@ -299,7 +300,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
 
           <section id="stage0-attachments" className="stage0-section-anchor"><h3>Dokumen pendukung</h3>
 
-          <DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={canEditChecklist}/>
+          {state.serverPreparation?<ServerStage0Documents state={state} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} editable={canEditChecklist}/>:<DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={canEditChecklist}/>}
 
           </section>
           <div id="stage0-decision" className="stage0-section-anchor" />
@@ -393,7 +394,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
           {canReviewPreparation || state.role === 'Direktorat / Pusat' ? (
             <section id="stage0-attachments" className="stage0-section-anchor">
               <h3>Bukti persiapan</h3>
-              <DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={false}/>
+              {state.serverPreparation?<ServerStage0Documents state={state} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} editable={false}/>:<DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={false}/>}
             </section>
           ) : null}
           <details className="stage0-readonly-checklists">
