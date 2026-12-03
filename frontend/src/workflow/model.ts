@@ -402,6 +402,8 @@ export type OperationalWorkflowState = {
   /** Set after Tahap 0 is read from the server: checklist version, R28 label to item_id, unmatched items. */
   /** itemIds key: "<group>:<label>" (one label can sit in two groups). */
   serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[]; evidence: Record<string, { itemId: number; documentId: number | null }> };
+  /** Server mode only: kalibrasi_alat versi and status per CalibrationRecord id ("KAL-<kalibrasi_id>"). */
+  serverCalibration?: { versions: Record<string, number>; statuses: Record<string, string> };
   balaiDecisionHistory?: Array<{stage:'Tahap 0'|'Tahap 2'|'Tahap 6'; recordedAt:string; actor:WorkflowRole; previousDecision:string; decision:string; previousNote:string; note:string; previousReference?:string; reference?:string}>;
   pciMethodDrafts?: Partial<Record<"manual" | "ai", ProductionTest>>;
   flowContractVersion?: number;

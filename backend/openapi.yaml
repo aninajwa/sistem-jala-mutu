@@ -2173,6 +2173,76 @@ paths:
           $ref: '#/components/responses/Forbidden'
         "409":
           $ref: '#/components/responses/Conflict'
+  /paket/{id}/kalibrasi-r28:
+    post:
+      operationId: postPaketIdKalibrasiR28
+      tags: [kalibrasi]
+      summary: "Tambah penugasan alat & personel R28 (Tahap 1)"
+      description: "Route `kalibrasi.ts`. RPC: `simpan_penugasan_kalibrasi_r28`. Gate `STAGE1_R28_ASSIGNMENT_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod `r28AssignmentCreateSchema`.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/kalibrasi-r28/{kalibrasiId}:
+    patch:
+      operationId: patchPaketIdKalibrasiR28KalibrasiId
+      tags: [kalibrasi]
+      summary: "Ubah penugasan alat & personel R28 (Tahap 1)"
+      description: "Route `kalibrasi.ts`. RPC: `simpan_penugasan_kalibrasi_r28`. Gate `STAGE1_R28_ASSIGNMENT_RPC`. Wajib `expected_version`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kalibrasiId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[1-9][0-9]*$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod `r28AssignmentUpdateSchema`.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/kalibrasi-alat/{kalibrasiId}:
     get:
       operationId: getPaketIdKalibrasiAlatKalibrasiId
