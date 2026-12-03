@@ -1,7 +1,10 @@
 import type { CorrectionCase, WorkflowRole } from "../model";
 import "./correctionRoleOverview.css";
+
 type Props = { correction: CorrectionCase; role: WorkflowRole };
+
 const show = (value: string | undefined | null) => value?.trim() || "Belum tercatat";
+
 export function CorrectionRoleOverview({ correction: c, role }: Props) {
   const provider = role === "Penyedia Jasa / Ketua Tim";
   const balai = role === "PIC Balai / Pengguna Jasa";
@@ -33,6 +36,7 @@ export function CorrectionRoleOverview({ correction: c, role }: Props) {
         <div><small>Tahap sumber yang tertahan</small><strong>{show(c.blockedStage)}</strong></div>
         <div><small>Prioritas</small><strong>{c.severity}</strong></div>
         <div><small>PIC kasus</small><strong>{show(c.owner)}</strong></div><div><small>Tenggat sesuai penugasan</small><strong>{c.dueDate||'Belum ditetapkan'}</strong></div>
+        
       </div>
       </details><div className="ui09-case-statuses"><span>Usulan: <strong>{c.approval}</strong></span><span>Uji ulang: <strong>{c.retest}</strong></span></div>
       <details className="corr-role-extra"><summary>Detail pemeriksaan dan riwayat keputusan</summary><div className="corr-role-overview__grid"><div><small>Keputusan usulan</small><strong>{c.approval}</strong></div><div><small>Hasil uji ulang</small><strong>{c.retest}</strong></div></div><div className="corr-role-overview__notes">

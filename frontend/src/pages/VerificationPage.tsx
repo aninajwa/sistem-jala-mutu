@@ -83,8 +83,8 @@ export default function VerificationPage(p: PageProps) {
     setStage("");
   }, [view]);
   const rows = useMemo(
-    () => p.serverReviewQueue ?? balaiReviewQueue(p.packages),
-    [p.packages, p.serverReviewQueue, formRevision],
+    () => balaiReviewQueue(p.packages),
+    [p.packages, formRevision],
   );
   const historyRows = useMemo(
     () =>

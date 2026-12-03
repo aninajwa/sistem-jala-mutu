@@ -19,8 +19,8 @@ describe("Paket A presentation boundaries", () => {
       (screen.getByRole("button", { name: /^Masuk$/ }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
-    fireEvent.change(screen.getByLabelText("Email"), {
-      target: { value: "admin@example.test" },
+    fireEvent.change(screen.getByLabelText("Nama pengguna"), {
+      target: { value: "admin" },
     });
     fireEvent.change(screen.getByLabelText("Kata sandi"), {
       target: { value: "secret" },
@@ -32,17 +32,6 @@ describe("Paket A presentation boundaries", () => {
       "text",
     );
     expect(enter).not.toHaveBeenCalled();
-  });
-  it("connected auth signs in with email and shows the adapter error", async () => {
-    const signIn = vi.fn().mockRejectedValueOnce(new Error("Email atau password salah."));
-    render(<RoleEntryScreen adapter={{ available: true, signIn, signOut: vi.fn() }} notice="Sesi telah berakhir." />);
-    expect(screen.getByRole("alert").textContent).toContain("Sesi telah berakhir.");
-    expect(screen.queryByText(/Login belum tersedia/)).toBeNull();
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: " pic@example.test " } });
-    fireEvent.change(screen.getByLabelText("Kata sandi"), { target: { value: "secret" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Masuk$/ }));
-    expect(await screen.findByText("Email atau password salah.")).toBeTruthy();
-    expect(signIn).toHaveBeenCalledWith({ username: "pic@example.test", password: "secret" });
   });
   it("403 explains scope and offers working return", () => {
     const back = vi.fn();
