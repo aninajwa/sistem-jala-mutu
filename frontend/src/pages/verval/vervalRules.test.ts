@@ -49,3 +49,9 @@ test('the latest test per type decides and due dates count calendar days', () =>
   assert.equal(daysUntil('2026-12-02', new Date(2026, 10, 25)), 7);
   assert.equal(daysUntil('2026-11-20', new Date(2026, 10, 25)), -5);
 });
+
+test('missing due date gives null instead of crashing the verval page', () => {
+  assert.equal(daysUntil(null), null);
+  assert.equal(daysUntil(undefined), null);
+  assert.equal(daysUntil(''), null);
+});
