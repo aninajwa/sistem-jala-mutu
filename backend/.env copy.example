@@ -21,3 +21,5 @@ VOLUME_READ_RPC=false
 COMPLIANCE_RPC=false
 # Jadwal & Pengingat (GET /jadwal, RPC baca_jadwal_saya, migrasi 20261203070000)
 SCHEDULE_RPC=false
+# Tahap 1 R28 penugasan alat & personel (RPC simpan_penugasan_kalibrasi_r28, migrasi 20261203120000)
+STAGE1_R28_ASSIGNMENT_RPC=false

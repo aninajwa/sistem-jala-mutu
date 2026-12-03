@@ -90,6 +90,7 @@ Gate di bawah ini fail-closed: kalau nilainya tidak `true`, endpoint terkait men
 | `CORRECTION_PRODUCTION_RPCS` | Semua endpoint Koreksi |
 | `PACKAGE_SCOPE_AMENDMENT_RPCS` | Penambahan jenis survei (pindaan scope). Butuh migrasi `20261118120000`. Saat mati, panel disembunyikan |
 | `ADMIN_ROLE_READS_ENABLED`, `ADMIN_ROLE_MANAGEMENT_ENABLED` | Baca/ubah penugasan peran oleh Admin |
+| `STAGE1_R28_ASSIGNMENT_RPC` | Tahap 1 R28 "penugasan alat & personel": `POST /paket/:id/kalibrasi-r28` dan `PATCH /paket/:id/kalibrasi-r28/:kalibrasiId` lewat RPC `simpan_penugasan_kalibrasi_r28` (alat, penanggung jawab dan kalibrasi dalam satu transaksi). Butuh migrasi `20261203120000` (dipasang di Jala-Mutu 2026-12-03) |
 | `DAILY_EQUIPMENT_CHECK_RPCS` | Pemeriksaan harian alat Tahap 3A (GPS, baterai, penyimpanan, bounce test kelas I). RPC dipasang di Jala-Mutu 2026-12-02 (`db-reference/20261202010000-pemeriksaan-harian-alat-applied.sql`); item mengikuti diagram 02, belum disahkan KAK |
 | `REVIEW_QUEUE_RPC` | Antrean review (`GET /review-queue`) dalam satu panggilan RPC `baca_antrean_review`, bukan 3 RPC per paket. Butuh migrasi `20261201000000` (dipasang di Jala-Mutu 2026-12-02) |
 | `VOLUME_READ_RPC` | Target volume per lokasi (`GET /paket/:id/volume`) lewat RPC `baca_volume_lokasi_paket` untuk panel "Progres volume". Butuh migrasi `20261203000000` (dipasang di Jala-Mutu 2026-12-03) |

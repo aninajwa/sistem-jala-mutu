@@ -7,7 +7,8 @@ import {resolveEditablePackageId} from '../workflow/access/resolveEditablePackag
 import { localPersistence } from '../workflow/repository/localPersistence';
 import { addCorrectionDemoPackages } from "../workflow/testing/correctionDemoPackages";
 import { loadServerPackages, serverPrincipal } from "../pages/serverPackages";
-import { PREPARATION_CHANGED, loadServerPreparation, preparationActions, runPreparationActions } from "../pages/serverPreparation";
+import { PREPARATION_CHANGED } from "../pages/serverPreparation";
+import { loadServerWorkflow, runServerActions, serverActions } from "../pages/serverWorkflow";
 
 import { useEffect,useRef,useState } from "react";
 
@@ -111,16 +112,16 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     }));
   };
 
-  // Server mode: read Tahap 0 of the package on screen once; saves reload it.
+  // Server mode: read the wired stages (Tahap 0, Tahap 1 penugasan) of the package on screen once; saves reload them.
   const shownServerPackage = authenticatedRole && packageStore.packages[workflow.project.id] ? workflow : null;
   const shownId = shownServerPackage?.project.id ?? null;
-  const shownLoaded = Boolean(shownServerPackage?.serverPreparation);
+  const shownLoaded = Boolean(shownServerPackage?.serverPreparation && shownServerPackage.serverCalibration);
   useEffect(() => {
     if (!shownId || shownLoaded) return;
     const controller = new AbortController();
-    loadServerPreparation(packageStore.packages[shownId], controller.signal)
+    loadServerWorkflow(packageStore.packages[shownId], controller.signal)
       .then(next => { if (!controller.signal.aborted) setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } })); })
-      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data persiapan server gagal dimuat."); });
+      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data paket dari server gagal dimuat."); });
     return () => controller.abort();
   // packageStore is read once per package; reloads happen after saves.
   }, [shownId, shownLoaded]);
@@ -134,9 +135,9 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   useEffect(() => {
     if (!shownId || !preparationReload) return;
     const controller = new AbortController();
-    loadServerPreparation(packageStore.packages[shownId], controller.signal)
+    loadServerWorkflow(packageStore.packages[shownId], controller.signal)
       .then(next => { if (!controller.signal.aborted) setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } })); })
-      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data persiapan server gagal dimuat."); });
+      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data paket dari server gagal dimuat."); });
     return () => controller.abort();
   // Runs only when an upload asks for it.
   }, [preparationReload]);
@@ -151,20 +152,20 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     const violation = workflowMutationError(previous, proposed, previous.role);
     if (violation) { setMutationError("Perubahan tidak disimpan. " + violation); return; }
     let actions;
-    try { actions = preparationActions(previous, proposed); }
+    try { actions = serverActions(previous, proposed); }
     catch (error) { setMutationError("Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "")); return; }
     if (!actions) { setMutationError("Perubahan tidak disimpan. Aksi ini belum tersambung ke server."); return; }
     const id = previous.project.id;
     saving.current = true;
     // Show the change at once; the server read below replaces it (or restores the old state on failure).
     setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
-    runPreparationActions(id, actions)
+    runServerActions(id, actions)
       .catch(error => { setMutationError("Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.")); })
-      .then(() => loadServerPreparation(previous))
+      .then(() => loadServerWorkflow(previous))
       .then(next => setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } })))
       .catch(() => {
         setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: previous } }));
-        setMutationError("Status persiapan belum dapat dibaca ulang dari server. Muat ulang halaman.");
+        setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman.");
       })
       .finally(() => { saving.current = false; });
   };
