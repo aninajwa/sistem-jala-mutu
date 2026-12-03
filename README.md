@@ -97,7 +97,7 @@ Di frontend, `VITE_ADMIN_ROLE_MUTATIONS_ENABLED` menampilkan aksi ubah peran.
 
 ### Mode demo
 
-`?testRoles=1` (atau `VITE_ENABLE_ROLE_TESTING=true`) hanya berjalan di `npm run dev`. Mode ini melewati login dan memakai paket demo `PAKET-DEMO-00x` yang disimpan di browser. Tidak ada yang dikirim ke server.
+Mode demo dimatikan (2026-12-03): `?testRoles=1` tidak berfungsi. Hanya `VITE_ENABLE_ROLE_TESTING=true` di `npm run dev` (untuk skrip uji lama). Mode ini melewati login dan memakai paket demo `PAKET-DEMO-00x` yang disimpan di browser. Tidak ada yang dikirim ke server.
 
 ## Test
 

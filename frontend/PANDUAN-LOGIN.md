@@ -9,7 +9,7 @@
 - Sesi dipulihkan dan identitas diverifikasi ulang setelah refresh. SDK memperbarui token.
 - Logout, pesan salah password, backend tidak terhubung, akun terkunci, dan profil tanpa peran.
 - Empat peran memakai data server: Penyedia Jasa, PIC Balai, Direktorat (baca saja), dan Admin (baca saja untuk alur kerja, kelola peran).
-- Pengguna yang login tidak pernah melihat data demo lokal. Mode demo hanya lewat `?testRoles=1` saat development.
+- Pengguna yang login tidak pernah melihat data demo lokal. Mode demo dimatikan (2026-12-03): semua pengguna wajib login.
 
 ## Cakupan saat ini (2026-11-30)
 
@@ -37,7 +37,7 @@ Ambil nilai URL dan publishable key dari `backend/.env` di komputer kamu (SUPABA
 
 6. Terminal backend: `npm run dev`.
 7. Terminal frontend: `npm run dev`.
-8. Buka `http://localhost:5173/` tanpa `?testRoles=1`.
+8. Buka `http://localhost:5173/`.
 9. Masuk memakai EMAIL akun Supabase yang biasa dipakai di Postman, bukan nama pendek seperti `pic.kalteng` kecuali itu memang alamat email lengkap akun tersebut.
 
 Jika frontend memakai port lain, sesuaikan FRONTEND_ORIGIN di backend/.env lalu restart backend. Restart frontend setelah mengubah VITE_*.
@@ -57,7 +57,7 @@ Jika frontend memakai port lain, sesuaikan FRONTEND_ORIGIN di backend/.env lalu 
 `npm run build` melakukan pemeriksaan TypeScript dan build Vite.
 Proxy Vite hanya berlaku pada `npm run dev`. Untuk hosting atau `npm run preview`, gunakan reverse proxy `/api` atau set VITE_API_BASE_URL ke alamat backend lengkap (contoh `https://backend.example.com/api`) SEBELUM build. Sesuaikan CORS/FRONTEND_ORIGIN backend dengan origin frontend. Gunakan HTTPS pada hosting.
 
-Mode demo hanya boleh aktif dalam development: `http://localhost:5173/?testRoles=1`. Mode ini bukan login dan tidak boleh dipakai untuk memverifikasi hak akses akun asli. Build production mengabaikan flag demo.
+Mode demo dimatikan. `?testRoles=1` tidak berfungsi lagi. Hanya skrip uji lama yang bisa menyalakannya dengan `VITE_ENABLE_ROLE_TESTING=true` saat development. Mode ini bukan login dan tidak boleh dipakai untuk memverifikasi hak akses akun asli. Build production mengabaikan flag demo.
 
 ## Pengujian otomatis
 
