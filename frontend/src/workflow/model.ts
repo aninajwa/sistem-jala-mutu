@@ -404,6 +404,11 @@ export type OperationalWorkflowState = {
   serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[]; evidence: Record<string, { itemId: number; documentId: number | null }> };
   /** Server mode only: kalibrasi_alat versi and status per CalibrationRecord id ("KAL-<kalibrasi_id>"). */
   serverCalibration?: { versions: Record<string, number>; statuses: Record<string, string> };
+  /** Server mode only: Tahap 1 checklist/review versions and the derived package confirmation (opens Tahap 2). */
+  serverStage1Review?: {
+    surveyVersions: Record<string, number>; reviewVersions: Record<string, number>;
+    konfirmasi: { status: string; versi: number; catatan: string | null; snapshot_sesuai: boolean; stage2_allowed: boolean };
+  };
   balaiDecisionHistory?: Array<{stage:'Tahap 0'|'Tahap 2'|'Tahap 6'; recordedAt:string; actor:WorkflowRole; previousDecision:string; decision:string; previousNote:string; note:string; previousReference?:string; reference?:string}>;
   pciMethodDrafts?: Partial<Record<"manual" | "ai", ProductionTest>>;
   flowContractVersion?: number;

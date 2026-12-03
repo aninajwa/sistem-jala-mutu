@@ -23,3 +23,5 @@ COMPLIANCE_RPC=false
 SCHEDULE_RPC=false
 # Tahap 1 R28 penugasan alat & personel (RPC simpan_penugasan_kalibrasi_r28, migrasi 20261203120000)
 STAGE1_R28_ASSIGNMENT_RPC=false
+# Tahap 1 R28 checklist + pemeriksaan PIC + konfirmasi otomatis (migrasi 20261203140000)
+STAGE1_R28_REVIEW_RPC=false
