@@ -1,3 +1,6 @@
+import { packageAssignmentOptions, assignmentToolSnapshot, assignmentPersonSnapshot, assignmentReferenceError, changeAssignmentEquipment } from "../../admin/masterOperational";
+import { MASTER_REGISTRY_KEY, parseRegistry, registryRows } from "../../admin/masterRegistry";
+import { balais, surveiTypes, loadDemoStore } from "../../lib/demoData";
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
 import {
   ArrowRight,
@@ -90,6 +93,12 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     : availableSurveyTypes[0] || "IRI";
 
   const equipmentForSurvey = dailyEquipment[activeSurvey] || [];
+  const readAssignmentOptions = () => {
+    let entries: ReturnType<typeof parseRegistry> = [];
+    try { entries = parseRegistry(localPersistence.getItem(MASTER_REGISTRY_KEY)); } catch { /* manual entry remains available */ }
+    return packageAssignmentOptions(registryRows(balais, surveiTypes, loadDemoStore().docs, entries), state.project, newCalibration.surveyType || activeSurvey);
+  };
+  const assignmentOptions = readAssignmentOptions();
 
   const surveyRecords = state.calibrations.filter(
     (record) => record.surveyType === activeSurvey,
@@ -140,6 +149,25 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     setReviewError('');
     setReviewFormOpen(true);
   };
+  useEffect(() => {
+    const key=`jala-notification-calibration:${state.project.id}`;
+    const raw=sessionStorage.getItem(key);
+    if(!raw)return;
+    let requested:{survey?:SurveyType;subject?:CalibrationReviewSubject};
+    try { requested=JSON.parse(raw); } catch { sessionStorage.removeItem(key);return; }
+    if(!requested || !requested.survey || !scopedSurveyTypes.includes(requested.survey)){sessionStorage.removeItem(key);return;}
+    if(activeSurvey!==requested.survey){setCalibrationSurvey(requested.survey);return;}
+    sessionStorage.removeItem(key);
+    const subject=requested.subject;
+    if(!subject||!CALIBRATION_REVIEW_SUBJECTS.includes(subject))return;
+    if(state.role==='PIC Balai / Pengguna Jasa')openReview(subject);
+    else if(canEditCalibration){
+      const entry=activeEntries[subject];
+      if(entry?.sourceSignature===activeSignature&&canRespondToCalibrationReview(entry)&&!entry.response&&!pendingCalibrationFinding(state,activeSurvey,subject)){
+        setResponseSubject(subject);setResponseNote('');setResponseReference('');setResponseError('');
+      }
+    }
+  },[state.project.id,state.role,activeSurvey]);
   const saveReview=()=>{
     if(state.role!=='PIC Balai / Pengguna Jasa')return;
     if(!reviewNote.trim()){setReviewError('Isi catatan pemeriksaan sebelum menyimpan.');return;}
@@ -318,7 +346,9 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
       !newCalibration.equipment?.trim() ||
       !newCalibration.serialNumber?.trim() ||
       !newCalibration.personInCharge?.trim() ||
-      !newCalibration.dueDate?.trim()
+      !newCalibration.dueDate?.trim() ||
+      !newCalibration.condition?.trim() ||
+      !newCalibration.lastCalibrated?.trim()
     ) {
       setNotice(
         "Jenis survei, alat, nomor seri, PIC/personel, dan masa berlaku wajib dilengkapi.",
@@ -326,6 +356,10 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
       return;
     }
 
+    if (!scopedSurveyTypes.includes(surveyType)) { setNotice("Jenis survei tidak berada dalam lingkup paket."); return; }
+    const referenceError = assignmentReferenceError({...newCalibration,surveyType},state.calibrations.find(r=>r.id===calEditId),readAssignmentOptions());
+    if(referenceError){setNotice(referenceError);return;}
+    if(newCalibration.equipmentMasterRef && (!Number.isInteger(newCalibration.year)||Number(newCalibration.year)<=0)){setNotice("Tahun alat wajib dicatat.");return;}
     if (!newCalibration.standardReference?.trim()) {
       setNotice("Metode atau standar kalibrasi/validasi wajib dicatat.");
       return;
@@ -362,6 +396,8 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
       standardReference: newCalibration.standardReference || "",
       certificateReference: newCalibration.certificateReference || "",
       surveyType,
+      ...(newCalibration.equipmentMasterRef?{equipmentMasterRef:newCalibration.equipmentMasterRef}:{}),
+      ...(newCalibration.personnelMasterRef?{personnelMasterRef:newCalibration.personnelMasterRef}:{}),
     };
 
     commit(
@@ -660,9 +696,21 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                   setCalibrationSurvey(type);
 
                   setNewCalibration((previous) => ({
-                    ...previous,
+                    ...changeAssignmentEquipment(previous,dailyEquipment[type]?.[0] || "", ""),
+                    lastCalibrated: "",
+                    dueDate: "",
+                    year: undefined,
+                    condition: "",
                     surveyType: type,
                     equipment: dailyEquipment[type]?.[0] || "",
+                    equipmentMasterRef: undefined,
+                    personnelMasterRef: undefined,
+                    serialNumber: '',
+                    standardReference: '',
+                    certificateReference: '',
+                    qualificationValid: false,
+                    trainingVerified: false,
+
                   }));
                 }}
               >
@@ -678,16 +726,13 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
               <select
                 value={newCalibration.equipment || ""}
                 onChange={(e) =>
-                  setNewCalibration((previous) => ({
-                    ...previous,
-                    equipment: e.target.value,
-                  }))
+                  setNewCalibration((previous) => changeAssignmentEquipment(previous,e.target.value,""))
                 }
               >
                 {(
-                  dailyEquipment[
+                  [...new Set([...(dailyEquipment[
                     (newCalibration.surveyType || activeSurvey) as SurveyType
-                  ] || []
+                  ] || []), ...(newCalibration.equipment ? [newCalibration.equipment] : [])])]
                 ).map((item) => (
                   <option key={item} value={item}>
                     {item}
@@ -696,14 +741,16 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
               </select>
             </Field>
 
+            {assignmentOptions.tools.length > 0 && <Field label="Pilih alat dari Data Master">
+              <select value="" onChange={e=>{const row=readAssignmentOptions().tools.find(r=>r.id===e.target.value);if(row)setNewCalibration(previous=>({...previous,...assignmentToolSnapshot(row)}));}}>
+                <option value="">Pilih alat</option>{assignmentOptions.tools.map(r=><option key={r.id} value={r.id}>{r.name} · {r.fields.nomorSeri}</option>)}
+              </select>
+            </Field>}
             <Field label="Nomor seri">
               <input
                 value={newCalibration.serialNumber || ""}
                 onChange={(e) =>
-                  setNewCalibration((previous) => ({
-                    ...previous,
-                    serialNumber: e.target.value,
-                  }))
+                  setNewCalibration((previous) => changeAssignmentEquipment(previous,previous.equipment??"",e.target.value))
                 }
               />
             </Field>
@@ -723,7 +770,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
 
             <Field label="Kondisi">
               <select
-                value={newCalibration.condition || "Baik"}
+                value={newCalibration.condition ?? "Baik"}
                 onChange={(e) =>
                   setNewCalibration((previous) => ({
                     ...previous,
@@ -731,6 +778,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                   }))
                 }
               >
+                <option value="" disabled>Pilih kondisi aktual</option>
                 <option>Baik</option>
                 <option>Perlu servis</option>
                 <option>Tidak layak</option>
@@ -761,15 +809,23 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                   setNewCalibration((previous) => ({
                     ...previous,
                     personInCharge: e.target.value,
+                    personnelMasterRef: undefined,
+                    qualificationValid: false,
+                    trainingVerified: false,
                   }))
                 }
               />
             </Field>
 
+            {assignmentOptions.people.length > 0 && <Field label="Pilih personel dari Data Master">
+              <select value="" onChange={e=>{const row=readAssignmentOptions().people.find(r=>r.id===e.target.value);if(row)setNewCalibration(previous=>({...previous,...assignmentPersonSnapshot(row)}));}}>
+                <option value="">Pilih personel</option>{assignmentOptions.people.map(r=><option key={r.id} value={r.id}>{r.name} · {r.code}</option>)}
+              </select>
+            </Field>}
             <Field label="Kalibrasi terakhir">
               <input
                 type="date"
-                value={newCalibration.lastCalibrated || state.simulationDate}
+                value={newCalibration.lastCalibrated ?? state.simulationDate}
                 onChange={(e) =>
                   setNewCalibration((previous) => ({
                     ...previous,
@@ -782,7 +838,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             <Field label="Berlaku sampai">
               <input
                 type="date"
-                value={newCalibration.dueDate || state.simulationDate}
+                value={newCalibration.dueDate ?? state.simulationDate}
                 onChange={(e) =>
                   setNewCalibration((previous) => ({
                     ...previous,

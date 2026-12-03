@@ -1,3 +1,7 @@
+import { packageMasterLinks } from '../admin/masterOperational';
+import { MASTER_REGISTRY_KEY, parseRegistry, registryRows } from '../admin/masterRegistry';
+import { balais, surveiTypes, loadDemoStore } from '../lib/demoData';
+import { localPersistence } from './repository/localPersistence';
 import { StageNavigator } from "../design/b/StageNavigator";
 import "./checkpoint09.css";
 import { useWorkflowReconciliation } from "../hooks/useWorkflowReconciliation";
@@ -388,6 +392,21 @@ export function PackageContextHeader({
    RINGKASAN PAKET
    ===================================================== */
 
+function PackageMasterReferences({state}:{state:OperationalWorkflowState}) {
+  let entries:ReturnType<typeof parseRegistry>=[];
+  try { entries=parseRegistry(localPersistence.getItem(MASTER_REGISTRY_KEY)); } catch { /* reference unavailable on this device */ }
+  const links=packageMasterLinks(state,registryRows(balais,surveiTypes,loadDemoStore().docs,entries));
+  return <details className="wf-panel" aria-label="Referensi paket">
+    <summary className="wf-panel-head" style={{cursor:"pointer"}}>Referensi Data Master</summary>
+    <div className="wf-body">
+      <p>{state.project.balai} · {links.balai.status}</p>
+      <p className="wf-note">Penyedia: {state.project.contractor}. Referensi aktif digunakan saat memilih penugasan baru; data kontrak dan riwayat tidak berubah.</p>
+      <ul>{links.surveys.map(row=><li key={row.survey}>{row.survey} · {row.reference.status} · {row.tools} alat, {row.people} personel tersedia</li>)}</ul>
+      {links.assignments.length>0&&<details><summary>Referensi alat dan personel yang ditugaskan</summary><ul>{links.assignments.map(row=><li key={row.id}>{row.survey} · {row.equipment}: {row.toolRef.status}; {row.person}: {row.personRef.status}</li>)}</ul></details>}
+    </div>
+  </details>;
+}
+
 export function PackageOverview({
   state,
   onNavigate,
@@ -497,6 +516,8 @@ export function PackageOverview({
           <div className="wf-kpi-value">{openFindings.length}</div>
         </div>
       </div>
+
+      {state.role === 'Admin' && <PackageMasterReferences state={state} />}
 
       {openFindings.length > 0 && (
         <section className="wf-panel">

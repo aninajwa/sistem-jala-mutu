@@ -37,7 +37,8 @@ test('prototype contract is strict and does not create QA/QC or approval effects
   assert.match(route, /router\.post\('\/paket\/:id\/pemeriksaan-harian-alat'/);
   assert.match(route, /Hanya Penyedia Jasa boleh mencatat pemeriksaan harian alat TEST\/QA/);
   assert.doesNotMatch(sql, /update public\.(sesi_survei|uji_coba|siklus_verval)|insert into public\.(berita_acara|siklus_verval)/i);
-  assert.match(sql, /PROTOTYPE \/ TEST\/QA sahaja/i);
+  // Installed on Jala-Mutu 2026-12-02; the header records that and keeps the no-side-effects warning.
+  assert.match(sql, /DIPASANG di Jala-Mutu[\s\S]*?Tiada status persetujuan, gate sesi, keputusan QA\/QC, atau BA diubah/i);
 });
 
 test('isolated fixture exercises success, duplicate, cross-package and invalid prototype cases then rolls back', () => {

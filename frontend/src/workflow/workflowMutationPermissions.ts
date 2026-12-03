@@ -1,3 +1,7 @@
+import {scopedEvidenceMutationError} from './ba/scopedEvidence';
+import {clarificationMutation} from './auditClarification';
+import {isAuditRejectionCascade} from "./access/auditRejectionCascade";
+import { submitPeriodicResults } from './periodicSubmission';
 import {isBalaiVervalCascade,isBalaiPeriodDecision} from './access/balaiVervalCascade';
 import {balaiDecisionError} from './balaiDecisionPolicy';
 import {correctionMutationError} from './checkpoint09Corrections';
@@ -13,6 +17,8 @@ export function workflowMutationError(
   after: OperationalWorkflowState,
   selection: string,
 ): string | undefined {
+  if(changed(before.baScopedEvidence??[],after.baScopedEvidence??[]))return scopedEvidenceMutationError(before,after,selection);
+  if (before.submission.validationStatus !== after.submission.validationStatus && after.submission.validationStatus === 'VALID') return 'Status VALID hanya berasal dari sistem sumber; perubahan lokal ditolak.';
   const decisionError = balaiDecisionError(before,after);
   if(decisionError)return decisionError;
   const role = before.role;
@@ -21,7 +27,16 @@ export function workflowMutationError(
   if (selection === "/audit:Peran & backup")
     return allow("administration.manage") ? undefined : denied;
   if (role === "Admin") return denied;
-  if(selection==="/verification:Verval 14 hari"&&(isBalaiVervalCascade(before,after)||isBalaiPeriodDecision(before,after)))return undefined;
+  const clarification=clarificationMutation(before,after);
+  if(clarification.kind==='invalid')return 'Perubahan riwayat klarifikasi audit tidak sah.';
+  if(clarification.kind==='response')return selection==='/verification:Audit tingkat 1–3'&&!changed(clarification.expected,after)?undefined:denied;
+
+  if (isAuditRejectionCascade(before,after)) return undefined;
+  if (selection === "/verification:Verval 14 hari") {
+    const submission = submitPeriodicResults(before);
+    if (submission !== before && !changed(submission, after)) return undefined;
+    if (isBalaiVervalCascade(before, after) || isBalaiPeriodDecision(before, after)) return undefined;
+  }
   if(changed(before.corrections,after.corrections)){const error=correctionMutationError(before,after);if(error)return error;}
   // Check decisions separately from supporting-data edits and automatic invalidation.
   if (changed(before.project, after.project)) {
@@ -108,6 +123,7 @@ export function workflowMutationError(
       "reviewPendingTypes",
       "bridgeFieldValidation",
       "bridgeValidatedPercent",
+      "bridgeValidatedSampleIds",
       "bridgeValidationReport",
       "finalPeriodValidation",
       "finalValidationLocation",
@@ -142,12 +158,19 @@ export function workflowMutationError(
       return "Persetujuan produksi belum tercatat.";
   }
   if (selection === '/entry:Gerbang RNI/LRS') {
-    const {stagedReviews:oldReviews,...oldInput}=before.submission;
-    const {stagedReviews:newReviews,...newInput}=after.submission;
+    const {stagedReviews:oldReviews,localReadinessConfirmed:oldReadiness,reviewHandoverReference:oldHandover,...oldInput}=before.submission;
+    const {stagedReviews:newReviews,localReadinessConfirmed:newReadiness,reviewHandoverReference:newHandover,...newInput}=after.submission;
     const reviewsChanged=changed(oldReviews,newReviews);
+    // Balai can invalidate a *local* readiness acknowledgement as a side effect
+    // of revising its own V&V, but cannot set it to true or edit provider data.
+    const readinessInvalidated=reviewsChanged && newReadiness === false && oldReadiness !== false;
+    const handoverInvalidated=reviewsChanged && !newHandover && !!oldHandover;
+    const providerInputsChanged=changed(oldInput,newInput) ||
+      (oldReadiness !== newReadiness && !readinessInvalidated) ||
+      (changed(oldHandover ?? '',newHandover ?? '') && !handoverInvalidated);
     if(reviewsChanged&&!allow('submission.review'))return denied;
-    if(changed(oldInput,newInput)&&!allow('submission.prepare'))return denied;
-    if(!reviewsChanged&&!changed(oldInput,newInput)&&!allow('submission.prepare'))return denied;
+    if(providerInputsChanged&&!allow('submission.prepare'))return denied;
+    if(!reviewsChanged&&!providerInputsChanged&&!allow('submission.prepare'))return denied;
     if(reviewsChanged)for(const [type,review] of Object.entries(newReviews??{})){
       if(!before.project.surveyTypes.includes(type as import('./model').SurveyType))return 'Jenis survei review berada di luar lingkup paket.';
       if(review?.decision==='Temuan'&&oldReviews?.[type as import('./model').SurveyType]?.decision!=='Temuan'&&!review.note.trim())return 'Uraian temuan V&V bertahap wajib diisi.';

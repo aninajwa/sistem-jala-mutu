@@ -27,6 +27,7 @@ export function attachServerAuditFacts(
     const finished = stage.tahap === 'Selesai';
     return [id, {
       ...state,
+      serverAuditFacts: true,
       audits,
       dailyRecords: (stage.sesi ?? []).map(sessionToDailyRecord),
       // Survey types proven by recorded sessions belong to the package scope even if the list row omits it.

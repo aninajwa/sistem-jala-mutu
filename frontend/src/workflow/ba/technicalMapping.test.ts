@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {technicalFields} from './technicalMapping';import {BA_TEMPLATES,automaticFields} from './docxEngine';import {createDemoWorkflow} from '../demoScenario';
+import {technicalFields} from './technicalMapping';import {BA_TEMPLATES,automaticFields} from './baTemplateModel';import {createDemoWorkflow} from '../demoScenario';
 test('known IRI regression values populate source placeholders, never signature identities',()=>{
  const state=createDemoWorkflow('complete'),template=BA_TEMPLATES.find(t=>t.id==='kalibrasi')!;
  const mapped=technicalFields(template,state,'IRI',{start:'2027-01-01',end:'2027-01-14'});
@@ -72,4 +72,27 @@ test('automatic audit BA number uses its exact audit level for every consumer',(
   const values=automaticFields(template,state,'IRI',{start:'',end:''},level);
   assert.equal(values[field.id],`BA-T${level}`);
  }
+});
+
+test('BA numbers do not inherit unrelated approval or cycle certificate identifiers',()=>{
+ const state=createDemoWorkflow('complete');state.productionApprovalBa='APPROVAL';state.cycle.certificateId='CERTIFICATE';
+ for(const template of BA_TEMPLATES.filter(t=>t.id!=='audit')){
+  const values=automaticFields(template,state,'IRI',{start:'',end:''});
+  for(const f of template.fields.filter(f=>/^(diisi nomor dokumen|nomor ba)/i.test(f.label)))assert.equal(values[f.id],undefined);
+ }
+});
+test('Verval documents do not import Audit 2 sampling as their own evidence',()=>{
+ const state=createDemoWorkflow('complete');state.audits[1].sampleUnits=[{id:'u',sourceRecordId:'x',surveyType:'IRI',road:'AUDIT ONLY',unitType:'segment',unitKey:'x',reviewStatus:'Valid'}];
+ for(const kind of ['duaMingguan','bertahap']){
+  const t=BA_TEMPLATES.find(t=>t.id===kind)!;
+  assert.ok(!Object.values(technicalFields(t,state,'IRI',{start:'',end:''})).some(v=>v.includes('AUDIT ONLY')));
+ }
+});
+
+test('BA audit preserves separate bridge denominators, not a pooled percentage',()=>{
+ const state=createDemoWorkflow('complete'),template=BA_TEMPLATES.find(t=>t.id==='audit')!;
+ state.audits[1].samplingCoverage={Jembatan:{sourceRecords:12,sampledSourceRecords:3,populationUnits:12,sampledUnits:3,bridgeGroups:{Rutin:{populationUnits:11,sampledUnits:2},Detail:{populationUnits:1,sampledUnits:1}}}};
+ const mapped=technicalFields(template,state,'Jembatan',{start:'',end:''},2);
+ const field=template.fields.find(f=>f.section==='1.4 Metode Sampling'&&/persentase data/i.test(f.label))!;
+ assert.equal(mapped[field.id],'Rutin: 2/11 jembatan (18.18%); Detail: 1/1 jembatan (100%)');
 });

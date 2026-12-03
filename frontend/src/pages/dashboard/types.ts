@@ -7,4 +7,5 @@ export type DashboardProps = PageProps & {
   canCreatePackage?: boolean;
   dashboardAuthenticated?: boolean;
   onCreatePackage?: () => void;
+  onOpenCorrection?: (packageId: string, correctionId: string) => void;
 };

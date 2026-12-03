@@ -112,7 +112,7 @@ try {
       await page.goto("http://127.0.0.1:5192/?testRoles=1");
       await page.locator(".topbar").waitFor();
       await openFilterPanels(page);
-      if (!before) await page.locator(".b-dashboard").waitFor();
+      if (!before) await page.locator("[data-testid=dashboard-work-queue]").waitFor();
       await shot(page, `role-${index}-${size.name}`);
       if (!before)
         await check(role + " shell " + size.name, async () => {
@@ -203,7 +203,12 @@ try {
           );
           await openFilterPanels(page);
           for (const code of ["0", "1", "2", "3A", "3B", "4", "5", "6"]) {
-            await page.getByTestId("stage-nav-" + code).click();
+            const stageButton = page.getByTestId("stage-nav-" + code);
+            const stageMenu = page.locator("details.b-stage-menu");
+            if (!(await stageButton.isVisible())) {
+              await stageMenu.locator(":scope > summary").click();
+            }
+            await stageButton.click();
             await page.locator(".package-detail-page").waitFor();
             assert.ok(new URL(page.url()).searchParams.get("submodule"));
           }

@@ -69,6 +69,7 @@ export default function PackageDetailPage({
       <div className="package-detail-page ui09-workspace">
         <OperationalWorkflowWorkspace
           principalId={principal.id}
+          principal={principal}
           key={packageId}
           selection={selection}
           state={workflow}
@@ -93,6 +94,7 @@ export default function PackageDetailPage({
         ) : (
           <OperationalWorkflowWorkspace
           principalId={principal.id}
+          principal={principal}
             key={packageId}
             selection={selection}
             state={workflow}
@@ -123,12 +125,13 @@ export default function PackageDetailPage({
       )}
       {selection === "/entry:Survei harian" && (
         <div className="stage3a-note-toolbar">
-          <ContextNotes key={`${packageId}:stage3a`} context="stage3a" state={workflow} principal={principal} recipient={notesRecipient} />
-          <ContextNotes key={`${packageId}:stage3a-field`} context="stage3a-field" state={workflow} principal={principal} recipient={notesRecipient} />
+          {workflow.role !== "PIC Balai / Pengguna Jasa" && (
+            <ContextNotes key={`${packageId}:stage3a`} context="stage3a" state={workflow} principal={principal} recipient={notesRecipient} />
+          )}
+          {workflow.role !== "Direktorat / Pusat" && (
+            <ContextNotes key={`${packageId}:stage3a-field`} context="stage3a-field" state={workflow} principal={principal} recipient={notesRecipient} />
+          )}
         </div>
-      )}
-      {selection === "/verification:Audit tingkat 1–3" && (
-        <ContextNotes key={packageId} state={workflow} principal={principal} recipient={notesRecipient} />
       )}
       {showOverview ? (
         <PackageOverview
@@ -139,6 +142,15 @@ export default function PackageDetailPage({
       ) : (
         <OperationalWorkflowWorkspace
           principalId={principal.id}
+          principal={principal}
+          periodicNotes={periodState => (
+            <ContextNotes key={`${packageId}:stage3b:${periodState.activeCyclePeriod ?? 1}`}
+              context="stage3b" state={periodState} principal={principal} recipient={notesRecipient} />
+          )}
+          stage4Notes={stageState => (
+            <ContextNotes key={`${packageId}:stage4`} context="stage4"
+              state={stageState} principal={principal} recipient={notesRecipient} />
+          )}
           key={packageId}
           selection={selection}
           state={workflow}

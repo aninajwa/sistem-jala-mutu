@@ -8,7 +8,7 @@ import {
 } from "../ba/documentRepository";
 import { listPackageDocuments, availablePeriods } from "./documentCatalog";
 import { documentNavigation } from "./documentNavigation";
-import { saveDraftVersion } from "../ba/documentService";
+import { saveDraftVersion } from "../testing/documentServiceFixture";
 import { documentFingerprint } from "../ba/documentWorkflow";
 const identity: BaIdentity = {
   packageId: "a:b",
@@ -131,7 +131,7 @@ test("attachment locations expose package/document identity without leaking stor
 
 test("document dates are not fabricated from the package simulation clock", async () => {
   const { state } = setup();
-  const { BA_TEMPLATES, automaticFields } = await import("../ba/docxEngine");
+  const { BA_TEMPLATES, automaticFields } = await import("../ba/baTemplateModel");
   for (const template of BA_TEMPLATES) {
     const values = automaticFields(template, state, "IRI", {
       start: "",
@@ -159,7 +159,7 @@ test("all seven BA map to existing operational routes and retain typed periodic 
 
 
 test('survey-specific template sections never block an unrelated survey draft', async()=>{
- const {BA_TEMPLATES,fieldsFor}=await import('../ba/docxEngine');
+ const {BA_TEMPLATES,fieldsFor}=await import('../ba/baTemplateModel');
  const {baFieldErrors,baFieldComplete}=await import('../ba/fieldValidation');
  for(const kind of ['internal','bertahap','duaMingguan'] as const){
   const template=BA_TEMPLATES.find(t=>t.id===kind)!;

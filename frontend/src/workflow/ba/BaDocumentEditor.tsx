@@ -1,6 +1,13 @@
+import "../documents/documents.css";
+import {scopedAutofill} from './scopedAutofill';
+import {canAutofillLiveSource} from './scopedSource';
+import type {Principal} from '../repository/contracts';
+import {canReadDocument} from './documentAccess';
+import {baAttachmentScope, documentIdentityKey, baDownloadFilename} from './documentIdentity';
 import { Save, Eye, Download, ArrowLeft } from "lucide-react";
 import { documentIdentityErrors } from "./documentContext09";
 import { DocumentSourceEvidence } from "./DocumentSourceEvidence";
+import { legacyDocumentNotes } from "./legacyDocumentNotes";
 import { DocumentReviewSummary } from "./DocumentReviewSummary";
 import { documentPurposes, documentTitles } from "../documents/documentCatalog";
 import { baFieldErrors } from "./fieldValidation";
@@ -54,13 +61,15 @@ export function saveBlob(bytes: Uint8Array, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function BaDocumentEditor({
+function AuthorizedBaDocumentEditor({
   state,
   identity,
+  principal,
   onBack,
 }: {
   state: OperationalWorkflowState;
   identity: BaIdentity;
+  principal: Principal;
   onBack: () => void;
 }) {
   const [, refreshAttachments] = useState(0);
@@ -75,7 +84,7 @@ export function BaDocumentEditor({
     [versions, setVersions] = useState(stored.versions),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
-    [showFields, setShowFields] = useState(false),
+    [section, setSection] = useState<"isi" | "sumber" | "lampiran" | "pratinjau" | "riwayat">("isi"),
     [note, setNote] = useState("");
   const preview = useRef<HTMLDivElement>(null),
     latest = versions.at(-1);
@@ -98,6 +107,8 @@ export function BaDocumentEditor({
     identity.period,
     identity.survey,
     identity.auditLevel,
+    identity.acceptanceScope,
+    identity.activityRef,
   ]);
   const selected =
     identity.period === (state.activeCyclePeriod ?? 1)
@@ -108,7 +119,7 @@ export function BaDocumentEditor({
           certificateId: "",
           periodCompleted: false,
         });
-  const context = identity.period > 0 ? { ...state, cycle: selected } : state;
+  const context = identity.period > 0 ? { ...state, cycle: selected, activeCyclePeriod: identity.period } : state;
   const range =
     identity.period > 0
       ? periodRange(
@@ -121,7 +132,7 @@ export function BaDocumentEditor({
           start: state.project.surveyStartDate ?? "",
           end: state.project.surveyEndDate ?? "",
         };
-  const automatic = {
+  const automatic = canAutofillLiveSource(identity) ? {
     ...automaticFields(
       template,
       context,
@@ -136,7 +147,7 @@ export function BaDocumentEditor({
       range,
       identity.auditLevel,
     ),
-  };
+  } : scopedAutofill(template,state,identity);
   const identityErrors = documentIdentityErrors(state, identity);
   const actors = documentActors(identity),
     locked =
@@ -161,8 +172,9 @@ export function BaDocumentEditor({
     preview.current?.replaceChildren();
   }, [fingerprint, valuesSignature]);
   function update(id: string, value: string) {
+    if (!editable) return;
     try {
-      saveDocumentDraft(context, identity, { ...draft, [id]: value });
+      saveDocumentDraft(context, identity, { ...draft, [id]: value }, principal);
       setDraft((old) => ({ ...old, [id]: value }));
       setNotice("Draft tersimpan di perangkat.");
     } catch (error) {
@@ -170,6 +182,7 @@ export function BaDocumentEditor({
     }
   }
   function save() {
+    if (!editable) return;
     try {
       saveDraftVersion(
         context,
@@ -177,6 +190,7 @@ export function BaDocumentEditor({
         values,
         template.sha256,
         latest?.version ?? 0,
+        principal,
       );
       setVersions(documentRepository.read(identity).versions);
       setNotice("Revisi draft tersimpan di perangkat.");
@@ -185,6 +199,7 @@ export function BaDocumentEditor({
     }
   }
   function act(action: DocumentAction) {
+    if (!canAct(action) || state.role === "Admin") return;
     try {
       transitionDocument(
         context,
@@ -195,15 +210,17 @@ export function BaDocumentEditor({
         missing.length,
         note,
         latest?.version ?? 0,
+        principal,
       );
       setVersions(documentRepository.read(identity).versions);
       setNote("");
-      setNotice("Status dokumen diperbarui. Belum merupakan pengesahan resmi.");
+      setNotice("Status dokumen diperbarui. BA belum disahkan.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : String(error));
     }
   }
   async function generate(download = false, version?: BaVersion) {
+    if (!download) setSection("pratinjau");
     setBusy(true);
     setNotice("");
     try {
@@ -217,9 +234,9 @@ export function BaDocumentEditor({
       if (download) {
         saveBlob(
           bytes,
-          `${identity.kind}-${identity.packageId}-p${identity.period}-${identity.survey}-r${version?.version ?? latest?.version ?? 0}-DRAFT.docx`,
+          baDownloadFilename(identity, version?.version ?? latest?.version ?? 0),
         );
-        setNotice("DOCX dibuat dari template sumber; belum ditandatangani.");
+        setNotice("Draft DOCX diunduh. Belum ditandatangani.");
       } else if (preview.current) {
         preview.current.replaceChildren();
         await renderAsync(
@@ -249,7 +266,7 @@ export function BaDocumentEditor({
     reopen: "Buka revisi baru",
   };
   const canAct = (action: DocumentAction) =>
-    !identityErrors.length &&
+    state.role !== "Admin" && !identityErrors.length &&
     (action === "submit" &&
     (identity.kind === "duaMingguan" || identity.kind === "bertahap")
       ? state.role === "Penyedia Jasa / Ketua Tim"
@@ -263,15 +280,18 @@ export function BaDocumentEditor({
     latest?.status === "rejected-local";
   const workflowGuidance = myReview
     ? actors.authors.includes(state.role)
-      ? "Pemeriksaan internal: periksa isi dan bukti sebelum mencatat keputusan lokal. Pemeriksaan oleh role yang sama belum membuktikan pemisahan identitas pemeriksa dan penyiap."
-      : "Periksa isi, bukti, dan kesesuaian dengan tahap sumber. Pilih selesai diperiksa, minta revisi, atau tolak sesuai hasil dan kewenangan."
+      ? "Periksa isi dan bukti, lalu catat hasil pemeriksaan internal."
+      : "Periksa isi dan bukti sebelum mencatat keputusan."
     : needsRevision && actors.authors.includes(state.role)
       ? `Dokumen ${latest?.status === "rejected-local" ? "ditolak" : "perlu revisi"}. Baca alasan pemeriksa, lengkapi bagian yang diminta, simpan revisi, lalu ajukan ulang.`
       : waitingReview
-        ? `Dokumen sedang menunggu pemeriksaan ${actors.reviewer}. Versi yang telah diajukan tidak boleh diedit.`
+        ? `Menunggu pemeriksaan ${actors.reviewer}.`
         : editable
-          ? "Lengkapi isian yang menjadi tanggung jawab Anda. Simpan draft, periksa sumber, lalu ajukan setelah seluruh syarat terpenuhi."
-          : "Dokumen ini hanya dapat ditinjau sesuai hak akses Anda; pembukaan atau unduhan bukan persetujuan resmi.";
+          ? "Lengkapi isian dan lampiran sebelum mengajukan BA."
+          : "Dokumen tersedia untuk dibaca.";
+  const permittedActions = actions.filter(canAct).map(action => ({ action, errors: [...new Set(documentActionErrors(context, identity, action, latest, missing.length, note, values))] }));
+  const blockers = [...new Set(permittedActions.flatMap(item=>item.errors))];
+  const oldNotes = legacyDocumentNotes(identity);
   return (
     <>
       <section className="wf-panel b-ba-editor">
@@ -285,7 +305,7 @@ export function BaDocumentEditor({
         </div>
         <div className="wf-body">
           <div className="ba-status-strip">
-            <span>{missing.length} isian wajib draft belum lengkap</span>
+            <span>{missing.length ? `${missing.length} isian wajib belum lengkap` : "Isian wajib lengkap"}</span>
             <span>
               {actors.authors.includes(actors.reviewer)
                 ? "Pemeriksa internal: "
@@ -296,8 +316,7 @@ export function BaDocumentEditor({
           </div>
           {stale && (
             <p role="alert" className="wf-callout warn">
-              Data sumber berubah. Revisi sebelumnya tetap diarsipkan; minta
-              revisi dan ajukan kembali.
+              Data pemeriksaan berubah. Perbarui BA sebelum pengajuan berikutnya.
             </p>
           )}
           {latest?.reviewNote && (
@@ -321,9 +340,9 @@ export function BaDocumentEditor({
                 {state.project.packageName} · {state.project.balai}
                 <small>
                   {identity.survey} ·{" "}
-                  {identity.period
-                    ? `Periode ${identity.period}`
-                    : "Nonberkala"}
+                  {identity.period ? `Periode ${identity.period}` : ""}
+                  {identity.acceptanceScope ? (identity.acceptanceScope === "final" ? "Penerimaan akhir" : `Termin ${identity.acceptanceScope}`) : ""}
+                  {identity.activityRef ? `Kegiatan ${identity.activityRef}` : ""}
                 </small>
               </dd>
             </dl>
@@ -342,20 +361,9 @@ export function BaDocumentEditor({
             {editable && (
               <button className="wf-button" disabled={busy} onClick={save}>
                 <Save size={15} />
-                Simpan revisi draft
+                Simpan versi draft
               </button>
             )}
-            <button
-              hidden={!editable}
-              className="wf-button"
-              onClick={() => setShowFields((v) => !v)}
-            >
-              {showFields
-                ? "Tutup rincian"
-                : editable
-                  ? "Lengkapi isian template"
-                  : "Lihat rincian dokumen"}
-            </button>
             <button
               className="wf-button"
               disabled={busy}
@@ -379,10 +387,11 @@ export function BaDocumentEditor({
               Kembali ke halaman sebelumnya
             </button>
           </div>
-          {latest?.status === "submitted-local" &&
-            actors.reviewer === state.role && (
+          {permittedActions.length > 0 && <section className="dm-decision-panel" aria-label={myReview ? "Keputusan pemeriksaan" : "Tindak lanjut dokumen"}>
+            <h3>{myReview ? "Keputusan pemeriksaan" : "Tindak lanjut dokumen"}</h3>
+          {myReview && (
               <label className="wf-field">
-                Catatan pemeriksaan (wajib jika meminta revisi atau menolak)
+                {identity.kind === "bertahap" ? "Catatan pemeriksaan dan tindak lanjut (wajib untuk hasil dengan temuan atau catatan)" : "Catatan pemeriksaan (wajib jika meminta revisi atau menolak)"}
                 <textarea
                   aria-label="Catatan pemeriksaan BA"
                   rows={3}
@@ -392,44 +401,23 @@ export function BaDocumentEditor({
                 />
               </label>
             )}
-          <div className="wf-toolbar b-ba-decisions">
-            {actions.filter(canAct).map((action) => {
-              const errors = documentActionErrors(
-                context,
-                identity,
-                action,
-                latest,
-                missing.length,
-                note,
-              );
-              return (
-                <div className="ba-action" key={action}>
-                  <button
-                    type="button"
-                    className={`wf-button ${action === "submit" || action === "approve" ? "primary" : ""}`}
-                    disabled={busy || !!errors.length}
-                    title={errors.join(" ")}
-                    onClick={() => act(action)}
-                  >
-                    {labels[action]}
-                  </button>
-                  {!!errors.length && (
-                    <ul aria-label={`Syarat ${labels[action]}`}>
-                      {errors.map((error) => (
-                        <li key={error}>{error}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
+          <div className="dm-decision-actions">
+            {permittedActions.map(({action,errors}) => <button key={action} type="button" className={`wf-button ${action === "submit" || action === "approve" ? "primary" : ""}`} disabled={busy || !!errors.length} title={errors.join(" ")} onClick={()=>act(action)}>{labels[action]}</button>)}
           </div>
+          {blockers.length > 0 && <details className="dm-decision-requirements"><summary>{blockers.length} persyaratan tindakan belum terpenuhi</summary><ul>{blockers.map(error=><li key={error}>{error}<small>{permittedActions.filter(item=>item.errors.includes(error)).map(item=>labels[item.action]).join(" · ")}</small></li>)}</ul></details>}
+          </section>}
           {notice && (
             <p role="status" className="wf-callout">
               {notice}
             </p>
           )}
-          {editable && showFields && identity.kind === "penerimaan" && (
+          <nav className="dm-editor-nav" aria-label="Bagian dokumen">
+            {([ ["isi", editable ? "Lengkapi isian template" : "Isi BA"], ["sumber", "Data sumber"], ["lampiran", "Lampiran"], ["pratinjau", "Pratinjau"], ["riwayat", `Riwayat (${versions.length})`] ] as const).map(([id,label]) => (
+              <button key={id} type="button" aria-current={section === id ? "page" : undefined} onClick={() => setSection(id)}>{label}</button>
+            ))}
+          </nav>
+          <div hidden={section !== "isi"} className="dm-editor-content">
+          {editable && identity.kind === "penerimaan" && (
             <label className="wf-field">
               Tahun pelaksanaan BA · wajib untuk draft
               <input
@@ -443,6 +431,7 @@ export function BaDocumentEditor({
               />
             </label>
           )}
+          {!editable && identity.kind === "penerimaan" && <div className="dm-review-year"><strong>Tahun pelaksanaan</strong><span>{values.__year || "Belum diisi"}</span></div>}
           {!editable && (
             <DocumentReviewSummary
               fields={fields}
@@ -450,7 +439,7 @@ export function BaDocumentEditor({
               automatic={locked ? {} : automatic}
             />
           )}
-          {editable && showFields && (
+          {editable && (
             <BaTemplateFields
               fields={fields}
               values={values}
@@ -462,14 +451,15 @@ export function BaDocumentEditor({
               }}
             />
           )}
+          </div>
         </div>
       </section>
-      <DocumentSourceEvidence state={context} identity={identity} />
-      <DocumentAttachments
+      <div hidden={section !== "sumber"}><DocumentSourceEvidence state={context} identity={identity} /></div>
+      <div hidden={section !== "lampiran"}><DocumentAttachments
         title="Lampiran khusus dokumen ini"
-        scope={`${identity.packageId}:ba-${identity.kind}-p${identity.period}-${identity.survey}-audit${identity.auditLevel}`}
+        scope={`${baAttachmentScope(identity)}`}
         categories={
-          template.attachmentRequirements ?? [
+          template.scopeAttachmentRequirements?.[identity.survey] ?? template.attachmentRequirements ?? [
             ...new Set(
               fields
                 .filter((field) =>
@@ -483,21 +473,19 @@ export function BaDocumentEditor({
         }
         onChanged={() => refreshAttachments((old) => old + 1)}
         editable={editable}
-      />
-      <details className="wf-panel" open>
-        <summary className="wf-panel-head">Pratinjau dokumen</summary>
+      /></div>
+      <div hidden={section !== "pratinjau"}><section className="wf-panel">
+        <div className="wf-panel-head"><h3>Pratinjau dokumen</h3><button type="button" className="wf-button" disabled={busy} onClick={()=>generate()}><Eye size={15}/> Muat pratinjau</button></div>
         <div ref={preview} className="ba-document-preview" aria-busy={busy}>
           <p>
             Belum ada pratinjau.
           </p>
         </div>
-      </details>
-      <details className="wf-panel">
-        <summary className="wf-panel-head">
-          Riwayat dokumen ({versions.length})
-        </summary>
+      </section></div>
+      <div hidden={section !== "riwayat"}><section className="wf-panel">
+        <h3 className="wf-panel-head">Riwayat dokumen ({versions.length})</h3>
         <div className="wf-body">
-          {!versions.length && <p>Belum ada revisi.</p>}
+          {!versions.length && <p>Belum ada versi dokumen.</p>}
           {[...versions].reverse().map((version) => (
             <div className="wf-row" key={version.id}>
               <div>
@@ -520,7 +508,13 @@ export function BaDocumentEditor({
             </div>
           ))}
         </div>
-      </details>
+        {oldNotes.length > 0 && <div className="wf-body dm-legacy-notes"><h3>Catatan BA lama</h3><p>Catatan sebelum versi dokumen tercatat.</p>{oldNotes.map((item,index)=><div className="wf-row" key={index}><div><strong>{item.label}</strong><p>{item.value}</p></div></div>)}</div>}
+      </section></div>
     </>
   );
+}
+
+export function BaDocumentEditor(props:Parameters<typeof AuthorizedBaDocumentEditor>[0]){
+ if(!canReadDocument(props.principal,props.state,props.identity))return <p role="alert">Dokumen tidak tersedia dalam penugasan Anda.</p>;
+ return <AuthorizedBaDocumentEditor key={props.principal.id+':'+props.principal.role+':'+documentIdentityKey(props.identity)} {...props}/>;
 }

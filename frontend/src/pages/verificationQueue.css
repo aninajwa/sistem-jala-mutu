@@ -27,3 +27,27 @@
 .balai-history-disclaimer{font-size:11px!important;color:#64748b;border-top:1px solid #e2e8f0;padding-top:12px;margin-top:18px}
 @media(max-width:900px){.balai-review-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:650px){.balai-review-filters{grid-template-columns:1fr}.balai-detail-panel{padding:18px}.balai-review-kpis{grid-template-columns:1fr 1fr!important}}
+
+/* Balai verification only: reuse the accepted Data Master KPI palette. */
+.b-shell .balai-verification-workspace [data-testid="kpi-balai-review-0"] {
+  background: linear-gradient(120deg, #fff, #ecf8f7); border-color: #d3e8e7;
+}
+.b-shell .balai-verification-workspace [data-testid="kpi-balai-review-0"] .kpi-icon { background: #dff3f0; color: #007a79; }
+.b-shell .balai-verification-workspace [data-testid="kpi-balai-review-1"] {
+  background: linear-gradient(120deg, #fff, #edf4ff); border-color: #d8e6f6;
+}
+.b-shell .balai-verification-workspace [data-testid="kpi-balai-review-1"] .kpi-icon { background: #e4efff; color: #3272b7; }
+.b-shell .balai-verification-workspace [data-testid="kpi-balai-review-2"] {
+  background: linear-gradient(120deg, #fff, #fff7e9); border-color: #efe2c9;
+}
+.b-shell .balai-verification-workspace [data-testid="kpi-balai-review-2"] .kpi-icon { background: #fff0cf; color: #b67920; }
+.b-shell .balai-verification-workspace [data-testid="kpi-balai-review-3"] {
+  background: linear-gradient(120deg, #fff, #f3efff); border-color: #e3dcf7;
+}
+.b-shell .balai-verification-workspace [data-testid="kpi-balai-review-3"] .kpi-icon { background: #ebe6ff; color: #7660bc; }
+
+@media (min-width: 781px) {
+  .b-shell .balai-verification-workspace .balai-mobile-view-tabs { display: none; }
+}
+
+.balai-reason-groups{display:grid;gap:10px;margin:8px 0;font-size:13px;line-height:1.55;overflow-wrap:anywhere}.balai-reason-groups strong{font-size:13px}.balai-reason-groups ul{margin:4px 0 0;padding-left:20px}.balai-reason-groups li+li{margin-top:3px}

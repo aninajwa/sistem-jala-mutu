@@ -49,9 +49,19 @@ try {
   const page = await context.newPage();
   page.on("pageerror", (e) => exceptions.push(e.message));
   const url = "http://127.0.0.1:5185/data-master?testRoles=1";
-  await page.goto(url);
+  page.setDefaultTimeout(45000);
+  page.setDefaultNavigationTimeout(120000);
+  page.on("requestfailed", request => console.log(`REQUEST FAILED ${request.url()} ${request.failure()?.errorText ?? ""}`));
+  page.on("response", response => { if (response.status() >= 400) console.log(`HTTP ${response.status()} ${response.url()}`); });
+  console.log("OPEN Data Master (DOM readiness)");
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.getByTestId("table-master").waitFor({ timeout: 90000 });
+  console.log("READY Data Master");
   await openFilterPanels(page);
   const sidebar = page.locator("aside.sidebar");
+  const tones = await Promise.all(["balai", "types", "tools", "staff"].map(key => page.getByTestId(`kpi-master-${key}`).evaluate(el=>getComputedStyle(el).backgroundImage)));
+  assert.equal(new Set(tones).size, 4, "Master KPI cards must have four distinct existing dashboard tones");
+  assert.ok(tones.every(tone=>tone.includes("linear-gradient")));
   await page.getByTestId("table-master").waitFor();
   assert.equal(await page.getByTestId("select-global-balai").count(), 0);
   assert.equal(await page.getByTestId("select-global-periode").count(), 0);
@@ -95,6 +105,12 @@ try {
     await form.waitFor({ state: "hidden" });
   }
   await choose("Referensi Survei");
+  await page.getByRole("button", {name:"Detail IRI", exact:true}).click();
+  const iriDetail = page.getByRole("dialog", {name:"Detail Jenis Survei"});
+  await iriDetail.getByText("Ambang uji produksi", {exact:true}).waitFor();
+  assert.doesNotMatch(await iriDetail.innerText(), /KAK 2026, paragraf/);
+  assert.match(await iriDetail.innerText(), /0,95 ≤ A ≤ 1,05/);
+  await iriDetail.getByRole("button", {name:"Tutup detail"}).click();
   await formSave("Tambah Jenis Survei", {
     name: "Survei E2E",
     metode: "Metode uji E2E",
@@ -151,7 +167,8 @@ try {
     .getByTestId("kpi-master-staff")
     .getByText("1", { exact: true })
     .waitFor();
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.getByTestId("table-master").waitFor({ timeout: 90000 });
   await page
     .getByTestId("kpi-master-staff")
     .getByText("1", { exact: true })
@@ -195,8 +212,67 @@ try {
     !csv.includes("Laser E2E"),
     "CSV must not include another category",
   );
+  // EA-02: verify local edit/status persistence without changing identity.
+  const readPerson = async () => page.evaluate(() => {
+    const rows = JSON.parse(localStorage.getItem("jala-master-registry-v1") || "[]");
+    return rows.find((row: { name: string }) => row.name === "Personel E2E");
+  });
+  const beforeEdit = await readPerson();
+  assert.ok(beforeEdit?.id);
+  await page.getByRole("button", { name: "Detail Personel E2E" }).click();
+  await page.getByRole("dialog", { name: "Detail Personel" }).getByRole("button", { name: "Ubah", exact: true }).click();
+  const editForm = page.getByRole("dialog", { name: "Ubah Personel" });
+  await editForm.waitFor();
+  assert.equal(await editForm.locator("#master-name").isDisabled(), true);
+  await editForm.locator("#master-pendidikan").fill("S2");
+  await editForm.getByTestId("button-submit-master").click();
+  await editForm.waitFor({ state: "hidden" });
+  const afterEdit = await readPerson();
+  assert.equal(afterEdit.id, beforeEdit.id);
+  assert.equal(afterEdit.createdAt, beforeEdit.createdAt);
+  assert.equal(afterEdit.fields.pendidikan, "S2");
+  await page.getByRole("button", { name: "Detail Personel E2E" }).click();
+  await page.getByRole("dialog", { name: "Detail Personel" }).getByRole("button", { name: "Nonaktifkan", exact: true }).click();
+  assert.equal((await readPerson()).status, "Nonaktif");
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.getByTestId("table-master").waitFor({ timeout: 90000 });
+  await choose("Alat & Personel");
+  await page.getByRole("button", { name: "Personel", exact: true }).click();
+  await page.getByRole("button", { name: "Detail Personel E2E" }).click();
+  const inactiveDetail = page.getByRole("dialog", { name: "Detail Personel" });
+  await inactiveDetail.getByText("Nonaktif", { exact: true }).waitFor();
+  await inactiveDetail.getByRole("button", { name: "Aktifkan kembali", exact: true }).click();
+  const afterStatus = await readPerson();
+  assert.equal(afterStatus.status, "Aktif");
+  assert.equal(afterStatus.id, beforeEdit.id);
+  assert.equal(afterStatus.fields.pendidikan, "S2");
+  findings.push("Ubah dan status personel bertahan tanpa mengganti ID atau waktu pencatatan");
+
+  await choose("Referensi Survei");
+  await page.getByRole("button", { name: "Parameter Uji" }).click();
+  await page.getByRole("button", { name: "Detail Koefisien A", exact: true }).click();
+  const official = page.getByRole("dialog", { name: "Detail Parameter Uji" });
+  await official.getByText(/KAK 2026/).first().waitFor();
+  assert.doesNotMatch(await official.innerText(), /KAK 2026, paragraf/);
+  assert.match(await official.innerText(), /0,95/);
+  assert.equal(await official.getByRole("button", { name: "Ubah", exact: true }).count(), 0);
+  assert.equal(await official.getByRole("button", { name: "Nonaktifkan", exact: true }).count(), 0);
+  await official.getByRole("button", { name: "Tutup detail" }).click();
+  findings.push("Parameter sumber tampil read-only di Data Master");
+  // M03: verify all additional source-backed survey categories, not just IRI and PCI.
+  for (const name of ["Beban pengujian", "Nilai kondisi pemeriksaan detail", "Tingkat risiko lereng", "Kondisi drainase", "Lalu lintas harian rata-rata tahunan (LHRT)", "Ketelitian koordinat GPS"]) {
+    await page.getByRole("button", { name: `Detail ${name}`, exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Detail Parameter Uji" });
+    await dialog.getByText(/KAK 2026/).first().waitFor();
+    assert.doesNotMatch(await dialog.innerText(), /KAK 2026, paragraf/);
+    assert.equal(await dialog.getByRole("button", { name: "Ubah", exact: true }).count(), 0);
+    await dialog.getByRole("button", { name: "Tutup detail" }).click();
+  }
+  findings.push("Parameter acuan enam survei tambahan dapat dilihat tanpa memberi Admin hak mengubah aturan teknis");
+
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.getByTestId("table-master").waitFor({ timeout: 90000 });
   assert.equal(
     await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 2,
@@ -219,6 +295,6 @@ try {
   await server.close();
 }
 if (completed) {
-  console.log(`DATA MASTER E2E: PASS (${findings.length}/4 scenario groups)`);
+  console.log(`DATA MASTER E2E: PASS (${findings.length} scenario groups)`);
   findings.forEach((v, i) => console.log(`  PASS ${i + 1}. ${v}`));
 }

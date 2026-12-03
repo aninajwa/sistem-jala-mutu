@@ -12,9 +12,11 @@ const output =
   process.env.TEST_ARTIFACTS ||
   fileURLToPath(new URL("../test-artifacts/ui09-states", import.meta.url));
 fs.mkdirSync(output, { recursive: true });
+const port = Number(process.env.TEST_PORT || 5174);
+const baseUrl = `http://127.0.0.1:${port}`;
 const server = await createServer({
   configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
-  server: { host: "127.0.0.1", port: 5174, strictPort: true },
+  server: { host: "127.0.0.1", port, strictPort: true },
 });
 await server.listen();
 const browser = await chromium.launch({
@@ -33,8 +35,8 @@ async function setup(role: string) {
   const state = createDemoWorkflow("complete");
   state.project.id = "CP09-STATES";
   await context.addInitScript(
-    ({ key, state, role }) => {
-      if (sessionStorage.getItem("seed")) return;
+    ({ key, state, role, origin }) => {
+      if (location.origin !== origin || sessionStorage.getItem("seed")) return;
       sessionStorage.setItem("seed", "1");
       localStorage.setItem(
         key,
@@ -46,10 +48,11 @@ async function setup(role: string) {
       );
       localStorage.setItem("jala-mutu-demo-session-v1", "active");
     },
-    { key: PACKAGE_STORE_KEY, state, role },
+    { key: PACKAGE_STORE_KEY, state, role, origin: baseUrl },
   );
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(60000);
   return { page, context };
 }
 try {
@@ -60,11 +63,15 @@ try {
       ["Direktorat / Pusat", "audit:3", "audit:2"],
     ]) {
       const { page, context } = await setup(role);
-      await page.goto("http://127.0.0.1:5174/documents?testRoles=1");
+      await page.goto(`${baseUrl}/documents?testRoles=1`, { waitUntil: "domcontentloaded", timeout: 60000 });
       await openFilterPanels(page);
-      await page
-        .getByText("Siapkan BA dalam kewenangan Anda", { exact: true })
-        .click();
+      if (role === "PIC Balai / Pengguna Jasa") {
+        const url = new URL(page.url());
+        url.searchParams.set("tab", "Siapkan BA");
+        await page.goto(url.toString());
+      } else {
+        await page.getByText("Siapkan BA Audit 3", { exact: true }).click();
+      }
       const values = await page
         .getByLabel("Jenis dokumen BA")
         .locator("option")
@@ -91,8 +98,9 @@ try {
     }
     const { page, context } = await setup("Penyedia Jasa / Ketua Tim");
     await page.goto(
-      "http://127.0.0.1:5174/documents?testRoles=1&submodule=" +
+      `${baseUrl}/documents?testRoles=1&submodule=` +
         encodeURIComponent("/documents:BA & dokumen workflow"),
+      { waitUntil: "domcontentloaded", timeout: 60000 },
     );
     await openFilterPanels(page);
     let release: () => void = () => {};

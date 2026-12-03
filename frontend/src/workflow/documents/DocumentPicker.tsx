@@ -2,7 +2,10 @@ import { useState } from "react";
 import type { PageProps } from "../../types";
 import { documentRepository } from "../ba/documentRepository";
 import { documentActors, DOCUMENT_STATUS_LABELS } from "../ba/documentWorkflow";
-import { BA_TEMPLATES, type BaKind } from "../ba/docxEngine";
+import { BA_TEMPLATES, type BaKind } from "../ba/baTemplateModel";
+import { documentIdentityErrors } from "../ba/documentContext09";
+import { baKey, type BaIdentity } from "../ba/documentIdentity";
+import { documentScopeChoices, documentScopeLabel } from "./documentScopeChoices";
 import {
   availablePeriods,
   documentStages,
@@ -24,6 +27,7 @@ export function DocumentPicker({ packages, openPackageBA, role }: Props) {
   const [survey, setSurvey] = useState("");
   const [period, setPeriod] = useState(0);
   const [level, setLevel] = useState(1);
+  const [scope, setScope] = useState("");
 
   const state = packages[packageId] ?? items[0];
   if (!state) return <p>Belum ada paket dalam cakupan akses Anda.</p>;
@@ -31,7 +35,7 @@ export function DocumentPicker({ packages, openPackageBA, role }: Props) {
     survey as (typeof state.project.surveyTypes)[number],
   )
     ? survey
-    : (state.project.surveyTypes[0] ?? "");
+    : chosenKind === "penerimaan" && survey === "Survei Pendahuluan" ? survey : (state.project.surveyTypes[0] ?? "");
   const periods = availablePeriods(state);
   const effectivePeriod = periods.includes(period)
     ? period
@@ -82,13 +86,18 @@ export function DocumentPicker({ packages, openPackageBA, role }: Props) {
   }
 
   const kind = selected.kind;
-  const identity = {
+  const baseIdentity: BaIdentity = {
     packageId: state.project.id,
     kind,
     survey: selectedSurvey,
     period: isPeriodicBa(kind) ? effectivePeriod : 0,
     auditLevel: selected.auditLevel,
   };
+  const baseRecord = documentRepository.read(baseIdentity);
+  const baseExists = !!(baseRecord.versions.length || Object.keys(baseRecord.draft).length);
+  const options = documentScopeChoices(state,baseIdentity,baseExists);
+  const identity = options.find(id => baKey(id) === scope) ?? options[0];
+  const errors = documentIdentityErrors(state, identity);
   const record = documentRepository.read(identity);
   const actors = documentActors(identity);
   const exists = Boolean(
@@ -97,17 +106,6 @@ export function DocumentPicker({ packages, openPackageBA, role }: Props) {
 
   return (
     <div className="document-picker b-document-picker">
-      <div className="b-document-steps" aria-label="Urutan penyiapan dokumen">
-        <span>
-          <b>01</b>Pilih konteks paket
-        </span>
-        <span>
-          <b>02</b>Tentukan kegiatan
-        </span>
-        <span>
-          <b>03</b>Lengkapi sumber & isian
-        </span>
-      </div>
       <div className="document-filters">
         <label>
           Paket
@@ -120,6 +118,7 @@ export function DocumentPicker({ packages, openPackageBA, role }: Props) {
               setSurvey("");
               setKind("kalibrasi");
               setLevel(1);
+              setScope("");
             }}
           >
             {items.map((item) => (
@@ -137,6 +136,8 @@ export function DocumentPicker({ packages, openPackageBA, role }: Props) {
             onChange={(e) => {
               const [nextKind, nextLevel] = e.target.value.split(":");
               setKind(nextKind as BaKind);
+              if (nextKind !== "penerimaan" && survey === "Survei Pendahuluan") setSurvey("");
+              setScope("");
               setLevel(Number(nextLevel));
               setPeriod(0);
             }}
@@ -156,15 +157,16 @@ export function DocumentPicker({ packages, openPackageBA, role }: Props) {
           <select
             aria-label="Survei pilihan BA"
             value={selectedSurvey}
-            onChange={(e) => setSurvey(e.target.value)}
+            onChange={(e) => { setSurvey(e.target.value); setScope(""); }}
           >
-            {state.project.surveyTypes.map((type) => (
+            {[...state.project.surveyTypes,...(kind === "penerimaan" ? ["Survei Pendahuluan"] : [])].map((type) => (
               <option key={type} value={type}>
                 {type}
               </option>
             ))}
           </select>
         </label>
+        {options.some(id=>id.activityRef || id.acceptanceScope) && <label>Cakupan kegiatan<select aria-label="Cakupan BA" value={baKey(identity)} onChange={e => setScope(e.target.value)}>{options.map(id => <option key={baKey(id)} value={baKey(id)}>{documentScopeLabel(id)}</option>)}</select></label>}
         {isPeriodicBa(kind) && (
           <label>
             Periode kegiatan
@@ -193,13 +195,14 @@ export function DocumentPicker({ packages, openPackageBA, role }: Props) {
             {documentTitles[kind]}
             {kind === "audit" ? ` · Tingkat ${selected.auditLevel}` : ""}
           </strong>
-          <p>{documentPurposes[kind]}</p>
+          <details className="dm-picker-purpose"><summary>Ketentuan format</summary><p>{documentPurposes[kind]}</p></details>
           <p className="wf-note">
             Paket: {state.project.packageName} · Survei: {selectedSurvey} ·{" "}
-            {documentStages[kind].label}
+            {selectedSurvey === "Survei Pendahuluan" && kind === "penerimaan" ? "Tahap 0" : documentStages[kind].label}
             {isPeriodicBa(kind)
               ? ` · Periode ${effectivePeriod}`
-              : " · Nonberkala"}
+              : ""}
+            {identity.activityRef ? ` · Kegiatan ${identity.activityRef}` : identity.acceptanceScope === "final" ? " · Penerimaan akhir" : identity.acceptanceScope ? ` · Termin ${identity.acceptanceScope}` : ""}
           </p>
           <p className="wf-note">
             Penanggung jawab: {actors.authors.join(" / ")} · Pemeriksa dokumen:{" "}
@@ -210,18 +213,17 @@ export function DocumentPicker({ packages, openPackageBA, role }: Props) {
               ? DOCUMENT_STATUS_LABELS[
                   record.versions.at(-1)?.status ?? "local-draft"
                 ]
-              : "Belum dibuat. Pemilihan format ini tidak membuat draft otomatis."}
+              : "Belum dibuat"}
           </p>
+          {!!errors.length && <p role="status" className="wf-callout warn">{errors.join(" ")}</p>}
           <button
             type="button"
             className="btn primary"
-            disabled={!selectedSurvey}
+            disabled={!selectedSurvey || (!!errors.length && !exists)}
             onClick={() =>
               openPackageBA(state.project.id, kind, {
-                survey: selectedSurvey,
-                period: isPeriodicBa(kind) ? effectivePeriod : 0,
-                auditLevel: selected.auditLevel,
-                returnTo: "/documents:Siapkan BA",
+                ...identity,
+                returnTo: role === "Direktorat / Pusat" ? "/documents:Audit & Dokumen Pusat" : "/documents:Siapkan BA",
               })
             }
           >

@@ -94,6 +94,107 @@
         "label": "3.6 Perbandingan dengan data sekunder (jika ada)",
         "key": "applicable:t9:r7"
       }
+    },
+    "concernValues": {
+      "t6:r8:c3": [
+        "Ada"
+      ],
+      "t14:r2:c5": [],
+      "t14:r3:c5": [],
+      "t14:r4:c5": [],
+      "t14:r5:c5": [],
+      "t14:r6:c5": [],
+      "t15:r2:c3": [],
+      "t15:r2:c4": [],
+      "t15:r3:c3": [],
+      "t15:r3:c4": [],
+      "t15:r4:c3": [],
+      "t15:r4:c4": [],
+      "t15:r5:c3": [],
+      "t15:r5:c4": [],
+      "t15:r6:c3": [],
+      "t15:r6:c4": [],
+      "t16:r2:c6": [],
+      "t16:r3:c6": [],
+      "t16:r4:c6": [],
+      "t16:r5:c6": [],
+      "t16:r6:c6": [],
+      "t17:r2:c4": [],
+      "t17:r3:c4": [],
+      "t17:r4:c4": [],
+      "t17:r5:c4": [],
+      "t17:r6:c4": [],
+      "t19:r2:c4": [],
+      "t19:r3:c4": [],
+      "t19:r4:c4": [],
+      "t19:r5:c4": [],
+      "t19:r6:c4": [],
+      "t20:r2:c3": [],
+      "t20:r2:c4": [],
+      "t20:r3:c3": [],
+      "t20:r3:c4": [],
+      "t20:r4:c3": [],
+      "t20:r4:c4": [],
+      "t20:r5:c3": [],
+      "t20:r5:c4": [],
+      "t20:r6:c3": [],
+      "t20:r6:c4": [],
+      "t20:r7:c3": [],
+      "t20:r7:c4": [],
+      "paragraph:p5": [],
+      "t4:r5:c3": [
+        "Rusak"
+      ],
+      "t6:r5:c3": [
+        "Tidak"
+      ],
+      "t13:r8:c3": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {
+      "t20:r2:c3": [
+        "Kurang"
+      ],
+      "t20:r2:c4": [
+        "Perbaiki",
+        "Ulang"
+      ],
+      "t20:r3:c3": [
+        "Kurang"
+      ],
+      "t20:r3:c4": [
+        "Perbaiki",
+        "Ulang"
+      ],
+      "t20:r4:c3": [
+        "Kurang"
+      ],
+      "t20:r4:c4": [
+        "Perbaiki",
+        "Ulang"
+      ],
+      "t20:r5:c3": [
+        "Kurang"
+      ],
+      "t20:r5:c4": [
+        "Perbaiki",
+        "Ulang"
+      ],
+      "t20:r6:c3": [
+        "Kurang"
+      ],
+      "t20:r6:c4": [
+        "Perbaiki",
+        "Ulang"
+      ],
+      "t20:r7:c3": [
+        "Kurang"
+      ],
+      "t20:r7:c4": [
+        "Perbaiki",
+        "Ulang"
+      ]
     }
   },
   "4012cd3e899722d8": {
@@ -175,6 +276,53 @@
         "label": "2.1 Kesesuaian dengan data historis (jika ada)",
         "key": "applicable:t14:r2"
       }
+    },
+    "concernValues": {
+      "t1:r7:c3": [],
+      "t1:r8:c3": [],
+      "t6:r6:c3": [],
+      "t6:r7:c3": [],
+      "t1:r5:c3": [
+        "Tidak Ada"
+      ],
+      "t2:r2:c3": [
+        "Rusak"
+      ],
+      "t2:r3:c3": [
+        "Tidak Ada"
+      ],
+      "t2:r4:c3": [
+        "Rusak"
+      ],
+      "t2:r5:c3": [
+        "Rusak"
+      ],
+      "t3:r5:c3": [
+        "Tidak Ada"
+      ],
+      "t4:r6:c3": [
+        "Tidak Ada"
+      ],
+      "t11:r6:c3": [
+        "Tidak Ada"
+      ],
+      "t12:r2:c3": [
+        "Tidak Ada"
+      ]
+    },
+    "attentionValues": {
+      "t1:r7:c3": [
+        "Kurang"
+      ],
+      "t1:r8:c3": [
+        "Kurang"
+      ],
+      "t6:r6:c3": [
+        "Buruk"
+      ],
+      "t6:r7:c3": [
+        "Terputus"
+      ]
     }
   },
   "e44f65b98716f656": {
@@ -268,7 +416,15 @@
         "label": "2.4 Konsistensi antar metode pencacahan (jika ada)",
         "key": "applicable:t10:r5"
       }
-    }
+    },
+    "concernValues": {
+      "t18:r2:c5": [],
+      "t18:r3:c5": [],
+      "t18:r4:c5": [],
+      "t18:r5:c5": [],
+      "t18:r6:c5": []
+    },
+    "attentionValues": {}
   },
   "bf5f69f73c590c99": {
     "sha256": "e8dabcbcc7a9a50c0aecc633548e19e0235c7d075816d54d236254ebafc7522f",
@@ -365,9 +521,70 @@
         "label": "3.3 Cross-check dengan data sekunder (jika ada)",
         "key": "applicable:t9:r4"
       }
-    }
+    },
+    "concernValues": {
+      "t1:r2:c4": [],
+      "t1:r3:c4": [],
+      "t1:r4:c4": [],
+      "t1:r5:c4": [],
+      "t1:r6:c4": [],
+      "t14:r2:c5": [],
+      "t14:r3:c5": [],
+      "t14:r4:c5": [],
+      "t14:r5:c5": [],
+      "t14:r6:c5": [],
+      "t17:r2:c4": [],
+      "t17:r3:c4": [],
+      "t17:r4:c4": [],
+      "t17:r5:c4": [],
+      "t17:r6:c4": [],
+      "t6:r3:c3": [
+        "Rusak"
+      ],
+      "t13:r7:c3": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {}
   },
   "bb15280317d77d2c": {
+    "concernValues": {
+      "t14:r3:c3": [
+        "Ada"
+      ],
+      "t9:r6:c3": [],
+      "t9:r7:c3": [],
+      "t9:r8:c3": [],
+      "t8:r5:c3": [
+        "Ada"
+      ],
+      "t12:r5:c3": [
+        "Ada"
+      ],
+      "t12:r6:c3": [
+        "Ada"
+      ],
+      "t9:r4:c3": [],
+      "t19:r2:c5": [],
+      "t19:r3:c5": [],
+      "t19:r4:c5": [],
+      "t19:r5:c5": [],
+      "t19:r6:c5": [],
+      "t20:r2:c6": [],
+      "t20:r3:c6": [],
+      "t20:r4:c6": [],
+      "t20:r5:c6": [],
+      "t20:r6:c6": [],
+      "t3:r3:c3": [
+        "Rusak"
+      ],
+      "t6:r9:c3": [
+        "Tidak"
+      ],
+      "t6:r10:c3": [
+        "Tidak"
+      ]
+    },
     "sha256": "16e824a10df2a55a09aff7fbcf17e69b90517a52f9687512f2206622fe054a34",
     "survey": "Lalu Lintas",
     "phase": "internal",
@@ -466,6 +683,11 @@
         "label": "2.5 Kesesuaian dengan data historis (jika ada)",
         "key": "applicable:t14:r6"
       }
+    },
+    "attentionValues": {
+      "t9:r4:c3": [
+        "Sulit"
+      ]
     }
   },
   "2df92dd0d499c598": {
@@ -624,6 +846,35 @@
         "label": "I.12 Log perubahan data (jika ada) tersedia",
         "key": "applicable:t9:r13"
       }
+    },
+    "concernValues": {
+      "t13:r2:c2": [],
+      "t13:r3:c2": [],
+      "t13:r5:c2": [],
+      "t13:r8:c2": [],
+      "t6:r10": [
+        "Tidak"
+      ],
+      "t6:r12": [
+        "Tidak"
+      ],
+      "t8:r12": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {
+      "t13:r2:c2": [
+        "Kurang Baik"
+      ],
+      "t13:r3:c2": [
+        "Kurang Baik"
+      ],
+      "t13:r5:c2": [
+        "Kurang Baik"
+      ],
+      "t13:r8:c2": [
+        "Kurang Baik"
+      ]
     }
   },
   "c0373e9fbdbcd58f": {
@@ -754,6 +1005,26 @@
         "label": "H.8 Proses perbaikan data (jika ada) dilakukan dengan benar",
         "key": "applicable:t8:r9"
       }
+    },
+    "concernValues": {
+      "t13:r5:c2": [],
+      "t13:r6:c2": [],
+      "t13:r7:c2": [],
+      "t6:r11": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {
+      "t13:r5:c2": [
+        "Kurang Baik"
+      ],
+      "t13:r6:c2": [
+        "Kurang Baik"
+      ],
+      "t13:r7:c2": [
+        "Berhasil Sebagian",
+        "Gagal"
+      ]
     }
   },
   "b685b0ad7196aefe": {
@@ -814,7 +1085,16 @@
         "heading": "M. PERSETUJUAN HASIL UJI KONSISTENSI"
       }
     },
-    "conditions": {}
+    "conditions": {},
+    "concernValues": {
+      "t12:r7:c2": []
+    },
+    "attentionValues": {
+      "t12:r7:c2": [
+        "MEMENUHI SYARAT DENGAN CATATAN",
+        "PERLU PELATIHAN ULANG"
+      ]
+    }
   },
   "fecc9c901d37f3d0": {
     "sha256": "78138e428dd2a4754454d0cc3f74dbc41f891cced87412fdb0235fc9e88ac50a",
@@ -915,6 +1195,21 @@
         "label": "Perwakilan Direktorat (jika diperlukan)",
         "key": "applicable:t14:r6"
       }
+    },
+    "concernValues": {
+      "t13:r4:c2": [],
+      "t13:r8:c2": [],
+      "t5:r5": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {
+      "t13:r4:c2": [
+        "Kurang Baik"
+      ],
+      "t13:r8:c2": [
+        "Kurang Baik"
+      ]
     }
   },
   "5e082f210ca6976a": {
@@ -1063,6 +1358,40 @@
       ],
       "t5:r3:c4": [
         "> 5%"
+      ],
+      "t2:r1:c2": [],
+      "t6:r2:c3": [],
+      "t3:r2:c4": [
+        "Tidak Ada"
+      ],
+      "t3:r3:c4": [
+        "Tidak Ada"
+      ],
+      "t3:r4:c4": [
+        "Tidak Ada"
+      ],
+      "t3:r5:c4": [
+        "Tidak Ada"
+      ],
+      "t3:r6:c4": [
+        "Tidak Ada"
+      ],
+      "t3:r7:c4": [
+        "Tidak Ada"
+      ],
+      "t4:r2:c4": [
+        "Tidak Ada"
+      ],
+      "t4:r3:c4": [
+        "Tidak Ada"
+      ],
+      "t4:r4:c4": [
+        "Tidak Ada"
+      ]
+    },
+    "attentionValues": {
+      "t6:r2:c3": [
+        "Perlu Penggantian"
       ]
     }
   },
@@ -1129,7 +1458,13 @@
         "label": "E.10 Data telah divalidasi terhadap pengukuran independen (jika tersedia)",
         "key": "applicable:t5:r11"
       }
-    }
+    },
+    "concernValues": {
+      "t4:r8": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {}
   },
   "4bf20a41e4db5e3c": {
     "sha256": "4a6317b698f2645391cbe5b19edc3bd84d3ef62ac28a3e6d7178e6c7d5185090",
@@ -1218,6 +1553,20 @@
         "label": "G.10 Nilai IRI konsisten dengan data lendutan (jika tersedia)",
         "key": "applicable:t7:r11"
       }
+    },
+    "concernValues": {
+      "t1:r4:c2": [],
+      "t14:r3:c2": [],
+      "t14:r4:c2": []
+    },
+    "attentionValues": {
+      "t14:r3:c2": [
+        "Perlu percepatan",
+        "Tertinggal dari jadwal"
+      ],
+      "t14:r4:c2": [
+        "Kurang"
+      ]
     }
   },
   "bd492d0bf8d7f96d": {
@@ -1420,6 +1769,15 @@
         "label": "G.5 Nilai IRI konsisten dengan data historis (jika tersedia)",
         "key": "applicable:t7:r6"
       }
+    },
+    "concernValues": {
+      "t13:r7:c2": []
+    },
+    "attentionValues": {
+      "t13:r7:c2": [
+        "Perlu Percepatan",
+        "Tertinggal"
+      ]
     }
   },
   "2fe9c6f09c5304d2": {
@@ -1525,6 +1883,16 @@
         "label": "9 Data hasil drone (jika ada) lengkap",
         "key": "applicable:t15:r10"
       }
+    },
+    "concernValues": {
+      "t19:selection": []
+    },
+    "attentionValues": {
+      "t19:selection": [
+        "Data valid dengan catatan minor",
+        "Data valid dengan perbaikan",
+        "Data tidak valid, perlu survei ulang"
+      ]
     }
   },
   "bcc2b76ed6b7293a": {
@@ -1602,6 +1970,37 @@
         "label": "6 Data bangunan rekayasa (jika ada) lengkap",
         "key": "applicable:t7:r7"
       }
+    },
+    "concernValues": {
+      "t9:r2": [],
+      "t9:r3": [],
+      "t9:r4": [],
+      "t9:r5": [],
+      "t9:r6": [],
+      "t9:r7": [],
+      "t10:r5": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {
+      "t9:r2": [
+        "Rendah"
+      ],
+      "t9:r3": [
+        "Rendah"
+      ],
+      "t9:r4": [
+        "Rendah"
+      ],
+      "t9:r5": [
+        "Rendah"
+      ],
+      "t9:r6": [
+        "Rendah"
+      ],
+      "t9:r7": [
+        "Rendah"
+      ]
     }
   },
   "e9da17fcbe791f04": {
@@ -1731,7 +2130,40 @@
         "label": "4 Foto bangunan pengaman (jika ada)",
         "key": "applicable:t14:r5"
       }
-    }
+    },
+    "concernValues": {
+      "t4:r2:c3": [
+        "Rusak"
+      ],
+      "t4:r3:c3": [
+        "Rusak"
+      ],
+      "t4:r4:c3": [
+        "Rusak"
+      ],
+      "t4:r5:c3": [
+        "Rusak"
+      ],
+      "t4:r6:c3": [
+        "Rusak"
+      ],
+      "t4:r7:c3": [
+        "Rusak"
+      ],
+      "t4:r8:c3": [
+        "Rusak"
+      ],
+      "t4:r9:c3": [
+        "Rusak"
+      ],
+      "t4:r10:c3": [
+        "Rusak"
+      ],
+      "t15:r3": [
+        "Tidak Terverifikasi"
+      ]
+    },
+    "attentionValues": {}
   },
   "2ebef0343273cb5e": {
     "sha256": "1404e1e20f8b6393f4d313db27beb86d5e8f5ffb4816bd0e35d1820209d583bb",
@@ -1824,6 +2256,15 @@
         "label": "2.4 Pengujian Konsistensi Drone (jika digunakan)",
         "key": "applicable:t6"
       }
+    },
+    "concernValues": {
+      "t2:r9:c2": [],
+      "t17:selection": []
+    },
+    "attentionValues": {
+      "t17:selection": [
+        "Rendah"
+      ]
     }
   },
   "f992c5a1b3dfd5c2": {
@@ -1945,6 +2386,119 @@
         "label": "4 Drone (jika ada)",
         "key": "applicable:t6:r5"
       }
+    },
+    "concernValues": {
+      "t2:r6:c2": [],
+      "t14:r2:c4": [],
+      "t14:r3:c4": [],
+      "t14:r4:c4": [],
+      "t14:r5:c4": [],
+      "t14:r6:c4": [],
+      "t22:r2": [],
+      "t22:r3": [],
+      "t22:r4": [],
+      "t22:r5": [],
+      "t22:r6": [],
+      "t22:r7": [],
+      "t22:r8": [],
+      "t23:r2:c4": [],
+      "t23:r3:c4": [],
+      "t23:r4:c4": [],
+      "t4:r2": [
+        "Tidak Ada"
+      ],
+      "t4:r3": [
+        "Tidak Ada"
+      ],
+      "t4:r4": [
+        "Tidak Ada"
+      ],
+      "t4:r5": [
+        "Tidak Ada"
+      ],
+      "t4:r6": [
+        "Tidak Ada"
+      ],
+      "t4:r7": [
+        "Tidak Ada"
+      ],
+      "t4:r8": [
+        "Tidak Ada"
+      ],
+      "t4:r9": [
+        "Tidak Ada"
+      ],
+      "t4:r10": [
+        "Tidak Ada"
+      ],
+      "t4:r11": [
+        "Tidak Ada"
+      ],
+      "t14:r2:c5": [
+        "Tidak"
+      ],
+      "t14:r3:c5": [
+        "Tidak"
+      ],
+      "t14:r4:c5": [
+        "Tidak"
+      ],
+      "t14:r5:c5": [
+        "Tidak"
+      ],
+      "t14:r6:c5": [
+        "Tidak"
+      ],
+      "t15:r8": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {
+      "t14:r2:c4": [
+        "Kurang"
+      ],
+      "t14:r3:c4": [
+        "Kurang"
+      ],
+      "t14:r4:c4": [
+        "Kurang"
+      ],
+      "t14:r5:c4": [
+        "Kurang"
+      ],
+      "t14:r6:c4": [
+        "Kurang"
+      ],
+      "t22:r2": [
+        "Kurang"
+      ],
+      "t22:r3": [
+        "Kurang"
+      ],
+      "t22:r4": [
+        "Kurang"
+      ],
+      "t22:r5": [
+        "Kurang"
+      ],
+      "t22:r6": [
+        "Kurang"
+      ],
+      "t22:r7": [
+        "Kurang"
+      ],
+      "t22:r8": [
+        "Kurang"
+      ],
+      "t23:r2:c4": [
+        "Kurang"
+      ],
+      "t23:r3:c4": [
+        "Kurang"
+      ],
+      "t23:r4:c4": [
+        "Kurang"
+      ]
     }
   },
   "9b870467a26e2b8a": {
@@ -2102,7 +2656,11 @@
         "label": ">90% Akhir Bulan ke-9 Penyedia Jasa, Pengguna Jasa, PPK Fisik, Direktorat (jika diperlukan)",
         "key": "applicable:t31:r5"
       }
-    }
+    },
+    "concernValues": {
+      "t1:r5:c2": []
+    },
+    "attentionValues": {}
   },
   "d365d74b06494499": {
     "sha256": "3b389c3a011da11eb34e4b3762d8d07e85ac166fbacd851273d15b9534b8042e",
@@ -2760,7 +3318,11 @@
         "label": "J.4 Data konsisten dengan hasil pemeriksaan sebelumnya (jika ada)",
         "key": "applicable:t10:r5"
       }
-    }
+    },
+    "concernValues": {
+      "t2:r12:c2": []
+    },
+    "attentionValues": {}
   },
   "635ff09af0b05d17": {
     "sha256": "0f16a9b5d6bfc9d6dd0ded4f4e0f686f45fefd800967aec003dcb090ea96df77",
@@ -2845,6 +3407,20 @@
         "label": "D.7 Perubahan tim inspektur (jika ada) terdokumentasi",
         "key": "applicable:t4:r8"
       }
+    },
+    "concernValues": {
+      "t1:r4:c2": [],
+      "t16:r8:c2": [],
+      "t16:r9:c2": []
+    },
+    "attentionValues": {
+      "t16:r8:c2": [
+        "Rendah"
+      ],
+      "t16:r9:c2": [
+        "Perlu Percepatan",
+        "Tertinggal"
+      ]
     }
   },
   "f44a9cd28e501485": {
@@ -2946,7 +3522,11 @@
         "label": "L.10 Data penanganan yang sedang berjalan diunggah (jika ada)",
         "key": "applicable:t12:r11"
       }
-    }
+    },
+    "concernValues": {
+      "t2:r12:c2": []
+    },
+    "attentionValues": {}
   },
   "4be5f6719eed76a1": {
     "sha256": "45d4113bc6864ead3a8200a8ded702f9753c6cda716478c94f7544fd8a6f959c",
@@ -3035,7 +3615,13 @@
         "label": "H.10 Metode pengambilan gambar drone (jika digunakan) konsisten",
         "key": "applicable:t8:r11"
       }
-    }
+    },
+    "concernValues": {
+      "t10:r7": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {}
   },
   "8b0578aeb2926138": {
     "sha256": "17999563010bf908588a8f70da1d0aff3f2414a91b4d8ca01c97a91fa20dc35a",
@@ -3197,7 +3783,13 @@
         "label": "9 Apakah kebutuhan pemeriksaan khusus telah diidentifikasi (jika ada)?",
         "key": "applicable:t5:r10"
       }
-    }
+    },
+    "concernValues": {
+      "t7:r11": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {}
   },
   "624bbf69f2da7dbf": {
     "sha256": "da2f8acdd49aa8e247769f28ee3b7b99e6a89368ce462ab97e897c1d7066da38",
@@ -3241,7 +3833,323 @@
         "heading": "I. RINGKASAN HASIL VERIFIKASI DAN VALIDASI"
       }
     },
-    "conditions": {}
+    "conditions": {},
+    "concernValues": {
+      "t1:r7:c2": [],
+      "t8:r2:c3": [],
+      "t8:r2:c6": [],
+      "t8:r3:c3": [],
+      "t8:r3:c6": [],
+      "t8:r4:c3": [],
+      "t8:r4:c6": [],
+      "t8:r5:c3": [],
+      "t8:r5:c6": [],
+      "t8:r6:c3": [],
+      "t8:r6:c6": [],
+      "t1:r5:c2": [],
+      "t2:r2:c3": [
+        "Tidak"
+      ],
+      "t2:r3:c3": [
+        "Tidak"
+      ],
+      "t2:r4:c3": [
+        "Tidak"
+      ],
+      "t2:r5:c3": [
+        "Tidak"
+      ],
+      "t2:r6:c3": [
+        "Tidak"
+      ],
+      "t2:r7:c3": [
+        "Tidak"
+      ],
+      "t2:r8:c3": [
+        "Tidak"
+      ],
+      "t2:r9:c3": [
+        "Tidak"
+      ],
+      "t2:r10:c3": [
+        "Tidak"
+      ],
+      "t2:r11:c3": [
+        "Tidak"
+      ],
+      "t3:r2:c3": [
+        "Tidak"
+      ],
+      "t3:r3:c3": [
+        "Tidak"
+      ],
+      "t3:r4:c3": [
+        "Tidak"
+      ],
+      "t3:r5:c3": [
+        "Tidak"
+      ],
+      "t3:r6:c3": [
+        "Tidak"
+      ],
+      "t3:r7:c3": [
+        "Tidak"
+      ],
+      "t3:r8:c3": [
+        "Tidak"
+      ],
+      "t3:r9:c3": [
+        "Tidak"
+      ],
+      "t3:r10:c3": [
+        "Tidak"
+      ],
+      "t3:r11:c3": [
+        "Tidak"
+      ],
+      "t5:r2:c3": [
+        "Tidak"
+      ],
+      "t5:r3:c3": [
+        "Tidak"
+      ],
+      "t5:r4:c3": [
+        "Tidak"
+      ],
+      "t5:r5:c3": [
+        "Tidak"
+      ],
+      "t5:r6:c3": [
+        "Tidak"
+      ],
+      "t5:r7:c3": [
+        "Tidak"
+      ],
+      "t5:r8:c3": [
+        "Tidak"
+      ],
+      "t5:r9:c3": [
+        "Tidak"
+      ],
+      "t5:r10:c3": [
+        "Tidak"
+      ],
+      "t5:r11:c3": [
+        "Tidak"
+      ],
+      "t6:r2:c3": [
+        "Tidak"
+      ],
+      "t6:r3:c3": [
+        "Tidak"
+      ],
+      "t6:r4:c3": [
+        "Tidak"
+      ],
+      "t6:r5:c3": [
+        "Tidak"
+      ],
+      "t6:r6:c3": [
+        "Tidak"
+      ],
+      "t6:r7:c3": [
+        "Tidak"
+      ],
+      "t6:r8:c3": [
+        "Tidak"
+      ],
+      "t6:r9:c3": [
+        "Tidak"
+      ],
+      "t6:r10:c3": [
+        "Tidak"
+      ],
+      "t6:r11:c3": [
+        "Tidak"
+      ],
+      "t7:r2:c3": [
+        "Tidak"
+      ],
+      "t7:r3:c3": [
+        "Tidak"
+      ],
+      "t7:r4:c3": [
+        "Tidak"
+      ],
+      "t7:r5:c3": [
+        "Tidak"
+      ],
+      "t7:r6:c3": [
+        "Tidak"
+      ],
+      "t7:r7:c3": [
+        "Tidak"
+      ],
+      "t7:r8:c3": [
+        "Tidak"
+      ],
+      "t7:r9:c3": [
+        "Tidak"
+      ],
+      "t7:r10:c3": [
+        "Tidak"
+      ],
+      "t7:r11:c3": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {
+      "t2:r2:c3": [
+        "Sebagian"
+      ],
+      "t2:r3:c3": [
+        "Sebagian"
+      ],
+      "t2:r4:c3": [
+        "Sebagian"
+      ],
+      "t2:r5:c3": [
+        "Sebagian"
+      ],
+      "t2:r6:c3": [
+        "Sebagian"
+      ],
+      "t2:r7:c3": [
+        "Sebagian"
+      ],
+      "t2:r8:c3": [
+        "Sebagian"
+      ],
+      "t2:r9:c3": [
+        "Sebagian"
+      ],
+      "t2:r10:c3": [
+        "Sebagian"
+      ],
+      "t2:r11:c3": [
+        "Sebagian"
+      ],
+      "t3:r2:c3": [
+        "Sebagian"
+      ],
+      "t3:r3:c3": [
+        "Sebagian"
+      ],
+      "t3:r4:c3": [
+        "Sebagian"
+      ],
+      "t3:r5:c3": [
+        "Sebagian"
+      ],
+      "t3:r6:c3": [
+        "Sebagian"
+      ],
+      "t3:r7:c3": [
+        "Sebagian"
+      ],
+      "t3:r8:c3": [
+        "Sebagian"
+      ],
+      "t3:r9:c3": [
+        "Sebagian"
+      ],
+      "t3:r10:c3": [
+        "Sebagian"
+      ],
+      "t3:r11:c3": [
+        "Sebagian"
+      ],
+      "t5:r2:c3": [
+        "Meragukan"
+      ],
+      "t5:r3:c3": [
+        "Meragukan"
+      ],
+      "t5:r4:c3": [
+        "Meragukan"
+      ],
+      "t5:r5:c3": [
+        "Meragukan"
+      ],
+      "t5:r6:c3": [
+        "Meragukan"
+      ],
+      "t5:r7:c3": [
+        "Meragukan"
+      ],
+      "t5:r8:c3": [
+        "Meragukan"
+      ],
+      "t5:r9:c3": [
+        "Meragukan"
+      ],
+      "t5:r10:c3": [
+        "Meragukan"
+      ],
+      "t5:r11:c3": [
+        "Meragukan"
+      ],
+      "t6:r2:c3": [
+        "Sebagian"
+      ],
+      "t6:r3:c3": [
+        "Sebagian"
+      ],
+      "t6:r4:c3": [
+        "Sebagian"
+      ],
+      "t6:r5:c3": [
+        "Sebagian"
+      ],
+      "t6:r6:c3": [
+        "Sebagian"
+      ],
+      "t6:r7:c3": [
+        "Sebagian"
+      ],
+      "t6:r8:c3": [
+        "Sebagian"
+      ],
+      "t6:r9:c3": [
+        "Sebagian"
+      ],
+      "t6:r10:c3": [
+        "Sebagian"
+      ],
+      "t6:r11:c3": [
+        "Sebagian"
+      ],
+      "t7:r2:c3": [
+        "Sebagian"
+      ],
+      "t7:r3:c3": [
+        "Sebagian"
+      ],
+      "t7:r4:c3": [
+        "Sebagian"
+      ],
+      "t7:r5:c3": [
+        "Sebagian"
+      ],
+      "t7:r6:c3": [
+        "Sebagian"
+      ],
+      "t7:r7:c3": [
+        "Sebagian"
+      ],
+      "t7:r8:c3": [
+        "Sebagian"
+      ],
+      "t7:r9:c3": [
+        "Sebagian"
+      ],
+      "t7:r10:c3": [
+        "Sebagian"
+      ],
+      "t7:r11:c3": [
+        "Sebagian"
+      ]
+    }
   },
   "739bf29784baf231": {
     "sha256": "43a5cfbd65f562f2076f4e464bc455905ce64eec6018505f0f7b2fe9416c87e5",
@@ -3411,8 +4319,69 @@
       "t10:r10:c3": [],
       "t10:r11:c3": [],
       "t10:r12:c3": [],
-      "t10:r13:c3": []
-    }
+      "t10:r13:c3": [],
+      "t3:r2:c4": [
+        "Tidak"
+      ],
+      "t3:r2:c5": [
+        "Rusak"
+      ],
+      "t3:r3:c4": [
+        "Tidak"
+      ],
+      "t3:r3:c5": [
+        "Rusak"
+      ],
+      "t3:r4:c4": [
+        "Tidak"
+      ],
+      "t3:r4:c5": [
+        "Rusak"
+      ],
+      "t3:r5:c4": [
+        "Tidak"
+      ],
+      "t3:r5:c5": [
+        "Rusak"
+      ],
+      "t3:r6:c4": [
+        "Tidak"
+      ],
+      "t3:r6:c5": [
+        "Rusak"
+      ],
+      "t3:r7:c4": [
+        "Tidak"
+      ],
+      "t3:r7:c5": [
+        "Rusak"
+      ],
+      "t3:r8:c4": [
+        "Tidak"
+      ],
+      "t3:r8:c5": [
+        "Rusak"
+      ],
+      "t3:r9:c4": [
+        "Tidak"
+      ],
+      "t3:r9:c5": [
+        "Rusak"
+      ],
+      "t3:r10:c4": [
+        "Tidak"
+      ],
+      "t3:r10:c5": [
+        "Rusak"
+      ],
+      "t3:r11:c4": [
+        "Tidak"
+      ],
+      "t3:r11:c5": [
+        "Rusak"
+      ]
+    },
+    "attentionValues": {}
   },
   "bfe4deeb08930567": {
     "sha256": "2dacc6320024d1ed14dfc1acc5b8bc7c71a20e0e34e2e46e2e8e67faf9186550",
@@ -3452,7 +4421,40 @@
         "heading": "E. EVALUASI KHUSUS PENILAI"
       }
     },
-    "conditions": {}
+    "conditions": {},
+    "concernValues": {
+      "t1:r2:c2": [],
+      "t8:r2:c3": [],
+      "t8:r3:c3": [],
+      "t8:r4:c3": [],
+      "t8:r5:c3": [],
+      "paragraph:p13": [],
+      "paragraph:p14": []
+    },
+    "attentionValues": {
+      "t8:r2:c3": [
+        "Kurang"
+      ],
+      "t8:r3:c3": [
+        "Kurang"
+      ],
+      "t8:r4:c3": [
+        "Kurang"
+      ],
+      "t8:r5:c3": [
+        "Kurang"
+      ],
+      "paragraph:p13": [
+        "Hasil Kurang Konsisten (ada parameter yang tidak memenuhi, tetapi masih dalam batas toleransi)",
+        "Hasil Tidak Konsisten (banyak parameter yang tidak memenuhi batas penerimaan)"
+      ],
+      "paragraph:p14": [
+        "Perlu Penilaian Ulang Sebagian Segmen",
+        "Perlu Penilaian Ulang Seluruh Segmen",
+        "Perlu Pelatihan Ulang Personil Penilai",
+        "Lainnya: ______________________________________"
+      ]
+    }
   },
   "df3481c79197b876": {
     "sha256": "7e84be74bd6fbe5dab90bbe8a42c380970c325d29c6f5fb05e5d8f53bd19d7b7",
@@ -3570,6 +4572,58 @@
           "Ya"
         ]
       }
+    },
+    "concernValues": {
+      "t5:r2:c4": [],
+      "t5:r3:c4": [],
+      "t5:r4:c4": [],
+      "t5:r5:c4": [],
+      "t5:r6:c4": [],
+      "t5:r7:c4": [],
+      "t5:r8:c4": [],
+      "t5:r9:c4": [],
+      "t5:r10:c4": [],
+      "t5:r11:c4": [],
+      "t5:r12:c4": [],
+      "t5:r13:c4": []
+    },
+    "attentionValues": {
+      "t5:r2:c4": [
+        "Kurang"
+      ],
+      "t5:r3:c4": [
+        "Kurang"
+      ],
+      "t5:r4:c4": [
+        "Kurang"
+      ],
+      "t5:r5:c4": [
+        "Kurang"
+      ],
+      "t5:r6:c4": [
+        "Kurang"
+      ],
+      "t5:r7:c4": [
+        "Kurang"
+      ],
+      "t5:r8:c4": [
+        "Kurang"
+      ],
+      "t5:r9:c4": [
+        "Kurang"
+      ],
+      "t5:r10:c4": [
+        "Kurang"
+      ],
+      "t5:r11:c4": [
+        "Kurang"
+      ],
+      "t5:r12:c4": [
+        "Kurang"
+      ],
+      "t5:r13:c4": [
+        "Kurang"
+      ]
     }
   },
   "fcc0301a672c83fe": {
@@ -3635,6 +4689,61 @@
         "label": "8. Konsistensi dengan data survei terdahulu (jika ada)",
         "key": "applicable:t9:r9"
       }
+    },
+    "concernValues": {
+      "t7:r9:c3": [
+        "Tidak"
+      ],
+      "t10:r2:c3": [
+        "Tidak"
+      ],
+      "t10:r3:c3": [
+        "Tidak"
+      ],
+      "t10:r4:c3": [
+        "Tidak"
+      ],
+      "t10:r5:c3": [
+        "Tidak"
+      ],
+      "t10:r6:c3": [
+        "Tidak"
+      ],
+      "t10:r7:c3": [
+        "Tidak"
+      ],
+      "t10:r8:c3": [
+        "Tidak"
+      ],
+      "t10:r9:c3": [
+        "Tidak"
+      ],
+      "t11:r2:c4": [],
+      "t11:r3:c4": [],
+      "t11:r4:c4": [],
+      "t11:r5:c4": [],
+      "t11:r6:c4": [],
+      "t11:r7:c4": []
+    },
+    "attentionValues": {
+      "t11:r2:c4": [
+        "Perlu"
+      ],
+      "t11:r3:c4": [
+        "Perlu"
+      ],
+      "t11:r4:c4": [
+        "Perlu"
+      ],
+      "t11:r5:c4": [
+        "Perlu"
+      ],
+      "t11:r6:c4": [
+        "Perlu"
+      ],
+      "t11:r7:c4": [
+        "Perlu"
+      ]
     }
   },
   "92189075e1079af9": {
@@ -3704,6 +4813,238 @@
         "label": "5 Data konsisten dengan data historis (jika tersedia)",
         "key": "applicable:t9:r6"
       }
+    },
+    "concernValues": {
+      "t1:r8:c2": [],
+      "t8:r2:c3": [],
+      "t8:r2:c4": [],
+      "t8:r2:c5": [],
+      "t8:r3:c3": [],
+      "t8:r3:c4": [],
+      "t8:r3:c5": [],
+      "t8:r4:c3": [],
+      "t8:r4:c4": [],
+      "t8:r4:c5": [],
+      "t8:r5:c3": [],
+      "t8:r5:c4": [],
+      "t8:r5:c5": [],
+      "t8:r6:c3": [],
+      "t8:r6:c4": [],
+      "t8:r6:c5": [],
+      "t11:r2:c6": [],
+      "t11:r3:c6": [],
+      "t11:r4:c6": [],
+      "t11:r5:c6": [],
+      "t11:r6:c6": [],
+      "t12:r2:c4": [],
+      "t12:r2:c8": [],
+      "t12:r3:c4": [],
+      "t12:r3:c8": [],
+      "t12:r4:c4": [],
+      "t12:r4:c8": [],
+      "t12:r5:c4": [],
+      "t12:r5:c8": [],
+      "t12:r6:c4": [],
+      "t12:r6:c8": [],
+      "t14:r2:c3": [],
+      "t14:r3:c3": [],
+      "t14:r4:c3": [],
+      "t3:r2:c3": [
+        "Tidak"
+      ],
+      "t3:r3:c3": [
+        "Tidak"
+      ],
+      "t3:r4:c3": [
+        "Tidak"
+      ],
+      "t3:r5:c3": [
+        "Tidak"
+      ],
+      "t3:r6:c3": [
+        "Tidak"
+      ],
+      "t3:r7:c3": [
+        "Tidak"
+      ],
+      "t3:r8:c3": [
+        "Tidak"
+      ],
+      "t3:r9:c3": [
+        "Tidak"
+      ],
+      "t3:r10:c3": [
+        "Tidak"
+      ],
+      "t3:r11:c3": [
+        "Tidak"
+      ],
+      "t9:r2:c3": [
+        "Tidak"
+      ],
+      "t9:r3:c3": [
+        "Tidak"
+      ],
+      "t9:r4:c3": [
+        "Tidak"
+      ],
+      "t9:r5:c3": [
+        "Tidak"
+      ],
+      "t9:r6:c3": [
+        "Tidak"
+      ],
+      "t9:r7:c3": [
+        "Tidak"
+      ],
+      "t9:r8:c3": [
+        "Tidak"
+      ],
+      "t9:r9:c3": [
+        "Tidak"
+      ],
+      "t9:r10:c3": [
+        "Tidak"
+      ],
+      "t9:r11:c3": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {
+      "t8:r2:c3": [
+        "Kurang"
+      ],
+      "t8:r2:c4": [
+        "Kurang"
+      ],
+      "t8:r2:c5": [
+        "Sebagian",
+        "Kurang"
+      ],
+      "t8:r3:c3": [
+        "Kurang"
+      ],
+      "t8:r3:c4": [
+        "Kurang"
+      ],
+      "t8:r3:c5": [
+        "Sebagian",
+        "Kurang"
+      ],
+      "t8:r4:c3": [
+        "Kurang"
+      ],
+      "t8:r4:c4": [
+        "Kurang"
+      ],
+      "t8:r4:c5": [
+        "Sebagian",
+        "Kurang"
+      ],
+      "t8:r5:c3": [
+        "Kurang"
+      ],
+      "t8:r5:c4": [
+        "Kurang"
+      ],
+      "t8:r5:c5": [
+        "Sebagian",
+        "Kurang"
+      ],
+      "t8:r6:c3": [
+        "Kurang"
+      ],
+      "t8:r6:c4": [
+        "Kurang"
+      ],
+      "t8:r6:c5": [
+        "Sebagian",
+        "Kurang"
+      ],
+      "t11:r2:c6": [
+        "Kurang"
+      ],
+      "t11:r3:c6": [
+        "Kurang"
+      ],
+      "t11:r4:c6": [
+        "Kurang"
+      ],
+      "t11:r5:c6": [
+        "Kurang"
+      ],
+      "t11:r6:c6": [
+        "Kurang"
+      ],
+      "t14:r2:c3": [
+        "Menurun"
+      ],
+      "t14:r3:c3": [
+        "Menurun"
+      ],
+      "t14:r4:c3": [
+        "Menurun"
+      ],
+      "t3:r2:c3": [
+        "Sebagian"
+      ],
+      "t3:r3:c3": [
+        "Sebagian"
+      ],
+      "t3:r4:c3": [
+        "Sebagian"
+      ],
+      "t3:r5:c3": [
+        "Sebagian"
+      ],
+      "t3:r6:c3": [
+        "Sebagian"
+      ],
+      "t3:r7:c3": [
+        "Sebagian"
+      ],
+      "t3:r8:c3": [
+        "Sebagian"
+      ],
+      "t3:r9:c3": [
+        "Sebagian"
+      ],
+      "t3:r10:c3": [
+        "Sebagian"
+      ],
+      "t3:r11:c3": [
+        "Sebagian"
+      ],
+      "t9:r2:c3": [
+        "Meragukan"
+      ],
+      "t9:r3:c3": [
+        "Meragukan"
+      ],
+      "t9:r4:c3": [
+        "Meragukan"
+      ],
+      "t9:r5:c3": [
+        "Meragukan"
+      ],
+      "t9:r6:c3": [
+        "Meragukan"
+      ],
+      "t9:r7:c3": [
+        "Meragukan"
+      ],
+      "t9:r8:c3": [
+        "Meragukan"
+      ],
+      "t9:r9:c3": [
+        "Meragukan"
+      ],
+      "t9:r10:c3": [
+        "Meragukan"
+      ],
+      "t9:r11:c3": [
+        "Meragukan"
+      ]
     }
   },
   "ad4bf0a35d4bcb1c": {
@@ -3884,7 +5225,89 @@
         "heading": "C. Catatan Tambahan"
       }
     },
-    "conditions": {}
+    "conditions": {},
+    "concernValues": {
+      "t3:r2:c5": [],
+      "t3:r3:c5": [],
+      "t3:r4:c5": [],
+      "t3:r5:c5": [],
+      "t3:r6:c5": [],
+      "t14:r2:c6": [],
+      "t14:r3:c6": [],
+      "t14:r4:c6": [],
+      "t14:r5:c6": [],
+      "t14:r6:c6": [],
+      "t20:r2:c5": [],
+      "t20:r3:c5": [],
+      "t20:r4:c5": [],
+      "t20:r5:c5": [],
+      "t20:r6:c5": [],
+      "t21:r2:c4": [],
+      "t21:r3:c4": [],
+      "t21:r4:c4": [],
+      "t21:r5:c4": [],
+      "t21:r6:c4": [],
+      "t22:r2:c3": [],
+      "t22:r3:c3": [],
+      "t22:r4:c3": [],
+      "t22:r5:c3": [],
+      "t22:r6:c3": [],
+      "t22:r7:c3": [],
+      "t22:r8:c3": []
+    },
+    "attentionValues": {
+      "t3:r2:c5": [
+        "Delayed"
+      ],
+      "t3:r3:c5": [
+        "Delayed"
+      ],
+      "t3:r4:c5": [
+        "Delayed"
+      ],
+      "t3:r5:c5": [
+        "Delayed"
+      ],
+      "t3:r6:c5": [
+        "Delayed"
+      ],
+      "t14:r2:c6": [
+        "Menurun"
+      ],
+      "t14:r3:c6": [
+        "Menurun"
+      ],
+      "t14:r4:c6": [
+        "Menurun"
+      ],
+      "t14:r5:c6": [
+        "Menurun"
+      ],
+      "t14:r6:c6": [
+        "Menurun"
+      ],
+      "t22:r2:c3": [
+        "Perlu Perhatian"
+      ],
+      "t22:r3:c3": [
+        "Perlu Perhatian"
+      ],
+      "t22:r4:c3": [
+        "Perlu Perhatian"
+      ],
+      "t22:r5:c3": [
+        "Perlu Perhatian"
+      ],
+      "t22:r6:c3": [
+        "Perlu Perhatian"
+      ],
+      "t22:r7:c3": [
+        "Perlu Perhatian"
+      ],
+      "t22:r8:c3": [
+        "Perlu Perhatian"
+      ]
+    }
   },
   "11a21a92763df302": {
     "sha256": "fe5fb95b689a4ebe60620743d570290330115adfe3037315306bee3d3562697e",
@@ -3960,7 +5383,13 @@
         "heading": "B. Rekomendasi untuk Peningkatan Konsistensi"
       }
     },
-    "conditions": {}
+    "conditions": {},
+    "concernValues": {
+      "t7:r5": [
+        "Tidak"
+      ]
+    },
+    "attentionValues": {}
   },
   "da509e2bc14972be": {
     "sha256": "08149708b3de6ce328bf8f9879a8f496e927727350f9126ecb130796cedd6540",
@@ -4076,8 +5505,15 @@
       ],
       "t21:r6:c3": [
         "Ya"
+      ],
+      "t12:r3:c3": [
+        "Tidak"
+      ],
+      "t19:r4:c3": [
+        "Tidak"
       ]
-    }
+    },
+    "attentionValues": {}
   },
   "1714faa514bacfb4": {
     "sha256": "c5146857541e2128681f0d97740fde6867eeb7cc24a2af2b6bbd2614d654a47e",
@@ -4330,6 +5766,82 @@
           "Berubah"
         ]
       }
+    },
+    "concernValues": {
+      "t2:r2:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t2:r3:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t2:r4:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t2:r5:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t2:r6:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t3:r2:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t3:r3:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t3:r4:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t3:r5:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t3:r6:c6": [
+        "Deviasi Minor",
+        "Deviasi Major"
+      ],
+      "t1:r6:c2": [],
+      "t5:r2:c3": [],
+      "t5:r3:c3": [],
+      "t5:r4:c3": [],
+      "t5:r5:c3": [],
+      "t5:r6:c3": [],
+      "t19:r2:c5": [],
+      "t19:r3:c5": [],
+      "t19:r4:c5": [],
+      "t19:r5:c5": [],
+      "t19:r6:c5": [],
+      "t19:r7:c5": [],
+      "t20:r2:c4": [],
+      "t20:r3:c4": [],
+      "t20:r4:c4": [],
+      "t20:r5:c4": [],
+      "t20:r6:c4": []
+    },
+    "attentionValues": {
+      "t5:r2:c3": [
+        "Berubah"
+      ],
+      "t5:r3:c3": [
+        "Berubah"
+      ],
+      "t5:r4:c3": [
+        "Berubah"
+      ],
+      "t5:r5:c3": [
+        "Berubah"
+      ],
+      "t5:r6:c3": [
+        "Berubah"
+      ]
     }
   },
   "ba-audit-lendutan": {
@@ -4594,6 +6106,16 @@
     "concernValues": {
       "t16:r6:c3": [
         "Ya"
+      ],
+      "t15:r4:c4": [
+        "> 5%"
+      ],
+      "t13:r1:c2": [],
+      "t14:r4:c4": []
+    },
+    "attentionValues": {
+      "t14:r4:c4": [
+        "Bervariasi"
       ]
     }
   },
@@ -4640,7 +6162,17 @@
         "label": "c. Konsistensi dengan data historis (jika ada)",
         "key": "applicable:t25:r5"
       }
-    }
+    },
+    "concernValues": {
+      "t21:r1:c2": [],
+      "t24:r5:c3": [
+        "Tidak Ada"
+      ],
+      "t24:r6:c3": [
+        "Tidak Ada"
+      ]
+    },
+    "attentionValues": {}
   },
   "5e082f210ca6976a-audit-balai": {
     "sha256": "744ef5182ea246e0b6b8a68865cde6e4819a433f39be5700e46e05061dd76e8f",
@@ -4688,7 +6220,37 @@
         "heading": "XI. TANDA TANGAN"
       }
     },
-    "conditions": {}
+    "conditions": {},
+    "concernValues": {
+      "t30:r2:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t30:r3:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t30:r4:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t30:r5:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t30:r6:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t29:r1:c2": [],
+      "t31:r4:c3": [],
+      "t35:r2:c4": [],
+      "t35:r3:c4": [],
+      "t35:r4:c4": [],
+      "t35:r5:c4": [],
+      "t35:r6:c4": []
+    },
+    "attentionValues": {}
   },
   "5e082f210ca6976a-audit-directorate": {
     "sha256": "744ef5182ea246e0b6b8a68865cde6e4819a433f39be5700e46e05061dd76e8f",
@@ -4728,7 +6290,36 @@
         "heading": "IX. TANDA TANGAN"
       }
     },
-    "conditions": {}
+    "conditions": {},
+    "concernValues": {
+      "t40:r2:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t40:r3:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t40:r4:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t40:r5:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t40:r6:c3": [
+        "Ada & Tidak Sesuai",
+        "Tidak Ada"
+      ],
+      "t39:r1:c2": [],
+      "t41:r4:c3": [],
+      "t43:r2:c4": [],
+      "t43:r3:c4": [],
+      "t43:r4:c4": [],
+      "t43:r5:c4": []
+    },
+    "attentionValues": {}
   },
   "5e082f210ca6976a-acceptance": {
     "sha256": "744ef5182ea246e0b6b8a68865cde6e4819a433f39be5700e46e05061dd76e8f",
@@ -4769,6 +6360,17 @@
         "label": "3. Audit Direktorat (jika diperlukan)",
         "key": "applicable:t49:r4"
       }
+    },
+    "concernValues": {
+      "t47:r1:c2": [],
+      "t49:r5:c3": [
+        "Belum Ditindaklanjuti"
+      ]
+    },
+    "attentionValues": {
+      "t49:r5:c3": [
+        "Dalam Proses"
+      ]
     }
   }
 }

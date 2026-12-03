@@ -1,10 +1,10 @@
 import { PACKAGE_WORKFLOW_ITEMS } from "./roleNavigation";
 import { StageScene } from "../design/b/StageScene";
-import { StageChecklistIndex } from "./Checkpoint09Package";
 import "./checkpoint09.css";
 import { StageActionContext } from "./StageActionContext";
 import type { ComponentType } from "react";
 import "./workflow.css";
+import "./stageHeaderHarmony.css";
 import type { WorkflowStageProps } from "./stages/stageSupport";
 import { Stage0PreparationWorkspace } from "./stages/Stage0PreparationWorkspace";
 import { Stage1CalibrationWorkspace } from "./stages/Stage1CalibrationWorkspace";
@@ -50,8 +50,10 @@ function DocumentsWorkspace(props: WorkflowStageProps) {
     props.state.project.surveyStartDate,
     props.state.project.surveyEndDate,
   );
+  if (!props.principal) return <p role="alert">Penugasan tidak tersedia.</p>;
   return (
     <WorkflowDocuments
+      principal={props.principal}
       state={props.state}
       period={activeStage3BPeriod}
       periodRange={stage3bPeriodRange}
@@ -76,9 +78,6 @@ export function OperationalWorkflowWorkspace(
     <div className="wf" data-testid="operational-workflow-workspace">
       {!props.serverReadOnly && props.selection !== "/entry:Survei harian" && (
         <StageActionContext state={props.state} selection={props.selection} onNavigate={props.onNavigate} />
-      )}
-      {!props.serverReadOnly && !(["/entry:Persiapan & SPMK", "/documents:Kalibrasi & personel", "/entry:Survei harian"].includes(props.selection)) && (
-        <StageChecklistIndex key={`${props.selection}:${props.state.role}`} state={props.state} selection={props.selection} />
       )}
       {props.serverReadOnly && !serverStage0 && (
         <p className="wf-note" role="status">

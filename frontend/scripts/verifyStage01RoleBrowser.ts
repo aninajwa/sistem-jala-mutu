@@ -107,10 +107,10 @@ try {
             const guide =
               stage === 0
                 ? page.locator(".stage0-compact-status")
-                : page.getByTestId(`role-journey-stage-${stage}`);
+                : page.getByTestId(role === "Penyedia Jasa / Ketua Tim" ? "stage1-provider-workspace" : "stage1-readonly-workspace");
             await guide.waitFor({ state: "visible", timeout: 20000 });
             if (stage === 0) {
-              assert.ok((await guide.innerText()).includes("Checklist:"));
+              assert.match(await guide.innerText(), /Status.*Persiapan\s+\d+\/\d+/s);
               assert.equal(
                 await page.locator(".stage0-compact-status").count(),
                 1,
@@ -120,15 +120,15 @@ try {
                 role === "Penyedia Jasa / Ketua Tim" ? 1 : 0,
               );
             } else {
-              const guideText = await guide.innerText();
-              assert(guideText.trim().length > 75, "Panduan tugas kosong");
-              const href = await guide
-                .locator('a[href^="#"]')
-                .first()
-                .getAttribute("href");
-              assert(href, "Tombol navigasi panduan tidak ditemukan");
-              assert.equal(await page.locator(href).count(), 1);
+              assert.match(await guide.innerText(), /Kalibrasi|kalibrasi/);
+              assert.ok(await guide.locator('.stage1-survey-picker button,.calibration-survey-tabs button').count() > 0, 'Jenis survei tidak tersedia');
               assert.equal(await guide.count(), 1);
+              if (role !== "Penyedia Jasa / Ketua Tim") {
+                const checklist = guide.locator('details.stage1-inspection');
+                assert.equal(await checklist.count(), 1);
+                if (await checklist.getAttribute('open') === null) await checklist.locator(':scope > summary').click();
+                assert.notEqual(await checklist.getAttribute('open'), null);
+              }
             }
             if (stage === 0) {
               const approval = await page

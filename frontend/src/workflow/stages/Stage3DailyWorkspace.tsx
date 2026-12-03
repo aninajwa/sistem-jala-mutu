@@ -1,10 +1,12 @@
+import { dailyAssignedPeople } from '../dailyAssignedPeople';
+import { effectiveProductionApproval } from '../productionReadiness';
 import { useState } from 'react';
 import { Archive, ClipboardCheck, FileText, MapPinned, Plus, Save } from 'lucide-react';
 import { DocumentAttachments } from '../DocumentAttachments';
 import { usePersistedDraft } from '../../hooks/usePersistedDraft';
 import { recordDailyChange } from '../workflowRevisions';
-import { BackupSnapshot, DailySurveyRecord, daysBetween, evaluateProductionTest, SurveyType } from '../model';
-import { dailyChecks, dailyFields, evaluateDailySurvey } from '../surveyStandards';
+import { BackupSnapshot, DailySurveyRecord, daysBetween, SurveyType } from '../model';
+import { dailyChecks, dailyFields, dailyProductionMethodError, evaluateDailySurvey, legacyRoutineFields } from '../surveyStandards';
 import { VALIDATION_SOURCE_OPTIONS, STAGE3_SOURCE_MODE_PRESENTATION } from '../workflowConfig';
 import { Stage3DailyRecordsTable } from './Stage3DailyRecordsTable';
 import type { WorkflowStageProps } from './stageSupport';
@@ -44,13 +46,13 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
   const calibrationReady = state.calibrations.length > 0 && state.calibrations.every(c =>
     daysBetween(state.simulationDate, c.dueDate) >= 0 && c.qualificationValid && c.trainingVerified && c.condition === 'Baik',
   ) && state.project.surveyTypes.length > 0 && state.project.surveyTypes.every(type => state.calibrationChecklist[type]);
-  const methodApproved = state.productionApproval === 'Disetujui' && state.project.surveyTypes.every(type =>
-    evaluateProductionTest(type, state.productionTests[type]).passed,
-  );
+  const methodApproved = effectiveProductionApproval(state);
   const bridgeReady = daily.surveyType !== 'Jembatan' || state.bridgeInspectionPermit;
   const stageReady = preparationReady && calibrationReady && methodApproved && bridgeReady;
+  const assignedPeople = dailyAssignedPeople(state.calibrations, daily.surveyType);
   const checks = dailyChecks(daily);
-  const technicalErrors = sourceReadOnly ? [] : evaluateDailySurvey({ ...daily, dailyToolCheck: dailyTool }, state.dailyRecords.filter(r => r.id !== editingId));
+  const methodError = dailyProductionMethodError(daily, state.productionTests);
+  const technicalErrors = sourceReadOnly ? [] : [...evaluateDailySurvey({ ...daily, dailyToolCheck: dailyTool }, state.dailyRecords.filter(r => r.id !== editingId)), ...(methodError ? [methodError] : [])];
   const essentialComplete = !!daily.road && !!daily.operator.trim() && !!daily.rawValue.trim() && !!daily.date && !!daily.time && !!daily.lane.trim() && daily.date <= state.simulationDate && Number.isFinite(daily.lengthKm) && daily.lengthKm >= 0;
   const canSave = canWrite && stageReady && !sourceReadOnly && essentialComplete && (technicalErrors.length === 0 || (daily.state === 'Survei Ulang' && !!daily.eventNotes.trim()));
   const scopedRecords = state.dailyRecords.filter(r => state.project.routes.includes(r.road) && state.project.surveyTypes.includes(r.surveyType));
@@ -72,7 +74,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
       ...(key === 'method' ? { tool: value === 'LWD' ? 'LWD' : 'FWD Dynatest' } : {}),
       ...(key === 'iriClass' ? { tool: value === 'Kelas 3' ? 'IRI Tipe Respon' : 'Profilometer Laser' } : {}),
     }));
-    if (key === 'method' || key === 'iriClass' || key === 'pciMethod') setDailyTool({});
+    if (key === 'method' || key === 'iriClass' || key === 'pciMethod' || key === 'inspection') setDailyTool({});
   };
   const editRecord = (record: DailySurveyRecord) => {
     const { id, ...draft } = record;
@@ -174,7 +176,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
             <Field label="Arah"><Select id="select-daily-direction" value={daily.direction} options={['Normal', 'Opposite']} onChange={v => setValue('direction', v as DailySurveyRecord['direction'])} /></Field>
             <Field label="Cuaca"><Select id="select-daily-weather" value={daily.weather} options={['Cerah', 'Berawan', 'Hujan']} onChange={v => setValue('weather', v as DailySurveyRecord['weather'])} /></Field>
             <Field label="Alat"><Select id="select-daily-tool" value={daily.tool} options={dailyEquipment[daily.surveyType]} onChange={v => { setValue('tool', v); setDailyTool({}); }} /></Field>
-            <Field label="Operator"><input data-testid="input-daily-operator" value={daily.operator} onChange={e => setValue('operator', e.target.value)} /></Field>
+            <Field label="Operator"><input data-testid="input-daily-operator" list="daily-assigned-people" value={daily.operator} onChange={e => setValue('operator', e.target.value)} /><datalist id="daily-assigned-people">{assignedPeople.map(name => <option key={name} value={name} />)}</datalist></Field>
             <Field label="Pengemudi"><input data-testid="input-daily-driver" value={daily.driver} onChange={e => setValue('driver', e.target.value)} /></Field>
             <Field label="Lokasi penting (POI)"><input data-testid="input-daily-poi" value={daily.poi} onChange={e => setValue('poi', e.target.value)} /></Field>
           </div>
@@ -190,10 +192,11 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
               {daily.surveyType === 'IRI' && <CheckRow id="daily-speed-lane" label="Kecepatan dan jejak roda sesuai" checked={daily.speedAndLaneCompliant} onChange={v => setValue('speedAndLaneCompliant', v)} />}
               {(daily.surveyType === 'IRI' || daily.surveyType === 'PCI') && <CheckRow id="daily-surface-dry" label="Permukaan kering" checked={daily.surfaceDry} onChange={v => setValue('surfaceDry', v)} />}
               {daily.surveyType === 'PCI' && <CheckRow id="daily-glare-free" label="Pencahayaan citra memadai" checked={daily.glareFree} onChange={v => setValue('glareFree', v)} />}
+              {legacyRoutineFields(daily).map(field => <Field key={field.key} label={field.label}><textarea readOnly value={daily.technicalData?.[field.key] ?? ''} /></Field>)}
               {dailyFields(daily).map(field => <Field key={field.key} label={field.label.replace(' (simulasi)', '').replace(' (acuan teknis belum dilampirkan)', '')}>
                 {field.options ? <select data-testid={`input-daily-technical-${field.key}`} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)}>
                   <option value="">Pilih</option>{field.options.map(value => <option key={value} value={value}>{value}</option>)}
-                </select> : <input data-testid={`input-daily-technical-${field.key}`} type={field.numeric ? 'number' : 'text'} step={field.numeric ? 'any' : undefined} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)} />}
+                </select> : field.multiline ? <textarea data-testid={`input-daily-technical-${field.key}`} rows={3} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)} /> : <input data-testid={`input-daily-technical-${field.key}`} type={field.numeric ? 'number' : 'text'} step={field.numeric ? 'any' : undefined} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)} />}
               </Field>)}
               <Field label="Ringkasan hasil / referensi data mentah"><input data-testid="input-daily-raw" value={daily.rawValue} onChange={e => setValue('rawValue', e.target.value)} /></Field>
               <Field label="Faktor pengganggu"><input data-testid="input-daily-disturbances" value={daily.disturbances} onChange={e => setValue('disturbances', e.target.value)} /></Field>
