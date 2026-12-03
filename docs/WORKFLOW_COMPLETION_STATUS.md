@@ -275,3 +275,18 @@ Pemeriksaan baca-saja ke database Jala-Mutu: 77 tabel, 170 fungsi di `public` da
 - Error 502 yang tersisa adalah timeout database (`57014`) saat beban serentak. Backend kini menjawabnya 503 "Database sedang sibuk", menyimpan antrean review per pengguna 30 detik, dan membaca 4 paket sekaligus (sebelumnya 8). Perbaikan penuh: migrasi `20261201000000_antrean_review` (dipasang 2026-12-02) dengan `REVIEW_QUEUE_RPC=true`.
 - Workspace paket (2026-12-02): "BA & dokumen workflow" menampilkan PDF paket dan Berita Acara dari server (`ServerDocuments` mode `packageOnly`). "Matriks cakupan diagram" diganti matriks Tahap 0–6 dengan status server. Kartu "Progres keseluruhan" dan catatan header menampilkan `N/8 tahap selesai` (`serverOverallProgress`). Checklist formulir sumber (`SourceDocumentChecklist`) tetap lokal: belum ada tabel server.
 - Diperbaiki: sub-menu sidebar menempel (CSS ikut lazy load), teks dan status lokal yang menyesatkan di halaman Kalibrasi mode server, tombol "Buka PDF", dan kartu "Panjang survei" kini menjumlahkan km sesi server.
+
+## 16. Ambang berlaku, kepatuhan KAK, eskalasi dan kunci alat (2026-12-03)
+
+Integrasi SMD tidak dikerjakan (keputusan 2026-12-03, waktu magang). Nilai uji tetap diisi Penyedia.
+
+Migrasi yang dipasang (`backend/db-reference/*-applied.sql`):
+- `20261203030000_ambang_berlaku`: 42 baris `ambang_batas` dari `DRAFT` ke `BERLAKU` dan constraint status (`DRAFT`/`BERLAKU`/`DICABUT`). Kriteria dan evaluasi uji coba membaca ambang `BERLAKU`; `aturan.mode = KAK_2026`, `sumber_nilai = INPUT_PENYEDIA`. Keputusan lulus Tahap 2 tetap oleh PIC.
+- `20261203040000_kepatuhan_kak` (diagram 05 M9a/M9c): `baca_kepatuhan_dashboard` menambah `lulus_validasi_persen` per jenis, `ringkasan` (tindak lanjut selesai, temuan terbuka), `tren_bulanan` 12 bulan, dan `skor_persen` Balai = rata-rata bobot sama dari verval tepat waktu, uji konsisten, tindak lanjut selesai. Peringkat Balai memakai skor.
+- `20261203050000_eskalasi_kunci_alat`:
+  - `aturan_notifikasi` diisi 6 aturan (verval dan kalibrasi: H-30 level 1, H-7 level 2, H+0 level 3 + kasus otomatis). Peran "Atasan" tidak ada: level 1 Penyedia + PIC, level 2 dan 3 juga Direktorat (Pusat).
+  - `baca_notifikasi_saya`: notifikasi "Eskalasi Pusat" untuk Direktorat.
+  - `pg_cron` aktif; job `jm-eskalasi-harian` (18:00 UTC = 01:00 WIB) memanggil `app_private.eskalasi_harian()`: membuka kasus koreksi untuk verval lewat jatuh tempo (`tahap_tertahan = 'Verval terlambat'`, tidak memblokir pengajuan BA) dan kalibrasi kedaluwarsa (`'Kalibrasi alat'`). Idempoten lewat `sumber_tipe` + `sumber_id`.
+  - Kunci alat: `simpan_sesi_survei` menolak (55000) alat tanpa kalibrasi berlaku pada tanggal sesi.
+
+Frontend: `CompliancePanels` menampilkan kartu ringkasan, kolom lulus validasi, tren bulanan dan skor Balai. Uji: `npm run typecheck`, `npm run test:domain` 849/849, backend `npm test` 43/43.
