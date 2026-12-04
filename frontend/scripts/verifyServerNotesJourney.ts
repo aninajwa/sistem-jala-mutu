@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import type { ApiRequest } from '../src/pages/serverPreparation';
-import { contextNotesFor, contextNotesRequest, stage2NotesFor, type NoteOperation, type ServerNotes } from '../src/pages/serverContextNotes';
+import { contextNotesFor, contextNotesRequest, loadMyNotes, stage2NotesFor, type NoteOperation, type ServerNotes } from '../src/pages/serverContextNotes';
 
 const API = process.env.JM_API_URL ?? 'http://localhost:5000/api';
 const PAKET = process.env.JM_JOURNEY_PAKET_ID;
@@ -78,6 +78,11 @@ await directorStep('Penyedia melihat badge belum dibaca +1; Penyedia dan PIC tid
   await refused(provider, { kind: 'write', body: { ...tahap1, teks: 'palsu' } }, /403|Direktorat/);
   await refused(pic, { kind: 'write', body: { ...tahap1, teks: 'palsu' } }, /403|Direktorat/);
 });
+await directorStep('Halaman Notifikasi Penyedia memuat catatan itu (belum dibaca); PIC tidak menerimanya', async () => {
+  const mine = (await loadMyNotes(provider)).find(n => n.noteId === noteId);
+  expect(Boolean(mine) && !mine!.readAt && mine!.title === 'Catatan Direktorat · Tahap 1' && mine!.target.selection === '/documents:Kalibrasi & personel', JSON.stringify(mine));
+  expect(!(await loadMyNotes(pic)).some(n => n.noteId === noteId), 'PIC menerima catatan untuk Penyedia');
+});
 await directorStep('PIC melihat catatan tapi bukan penerimanya (tidak bisa menandai dibaca)', async () => {
   const note = contextNotesFor(await send(pic, { kind: 'read' }), 'stage1', 1, ME).find(n => n.id === noteId);
   expect(Boolean(note) && note!.recipientId !== ME, JSON.stringify(note));
@@ -86,6 +91,7 @@ await directorStep('PIC melihat catatan tapi bukan penerimanya (tidak bisa menan
 await directorStep('Penyedia menandai dibaca -> badge turun; Penyedia tidak bisa mengubah catatan', async () => {
   const data = await send(provider, { kind: 'markRead', id: noteId });
   expect(unread(data, 'stage1') === providerUnreadBefore, `belum dibaca ${unread(data, 'stage1')}`);
+  expect(Boolean((await loadMyNotes(provider)).find(n => n.noteId === noteId)?.readAt), 'Notifikasi tidak ikut sudah dibaca');
   await refused(provider, { kind: 'edit', id: noteId, teks: 'palsu' }, /403|penulis/);
 });
 await directorStep('Direktorat mengubah catatan -> belum dibaca lagi bagi Penyedia, riwayat tersimpan', async () => {

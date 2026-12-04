@@ -247,6 +247,7 @@ before(async () => {
         return row;
       });return send(projected);
     }
+    if(url.pathname==='/rest/v1/rpc/baca_catatan_saya'){lastRpc={rpc:'baca_catatan_saya'};return send([]);}
     if(['/rest/v1/rpc/baca_catatan_konteks','/rest/v1/rpc/tulis_catatan_konteks','/rest/v1/rpc/ubah_catatan_konteks','/rest/v1/rpc/tandai_catatan_konteks_dibaca'].includes(url.pathname)) {
       let raw='';for await(const c of req)raw+=c;lastRpc={...JSON.parse(raw),rpc:url.pathname.split('/').pop()};
       if(lastRpc.p_paket_id!==undefined&&lastRpc.p_paket_id!==3)return send({code:'P0002',message:'Paket tidak ditemukan'},404);
@@ -1472,6 +1473,11 @@ test('R28 context notes: read, Direktorat writes, author edits/withdraws, recipi
  assert.equal((await request(notes+'/x','director',{teks:'Ubah'},'PATCH')).status,400);
  assert.equal((await request(notes+'/5/dibaca','provider',{},'POST')).status,200);
  assert.deepEqual(lastRpc,{rpc:'tandai_catatan_konteks_dibaca',p_catatan_id:5});
+});
+test('R28 notes addressed to me across packages (Notifikasi page)',async()=>{
+ assert.equal((await request('/catatan-saya')).status,401);
+ const r=await request('/catatan-saya','provider');
+ assert.equal(r.status,200);assert.deepEqual(lastRpc,{rpc:'baca_catatan_saya'});
 });
 const calibrationPath='/paket/3/kalibrasi-alat';
 const calibrationBody={alat_id:7,jenis:'RELATIF',standar:' UJIAN - standard sijil ',komponen:'Transduser jarak',tgl_kalibrasi:'2026-10-18',berlaku_sd:null,pelaksana:'UJIAN - pelaksana'};
