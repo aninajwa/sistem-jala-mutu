@@ -42,6 +42,7 @@ test('Tahap 2 shows the survey type notes and the notes for every survey', () =>
   const notes = stage2NotesFor(data, 'server:5');
   assert.deepEqual(notes.map(n => [n.id, n.surveyType, Boolean(n.readAt)]), [['9', 'IRI', false], ['10', 'Semua survei', true]]);
   assert.equal(notes[0].author, 'Direktorat / Pusat');
+  assert.deepEqual(notes.map(n => n.forMe), data.catatan.filter(n => n.konteks === 'tahap2').map(n => n.untuk_saya), 'Tahap 2 knows which notes this account may mark read');
 });
 
 test('a note for me becomes a Notifikasi row that opens its stage', () => {

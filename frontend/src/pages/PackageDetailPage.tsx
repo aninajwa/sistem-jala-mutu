@@ -125,12 +125,9 @@ export default function PackageDetailPage({
       )}
       {selection === "/entry:Survei harian" && (
         <div className="stage3a-note-toolbar">
-          {workflow.role !== "PIC Balai / Pengguna Jasa" && (
-            <ContextNotes key={`${packageId}:stage3a`} context="stage3a" state={workflow} principal={principal} recipient={notesRecipient} />
-          )}
-          {workflow.role !== "Direktorat / Pusat" && (
-            <ContextNotes key={`${packageId}:stage3a-field`} context="stage3a-field" state={workflow} principal={principal} recipient={notesRecipient} />
-          )}
+          {/* R28 user decision 2026-12-05: every role of the package sees both 3A notes; only the writer role writes. */}
+          <ContextNotes key={`${packageId}:stage3a`} context="stage3a" state={workflow} principal={principal} recipient={notesRecipient} />
+          <ContextNotes key={`${packageId}:stage3a-field`} context="stage3a-field" state={workflow} principal={principal} recipient={notesRecipient} />
         </div>
       )}
       {showOverview ? (

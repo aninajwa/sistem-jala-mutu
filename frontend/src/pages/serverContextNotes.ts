@@ -27,6 +27,8 @@ export type ContextNote = {
 export type Stage2Note = {
   id: string; surveyType: string; text: string; recordedAt: string; author: 'Direktorat / Pusat'; authorId?: string;
   readAt?: string; editedAt?: string; withdrawnAt?: string; withdrawnReason?: string; history?: ServerHistory;
+  /** Addressed to this account's role: only then it may be marked read (in Tahap 2 itself). */
+  forMe?: boolean;
 };
 
 const AUTHOR: Record<ServerNote['peran_penulis'], WorkflowRole> = { direktorat: 'Direktorat / Pusat', pic_balai: 'PIC Balai / Pengguna Jasa' };
@@ -58,7 +60,7 @@ export function contextNotesFor(data: ServerNotes, context: NoteContext, period:
 
 export function stage2NotesFor(data: ServerNotes, principalId: string): Stage2Note[] {
   return data.catatan.filter(n => n.konteks === 'tahap2')
-    .map(n => ({ ...shared(n, principalId), surveyType: n.subkonteks, author: 'Direktorat / Pusat' as const }));
+    .map(n => ({ ...shared(n, principalId), surveyType: n.subkonteks, author: 'Direktorat / Pusat' as const, forMe: n.untuk_saya }));
 }
 
 export type NoteWrite = { konteks: string; subkonteks: string; peran_penerima: 'penyedia_jasa' | 'pic_balai'; objek: string; fase: 'awal' | 'hasil'; teks: string };
