@@ -1,4 +1,6 @@
 import { prepareReviewNavigation, clearReviewNavigation } from "./workflow/reviewNavigation";
+import { apiBlob, apiRequest } from "./auth/client";
+import { ensureServerPackage, setServerAttachmentTransport, type AttachmentTransport } from "./workflow/repository/serverAttachments";
 import { localPrincipal } from "./workflow/access/packageAccess";
 import "./design/v2.css";
 import { useResponsiveTables } from "./design/b/useResponsiveTables";
@@ -63,8 +65,13 @@ type AppProps = {
   onSignOut?: () => void;
 };
 
+/** Logged in: R28 attachments are read from and saved to the server (/paket/:id/lampiran). */
+const serverAttachmentTransport: AttachmentTransport = { json: (path, init) => apiRequest(path, init), blob: path => apiBlob(path) };
+
 function App({ authenticatedRole, onSignOut }: AppProps = {}) {
   useResponsiveTables();
+  // Set during render, before any child reads an attachment, so logged-in users never see this browser's files.
+  useMemo(() => setServerAttachmentTransport(authenticatedRole ? serverAttachmentTransport : null), [authenticatedRole]);
   const {
     packageStore,
     principal,
@@ -80,6 +87,9 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
     clearMutationError,
     serverLoading,
   } = usePackageStore(authenticatedRole);
+  useEffect(() => {
+    if (authenticatedRole && activePackageId) void ensureServerPackage(activePackageId).catch(() => undefined);
+  }, [authenticatedRole, activePackageId]);
 
   const {
     store,

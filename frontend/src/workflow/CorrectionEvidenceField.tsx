@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import {attachmentPlace} from './repository/serverAttachments';
 import { ATTACHMENT_CHANGED, attachmentRepository, downloadLocalFile, type LocalFile } from './repository/attachmentRepository';
 import { readEvidenceLinks, updateEvidenceLink } from './repository/evidenceLinks';
 import './correctionEvidence.css';
@@ -60,7 +61,7 @@ allowNoFile = true}: Props) {
         await attachmentRepository.put(key, file);
         updateEvidenceLink(scope, key, { category: 'Bukti foto/video', categories: ['Bukti foto/video'], status: 'Tersedia' }, 'Tambahkan bukti koreksi');
       }
-      setNotice('Berkas tersimpan di perangkat ini.');
+      setNotice(`Berkas tersimpan di ${attachmentPlace()}.`);
       onChanged?.();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Berkas belum berhasil disimpan.');

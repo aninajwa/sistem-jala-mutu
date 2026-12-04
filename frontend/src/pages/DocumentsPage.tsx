@@ -1,4 +1,5 @@
 import { FilterPanel } from "../design/b/FilterPanel";
+import { ensureServerPackage, serverAttachmentsOn } from "../workflow/repository/serverAttachments";
 import { WorkspaceHeading, StatePill, MetricTile } from "../design/b/Patterns";
 import { FileCheck2, ArrowRight, Clock, FilePenLine } from "lucide-react";
 import "../workflow/ui09.css";
@@ -41,6 +42,12 @@ export default function DocumentsPage(p: PageProps) {
   const [, refresh] = useState(0);
   const [notice, setNotice] = useState("");
   useEffect(() => { setQuery(""); setPackageId(""); setSurvey(""); setStatus(""); setShowAll(false); setNotice(""); }, [role, view]);
+  // Logged in: the archive lists the files on the server, so read every package in scope.
+  const packageKey = Object.keys(p.packages).join(",");
+  useEffect(() => {
+    if (!serverAttachmentsOn() || view !== "archive") return;
+    for (const id of packageKey.split(",").filter(Boolean)) void ensureServerPackage(id).catch(() => undefined);
+  }, [packageKey, view]);
   useEffect(() => {
     const update = () => refresh((x) => x + 1);
     window.addEventListener(SOURCE_FORM_CHANGED, update);

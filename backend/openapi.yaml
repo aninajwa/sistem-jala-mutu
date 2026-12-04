@@ -2909,6 +2909,145 @@ paths:
         "401":
           $ref: '#/components/responses/Unauthorized'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/lampiran:
+    get:
+      operationId: getPaketIdLampiran
+      tags: [survei]
+      summary: "Baca lampiran R28 aktif dan tautan kategori/status paket"
+      description: "Route `lampiran-r28.ts`. Gate `LAMPIRAN_R28_RPC`. RPC `baca_lampiran_r28`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` berisi `lampiran` dan `tautan`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    post:
+      operationId: postPaketIdLampiran
+      tags: [survei]
+      summary: "Unggah lampiran R28 (PDF, JPG, PNG; maks 10 MB)"
+      description: "Route `lampiran-r28.ts`. Gate `LAMPIRAN_R28_RPC`. File ke bucket `lampiran-r28`, lalu RPC `daftar_lampiran_r28`. Kunci yang sama mengganti file (hanya pengunggah)."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, kunci]
+              properties:
+                file: { type: string, format: binary }
+                kunci: { type: string, minLength: 3, maxLength: 300 }
+      responses:
+        "201":
+          description: Lampiran tercatat.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    delete:
+      operationId: deletePaketIdLampiran
+      tags: [survei]
+      summary: "Hapus lampiran R28 (hanya pengunggah; ditandai dihapus)"
+      description: "Route `lampiran-r28.ts`. Gate `LAMPIRAN_R28_RPC`. RPC `hapus_lampiran_r28`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kunci
+          in: query
+          required: true
+          description: Kunci lampiran R28, diawali "<paket_id>:".
+          schema: { type: string, minLength: 3, maxLength: 300 }
+      responses:
+        "200":
+          description: Lampiran dihapus (ditandai). `data.kunci`.
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object } } }
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/lampiran/berkas:
+    get:
+      operationId: getPaketIdLampiranBerkas
+      tags: [survei]
+      summary: "Unduh file lampiran R28"
+      description: "Route `lampiran-r28.ts`. Gate `LAMPIRAN_R28_RPC`. RPC `berkas_lampiran_r28`; ukuran dan SHA-256 dicek."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kunci
+          in: query
+          required: true
+          description: Kunci lampiran R28, diawali "<paket_id>:".
+          schema: { type: string, minLength: 3, maxLength: 300 }
+      responses:
+        "200":
+          description: Isi file.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/lampiran-tautan:
+    put:
+      operationId: putPaketIdLampiranTautan
+      tags: [survei]
+      summary: "Simpan tautan kategori/status lampiran R28 untuk satu lingkup"
+      description: "Route `lampiran-r28.ts`. Gate `LAMPIRAN_R28_RPC`. RPC `simpan_tautan_lampiran_r28`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lingkup, data]
+              properties:
+                lingkup: { type: string, minLength: 3, maxLength: 300 }
+                data: { type: object }
+      responses:
+        "200":
+          description: Tautan tersimpan. `data.lingkup`.
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object } } }
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/catatan:
     get:
       operationId: getPaketIdCatatan

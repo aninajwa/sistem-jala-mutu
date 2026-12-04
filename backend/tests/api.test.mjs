@@ -321,6 +321,34 @@ before(async () => {
       if(next.berlaku_sd && next.berlaku_sd<next.tgl_kalibrasi)return send({code:'22023',message:'Tarikh tamat tidak boleh lebih awal'},400);
       if(Object.keys(lastRpc.p_data).some(key=>k[key]!==lastRpc.p_data[key])){Object.assign(k,lastRpc.p_data);k.versi++;}return send(k);
     }
+    if (url.pathname.startsWith('/storage/v1/object/lampiran-r28/') && req.method === 'POST') {
+      const chunks = []; for await (const c of req) chunks.push(c);
+      const path = decodeURIComponent(url.pathname.split('/lampiran-r28/')[1]);
+      assert.match(path, /^3\/[0-9a-f-]{36}\.(pdf|jpg|png)$/); assert.equal(req.headers['x-upsert'], 'false');
+      storageFiles.set('lampiran:' + path, Buffer.concat(chunks)); return send({ Key: path });
+    }
+    if (url.pathname === '/storage/v1/object/lampiran-r28' && req.method === 'DELETE') {
+      let raw = ''; for await (const c of req) raw += c; for (const path of JSON.parse(raw).prefixes) storageFiles.delete('lampiran:' + path); return send([]);
+    }
+    if (url.pathname.startsWith('/storage/v1/object/authenticated/lampiran-r28/')) {
+      const bytes = storageFiles.get('lampiran:' + decodeURIComponent(url.pathname.split('/lampiran-r28/')[1]));
+      if (!bytes) return send({ message: 'Object not found' }, 404); res.setHeader('Content-Type', 'application/octet-stream'); return res.end(bytes);
+    }
+    if (url.pathname === '/rest/v1/rpc/daftar_lampiran_r28') {
+      let raw = ''; for await (const c of req) raw += c; const b = JSON.parse(raw);
+      if (b.p_kunci === '3:ditolak') return send({ code: '42501', message: 'Hanya pengunggah boleh mengganti lampiran ini' }, 403);
+      lampiranRows.set(b.p_kunci, b); return send({ kunci: b.p_kunci, nama_file: b.p_nama_file, mime: b.p_mime, ukuran: b.p_ukuran, sha256: b.p_sha256, milik_saya: true });
+    }
+    if (url.pathname === '/rest/v1/rpc/berkas_lampiran_r28') {
+      let raw = ''; for await (const c of req) raw += c; const row = lampiranRows.get(JSON.parse(raw).p_kunci);
+      if (!row) return send({ code: 'P0002', message: 'Lampiran tidak ditemukan' }, 404);
+      return send([{ bucket_id: 'lampiran-r28', object_path: row.p_object_path, nama_file: row.p_nama_file, mime: row.p_mime, ukuran: row.p_ukuran, sha256: row.p_sha256 }]);
+    }
+    if (url.pathname === '/rest/v1/rpc/hapus_lampiran_r28') {
+      let raw = ''; for await (const c of req) raw += c; lampiranRows.delete(JSON.parse(raw).p_kunci); res.statusCode = 204; return res.end();
+    }
+    if (url.pathname === '/rest/v1/rpc/baca_lampiran_r28') return send({ lampiran: [...lampiranRows.values()].map(b => ({ kunci: b.p_kunci })), tautan: [] });
+    if (url.pathname === '/rest/v1/rpc/simpan_tautan_lampiran_r28') { res.statusCode = 204; return res.end(); }
     if(url.pathname.startsWith('/storage/v1/object/authenticated/dokumen-kalibrasi/')) {
       const path=decodeURIComponent(url.pathname.split('/dokumen-kalibrasi/')[1]);const bytes=storageFiles.get(path);if(!bytes)return send({message:'Object not found'},404);
       res.setHeader('Content-Type','application/pdf');return res.end(bytes);
@@ -805,7 +833,7 @@ before(async () => {
   const probe = http.createServer(); await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port; await new Promise(resolve => probe.close(resolve));
   base = `http://127.0.0.1:${port}/api`;
-  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', STAGE3A_R28_HARIAN_RPC: 'true', STAGE3B_R28_VERVAL_RPC: 'true', STAGE4_R28_PENYERAHAN_RPC: 'true', STAGE5_R28_AUDIT_RPC: 'true', STAGE6_R28_PENERIMAAN_RPC: 'true', CATATAN_KONTEKS_RPC: 'true', ADMIN_MASTER_READ_RPC: 'true', ADMIN_SECURITY_READ_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
+  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', STAGE3A_R28_HARIAN_RPC: 'true', STAGE3B_R28_VERVAL_RPC: 'true', STAGE4_R28_PENYERAHAN_RPC: 'true', STAGE5_R28_AUDIT_RPC: 'true', STAGE6_R28_PENERIMAAN_RPC: 'true', CATATAN_KONTEKS_RPC: 'true', ADMIN_MASTER_READ_RPC: 'true', ADMIN_SECURITY_READ_RPC: 'true', LAMPIRAN_R28_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
   let ready = false;
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/healthz')).ok) { ready = true; break; } } catch {} await delay(50); }
   assert.ok(ready, 'server starts');
@@ -1060,6 +1088,7 @@ test('stale checklist version returns 409', async () => assert.equal((await requ
 test('submitted checklist returns 409', async () => assert.equal((await request('/paket/4/checklist-persiapan', 'provider', checklistBody, 'PATCH')).status, 409));
 test('foreign template item rejected by database response', async () => assert.equal((await request(checklistPath, 'provider', { expected_version: 0, jawaban: [{ item_id: 999, jawaban: 'Ya' }] }, 'PATCH')).status, 400));
 
+const lampiranRows = new Map();
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n');
 function uploadForm({ file = pdfBytes, filename = 'ujian.pdf', type = 'application/pdf', judul = 'Laporan Ujian', extra = false, includeFile = true, double = false } = {}) {
   const form = new FormData(); form.set('judul', judul); form.set('jenis_dokumen', 'LAPORAN_PENDAHULUAN');
@@ -2375,4 +2404,32 @@ test('compliance dashboard (Lapis 2/3) is read through one scoped RPC',async()=>
   const ok=await request('/kepatuhan','reviewer');
   assert.equal(ok.status,200);assert.equal(ok.body.data.per_jenis[0].kepatuhan_persen,56);assert.equal(ok.body.data.per_balai[0].peringkat,1);
   assert.equal((await request('/kepatuhan','foreign-package')).status,403);
+});
+
+test('R28 attachments: PDF/JPG/PNG with matching content, package-bound keys, download checks size and hash', async () => {
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('gambar')]);
+  const send = (kunci, bytes, type, name, token = 'provider') => {
+    const f = new FormData(); f.set('kunci', kunci); f.set('file', new Blob([bytes], { type }), name);
+    return fetch(base + '/paket/3/lampiran', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: f });
+  };
+  const ok = await send('3:dokumen:foto', png, 'image/png', 'foto.png');
+  assert.equal(ok.status, 201);
+  assert.equal((await ok.json()).data.mime, 'image/png');
+  assert.equal((await send('3:dokumen:palsu', pdfBytes, 'image/png', 'palsu.png')).status, 400);
+  assert.equal((await send('3:dokumen:exe', Buffer.from('MZ'), 'application/octet-stream', 'x.exe')).status, 400);
+  assert.equal((await send('4:dokumen:lain', png, 'image/png', 'foto.png')).status, 400);
+  const files = storageFiles.size;
+  assert.equal((await send('3:ditolak', png, 'image/png', 'foto.png')).status, 403);
+  assert.equal(storageFiles.size, files, 'a rejected registration removes its uploaded file');
+  assert.equal((await send('3:dokumen:admin', png, 'image/png', 'foto.png', 'admin')).status, 403);
+  const download = await fetch(base + '/paket/3/lampiran/berkas?kunci=' + encodeURIComponent('3:dokumen:foto'), { headers: { Authorization: 'Bearer provider' } });
+  assert.equal(download.status, 200);
+  assert.equal(download.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), png);
+  const put = body => fetch(base + '/paket/3/lampiran-tautan', { method: 'PUT', headers: { Authorization: 'Bearer provider', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  assert.equal((await put({ lingkup: '3:dokumen', data: { a: { category: 'Foto', status: 'Tersedia' } } })).status, 200);
+  assert.equal((await put({ lingkup: '9:dokumen', data: {} })).status, 400);
+  const removed = await fetch(base + '/paket/3/lampiran?kunci=' + encodeURIComponent('3:dokumen:foto'), { method: 'DELETE', headers: { Authorization: 'Bearer provider' } });
+  assert.equal(removed.status, 200);
+  assert.deepEqual((await removed.json()).data, { kunci: '3:dokumen:foto' });
 });

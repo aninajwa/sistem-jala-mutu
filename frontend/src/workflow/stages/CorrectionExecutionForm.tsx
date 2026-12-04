@@ -1,4 +1,5 @@
 import { correctionEvidenceDigest } from "../correctionSubmittedEvidence";
+import {attachmentPlace} from '../repository/serverAttachments';
 
 import { RULE_CHECKS, RULE_NUMBERS, requiresNewScenarioEvidence } from "../correctionRules";
 import { useState } from "react";
@@ -284,7 +285,7 @@ export function CorrectionExecutionForm({
         ...(requiresNewScenarioEvidence(correction) ? (RULE_NUMBERS[correction.ruleScenario || ""] || []).map(k => `${k}: ${draft.scenarioNumbers?.[k] ?? ""}`) : []),
         draft.changeDetail.trim() ? `Lingkup atau rincian tindakan: ${draft.changeDetail.trim()}` : "",
         draft.resultEvaluation.trim() ? `Hasil evaluasi tindakan: ${draft.resultEvaluation.trim()}` : "",
-        `Lampiran tersedia pada perangkat ini: ${hasFile ? "Ada" : "Tidak ada"}`,
+        `Lampiran tersedia di ${attachmentPlace()}: ${hasFile ? "Ada" : "Tidak ada"}`,
         
         draft.evidenceNote.trim()
           ? `Catatan bukti: ${draft.evidenceNote.trim()}`
