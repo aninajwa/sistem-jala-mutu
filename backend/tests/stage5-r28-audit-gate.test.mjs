@@ -17,5 +17,5 @@ test('R28 audit routes are fail-closed behind STAGE5_R28_AUDIT_RPC', () => {
 
 test('R28 audit gate is documented', () => {
   assert.match(readme, /\| `STAGE5_R28_AUDIT_RPC` \|/);
-  assert.match(envExample, /^STAGE5_R28_AUDIT_RPC=false$/m);
+  assert.match(envExample, /^STAGE5_R28_AUDIT_RPC=(true|false)$/m);
 });

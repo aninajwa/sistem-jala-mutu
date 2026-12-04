@@ -17,5 +17,5 @@ test('R28 verval routes are fail-closed behind STAGE3B_R28_VERVAL_RPC', () => {
 
 test('R28 verval gate is documented', () => {
   assert.match(readme, /\| `STAGE3B_R28_VERVAL_RPC` \|/);
-  assert.match(envExample, /^STAGE3B_R28_VERVAL_RPC=false$/m);
+  assert.match(envExample, /^STAGE3B_R28_VERVAL_RPC=(true|false)$/m);
 });

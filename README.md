@@ -55,7 +55,7 @@ Prasyarat: Node.js ≥ 22 untuk backend, Node.js ≥ 20 untuk frontend.
 
 ```bash
 # Terminal 1 — backend
-cp "backend/.env copy.example" backend/.env   # isi SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY
+cp "backend/.env copy.example" backend/.env   # isi SUPABASE_PUBLISHABLE_KEY; gate tahap yang sudah jadi sudah true
 cd backend && npm install && npm run dev     # build lalu jalankan di http://localhost:5000
 # health check: http://localhost:5000/api/healthz
 
@@ -63,6 +63,16 @@ cd backend && npm install && npm run dev     # build lalu jalankan di http://loc
 cp frontend/.env.example frontend/.env       # isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY (proyek yang sama)
 cd frontend && npm install && npm run dev    # http://localhost:5173, /api diproxy ke :5000
 ```
+
+### Setelah `git pull`
+
+`.env` tidak ikut di-commit, jadi gate baru tidak masuk otomatis. Kalau layar menampilkan "… belum diaktifkan", bandingkan `backend/.env` dengan `backend/.env copy.example`, salin baris gate yang belum ada, lalu restart backend (`npm run build` lalu `npm start`, atau `npm run dev`). Untuk melihat baris yang belum ada:
+
+```powershell
+cd backend; Compare-Object (Get-Content '.env copy.example' | Where-Object { $_ -match '^[A-Z]' } | ForEach-Object { ($_ -split '=')[0] }) (Get-Content .env | Where-Object { $_ -match '^[A-Z]' } | ForEach-Object { ($_ -split '=')[0] }) | Where-Object SideIndicator -eq '<='
+```
+
+Database tidak perlu diubah: migrasi sudah terpasang di proyek Jala-Mutu bersama. Test `backend/tests/env-example-gates.test.mjs` memastikan setiap pengaturan yang dibaca kode ada di file contoh.
 
 ### Proyek Supabase yang diizinkan
 
@@ -76,7 +86,7 @@ cd frontend && npm install && npm run dev    # http://localhost:5173, /api dipro
 
 ### Feature gate backend
 
-Gate di bawah ini fail-closed: kalau nilainya tidak `true`, endpoint terkait mengembalikan 503. Nyalakan hanya setelah RPC terkait terpasang dan diverifikasi.
+Gate di bawah ini fail-closed di kode: kalau barisnya tidak ada atau nilainya bukan `true`, endpoint terkait mengembalikan 503. Di `backend/.env copy.example`, gate fitur yang sudah selesai dan migrasinya sudah terpasang di Jala-Mutu ditulis `true`; fitur yang belum siap ditulis `false`. Memakai proyek Supabase lain: pasang dulu migrasi `backend/db-reference/*-applied.sql` yang terkait atau set gate-nya `false`.
 
 | Variabel | Membuka |
 |---|---|

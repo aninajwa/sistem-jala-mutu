@@ -18,5 +18,5 @@ test('R28 production routes are fail-closed behind STAGE2_R28_PRODUKSI_RPC', () 
 
 test('R28 production gate is documented', () => {
   assert.match(readme, /\| `STAGE2_R28_PRODUKSI_RPC` \|/);
-  assert.match(envExample, /^STAGE2_R28_PRODUKSI_RPC=false$/m);
+  assert.match(envExample, /^STAGE2_R28_PRODUKSI_RPC=(true|false)$/m);
 });

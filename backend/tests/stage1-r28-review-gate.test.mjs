@@ -18,5 +18,5 @@ test('R28 review routes are fail-closed behind STAGE1_R28_REVIEW_RPC', () => {
 
 test('R28 review gate is documented', () => {
   assert.match(readme, /\| `STAGE1_R28_REVIEW_RPC` \|/);
-  assert.match(envExample, /^STAGE1_R28_REVIEW_RPC=false$/m);
+  assert.match(envExample, /^STAGE1_R28_REVIEW_RPC=(true|false)$/m);
 });
