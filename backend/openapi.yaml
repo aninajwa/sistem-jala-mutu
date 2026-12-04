@@ -693,6 +693,31 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /admin/data-master:
+    get:
+      operationId: readAdminDataMaster
+      tags: [admin]
+      summary: Data Master R28 untuk Admin (baca saja)
+      description: "Gate ADMIN_MASTER_READ_RPC. RPC admin_baca_data_master. Balai, jenis survei, alat survei dan personel; tanpa NIK, NPWP atau kontak."
+      responses:
+        '200':
+          description: Data Master
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [balai, jenis_survei, alat, personel]
+                    properties:
+                      balai: { type: array, items: { type: object } }
+                      jenis_survei: { type: array, items: { type: object } }
+                      alat: { type: array, items: { type: object } }
+                      personel: { type: array, items: { type: object } }
+        '401': { description: Belum login }
+        '403': { description: Bukan Admin aktif }
+        '503': { description: Gate ADMIN_MASTER_READ_RPC belum aktif }
   /admin/audit-trail:
     get:
       operationId: listAdminAuditTrail

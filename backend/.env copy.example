@@ -29,6 +29,8 @@ STAGE5_R28_AUDIT_RPC=true
 STAGE6_R28_PENERIMAAN_RPC=true
 # Catatan Direktorat Tahap 0-4 dan Catatan Pengawasan Lapangan Tahap 3A (migrasi 20261204210000)
 CATATAN_KONTEKS_RPC=true
+# Data Master Admin (baca saja): Balai, jenis survei, alat, personel (migrasi 20261204240000)
+ADMIN_MASTER_READ_RPC=true
 
 # --- Paket, ruas, konfirmasi Tahap 1 (tiga gate per fitur; semua harus true) ---
 PACKAGE_ROAD_ASSIGNMENT_ENABLED=true

@@ -672,7 +672,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
                   </Route>
 
                   <Route path="/data-master">
-                    <MasterPage {...pageProps} />
+                    <MasterPage {...pageProps} server={principal.source === "server"} />
                   </Route>
 
                   <Route path="/packages">{packageList}</Route>
