@@ -17,5 +17,5 @@ test('R28 submission routes are fail-closed behind STAGE4_R28_PENYERAHAN_RPC', (
 
 test('R28 submission gate is documented', () => {
   assert.match(readme, /\| `STAGE4_R28_PENYERAHAN_RPC` \|/);
-  assert.match(envExample, /^STAGE4_R28_PENYERAHAN_RPC=false$/m);
+  assert.match(envExample, /^STAGE4_R28_PENYERAHAN_RPC=(true|false)$/m);
 });

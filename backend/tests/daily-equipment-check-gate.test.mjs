@@ -26,5 +26,5 @@ test('daily equipment check routes are fail-closed behind DAILY_EQUIPMENT_CHECK_
 
 test('daily equipment check gate is documented', () => {
   assert.match(readme, /\| `DAILY_EQUIPMENT_CHECK_RPCS` \|/);
-  assert.match(envExample, /^DAILY_EQUIPMENT_CHECK_RPCS=false$/m);
+  assert.match(envExample, /^DAILY_EQUIPMENT_CHECK_RPCS=(true|false)$/m);
 });

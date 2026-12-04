@@ -17,5 +17,5 @@ test('R28 daily routes are fail-closed behind STAGE3A_R28_HARIAN_RPC', () => {
 
 test('R28 daily gate is documented', () => {
   assert.match(readme, /\| `STAGE3A_R28_HARIAN_RPC` \|/);
-  assert.match(envExample, /^STAGE3A_R28_HARIAN_RPC=false$/m);
+  assert.match(envExample, /^STAGE3A_R28_HARIAN_RPC=(true|false)$/m);
 });

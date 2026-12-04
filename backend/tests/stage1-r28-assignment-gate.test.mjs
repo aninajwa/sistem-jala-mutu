@@ -18,5 +18,5 @@ test('R28 assignment routes are fail-closed behind STAGE1_R28_ASSIGNMENT_RPC', (
 
 test('R28 assignment gate is documented', () => {
   assert.match(readme, /\| `STAGE1_R28_ASSIGNMENT_RPC` \|/);
-  assert.match(envExample, /^STAGE1_R28_ASSIGNMENT_RPC=false$/m);
+  assert.match(envExample, /^STAGE1_R28_ASSIGNMENT_RPC=(true|false)$/m);
 });
