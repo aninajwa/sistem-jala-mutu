@@ -103,7 +103,7 @@ before(async () => {
       if (lastRpc.p_search === 'RPC_401') return send({ code: 'PGRST301' }, 401);
       if (lastRpc.p_search === 'RPC_ERROR') return send({ code: 'XX000', message: 'sensitive database detail' }, 500);
       if (lastRpc.p_search === 'NO_MATCH') return send([]);
-      return send([{ trail_id: '9007199254740993', waktu: '2026-11-13T09:30:00', pengguna_id: 7, tabel: 'paket_kontrak', aksi: 'UPDATE_DRAFT', ringkasan: 'Aksi UPDATE_DRAFT pada paket_kontrak', record_id: 'sensitive-id', nilai_lama: { token: 'never-return' } }]);
+      return send([{ trail_id: '9007199254740993', waktu: '2026-11-13T09:30:00', pengguna_id: 7, tabel: 'paket_kontrak', aksi: 'UPDATE_DRAFT', ringkasan: 'Aksi UPDATE_DRAFT pada paket_kontrak', username: 'pic.balai', record_id: 'sensitive-id', nilai_lama: { token: 'never-return' } }]);
     }
     if (url.pathname === '/rest/v1/rpc/baca_konfirmasi_kalibrasi_tahap1') {
       // Stage 2/3A routes require an approved Stage 1 PIC confirmation; do not touch lastRpc.
@@ -951,7 +951,7 @@ test('Admin audit listing calls the safe RPC with caller session and whitelists 
   const result = await request('/admin/audit-trail?page=1&page_size=25&q=UPDATE', 'admin');
   assert.equal(result.status, 200);
   assert.deepEqual(lastRpc, { p_page: 1, p_page_size: 25, p_search: 'UPDATE' });
-  assert.deepEqual(result.body.data, [{ trail_id: '9007199254740993', waktu: '2026-11-13T09:30:00', pengguna_id: 7, tabel: 'paket_kontrak', aksi: 'UPDATE_DRAFT', ringkasan: 'Aksi UPDATE_DRAFT pada paket_kontrak' }]);
+  assert.deepEqual(result.body.data, [{ trail_id: '9007199254740993', waktu: '2026-11-13T09:30:00', pengguna_id: 7, tabel: 'paket_kontrak', aksi: 'UPDATE_DRAFT', ringkasan: 'Aksi UPDATE_DRAFT pada paket_kontrak', username: 'pic.balai' }]);
   assert.equal(JSON.stringify(result.body).includes('sensitive-id'), false);
   assert.equal(JSON.stringify(result.body).includes('never-return'), false);
   assert.equal((await request('/admin/audit-trail', 'admin')).status, 200);

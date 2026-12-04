@@ -29,6 +29,8 @@ type AuditTrailRow = {
   tabel: string;
   aksi: string;
   ringkasan: string;
+  /** Actor's username only (no email or auth id); null for system rows. */
+  username: string | null;
 };
 
 router.get('/admin/audit-trail', requireAuth, async (req, res, next) => {
@@ -54,6 +56,7 @@ router.get('/admin/audit-trail', requireAuth, async (req, res, next) => {
       tabel: row.tabel,
       aksi: row.aksi,
       ringkasan: row.ringkasan,
+      username: row.username ?? null,
     }));
     res.setHeader('Cache-Control', 'private, no-store');
     res.json({ data, page, page_size: pageSize });
