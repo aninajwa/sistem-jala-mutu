@@ -17,7 +17,7 @@ import { SOURCE_FORM_CHANGED } from "../workflow/repository/workflowReconciliati
 const partialLoadNotice = (issues: string[]) =>
   issues.length ? `Sebagian data paket belum dapat dimuat (bagian lain tetap tampil): ${issues.join("; ")}` : "";
 
-import { useEffect,useRef,useState } from "react";
+import { useCallback,useEffect,useRef,useState } from "react";
 
 import type {
 OperationalWorkflowState,
@@ -256,7 +256,29 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     });
   };
 
+  // Notifikasi needs every package's stages, not only the one on screen. Packages are read one after another;
+  // shortcut: no server-side task list yet, so this costs one full read per package per visit of Notifikasi.
+  const loadingAll = useRef(false);
+  const packageStoreRef = useRef(packageStore);
+  packageStoreRef.current = packageStore;
+  const loadAllServerPackages = useCallback(() => {
+    if (!authenticatedRole || loadingAll.current) return;
+    loadingAll.current = true;
+    void (async () => {
+      for (const id of Object.keys(scopedPackages)) {
+        const state = packageStoreRef.current.packages[id];
+        if (!state || state.serverVerval) continue;
+        try {
+          const { state: next } = await loadServerWorkflowParts(state);
+          setPackageStore(current => current.packages[id]?.serverVerval ? current : { ...current, packages: { ...current.packages, [id]: next } });
+        } catch { /* the package keeps its summary; Notifikasi shows what is known */ }
+      }
+      loadingAll.current = false;
+    })();
+  }, [authenticatedRole, scopedPackages]);
+
   return {
+    loadAllServerPackages,
     packageStore,
     scopedPackages,
     principal,

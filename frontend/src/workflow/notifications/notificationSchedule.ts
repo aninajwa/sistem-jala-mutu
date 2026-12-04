@@ -20,7 +20,10 @@ export function sourceObligations(s:OperationalWorkflowState):Obligation[]{
  return out;
 }
 export function obligationsFor(packages:Record<string,OperationalWorkflowState>,cfg:NotificationConfig){
- const out=Object.values(packages).flatMap(sourceObligations).filter(o=>cfg.confirmedDates[o.id]?.date===o.dueDate&&!!cfg.confirmedDates[o.id]?.reference.trim()).map(o=>({...o,reference:cfg.confirmedDates[o.id].reference,effectiveFrom:cfg.confirmedDates[o.id].effectiveFrom}));
+ // A 14-day period of a schedule read from the server (Tahap 3B R28) needs no local Admin confirmation.
+ const serverSchedule=(o:Obligation)=>o.kind==='cycle14'&&!cfg.confirmedDates[o.id]&&!!packages[o.packageId]?.serverVerval?.scheduleVersion;
+ const out=Object.values(packages).flatMap(sourceObligations).filter(o=>serverSchedule(o)||cfg.confirmedDates[o.id]?.date===o.dueDate&&!!cfg.confirmedDates[o.id]?.reference.trim())
+  .map(o=>serverSchedule(o)?{...o,reference:`Jadwal survei server v${packages[o.packageId].serverVerval!.scheduleVersion}`}:{...o,reference:cfg.confirmedDates[o.id].reference,effectiveFrom:cfg.confirmedDates[o.id].effectiveFrom});
  for(const a of cfg.appointments??[]){const s=packages[a.packageId];if(!s||!operationalPackage(s)||!validDate(a.date)||!a.reference?.trim()||!targetAvailable(a.target,s)||!validExplicitAppointment(a,s,cfg))continue;out.push({id:`${a.packageId}:appointment:${a.id}`,packageId:a.packageId,title:a.title,kind:'appointment',dueDate:a.date,effectiveFrom:a.effectiveFrom,completed:!!a.completed,cancelled:!!a.cancelled,role:a.role,duty:a.duty,target:a.target,subject:{kind:'audit',id:a.id,auditLevel:a.target.module==='workflow'?a.target.auditLevel:undefined},reference:a.reference,...(a.recipientId!==undefined?{explicitRecipientId:a.recipientId}:{})});}
  return out;
 }
