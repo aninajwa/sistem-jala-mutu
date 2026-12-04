@@ -33,6 +33,8 @@ CATATAN_KONTEKS_RPC=true
 ADMIN_MASTER_READ_RPC=true
 # Keamanan Akun dan Riwayat Backup Admin (baca saja; migrasi 20261204250000)
 ADMIN_SECURITY_READ_RPC=true
+# Lampiran R28 Tahap 1-6, BA, koreksi di Storage lampiran-r28 (PDF/JPG/PNG 10 MB; migrasi 20261204260000)
+LAMPIRAN_R28_RPC=true
 
 # --- Paket, ruas, konfirmasi Tahap 1 (tiga gate per fitur; semua harus true) ---
 PACKAGE_ROAD_ASSIGNMENT_ENABLED=true

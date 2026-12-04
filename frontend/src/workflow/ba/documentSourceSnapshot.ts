@@ -1,4 +1,5 @@
 import {scopedEvidenceFor} from './scopedEvidence';
+import {readEvidenceLinks} from '../repository/evidenceLinks';
 import {baAttachmentScope} from './documentIdentity';
 import {readLendutanPeriod} from '../repository/lendutanPeriod';
 import {attachmentRepository} from '../repository/attachmentRepository';
@@ -10,7 +11,7 @@ import {readLocal} from '../repository/localPersistence';
 export function documentSourceSnapshot(state:OperationalWorkflowState,identity:BaIdentity){
  if(identity.activityRef!==undefined||identity.acceptanceScope!==undefined){
   const prefix=`${baAttachmentScope(identity)}:documents:`;
-  const ba=readLocal<Record<string,{fileKey?:string;detached?:boolean}>>(`${baAttachmentScope(identity)}:documents:links`,{});
+  const ba=readEvidenceLinks(`${baAttachmentScope(identity)}`);
   const metadata=attachmentRepository.metadata();
   const referencedAttachments=Object.fromEntries(Object.values(ba).filter(link=>!link.detached&&link.fileKey?.startsWith(prefix)).map(link=>[link.fileKey!,metadata[link.fileKey!]??null]));
   const attachments=Object.fromEntries(Object.entries(metadata).filter(([key])=>key.startsWith(prefix)&&!Object.values(ba).some(link=>link.fileKey===key&&link.detached)).map(([key,value])=>[key,{name:value.name,size:value.size,mimeType:value.mimeType,digest:value.digest}]));
@@ -27,7 +28,7 @@ export function documentSourceSnapshot(state:OperationalWorkflowState,identity:B
  const documentScope=['periodic14','internal','consistency'].includes(phase??'')?periodScope:scope;
  const answers=document?readLocal(sourceDocumentKey(documentScope,document.id),document.derivedFrom?readLocal(sourceDocumentKey(documentScope,document.derivedFrom),{}):{}):Object.fromEntries(Object.entries(periodAnswers).filter(([key])=>template&&key.includes(`::${template.id}::`)));
  const stagePrefix=preliminary?'stage0':identity.kind==='kalibrasi'?'stage1-':identity.kind==='bertahap'?'stage4-':identity.kind==='audit'?'stage5-':identity.kind==='penerimaan'?'stage6-':'stage3b-';
- const attachmentLinks={form:preliminary?readLocal(`${identity.packageId}:stage0:documents:links`,{}):document?readLocal(`${documentScope}:form-${document.id}:documents:links`,{}):{},lendutan:identity.survey==='Lendutan'?readLocal(`${periodScope}:lendutan-${phase}:documents:links`,{}):{},ba:readLocal(`${baAttachmentScope(identity)}:documents:links`,{})};
+ const attachmentLinks={form:preliminary?readEvidenceLinks(`${identity.packageId}:stage0`):document?readEvidenceLinks(`${documentScope}:form-${document.id}`):{},lendutan:identity.survey==='Lendutan'?readEvidenceLinks(`${periodScope}:lendutan-${phase}`):{},ba:readEvidenceLinks(`${baAttachmentScope(identity)}`)};
  const referencedAttachments=Object.fromEntries(Object.values(attachmentLinks).flatMap(value=>Object.values(value as Record<string,{fileKey?:string;detached?:boolean}>)).filter(link=>!!link.fileKey&&!link.detached).map(link=>[link.fileKey!,attachmentRepository.metadata()[link.fileKey!]??null]));
  const isDetached=(key:string)=>Object.values(attachmentLinks).some(value=>(value as Record<string,{detached?:boolean}>)[key]?.detached);
  const attachments=Object.fromEntries(Object.entries(attachmentRepository.metadata()).filter(([key])=>!isDetached(key)&&(key.startsWith(`${documentScope}:form-${document?.id}:documents:`)||key.startsWith(`${baAttachmentScope(identity)}:documents:`)||(identity.period>0?key.startsWith(`${periodScope}:${template?.id}:`)||key.startsWith(`${identity.packageId}:${stagePrefix}`)&&key.endsWith(`-${identity.period}`):key.startsWith(`${identity.packageId}:${stagePrefix}`)))).map(([key,value])=>[key,{name:value.name,size:value.size,mimeType:value.mimeType,digest:value.digest}]));

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import {attachmentPlace} from './repository/serverAttachments';
 import type { SurveyType } from './model';
 import { sourceDocument } from './sourceDocumentModel';
 import { attachmentRepository, ATTACHMENT_CHANGED, downloadLocalFile } from './repository/attachmentRepository';
@@ -37,14 +38,14 @@ export function Stage3BSourceEvidenceIndex({packageId, period, surveys, pciManua
     }));
   }, [periodScope, surveys.join('|'), pciManual, revision]);
   const [notice, setNotice] = useState('');
-  if (entries.length === 0) return <p className="wf-note">Belum ada lampiran formulir pemeriksaan berkala yang tersimpan di perangkat ini.</p>;
+  if (entries.length === 0) return <p className="wf-note">Belum ada lampiran formulir pemeriksaan berkala yang tersimpan di {attachmentPlace()}.</p>;
   return <div className="stage-evidence-index" aria-label="Bukti formulir periode yang sudah tersimpan">
     {entries.map(entry => <div className="stage4-summary-row" key={`${entry.phase}:${entry.survey}:${entry.key}`}>
       <span><strong>{entry.survey}</strong> · {entry.phase==='consistency'?'Konsistensi':entry.phase==='internal'?'V&V Internal':'V&V Bersama'}<small>{entry.name}</small></span>
       <button type="button" className="wf-button" onClick={() => {
         void attachmentRepository.get(entry.fileKey).then(record => {
           if (record) downloadLocalFile(record);
-          else setNotice('Berkas tidak tersedia pada perangkat ini.');
+          else setNotice(`Berkas tidak tersedia di ${attachmentPlace()}.`);
         }).catch(() => setNotice('Berkas belum dapat dibuka.'));
       }}>Unduh</button>
     </div>)}

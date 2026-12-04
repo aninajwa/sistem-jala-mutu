@@ -1,4 +1,5 @@
 import {FileUploadButton} from './FileUploadButton';
+import {attachmentPlace} from './repository/serverAttachments';
 import {Download, Settings2, Paperclip, Trash2} from 'lucide-react';
 import './documents/attachmentClean.css';
 import {useEffect,useState} from 'react';
@@ -31,7 +32,7 @@ export function DocumentAttachments({title='Dokumen & Lampiran',compactPeriodic=
   const file=selected[0];
 
   if(!window.confirm(
-   `Ganti lampiran ini dengan ${file.name}? File lama tetap tersimpan di perangkat.`
+   `Ganti lampiran ini dengan ${file.name}? File lama tetap tersimpan di ${attachmentPlace()}.`
   ))return;
 
   setBusy(true);
@@ -80,7 +81,7 @@ export function DocumentAttachments({title='Dokumen & Lampiran',compactPeriodic=
   if(!editable||busy)return;
 
   if(!window.confirm(
-   `Lepaskan ${name} dari daftar lampiran? File asli tetap tersimpan di perangkat.`
+   `Lepaskan ${name} dari daftar lampiran? File asli tetap tersimpan di ${attachmentPlace()}.`
   ))return;
 
   update(key,{detached:true},'Hapus lampiran salah unggah dari draft');
@@ -92,7 +93,7 @@ export function DocumentAttachments({title='Dokumen & Lampiran',compactPeriodic=
   <div className="wf-panel-head"><h3>{title}</h3><span>{new Set(files.filter(item=>available[item.key]).map(item=>item.fileKey)).size} berkas</span></div>
   <div className="wf-body">
    {!editable&&categories.length>1&&<label className="document-category-label">Jenis dokumen<select aria-label="Kategori lampiran baca saja" value={effectiveCategory} onChange={event=>setCategory(event.target.value)}>{categories.map(item=><option key={item}>{item}</option>)}</select></label>}
-   {!stage0Mode&&!!categories.length&&<details className="document-needs"><summary>Kebutuhan dokumen ({categories.length})</summary><ul className="document-requirements">{categories.map(item=>{const matched=files.filter(file=>assignments(file.key).includes(item)&&available[file.key]);return <li key={item}>{item}<small> · {!matched.length?'Belum tersedia':matched.every(file=>links[file.key]?.status==='Perlu perbaikan')?'Perlu perbaikan':'Tersedia di perangkat'}</small></li>;})}</ul></details>}
+   {!stage0Mode&&!!categories.length&&<details className="document-needs"><summary>Kebutuhan dokumen ({categories.length})</summary><ul className="document-requirements">{categories.map(item=>{const matched=files.filter(file=>assignments(file.key).includes(item)&&available[file.key]);return <li key={item}>{item}<small> · {!matched.length?'Belum tersedia':matched.every(file=>links[file.key]?.status==='Perlu perbaikan')?'Perlu perbaikan':`Tersedia di ${attachmentPlace()}`}</small></li>;})}</ul></details>}
    {editable&&<div className="document-upload-flow"><label className="document-category-label">Jenis dokumen<select value={effectiveCategory} onChange={event=>{setCategory(event.target.value);setReuseOpen(false);}}>{[...new Set([...categories,'Dokumen pendukung'])].map(item=><option key={item}>{item}</option>)}</select></label><div className="document-upload-actions"><FileUploadButton disabled={busy} label={stage0Mode?"Pilih dan simpan file":"Unggah berkas"} onFiles={selected=>void upload(selected)}/><button type="button" className="wf-button" disabled={busy} aria-expanded={reuseOpen} onClick={()=>setReuseOpen(value=>!value)}>Gunakan berkas tersimpan</button></div>{reuseOpen&&<label className="document-category-label">Berkas yang sudah ada<select aria-label="Pilih berkas tersimpan untuk kategori ini" value="" disabled={busy} onChange={event=>{void reuse(event.target.value);setReuseOpen(false);}}><option value="">Pilih berkas paket ini</option>{Object.entries(metadata).filter(([key])=>key.startsWith(packageId+':')).map(([key,file])=><option value={key} key={key}>{file.name}</option>)}</select></label>}{stage0Mode?<p className="stage0-local-note">File hanya tersimpan di browser ini, belum dikirim ke server.</p>:<p className="wf-note">{compactPeriodic?'Berkas tersimpan di perangkat ini.':'Tersimpan di perangkat ini, belum tersinkron ke server.'}</p>}</div>}
    {legacyEvidenceIds.length>0&&<details className="document-references"><summary>Nomor dan referensi dokumen</summary>{!compactPeriodic&&<p className="wf-note">Referensi saja · file belum tersimpan sampai berkas dapat dibaca di perangkat.</p>}{legacyEvidenceIds.map((id,index)=>{const key=`${packageId}:${id}`,records=readLocal<Record<string,{reference?:string;fileName?:string;updatedAt?:string}>>('jala-mutu-evidence-v1',{});return <label className="wf-field" key={id}>Referensi {categories[index]??'Dokumen pendukung'}<input disabled={!editable} value={records[key]?.reference??''} onChange={event=>{if(!editable)return;try{writeLocal('jala-mutu-evidence-v1',{...readLocal('jala-mutu-evidence-v1',{}),[key]:{...records[key],reference:event.target.value,updatedAt:new Date().toISOString()}});changed();}catch{setNotice('Referensi belum tersimpan.');}}}/></label>;})}</details>}
    {legacyReferences.length>0&&<details><summary>Referensi yang telah dicatat ({legacyReferences.length})</summary>{legacyReferences.map(([key,value])=><p key={key}>{value.reference||value.fileName}<small>Referensi tercatat; keberadaan berkas diperiksa terpisah.</small></p>)}</details>}
