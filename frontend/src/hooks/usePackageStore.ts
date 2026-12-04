@@ -8,7 +8,11 @@ import { localPersistence } from '../workflow/repository/localPersistence';
 import { addCorrectionDemoPackages } from "../workflow/testing/correctionDemoPackages";
 import { loadServerPackages, serverPrincipal } from "../pages/serverPackages";
 import { PREPARATION_CHANGED } from "../pages/serverPreparation";
-import { loadServerWorkflow, runServerActions, serverActions } from "../pages/serverWorkflow";
+import { loadServerWorkflowParts, runServerActions, serverActions } from "../pages/serverWorkflow";
+
+/** One notice for the parts of a server package that did not load; the rest of the package still shows. */
+const partialLoadNotice = (issues: string[]) =>
+  issues.length ? `Sebagian data paket belum dapat dimuat (bagian lain tetap tampil): ${issues.join("; ")}` : "";
 
 import { useEffect,useRef,useState } from "react";
 
@@ -119,8 +123,12 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   useEffect(() => {
     if (!shownId || shownLoaded) return;
     const controller = new AbortController();
-    loadServerWorkflow(packageStore.packages[shownId], controller.signal)
-      .then(next => { if (!controller.signal.aborted) setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } })); })
+    loadServerWorkflowParts(packageStore.packages[shownId], controller.signal)
+      .then(({ state: next, issues }) => {
+        if (controller.signal.aborted) return;
+        setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } }));
+        if (issues.length) setMutationError(partialLoadNotice(issues));
+      })
       .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data paket dari server gagal dimuat."); });
     return () => controller.abort();
   // packageStore is read once per package; reloads happen after saves.
@@ -135,8 +143,12 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   useEffect(() => {
     if (!shownId || !preparationReload) return;
     const controller = new AbortController();
-    loadServerWorkflow(packageStore.packages[shownId], controller.signal)
-      .then(next => { if (!controller.signal.aborted) setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } })); })
+    loadServerWorkflowParts(packageStore.packages[shownId], controller.signal)
+      .then(({ state: next, issues }) => {
+        if (controller.signal.aborted) return;
+        setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } }));
+        if (issues.length) setMutationError(partialLoadNotice(issues));
+      })
       .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data paket dari server gagal dimuat."); });
     return () => controller.abort();
   // Runs only when an upload asks for it.
@@ -159,10 +171,14 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     saving.current = true;
     // Show the change at once; the server read below replaces it (or restores the old state on failure).
     setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
+    let saveError = "";
     runServerActions(id, actions)
-      .catch(error => { setMutationError("Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.")); })
-      .then(() => loadServerWorkflow(previous))
-      .then(next => setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } })))
+      .catch(error => { saveError = "Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan."); setMutationError(saveError); })
+      .then(() => loadServerWorkflowParts(previous))
+      .then(({ state: next, issues }) => {
+        setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } }));
+        if (issues.length) setMutationError([saveError, partialLoadNotice(issues)].filter(Boolean).join(" "));
+      })
       .catch(() => {
         setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: previous } }));
         setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman.");
