@@ -14,6 +14,10 @@ export type ServerPackageRow = {
 export type ServerBalai = { balai_id: number; nama: string };
 export type ServerStageRow = { paket_id: number; tahap: string; keterangan: string; koreksi_terbuka?: number };
 
+/** Today as YYYY-MM-DD in the user's local time. */
+export const localToday = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
 export const STAGE_UNAVAILABLE = 'Tahap belum tersedia';
 
 /**
@@ -31,6 +35,8 @@ export function serverPackagesToWorkflows(
     const state = blankPackageState();
     const id = String(row.paket_id);
     state.role = role;
+    // Server packages work on today's date, not the R28 demo simulation date.
+    state.simulationDate = localToday();
     state.project = {
       ...state.project,
       id,

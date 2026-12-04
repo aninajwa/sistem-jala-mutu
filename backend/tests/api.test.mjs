@@ -247,6 +247,12 @@ before(async () => {
         return row;
       });return send(projected);
     }
+    if(['/rest/v1/rpc/baca_harian_r28','/rest/v1/rpc/simpan_harian_r28'].includes(url.pathname)) {
+      let raw='';for await(const c of req)raw+=c;lastRpc={...JSON.parse(raw),rpc:url.pathname.split('/').pop()};
+      if(lastRpc.p_paket_id!==3)return send({code:'42501',message:'Akses ditolak'},403);
+      if(lastRpc.p_expected_version===9)return send({code:'PT409',message:'Kegiatan telah berubah'},409);
+      return send([]);
+    }
     if(['/rest/v1/rpc/baca_produksi_r28','/rest/v1/rpc/simpan_produksi_r28','/rest/v1/rpc/ajukan_produksi_r28','/rest/v1/rpc/review_produksi_r28','/rest/v1/rpc/catat_produksi_r28'].includes(url.pathname)) {
       let raw='';for await(const c of req)raw+=c;lastRpc={...JSON.parse(raw),rpc:url.pathname.split('/').pop()};
       if(lastRpc.p_paket_id!==3)return send({code:'42501',message:'Akses ditolak'},403);
@@ -762,7 +768,7 @@ before(async () => {
   const probe = http.createServer(); await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port; await new Promise(resolve => probe.close(resolve));
   base = `http://127.0.0.1:${port}/api`;
-  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
+  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', STAGE3A_R28_HARIAN_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
   let ready = false;
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/healthz')).ok) { ready = true; break; } } catch {} await delay(50); }
   assert.ok(ready, 'server starts');
@@ -812,7 +818,7 @@ test('Admin and Admin multi-role are denied before workflow RPC or Storage on al
     ['PUT', '/paket/3/survey-scope'], ['PATCH', '/paket/3/checklist-kalibrasi'],
     ['POST', '/paket/3/dokumen'], ['POST', '/paket/3/dokumen/51/versi'],
     ['POST', '/penyedia'], ['POST', '/paket/3/tim'], ['POST', '/paket/3/tim/1/alat'],
-    ['POST', '/paket/3/kalibrasi-alat'], ['PATCH', '/paket/3/kalibrasi-alat/17'], ['POST', '/paket/3/kalibrasi-r28'], ['PATCH', '/paket/3/kalibrasi-r28/17'], ['PUT', '/paket/3/tahap1-r28/checklist/IRI'], ['PUT', '/paket/3/tahap1-r28/review/IRI'], ['POST', '/paket/3/tahap1-r28/review/IRI/tanggapan'], ['PUT', '/paket/3/tahap2-r28/produksi/IRI'], ['POST', '/paket/3/tahap2-r28/pengajuan'], ['POST', '/paket/3/tahap2-r28/review'], ['PUT', '/paket/3/tahap2-r28/catatan'], ['POST', '/paket/3/kalibrasi-alat/17/sertifikat'],
+    ['POST', '/paket/3/kalibrasi-alat'], ['PATCH', '/paket/3/kalibrasi-alat/17'], ['POST', '/paket/3/kalibrasi-r28'], ['PATCH', '/paket/3/kalibrasi-r28/17'], ['PUT', '/paket/3/tahap1-r28/checklist/IRI'], ['PUT', '/paket/3/tahap1-r28/review/IRI'], ['POST', '/paket/3/tahap1-r28/review/IRI/tanggapan'], ['PUT', '/paket/3/tahap2-r28/produksi/IRI'], ['POST', '/paket/3/tahap2-r28/pengajuan'], ['POST', '/paket/3/tahap2-r28/review'], ['PUT', '/paket/3/tahap2-r28/catatan'], ['POST', '/paket/3/tahap3a-r28'], ['PUT', '/paket/3/tahap3a-r28/5'], ['POST', '/paket/3/kalibrasi-alat/17/sertifikat'],
     ['POST', '/paket/3/tim/1/personel'], ['POST', '/paket/3/tim/1/personel/2/kualifikasi'],
     ['POST', '/paket/3/tim/1/personel/2/kualifikasi/8/bukti'],
     ['POST', '/paket/3/uji-coba'], ['POST', '/paket/3/uji-coba/41/seksi'],
@@ -1349,6 +1355,20 @@ test('R28 Tahap 2 production: read, provider test + submit, PIC decision + note'
  assert.equal((await request(t2+'/catatan','provider',{expected_version:2,catatan:'x'},'PUT')).status,403);
  assert.equal((await request(t2+'/catatan','reviewer',{expected_version:2,catatan:' Cek ulang '},'PUT')).status,200);
  assert.equal(lastRpc.rpc,'catat_produksi_r28');assert.equal(lastRpc.p_catatan,'Cek ulang');
+});
+const t3a='/paket/3/tahap3a-r28';
+test('R28 Tahap 3A daily: read, provider create and edit with version',async()=>{
+ assert.equal((await request(t3a)).status,401);
+ assert.equal((await request(t3a,'reviewer')).status,200);assert.equal(lastRpc.rpc,'baca_harian_r28');
+ const body={expected_version:0,jenis_survei_kode:'IRI',ruas_id:7,data:{date:'2026-12-04',time:'08:00',lengthKm:2.5,state:'Tercatat',dailyToolCheck:{GPS:true},technicalData:{iriClass:'Kelas 1'}}};
+ assert.equal((await request(t3a,'reviewer',body)).status,403);
+ for(const bad of [{ruas_id:'7'},{jenis_survei_kode:'iri'},{expected_version:-1},{data:{a:[1]}},{data:{t:{x:{y:1}}}},{extra:1}]) assert.equal((await request(t3a,'provider',{...body,...bad})).status,400,JSON.stringify(bad));
+ const created=await request(t3a,'provider',body);assert.equal(created.status,201);
+ assert.deepEqual(lastRpc,{rpc:'simpan_harian_r28',p_paket_id:3,p_sesi_id:null,p_expected_version:0,p_jenis_survei_kode:'IRI',p_ruas_id:7,p_data:body.data});
+ assert.equal((await request(t3a+'/abc','provider',{...body,expected_version:1},'PUT')).status,400);
+ assert.equal((await request(t3a+'/5','provider',{...body,expected_version:1},'PUT')).status,200);
+ assert.equal(lastRpc.p_sesi_id,5);assert.equal(lastRpc.p_expected_version,1);
+ assert.equal((await request(t3a+'/5','provider',{...body,expected_version:9},'PUT')).status,409);
 });
 const calibrationPath='/paket/3/kalibrasi-alat';
 const calibrationBody={alat_id:7,jenis:'RELATIF',standar:' UJIAN - standard sijil ',komponen:'Transduser jarak',tgl_kalibrasi:'2026-10-18',berlaku_sd:null,pelaksana:'UJIAN - pelaksana'};

@@ -2476,6 +2476,101 @@ paths:
         "409":
           $ref: '#/components/responses/Conflict'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/tahap3a-r28:
+    get:
+      operationId: getPaketIdTahap3aR28
+      tags: [survei]
+      summary: "Baca survei harian Tahap 3A R28"
+      description: "Route `stage3a-r28.ts`. Gate `STAGE3A_R28_HARIAN_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_harian_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    post:
+      operationId: postPaketIdTahap3aR28
+      tags: [survei]
+      summary: "Catat kegiatan survei harian R28 (Penyedia)"
+      description: "Route `stage3a-r28.ts`. Gate `STAGE3A_R28_HARIAN_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "201":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_harian_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/tahap3a-r28/{sesiId}:
+    put:
+      operationId: putPaketIdTahap3aR28SesiId
+      tags: [survei]
+      summary: "Ubah kegiatan survei harian R28 (Penyedia)"
+      description: "Route `stage3a-r28.ts`. Gate `STAGE3A_R28_HARIAN_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: sesiId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_harian_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/kalibrasi-r28:
     post:
       operationId: postPaketIdKalibrasiR28
