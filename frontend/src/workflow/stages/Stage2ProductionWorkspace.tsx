@@ -60,6 +60,8 @@ type Stage2DirectorateNote = {
   recordedAt: string;
   author: "Direktorat / Pusat";
   authorId?: string;
+  forMe?: boolean;
+  readAt?: string;
   editedAt?: string;
   withdrawnAt?: string;
   withdrawnReason?: string;
@@ -180,6 +182,9 @@ function Stage2DirectorateNotes({ packageId, surveyType, role, principalId, serv
             <button type="button" className="wf-button" onClick={() => {setEditingId(note.id); setEditingText(note.text);}}>Edit</button>
             <button type="button" className="wf-button" onClick={() => saveRevision(note, true)}>Tarik catatan</button>
           </div>}
+          {server && note.forMe && !note.withdrawnAt && (note.readAt
+            ? <p className="wf-note" style={{margin: "4px 0 0"}}>Dibaca {new Date(note.readAt).toLocaleString("id-ID")}</p>
+            : <div className="wf-toolbar"><button type="button" className="wf-button" onClick={() => void remote.run({ kind: "markRead", id: note.id })}>Tandai dibaca</button></div>)}
           {note.authorId === principalId && !!note.history?.length && <details><summary>Riwayat perubahan ({note.history.length})</summary>
             {note.history.map((item, i) => <p key={i}>{item.action === "edit" ? "Sebelum diedit" : "Penarikan"}: {item.priorText}</p>)}
           </details>}

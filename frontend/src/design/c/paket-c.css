@@ -1350,3 +1350,29 @@
 @media(max-width:780px){.b-shell .topbar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}.b-shell .topbar .top-left{flex:1 1 auto;min-width:0;align-items:center;gap:8px}.b-shell .topbar .top-left>div{min-width:0}.b-shell .topbar .global-filters{width:auto!important;flex:0 0 auto;gap:0}.b-shell .page-title{max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}.b-shell .topbar .jm-account{flex-wrap:nowrap;min-width:0;width:auto!important;gap:8px}}
 /* Legacy ui09 switches the header to a column on package/document/correction pages. */
 @media(max-width:780px){.b-shell .main-area>.topbar{flex-direction:row;align-items:center;flex-wrap:nowrap}.b-shell .topbar .top-left{width:auto}.b-shell .topbar .top-left>div{flex:1 1 auto}}
+
+/* Notes bell next to the role name (logged-in users); red dot = unread Direktorat/Lapangan notes. */
+.jm-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #dbe5ea;
+  border-radius: 10px;
+  background: #fff;
+  color: #3b6276;
+  cursor: pointer;
+}
+.jm-bell:hover { background: #f3f8fa; }
+.jm-bell-dot {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e5484d;
+  box-shadow: 0 0 0 2px #fff;
+}

@@ -557,6 +557,8 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
             setJenis={setJenis}
             activeRole={packageStore.activeRole}
             onSwitchRole={switchRole}
+            server={Boolean(authenticatedRole)}
+            onOpenNotifications={() => setLocation("/notifications")}
             onOpenMobile={() => setMobileOpen(true)}
           />
 

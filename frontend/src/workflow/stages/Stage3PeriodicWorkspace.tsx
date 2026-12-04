@@ -441,7 +441,8 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
           notes={state.role === 'Direktorat / Pusat' ? props.periodicNotes?.(state) : undefined}
           attachments={attachments} history={history} />
       ) : <div className="stage3b-work-content">
-        {activeTask === 'documents' && props.periodicNotes?.(state)}
+        {/* R28 user decision 2026-12-05: 3B notes are visible to every role on every tab, not only under BA. */}
+        {props.periodicNotes?.(state)}
         {state.cycle.requiresReview && (activeTask === 'submission' || activeTask === 'decision') && <p role="status">{state.cycle.reviewReason}</p>}
         {((canPrepareCycle && activeTask !== 'documents') ||
             (canReviewCycle && state.cycle.periodCompleted && activeTask === 'results')) && (

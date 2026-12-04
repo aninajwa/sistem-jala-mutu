@@ -2,7 +2,8 @@ import {useEffect,useRef} from 'react';
 import { useCompact } from "../../design/b/useCompact";
 import { FilterPanel } from "../../design/b/FilterPanel";
 import { isRoleTestMode } from "../../workflow/access/packageAccess";
-import { Menu, Users, LogOut } from "lucide-react";
+import { Bell, Menu, Users, LogOut } from "lucide-react";
+import { useMyNotes } from "../../workflow/comments/useServerNotes";
 
 import { titleFor } from "../../app/navigation";
 import { balais, periodeOptions, surveiTypes } from "../../lib/demoData";
@@ -30,6 +31,9 @@ type AppTopbarProps = FilterProps & {
   activeRole: WorkflowRole;
   onSwitchRole: () => void;
   onOpenMobile: () => void;
+  /** Logged in: show the notes bell and hide the demo Balai/Periode filters. */
+  server: boolean;
+  onOpenNotifications: () => void;
 };
 
 export function AppTopbar({
@@ -46,7 +50,11 @@ export function AppTopbar({
   activeRole,
   onSwitchRole,
   onOpenMobile,
+  server,
+  onOpenNotifications,
 }: AppTopbarProps) {
+  // Re-read on every page change, so a note written meanwhile shows its red dot.
+  const unread = useMyNotes(server, location).notes.filter(n => !n.readAt).length;
   const compact = useCompact();
   const accountRef=useRef<HTMLDetailsElement>(null);
   useEffect(()=>{const dismiss=(e:PointerEvent)=>{if(accountRef.current&&!accountRef.current.contains(e.target as Node))accountRef.current.open=false;};document.addEventListener('pointerdown',dismiss);return()=>document.removeEventListener('pointerdown',dismiss);},[]);
@@ -110,7 +118,7 @@ export function AppTopbar({
         </div>
       </div>
       <div className="global-filters">
-        {!isPackageWorkspace &&
+        {!server && !isPackageWorkspace &&
           location !== "/" &&
           location !== "/packages" &&
           location !== "/notifications" &&
@@ -150,6 +158,13 @@ export function AppTopbar({
             </>
           )}
         <div className="filter-wrap jm-account">
+          {server && (
+            <button type="button" className="jm-bell" onClick={onOpenNotifications}
+              aria-label={unread ? `Notifikasi, ${unread} catatan belum dibaca` : "Notifikasi"} data-testid="button-notifications">
+              <Bell size={18} />
+              {unread > 0 && <span className="jm-bell-dot" aria-hidden="true" />}
+            </button>
+          )}
           <span className="b-role-chip" title={activeRole}>
             {shortRole}
           </span>
