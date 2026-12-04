@@ -718,6 +718,30 @@ paths:
         '401': { description: Belum login }
         '403': { description: Bukan Admin aktif }
         '503': { description: Gate ADMIN_MASTER_READ_RPC belum aktif }
+  /admin/keamanan-akun:
+    get:
+      operationId: readAdminAccountSecurity
+      tags: [admin]
+      summary: Keamanan Akun dan Riwayat Backup R28 untuk Admin (baca saja)
+      description: "Gate ADMIN_SECURITY_READ_RPC. RPC admin_baca_keamanan_akun. gagal_login selalu null: Supabase Auth tidak menyimpan login gagal di database."
+      responses:
+        '200':
+          description: Keamanan akun
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [akun, login, backup]
+                    properties:
+                      akun: { type: array, items: { type: object } }
+                      login: { type: array, items: { type: object } }
+                      backup: { type: array, items: { type: object } }
+        '401': { description: Belum login }
+        '403': { description: Bukan Admin aktif }
+        '503': { description: Gate ADMIN_SECURITY_READ_RPC belum aktif }
   /admin/audit-trail:
     get:
       operationId: listAdminAuditTrail

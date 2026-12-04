@@ -96,6 +96,9 @@ before(async () => {
      if (url.pathname === '/rest/v1/rpc/admin_daftar_peran_dapat_ditugaskan') { adminRoleRpcCalls++; let raw = ''; for await (const chunk of req) raw += chunk; lastRpc = JSON.parse(raw); return isAdmin ? send([{ peran_id: 1, nama_peran: 'pic_balai' }]) : send({ code: '42501' }, 403); }
      if (url.pathname === '/rest/v1/rpc/admin_daftar_penugasan_peran') { adminRoleRpcCalls++; let raw = ''; for await (const chunk of req) raw += chunk; lastRpc = JSON.parse(raw); return isAdmin ? send([{ pp_id: 17, pengguna_id: lastRpc.p_pengguna_id, peran_id: 1, nama_peran: 'pic_balai', scope_balai_id: 1, scope_paket_id: null, mutation_version: '3' }]) : send({ code: '42501' }, 403); }
      if (url.pathname.startsWith('/rest/v1/rpc/admin_') && /(?:tambah_penugasan_peran|ubah_penugasan_peran|cabut_penugasan_peran)$/.test(url.pathname)) { adminRoleRpcCalls++; adminRoleMutationRpcCalls++; return send({ code: 'XX000', message: 'private detail' }, 500); }
+    if (url.pathname === '/rest/v1/rpc/admin_baca_keamanan_akun') {
+      return send({ akun: [{ pengguna_id: 1, username: 'admin', mfa_aktif: false, gagal_login: null, terkunci: false }], login: [], backup: [] });
+    }
     if (url.pathname === '/rest/v1/rpc/admin_baca_data_master') {
       return send({ balai: [{ id: 1, kode: 'B1', nama: 'Balai A', provinsi: 'Riau', wilayah_kerja: null, aktif: true }], jenis_survei: [], alat: [], personel: [] });
     }
@@ -802,7 +805,7 @@ before(async () => {
   const probe = http.createServer(); await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port; await new Promise(resolve => probe.close(resolve));
   base = `http://127.0.0.1:${port}/api`;
-  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', STAGE3A_R28_HARIAN_RPC: 'true', STAGE3B_R28_VERVAL_RPC: 'true', STAGE4_R28_PENYERAHAN_RPC: 'true', STAGE5_R28_AUDIT_RPC: 'true', STAGE6_R28_PENERIMAAN_RPC: 'true', CATATAN_KONTEKS_RPC: 'true', ADMIN_MASTER_READ_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
+  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', STAGE3A_R28_HARIAN_RPC: 'true', STAGE3B_R28_VERVAL_RPC: 'true', STAGE4_R28_PENYERAHAN_RPC: 'true', STAGE5_R28_AUDIT_RPC: 'true', STAGE6_R28_PENERIMAAN_RPC: 'true', CATATAN_KONTEKS_RPC: 'true', ADMIN_MASTER_READ_RPC: 'true', ADMIN_SECURITY_READ_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
   let ready = false;
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/healthz')).ok) { ready = true; break; } } catch {} await delay(50); }
   assert.ok(ready, 'server starts');
@@ -949,6 +952,13 @@ test('anonymous, locked Admin, missing Admin assignment, and client role spoofin
   assert.equal((await request('/admin/users?role=admin&user_id=5', 'provider')).status, 403);
   const adminCannotImpersonateAnotherRole = await request('/admin/users?role=pic_balai&user_id=3', 'admin');
   assert.equal(adminCannotImpersonateAnotherRole.status, 200);
+});
+test('Admin account security is read through the Admin-only RPC', async () => {
+  const result = await request('/admin/keamanan-akun', 'admin');
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.akun[0].gagal_login, null);
+  assert.equal((await request('/admin/keamanan-akun', 'pic')).status, 403);
+  assert.equal((await request('/admin/keamanan-akun')).status, 401);
 });
 test('Admin Data Master is read through the Admin-only RPC', async () => {
   const result = await request('/admin/data-master', 'admin');
