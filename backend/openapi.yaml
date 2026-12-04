@@ -2841,6 +2841,24 @@ paths:
         "409":
           $ref: '#/components/responses/Conflict'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /catatan-saya:
+    get:
+      operationId: getCatatanSaya
+      tags: [survei]
+      summary: "Catatan untuk peran saya di semua paket saya (halaman Notifikasi)"
+      description: "Route `catatan-konteks.ts`. Gate `CATATAN_KONTEKS_RPC`."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_catatan_saya`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/catatan:
     get:
       operationId: getPaketIdCatatan

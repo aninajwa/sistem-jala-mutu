@@ -35,6 +35,7 @@ import NotificationCalendar from "../workflow/notifications/NotificationCalendar
 import AdminNotificationSettings from "./AdminNotificationSettings";
 import NotificationRow, { type RowTone } from "./NotificationRow";
 import "./notifications.css";
+import { useMyNotes } from "../workflow/comments/useServerNotes";
 
 type Props = PageProps & {
   principal: Principal;
@@ -132,6 +133,8 @@ const Icon = ({
 export default function NotificationsPage(p: Props) {
   const [,navigate] = useLocation();
   const overdue = useOverduePageCases(p.principal);
+  // Logged-in users: Catatan Direktorat / Pengawasan Lapangan addressed to them (server), listed with the inbox.
+  const myNotes = useMyNotes(p.principal.source === "server");
   const [, refresh] = useState(0),
     [query, setQuery] = useState(""),
     [pkg, setPkg] = useState(""),
@@ -197,7 +200,11 @@ export default function NotificationsPage(p: Props) {
     liveWorkflow = [...baseWorkflow, ...scheduledTasks],
     visibleWorkflow = menu === "Tugas" ? liveWorkflow.filter((t) => (!pkg || t.packageId === pkg) && `${t.title} ${t.packageId} ${packages[t.packageId]?.project.packageName}`.toLowerCase().includes(query.toLowerCase())) : [],
     visibleCorrections = menu === "Tugas" ? liveCorrections.filter((t) => (!pkg || t.packageId === pkg) && `${t.title} ${t.packageId} ${packages[t.packageId]?.project.packageName}`.toLowerCase().includes(query.toLowerCase())) : [],
-    unreadCount = scopedInbox.unreadCount,
+    visibleNotes = menu === "Semua" ? myNotes.notes.filter(n => (!unread || !n.readAt) && (!pkg || n.packageId === pkg) &&
+      (!from || jakartaDay(new Date(n.at)) >= from) && (!to || jakartaDay(new Date(n.at)) <= to) &&
+      `${n.title} ${n.text} ${n.packageId} ${n.packageName}`.toLowerCase().includes(query.toLowerCase())) : [],
+    unreadNotes = myNotes.notes.filter(n => !n.readAt),
+    unreadCount = scopedInbox.unreadCount + unreadNotes.length,
     agendaCount = agenda.filter((o) => !o.completed && !o.cancelled).length;
   const list = scopedInbox.records.filter(
     (n) =>
@@ -485,7 +492,7 @@ export default function NotificationsPage(p: Props) {
                   className="notif-outline-btn"
                   disabled={!unreadCount}
                   onClick={() =>
-                    run(() => { if(scopedInbox.records.length)markRead(scopedInbox.records.map(n=>n.id),p.principal,packages); if(scopedInbox.demo.length)readDemo(scopedInbox.demo.map(n=>n.id)); })
+                    { run(() => { if(scopedInbox.records.length)markRead(scopedInbox.records.map(n=>n.id),p.principal,packages); if(scopedInbox.demo.length)readDemo(scopedInbox.demo.map(n=>n.id)); }); if (unreadNotes.length) void myNotes.markRead(unreadNotes); }
                   }
                 >
                   <Icon name="check" /> Tandai semua dibaca
@@ -600,15 +607,15 @@ export default function NotificationsPage(p: Props) {
               )}
               <div className="notif-results">
                 <span>
-                  {list.length + visibleDemoInbox.length + visibleCorrections.length + visibleWorkflow.length + visibleOverdue.length} {menu === "Tugas" ? "pekerjaan" : "notifikasi"}
+                  {list.length + visibleNotes.length + visibleDemoInbox.length + visibleCorrections.length + visibleWorkflow.length + visibleOverdue.length} {menu === "Tugas" ? "pekerjaan" : "notifikasi"}
                 </span>
-                {menu === "Semua" && !member && !demoInbox.length && !visibleOverdue.length && (
+                {menu === "Semua" && !member && !demoInbox.length && !visibleOverdue.length && !visibleNotes.length && (
                   <span className="notif-muted">
                     Belum ada notifikasi untuk akun ini
                   </span>
                 )}
               </div>
-              {!list.length && !visibleDemoInbox.length && !visibleCorrections.length && !visibleWorkflow.length && !visibleOverdue.length && (
+              {!list.length && !visibleNotes.length && !visibleDemoInbox.length && !visibleCorrections.length && !visibleWorkflow.length && !visibleOverdue.length && (
                 <div className="notif-empty">
                   <span className="notif-empty-icon">
                     <Icon name={menu === "Tugas" ? "check" : "inbox"} />
@@ -627,6 +634,15 @@ export default function NotificationsPage(p: Props) {
               )}
             </FilterPanel>
             <div className="notif-real-list">
+              {myNotes.error && <p role="alert">{myNotes.error}</p>}
+              {visibleNotes.map(n => <NotificationRow key={n.id} title={n.title}
+                subtitle={n.packageName || n.packageId}
+                meta={`${new Date(n.at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" })} · ${n.readAt ? "Sudah dibaca" : "Belum dibaca"}`}
+                category="Informasi" tone="info" unread={!n.readAt}
+                onRead={() => void myNotes.markRead([n])}
+                onView={() => run(() => p.onOpen(n.target))}
+                details={<details className="notif-details"><summary>Isi catatan</summary><p>{n.text}</p></details>}
+              />)}
               {visibleOverdue.map(c=><NotificationRow key={c.id} title={c.title} subtitle={packages[c.packageId]?.project.packageName||c.packageId} meta={c.status} category="Tindakan Perbaikan" tone="action" onView={()=>openDemo(c.id)} />)}
               {visibleDemoInbox.map(n=><NotificationRow key={n.id} title={n.title} subtitle={`${packages[n.packageId]?.project.packageName||n.packageId} · ${overdue.cases.find(c=>c.id===n.caseId)?.title??"Tindakan perbaikan"}`} meta={`${new Date(n.at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})} · ${n.resolved?'Selesai':n.read?'Sudah dibaca':'Belum dibaca'}`} category="Tindakan Perbaikan" tone={n.resolved?'success':'info'} unread={!n.read} onRead={()=>run(()=>readDemo([n.id]))} onView={()=>openDemo(n.caseId,n.id)}/>)}
               {visibleWorkflow.map((t) => (

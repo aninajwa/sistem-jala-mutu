@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contextNotesFor, serverNoteContext, stage2NotesFor, type ServerNotes } from './serverContextNotes';
+import { contextNotesFor, noteNotification, serverNoteContext, stage2NotesFor, type ServerNotes } from './serverContextNotes';
 
 const note = (patch: Partial<ServerNotes['catatan'][number]>): ServerNotes['catatan'][number] => ({
   id: 7, konteks: 'tahap1', subkonteks: '', peran_penulis: 'direktorat', peran_penerima: 'penyedia_jasa', milik_saya: false,
@@ -42,4 +42,20 @@ test('Tahap 2 shows the survey type notes and the notes for every survey', () =>
   const notes = stage2NotesFor(data, 'server:5');
   assert.deepEqual(notes.map(n => [n.id, n.surveyType, Boolean(n.readAt)]), [['9', 'IRI', false], ['10', 'Semua survei', true]]);
   assert.equal(notes[0].author, 'Direktorat / Pusat');
+});
+
+test('a note for me becomes a Notifikasi row that opens its stage', () => {
+  const base = { id: 3, paket_id: 14, nama_paket: 'Paket A', konteks: 'tahap1', subkonteks: '', peran_penulis: 'direktorat' as const, objek: '',
+    teks: 'Periksa', dibuat_pada: '2026-12-04T03:00:00Z', diubah_pada: null, ditarik_pada: null, dibaca_pada: null };
+  const row = noteNotification(base);
+  assert.equal(row.title, 'Catatan Direktorat · Tahap 1');
+  assert.deepEqual(row.target, { module: 'workflow', packageId: '14', selection: '/documents:Kalibrasi & personel' });
+  assert.equal(row.readAt, null);
+  const period = noteNotification({ ...base, konteks: 'tahap3b', subkonteks: '2', diubah_pada: '2026-12-04T05:00:00Z' });
+  assert.equal(period.title, 'Catatan Direktorat · Tahap 3B · Periode 2');
+  assert.equal(period.target.period, 2);
+  assert.equal(period.at, '2026-12-04T05:00:00Z');
+  const field = noteNotification({ ...base, konteks: 'tahap3a-lapangan', peran_penulis: 'pic_balai', ditarik_pada: '2026-12-04T06:00:00Z' });
+  assert.equal(field.title, 'Catatan Pengawasan Lapangan · Tahap 3A');
+  assert.equal(field.text, 'Catatan ditarik oleh penulis.');
 });

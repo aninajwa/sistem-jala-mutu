@@ -82,3 +82,39 @@ export async function contextNotesRequest(packageId: string, op: NoteOperation, 
   if (!result.data || !Array.isArray(result.data.catatan)) throw new Error('Respons catatan dari server tidak sesuai kontrak.');
   return result.data;
 }
+
+/** A note addressed to me, as /catatan-saya returns it (R28 Notifikasi page). */
+export type MyNote = {
+  id: number; paket_id: number; nama_paket: string; konteks: string; subkonteks: string; peran_penulis: ServerNote['peran_penulis'];
+  objek: string; teks: string; dibuat_pada: string; diubah_pada: string | null; ditarik_pada: string | null; dibaca_pada: string | null;
+};
+export type NoteNotification = {
+  id: string; noteId: string; packageId: string; packageName: string; title: string; text: string; at: string; readAt: string | null;
+  target: { module: 'workflow'; packageId: string; selection: string; period?: number };
+};
+
+const STAGE: Record<string, [string, string]> = {
+  tahap0: ['Tahap 0', '/entry:Persiapan & SPMK'], tahap1: ['Tahap 1', '/documents:Kalibrasi & personel'],
+  tahap2: ['Tahap 2', '/entry:Validasi produksi'], tahap3a: ['Tahap 3A', '/entry:Survei harian'],
+  'tahap3a-lapangan': ['Tahap 3A', '/entry:Survei harian'], tahap3b: ['Tahap 3B', '/verification:Verval 14 hari'],
+  tahap4: ['Tahap 4', '/entry:Gerbang RNI/LRS'],
+};
+
+/** Notifikasi row for a note: opens the note's stage in its package. */
+export function noteNotification(n: MyNote): NoteNotification {
+  const [stage, selection] = STAGE[n.konteks] ?? ['Paket', '/entry:Persiapan & SPMK'];
+  const kind = n.konteks === 'tahap3a-lapangan' ? 'Catatan Pengawasan Lapangan' : 'Catatan Direktorat';
+  const detail = n.konteks === 'tahap3b' ? ` · Periode ${n.subkonteks}` : n.konteks === 'tahap2' ? ` · ${n.subkonteks}` : '';
+  const packageId = String(n.paket_id);
+  return {
+    id: `catatan-${n.id}`, noteId: String(n.id), packageId, packageName: n.nama_paket, title: `${kind} · ${stage}${detail}`,
+    text: n.ditarik_pada ? 'Catatan ditarik oleh penulis.' : n.teks, at: n.diubah_pada ?? n.dibuat_pada, readAt: n.dibaca_pada,
+    target: { module: 'workflow', packageId, selection, ...(n.konteks === 'tahap3b' ? { period: Number(n.subkonteks) } : {}) },
+  };
+}
+
+export async function loadMyNotes(request: ApiRequest = browserRequest): Promise<NoteNotification[]> {
+  const result = await request<{ data: MyNote[] }>('/catatan-saya');
+  if (!Array.isArray(result.data)) throw new Error('Respons catatan dari server tidak sesuai kontrak.');
+  return result.data.map(noteNotification);
+}

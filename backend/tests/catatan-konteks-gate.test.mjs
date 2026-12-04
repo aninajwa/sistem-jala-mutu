@@ -11,7 +11,7 @@ test('R28 context note routes are fail-closed behind CATATAN_KONTEKS_RPC', () =>
   for (const line of route.split(/\r?\n/).filter(l => /^router\.(get|post|put|patch|delete)\(/.test(l))) {
     assert.match(line, /catatanGate/, line);
   }
-  assert.equal(route.split(/\r?\n/).filter(l => /^router\.(get|post|put|patch)\(/.test(l)).length, 4);
+  assert.equal(route.split(/\r?\n/).filter(l => /^router\.(get|post|put|patch)\(/.test(l)).length, 5);
   assert.match(route, /ApiError\(503,/);
 });
 

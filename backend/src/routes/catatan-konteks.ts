@@ -50,6 +50,11 @@ const reply = (res: Parameters<RequestHandler>[1], data: unknown) => {
   res.json({ data });
 };
 
+// R28 Notifikasi page: every note addressed to the caller's roles across their packages, with their read status.
+router.get('/catatan-saya', catatanGate, async (_req, res) => {
+  reply(res, await rpc('baca_catatan_saya', res.locals.identity.token, {}));
+});
+
 router.get('/paket/:id/catatan', catatanGate, async (req, res) => {
   reply(res, await rpc('baca_catatan_konteks', res.locals.identity.token, { p_paket_id: packageId(req) }));
 });
