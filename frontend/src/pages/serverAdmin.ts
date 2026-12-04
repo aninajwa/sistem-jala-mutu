@@ -4,6 +4,7 @@
  */
 import { apiRequest } from '../auth/client';
 import type { AdminAccessRole, TrailRecord } from '../admin/accessPolicy';
+import type { AdminReadModel } from '../admin/adminReadModel';
 import type { ApiRequest } from './serverPreparation';
 
 export type ServerAdminUser = {
@@ -66,4 +67,23 @@ export async function loadAdminUsers(request: ApiRequest = browserRequest): Prom
 /** The latest 100 activities; the R28 search and filter then work on these rows. */
 export async function loadAdminTrail(request: ApiRequest = browserRequest): Promise<ServerTrailRow[]> {
   return rowsOf<ServerTrailRow>(await request<{ data: unknown }>(`/admin/audit-trail?page=1&page_size=${PAGE}`));
+}
+
+/** /admin/keamanan-akun: Supabase Auth keeps no failed sign-ins in the database, so gagal_login is null ("Tidak tercatat").
+ * IP addresses are not sent (user decision 2026-12-04): the R28 IP column shows "Tidak tercatat". */
+type ServerSecurity = {
+  akun: Array<{ pengguna_id: number; username: string; mfa_aktif: boolean; gagal_login: number | null; terkunci: boolean }>;
+  login: Array<{ id: number; pengguna_id: number; waktu: string; berhasil: boolean; ip_address?: string | null }>;
+  backup: Array<{ id: number; paket_id: number | null; media: string | null; lokasi: string | null; waktu: string; berhasil: boolean }>;
+};
+
+export async function loadAdminSecurity(request: ApiRequest = browserRequest): Promise<AdminReadModel> {
+  const { data } = await request<{ data: ServerSecurity }>('/admin/keamanan-akun');
+  if (!data || !Array.isArray(data.akun) || !Array.isArray(data.login) || !Array.isArray(data.backup))
+    throw new Error('Respons keamanan akun dari server tidak sesuai kontrak.');
+  return {
+    accounts: data.akun.map(a => ({ id: String(a.pengguna_id), username: a.username, mfaActive: a.mfa_aktif, failedLogins: a.gagal_login, locked: a.terkunci })),
+    logins: data.login.map(l => ({ id: String(l.id), userId: String(l.pengguna_id), waktu: l.waktu, berhasil: l.berhasil, ipAddress: l.ip_address ?? 'Tidak tercatat' })),
+    backups: data.backup.map(b => ({ id: String(b.id), packageId: b.paket_id === null ? '' : String(b.paket_id), media: b.media ?? '', lokasi: b.lokasi ?? '', waktu: b.waktu, berhasil: b.berhasil })),
+  };
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { adminTrailRecords, adminUserRows, loadAdminTrail, loadAdminUsers, type ServerAdminUser } from './serverAdmin';
+import { adminTrailRecords, adminUserRows, loadAdminSecurity, loadAdminTrail, loadAdminUsers, type ServerAdminUser } from './serverAdmin';
 
 const user = (patch: Partial<ServerAdminUser>): ServerAdminUser => ({ pengguna_id: 1, username: 'pic.balai', terkunci: false, peran: [], ...patch });
 
@@ -39,4 +39,22 @@ test('loaders page through accounts and read the latest trail page', async () =>
   assert.deepEqual(await loadAdminTrail(request), []);
   assert.deepEqual(calls, ['/admin/users?page=1&page_size=100', '/admin/users?page=2&page_size=100', '/admin/audit-trail?page=1&page_size=100']);
   await assert.rejects(loadAdminTrail(async <T,>() => ({ data: null }) as T), /kontrak/);
+});
+
+test('server account security becomes the R28 admin read model; unknown failed logins stay unknown', async () => {
+  const paths: string[] = [];
+  const request = async <T,>(path: string) => {
+    paths.push(path);
+    return { data: {
+      akun: [{ pengguna_id: 1, username: 'admin', mfa_aktif: true, gagal_login: null, terkunci: false }],
+      login: [{ id: 1, pengguna_id: 1, waktu: '2026-12-04T07:07:27.773245+00:00', berhasil: true, ip_address: null }],
+      backup: [{ id: 2, paket_id: 14, media: 'Cloud', lokasi: 'Bucket A', waktu: '2026-12-01T00:00:00', berhasil: false }],
+    } } as T;
+  };
+  const model = await loadAdminSecurity(request);
+  assert.deepEqual(paths, ['/admin/keamanan-akun']);
+  assert.deepEqual(model.accounts, [{ id: '1', username: 'admin', mfaActive: true, failedLogins: null, locked: false }]);
+  assert.deepEqual(model.logins, [{ id: '1', userId: '1', waktu: '2026-12-04T07:07:27.773245+00:00', berhasil: true, ipAddress: 'Tidak tercatat' }]);
+  assert.deepEqual(model.backups, [{ id: '2', packageId: '14', media: 'Cloud', lokasi: 'Bucket A', waktu: '2026-12-01T00:00:00', berhasil: false }]);
+  await assert.rejects(loadAdminSecurity(async <T,>() => ({ data: { akun: [] } }) as T), /kontrak/);
 });

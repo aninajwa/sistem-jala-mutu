@@ -1,5 +1,5 @@
 /** Read-only DTO for the ERD 07b security and backup screens. No credentials. */
-export type SecurityAccount={id:string;username:string;mfaActive:boolean;failedLogins:number;locked:boolean};
+export type SecurityAccount={id:string;username:string;mfaActive:boolean;failedLogins:number|null;locked:boolean};
 export type LoginRecord={id:string;userId:string;waktu:string;berhasil:boolean;ipAddress:string};
 export type BackupRecord={id:string;packageId:string;media:string;lokasi:string;waktu:string;berhasil:boolean};
 export type AdminReadModel={accounts:SecurityAccount[];logins:LoginRecord[];backups:BackupRecord[]};

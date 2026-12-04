@@ -18,8 +18,8 @@ import {
   registryRows,
   activeMasterRows,
 } from "../admin/masterRegistry";
-import { ADMIN_READ_FIXTURE_KEY, parseAdminReadModel } from "../admin/adminReadModel";
-import { adminTrailRecords, adminUserRows, loadAdminTrail, loadAdminUsers, type ServerAdminUser, type ServerTrailRow } from "./serverAdmin";
+import { ADMIN_READ_FIXTURE_KEY, parseAdminReadModel, type AdminReadModel } from "../admin/adminReadModel";
+import { adminTrailRecords, adminUserRows, loadAdminSecurity, loadAdminTrail, loadAdminUsers, type ServerAdminUser, type ServerTrailRow } from "./serverAdmin";
 import { validateAssignmentConsistency, proposalBalaiLookup, proposalBalaiAliasError } from "../admin/assignmentConsistency";
 import { moduleAreas, moduleAccess } from "../admin/moduleAccess";
 import type { PageProps } from "../types";
@@ -55,18 +55,22 @@ export default function AuditPage(p: PageProps & { server?: boolean }) {
   const [serverUsers, setServerUsers] = useState<ServerAdminUser[] | null>(null);
   const [serverTrail, setServerTrail] = useState<ServerTrailRow[] | null>(null);
   const [serverError, setServerError] = useState("");
+  const [serverSecurity, setServerSecurity] = useState<AdminReadModel | null>(null);
   useEffect(() => {
     if (!server) return;
     let live = true;
     const fail = (cause: unknown) => { if (live) setServerError(cause instanceof Error ? cause.message : "Data administrasi gagal dimuat."); };
     loadAdminUsers().then(rows => { if (live) setServerUsers(rows); }, fail);
     loadAdminTrail().then(rows => { if (live) setServerTrail(rows); }, fail);
+    loadAdminSecurity().then(model => { if (live) setServerSecurity(model); }, fail);
     return () => { live = false; };
   }, [server]);
   const selected =
     subpages.find((tab) => tab.id === p.activeTab)?.id ?? "Pengguna";
   const [selectedRole, setSelectedRole] = useState<AdminAccessRole>("Admin");
-  const [adminRead] = useState(()=>{try{return import.meta.env.DEV && import.meta.env.VITE_ADMIN_FIXTURE === "true" ? parseAdminReadModel(sessionStorage.getItem(ADMIN_READ_FIXTURE_KEY)) : null;}catch{return null;}});
+  const [fixtureRead] = useState(()=>{try{return import.meta.env.DEV && import.meta.env.VITE_ADMIN_FIXTURE === "true" ? parseAdminReadModel(sessionStorage.getItem(ADMIN_READ_FIXTURE_KEY)) : null;}catch{return null;}});
+  // Logged in: account security and backups from the server; the dev fixture only in demo mode.
+  const adminRead = server ? serverSecurity : fixtureRead;
   const [backupQuery,setBackupQuery]=useState("");
   const [loginResult,setLoginResult]=useState("");
   const [securityQuery,setSecurityQuery]=useState("");
@@ -279,7 +283,7 @@ export default function AuditPage(p: PageProps & { server?: boolean }) {
         detail={selected === "Pengguna" ? "Kelola usulan identitas dan penugasan pengguna." : selected === "Hak akses" ? "Kewenangan baca, tulis dan setujui per modul." : selected === "Jejak aktivitas" ? "Telusuri rekaman aktivitas pengguna." : selected === "Keamanan akun" ? "Status keamanan dan riwayat login." : "Riwayat pencadangan data paket."}
       />
 
-      {adminRead && <p className="subtle">Data uji administrasi</p>}
+      {!server && adminRead && <p className="subtle">Data uji administrasi</p>}
       {serverError && <div className="notice" role="alert" data-testid="admin-server-error">{serverError}</div>}
       {selected === "Pengguna" && (
         <>
@@ -781,7 +785,7 @@ export default function AuditPage(p: PageProps & { server?: boolean }) {
       {selected === "Keamanan akun" && <>
       <Section title="Status keamanan pengguna" icon={ShieldCheck}>
         <div className="panel-body"><div className="field"><label htmlFor="admin-security-query">Cari pengguna</label><input id="admin-security-query" value={securityQuery} onChange={e=>setSecurityQuery(e.target.value)} placeholder="Username atau identitas pengguna"/></div></div>
-        <div className="table-wrap"><table><thead><tr><th>Pengguna</th><th>MFA</th><th>Gagal login</th><th>Penguncian</th></tr></thead><tbody>{securityRows.map(a=><tr key={a.id}><td>{a.username}</td><td>{a.mfaActive?"Aktif":"Tidak aktif"}</td><td>{a.failedLogins}</td><td>{a.locked?"Terkunci":"Tidak terkunci"}</td></tr>)}{!securityRows.length&&<tr><td colSpan={4} className="empty">{adminRead?"Tidak ada akun yang cocok":"Status keamanan akun belum tersedia."}</td></tr>}</tbody></table></div>
+        <div className="table-wrap"><table><thead><tr><th>Pengguna</th><th>MFA</th><th>Gagal login</th><th>Penguncian</th></tr></thead><tbody>{securityRows.map(a=><tr key={a.id}><td>{a.username}</td><td>{a.mfaActive?"Aktif":"Tidak aktif"}</td><td>{a.failedLogins ?? "Tidak tercatat"}</td><td>{a.locked?"Terkunci":"Tidak terkunci"}</td></tr>)}{!securityRows.length&&<tr><td colSpan={4} className="empty">{adminRead?"Tidak ada akun yang cocok":"Status keamanan akun belum tersedia."}</td></tr>}</tbody></table></div>
       </Section>
       <Section title="Riwayat login" icon={ShieldCheck}>
         <div className="panel-body"><div className="field" style={{maxWidth:260}}><label htmlFor="admin-login-result">Hasil login</label><select id="admin-login-result" value={loginResult} onChange={e=>setLoginResult(e.target.value)}><option value="">Semua hasil</option><option value="true">Berhasil</option><option value="false">Gagal</option></select></div></div>
