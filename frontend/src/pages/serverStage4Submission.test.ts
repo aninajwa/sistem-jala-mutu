@@ -46,7 +46,7 @@ test('a provider edit sends its fields, the stored ones and the server answers; 
   assert.equal(submissionActions(prev, { ...prev }), null);
 });
 
-test('a PIC staged review sends the staged form; readiness, VALID and LRS cases are refused', () => {
+test('a PIC staged review sends the staged form; VALID and LRS cases are refused, readiness goes to the server', () => {
   memory.clear();
   const prev = applyServerSubmission(base('PIC Balai / Pengguna Jasa'), server);
   writeLocal(stagedKey, { q: 'Tidak' });
@@ -55,7 +55,8 @@ test('a PIC staged review sends the staged form; readiness, VALID and LRS cases 
   assert.equal(action.data.stagedReviews?.IRI?.decision, 'Temuan');
   assert.deepEqual(action.jawaban, { 'IRI:staged': { q: 'Tidak' } });
   const provider = applyServerSubmission(base(), server);
-  assert.throws(() => submissionActions(provider, { ...provider, submission: { ...provider.submission, localReadinessConfirmed: true } }), /Audit Tingkat 1/);
+  const ready = submissionActions(provider, { ...provider, submission: { ...provider.submission, localReadinessConfirmed: true } })!;
+  assert.equal(ready[0].data.localReadinessConfirmed, true, 'the server checks Audit Tingkat 1');
   assert.throws(() => submissionActions(provider, { ...provider, submission: { ...provider.submission, validationStatus: 'VALID' } }), /sistem sumber/);
   assert.throws(() => submissionActions(provider, { ...provider, submission: { ...provider.submission, topologyErrors: 2 }, corrections: [{ id: 'K' } as never] }), /koreksi/);
 });

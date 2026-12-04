@@ -2,7 +2,8 @@
  * Tahap 4 "Penyiapan data & gerbang RNI/LRS" journey against the real backend, driven by the commits the R28 screen
  * makes (Stage4DataPreparationWorkspace updateSubmission -> applySubmissionEdit) and the wiring usePackageStore uses
  * (serverActions + re-read): Penyedia prepares the data package, LRS gate and quality documents; PIC fills the V&V
- * bertahap form and review. Cross-role writes, VALID, readiness confirmation and stale versions must be refused.
+ * bertahap form and review. Cross-role writes, VALID, readiness confirmation without a passed Audit Tingkat 1
+ * (checked by the server) and stale versions must be refused.
  *
  * Run: JM_PROVIDER_EMAIL/PASSWORD, JM_PIC_EMAIL/PASSWORD and JM_JOURNEY_PAKET_ID (a test package whose R28 Tahap 2
  * approval is effective) in env, backend on :5000 with STAGE4_R28_PENYERAHAN_RPC=true, then npm run verify:server-stage4
@@ -120,11 +121,8 @@ await step('Penyedia menyiapkan paket data dan gerbang RNI/LRS -> tersimpan dan 
 await step('Penyedia tidak bisa mengisi review V&V bertahap, VALID atau konfirmasi kesiapan', async () => {
   await forged(provider, { stagedReviews: { IRI: { decision: 'Sesuai', note: 'palsu', reviewedAt: today } } }, /403|tidak berwenang/);
   await forged(provider, { validationStatus: 'VALID' }, /403|sistem sumber/);
+  // Tahap 4 data just changed, so Audit Tingkat 1 is not passed (or is under review): the server refuses readiness.
   await forged(provider, { localReadinessConfirmed: true }, /4\d\d|Audit Tingkat 1/);
-  const previous = { ...provider.state };
-  try { serverActions(previous, applySubmissionEdit(previous, { localReadinessConfirmed: true, targetSystems: ['SMD Jalan'], validationMessage: 'x' }), answers); }
-  catch (error) { expect(/Audit Tingkat 1/.test(String(error)), String(error)); return; }
-  throw new Error('layar mengirim konfirmasi kesiapan');
 });
 const pciManual = (state: OperationalWorkflowState) => state.productionTests.PCI.pciManual !== false;
 const stagedDone = (state: OperationalWorkflowState) => state.project.surveyTypes.every(type =>
@@ -140,9 +138,9 @@ await step('PIC mengisi form V&V bertahap (tersimpan otomatis) atau review Sesua
       // R28 keeps this form in the browser; usePackageStore saves it on SOURCE_FORM_CHANGED via stagedFormActions.
       writeLocal(sourceDocumentKey(PAKET!, document.id), fillSourceForm(document, pic.state.project));
       const actions = stagedFormActions({ ...pic.state, role: pic.role });
-      expect(Boolean(actions), `form ${type} tidak menghasilkan simpanan`);
-      await runSubmissionActions(PAKET!, actions!, pic.request);
-      await reload(pic);
+      // null: the server already holds these answers (a rerun fills the same form).
+      if (actions) { await runSubmissionActions(PAKET!, actions, pic.request); await reload(pic); }
+      expect(Boolean(pic.state.serverSubmission!.answers[`${type}:staged`]), `form ${type} tidak tersimpan di server`);
       continue;
     }
     const review = pic.state.submission.stagedReviews?.[type] ?? { decision: 'Belum Diperiksa' as const, note: '', reviewedAt: '' };
@@ -156,7 +154,7 @@ await step('Versi basi ditolak (PT409)', async () => {
   await reload(provider);
   await forged(provider, { videoLink: 'basi' }, /409/, provider.state.serverSubmission!.version - 1);
 });
-await step('Kesiapan penyerahan: hanya menunggu Audit Tingkat 1', async () => {
+await step('Kesiapan penyerahan belum siap tanpa Audit Tingkat 1 yang lulus', async () => {
   // Another browser: drop the local staged forms so only the server copy can fill them.
   for (const type of provider.state.project.surveyTypes) {
     const document = sourceDocument(type, 'staged', pciManual(provider.state));
@@ -167,7 +165,7 @@ await step('Kesiapan penyerahan: hanya menunggu Audit Tingkat 1', async () => {
   expect(!readiness.ready, 'penyerahan siap tanpa audit');
   expect(evaluateLrsGate(provider.state.submission, today).passed, 'gerbang RNI/LRS tidak lulus setelah dibaca ulang');
   expect(stagedDone(provider.state), 'V&V bertahap PIC tidak terbaca Penyedia');
-  console.log(`     Audit Tingkat 1: ${provider.state.audits[0]?.status} (Tahap 5 belum tersambung)`);
+  console.log(`     Audit Tingkat 1: ${provider.state.audits[0]?.status} ${provider.state.audits[0]?.requiresReview ? '(perlu diperiksa ulang)' : ''}`);
 });
 
 console.log(failures ? `\n${failures} langkah gagal.` : '\nSemua langkah Tahap 4 lulus.');
