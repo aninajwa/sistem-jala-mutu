@@ -119,7 +119,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   // Server mode: read the wired stages (Tahap 0, Tahap 1 penugasan + pemeriksaan, Tahap 2 produksi) of the package on screen once; saves reload them.
   const shownServerPackage = authenticatedRole && packageStore.packages[workflow.project.id] ? workflow : null;
   const shownId = shownServerPackage?.project.id ?? null;
-  const shownLoaded = Boolean(shownServerPackage?.serverPreparation && shownServerPackage.serverCalibration && shownServerPackage.serverStage1Review && shownServerPackage.serverStage2Production && shownServerPackage.serverDaily);
+  const shownLoaded = Boolean(shownServerPackage?.serverPreparation && shownServerPackage.serverCalibration && shownServerPackage.serverStage1Review && shownServerPackage.serverStage2Production && shownServerPackage.serverDaily && shownServerPackage.serverVerval);
   useEffect(() => {
     if (!shownId || shownLoaded) return;
     const controller = new AbortController();
