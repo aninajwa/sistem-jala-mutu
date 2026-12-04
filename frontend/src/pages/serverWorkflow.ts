@@ -8,6 +8,7 @@ import {
 } from './serverStage1Review';
 import { blankSubmission, loadServerSubmission, runSubmissionActions, submissionActions, type SubmissionAction } from './serverStage4Submission';
 import { auditActions, blankAudits, loadServerAudit, runAuditActions, type AuditAction } from './serverStage5Audit';
+import { acceptanceActions, blankAcceptance, loadServerAcceptance, runAcceptanceActions, type AcceptanceAction } from './serverStage6Acceptance';
 import { blankCycle, loadServerVerval, runVervalActions, vervalActions, type VervalAction } from './serverStage3Periodic';
 import { dailyActions, loadServerDaily, loadServerRoutes, runDailyActions, type DailyAction } from './serverStage3Daily';
 import { applyServerStage2Production, loadServerStage2Production, runStage2ProductionActions, stage2ProductionActions, type Stage2ProductionAction } from './serverStage2Production';
@@ -20,13 +21,14 @@ export type ServerActions =
   | { stage: 'daily'; actions: DailyAction[] }
   | { stage: 'verval'; actions: VervalAction[] }
   | { stage: 'submission'; actions: SubmissionAction[] }
-  | { stage: 'audit'; actions: AuditAction[] };
+  | { stage: 'audit'; actions: AuditAction[] }
+  | { stage: 'acceptance'; actions: AcceptanceAction[] };
 
 type Part = {
   label: string;
   load: (state: OperationalWorkflowState, signal: AbortSignal | undefined, request: ApiRequest | undefined, answers: AnswerStore) => Promise<OperationalWorkflowState>;
   /** Server marker that enables this part's writes; dropped when the part fails, so writes stay "belum tersambung". */
-  marker?: 'serverPreparation' | 'serverCalibration' | 'serverStage1Review' | 'serverStage2Production' | 'serverRoutes' | 'serverDaily' | 'serverVerval' | 'serverSubmission' | 'serverAudit';
+  marker?: 'serverPreparation' | 'serverCalibration' | 'serverStage1Review' | 'serverStage2Production' | 'serverRoutes' | 'serverDaily' | 'serverVerval' | 'serverSubmission' | 'serverAudit' | 'serverAcceptance';
   /** What to show when the part fails instead of local sample values. */
   empty?: (state: OperationalWorkflowState) => OperationalWorkflowState;
 };
@@ -45,6 +47,8 @@ const PARTS: Part[] = [
     empty: s => ({ ...s, submission: blankSubmission() }) },
   { label: 'Audit (Tahap 5)', load: (s, signal, request) => loadServerAudit(s, signal, request), marker: 'serverAudit',
     empty: s => ({ ...s, audits: blankAudits() }) },
+  { label: 'Penerimaan (Tahap 6)', load: (s, signal, request) => loadServerAcceptance(s, signal, request), marker: 'serverAcceptance',
+    empty: s => ({ ...s, acceptance: blankAcceptance() }) },
 ];
 
 /**
@@ -90,6 +94,8 @@ export function serverActions(prev: OperationalWorkflowState, next: OperationalW
   if (submission) return { stage: 'submission', actions: submission };
   const audit = auditActions(prev, next);
   if (audit) return { stage: 'audit', actions: audit };
+  const acceptance = acceptanceActions(prev, next);
+  if (acceptance) return { stage: 'acceptance', actions: acceptance };
   const daily = dailyActions(prev, next);
   if (daily) return { stage: 'daily', actions: daily };
   return null;
@@ -101,6 +107,7 @@ export function runServerActions(packageId: string, actions: ServerActions, requ
   if (actions.stage === 'calibrationReview') return runStage1ReviewActions(packageId, actions.actions, request);
   if (actions.stage === 'production') return runStage2ProductionActions(packageId, actions.actions, request);
   if (actions.stage === 'submission') return runSubmissionActions(packageId, actions.actions, request);
+  if (actions.stage === 'acceptance') return runAcceptanceActions(packageId, actions.actions, request);
   if (actions.stage === 'audit') return runAuditActions(packageId, actions.actions, request);
   if (actions.stage === 'verval') return runVervalActions(packageId, actions.actions, request);
   return runDailyActions(packageId, actions.actions, request);
