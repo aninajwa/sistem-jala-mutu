@@ -415,6 +415,8 @@ export type OperationalWorkflowState = {
   serverRoutes?: Record<string, number>;
   /** Server mode only: R28 daily-record versions per record id ("SESI-<sesi_id>"; 0 = legacy session without R28 fields). */
   serverDaily?: { versions: Record<string, number> };
+  /** Tahap 3B R28 server state per period (versions, status, stored fields and form answers). */
+  serverVerval?: { scheduleVersion: number; versions: Record<string, number>; statuses: Record<string, string>; answers: Record<string, Record<string, Record<string, string>>>; fields: Record<string, string[]> };
   balaiDecisionHistory?: Array<{stage:'Tahap 0'|'Tahap 2'|'Tahap 6'; recordedAt:string; actor:WorkflowRole; previousDecision:string; decision:string; previousNote:string; note:string; previousReference?:string; reference?:string}>;
   pciMethodDrafts?: Partial<Record<"manual" | "ai", ProductionTest>>;
   flowContractVersion?: number;
