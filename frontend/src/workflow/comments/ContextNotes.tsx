@@ -4,22 +4,8 @@ import { readLocal, writeLocal } from "../repository/localPersistence";
 import type { Principal } from "../repository/contracts";
 import type { OperationalWorkflowState } from "../model";
 import { noteAuthoringPolicy, type NoteContext } from "./noteAuthoringPolicy";
-
-type Note = {
-  id: string;
-  authorId: string;
-  authorLabel: string;
-  recipientId: string;
-  recordedAt: string;
-  text: string;
-  objectRef?: string;
-  notePhase?: "awal" | "hasil";
-  readAt?: string;
-  editedAt?: string;
-  withdrawnAt?: string;
-  withdrawnReason?: string;
-  history?: Array<{ action: "edit" | "withdraw"; at: string; priorText: string; reason?: string }>;
-};
+import { contextNotesFor, serverNoteContext, type ContextNote as Note } from "../../pages/serverContextNotes";
+import { useServerNotes } from "./useServerNotes";
 
 export function ContextNotes({ state, principal, recipient, context = "audit2" }: {
   state: OperationalWorkflowState;
@@ -27,7 +13,10 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
   recipient: Principal;
   context?: NoteContext;
 }) {
-  const [notes, setNotes] = useState<Note[]>([]);
+  const [localNotes, setNotes] = useState<Note[]>([]);
+  // Logged-in users read and write these notes on the server (/paket/:id/catatan); demo users keep R28's local store.
+  const server = principal.source === "server";
+  const serverTarget = serverNoteContext(context, state.activeCyclePeriod ?? 1);
   const [draft, setDraft] = useState("");
   const [objectRef, setObjectRef] = useState(
     context === "stage1" ? "Bukti kalibrasi" :
@@ -53,9 +42,11 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
   const directorate = principal.role === "Direktorat / Pusat";
   const provider = principal.role === "Penyedia Jasa / Ketua Tim";
   const balai = principal.role === "PIC Balai / Pengguna Jasa";
-  const eligible = principal.source === "local-test"
-    && principal.packageIds.includes(state.project.id)
+  const eligible = (server ? serverTarget !== null
+    : principal.source === "local-test" && principal.packageIds.includes(state.project.id))
     && (directorate || provider || balai);
+  const remote = useServerNotes(state.project.id, server && eligible);
+  const notes = server ? (remote.data ? contextNotesFor(remote.data, context, state.activeCyclePeriod ?? 1, principal.id) : []) : localNotes;
   const hasResult = context === "stage0"
     ? state.project.preparation.reportApproval !== "Draft"
     : context === "stage1" ? state.calibrations.length > 0
@@ -65,14 +56,15 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
     : ["Lulus", "Ditolak", "Klarifikasi"].includes(state.audits[1].status);
   const authoring = noteAuthoringPolicy({
     context, role: principal.role, eligible, hasResult,
-    recipientEligible: recipient.source === "local-test" && recipient.packageIds.includes(state.project.id),
+    // The server checks package access of the writer and the recipient role.
+    recipientEligible: server || (recipient.source === "local-test" && recipient.packageIds.includes(state.project.id)),
     hasDailyRecord: state.dailyRecords.length > 0,
   });
   const authorAllowed = context === "stage3a-field" ? balai : directorate;
   const { canWrite } = authoring;
 
   useEffect(() => {
-    if (!eligible) return;
+    if (!eligible || server) return;
     const refresh = () => setNotes(readLocal<Note[]>(key, []));
     const onStorage = (event: StorageEvent) => {
       if (event.key === key || event.key === null) refresh();
@@ -80,11 +72,12 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
     refresh();
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [eligible, key]);
+  }, [eligible, server, key]);
 
   if (!eligible) return null;
   // Balai can inspect contextual notes but cannot author or edit them.
-  const visible = notes.filter((note) =>
+  // On the server, the RPC already returns only the notes this account may see.
+  const visible = server ? notes : notes.filter((note) =>
     balai || (context === "stage3a-field" && directorate) ||
     note.authorId === principal.id || note.recipientId === principal.id
   );
@@ -118,6 +111,7 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
       return;
     }
     if (value === note.text) { setEditingId(null); return; }
+    if (server) { void remote.run({ kind: "edit", id: note.id, teks: value }).then(ok => { if (ok) setEditingId(null); }); return; }
     if (persist(current => current.map(entry =>
       entry.id === note.id && entry.authorId === principal.id && !entry.withdrawnAt
         ? { ...entry, text: value, readAt: undefined, editedAt: new Date().toISOString(), history: [
@@ -133,6 +127,7 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
     if (reason === null) return;
     if (!reason.trim()) { setError("Alasan penarikan wajib diisi."); return; }
     if (!window.confirm("Tarik catatan ini? Riwayatnya tetap tersimpan.")) return;
+    if (server) { void remote.run({ kind: "withdraw", id: note.id, alasan: reason.trim() }); return; }
     persist(current => current.map(entry =>
       entry.id === note.id && entry.authorId === principal.id && !entry.withdrawnAt
         ? { ...entry, withdrawnAt: new Date().toISOString(), withdrawnReason: reason.trim(), history: [
@@ -147,6 +142,12 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
     const value = draft.trim();
     if (!canWrite || !value || value.length > 2000 ||
       (authoring.needsRecord && !state.dailyRecords.some(r => r.id === selectedRef))) return;
+    if (server && serverTarget) {
+      void remote.run({ kind: "write", body: { ...serverTarget, peran_penerima: "penyedia_jasa", fase: authoring.preliminary ? "awal" : "hasil", teks: value,
+        objek: context === "stage0" || context === "stage1" || context === "stage3a" || context === "stage3a-field" ? selectedRef || (context === "stage3a" ? "Catatan awal tahap 3A" : "") : "" } })
+        .then(ok => { if (ok) setDraft(""); });
+      return;
+    }
     if (persist((current) => [...current, {
       id: crypto.randomUUID(),
       authorId: principal.id,
@@ -161,7 +162,7 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
 
   return (
     <section className="v2-note-entry" aria-label={context === "stage3a-field" ? "Catatan pengawasan lapangan Balai" : "Catatan Direktorat"}>
-      <button type="button" className="wf-button" onClick={() => dialog.current?.showModal()}>
+      <button type="button" className="wf-button" onClick={() => { if (server) void remote.run({ kind: "read" }); dialog.current?.showModal(); }}>
         <MessageSquare size={16} aria-hidden="true" />
         {context === "stage3a-field" ? "Catatan Pengawasan Lapangan" : "Catatan Direktorat"}{unread ? ` · ${unread}` : ""}
       </button>
@@ -179,7 +180,7 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
           </section>
         )}
 
-        {error && <p role="alert">{error}</p>}
+        {(error || remote.error) && <p role="alert">{error || remote.error}</p>}
         {authoring.preliminary && <p className="v2-note-empty">Catatan pengawasan awal. Belum ada hasil tahap yang dapat dinilai; catatan ini bukan pemeriksaan atau persetujuan.</p>}
         {visible.length === 0 && <p className="v2-note-empty">Belum ada catatan tambahan pada tahap ini.</p>}
         {!canWrite && directorate && (context === "stage0" || context === "stage1" || context === "stage3b" || context === "stage4") && (
@@ -208,7 +209,7 @@ export function ContextNotes({ state, principal, recipient, context = "audit2" }
                 {note.history.map((item, index) => <p key={index}><time dateTime={item.at}>{new Date(item.at).toLocaleString("id-ID")}</time> · {item.action === "edit" ? "Sebelum diedit" : "Penarikan"}: {item.priorText}</p>)}
               </details>}
               {note.recipientId === principal.id && !note.readAt && (
-                <button type="button" className="wf-button" onClick={() => persist((current) => current.map((entry) =>
+                <button type="button" className="wf-button" onClick={() => server ? void remote.run({ kind: "markRead", id: note.id }) : persist((current) => current.map((entry) =>
                   entry.id === note.id && entry.recipientId === principal.id && !entry.readAt
                     ? { ...entry, readAt: new Date().toISOString() }
                     : entry
