@@ -181,6 +181,13 @@ await step('PIC: Pemeriksaan Bersama dan review Sesuai; versi basi ditolak', asy
   try { await runServerActions(PAKET!, actions!, pic.request); } catch (error) { expect(/409/.test(String(error)), String(error)); return; }
   throw new Error('server menerima versi basi');
 });
+await step('PIC: bukti uji lokasi akhir, alat tidak berubah, validasi periode akhir', async () => {
+  // R28 Tahap 5 starts only with this evidence (fieldReadiness); it is locked once the BA is recorded.
+  await save(pic, 'Catat pemeriksaan Pengguna Jasa dan bukti akhir periode', pic.state.project.packageName,
+    s => applyCycleEdit(s, { finalValidationLocation: `UJIAN-LOKASI-AKHIR-${stamp}`, finalToolUnchanged: true }));
+  await save(pic, 'Validasi akhir periode', pic.state.project.packageName, s => applyCycleEdit(s, { finalPeriodValidation: true }));
+  expect(pic.state.cycle.finalPeriodValidation && pic.state.cycle.finalToolUnchanged === true, 'bukti akhir periode tidak tersimpan');
+});
 await step('PIC "Catat BA verval Balai 14 hari" -> DITERIMA', async () => {
   const blockers = periodicBaBlockers(pic.state, BA);
   expect(blockers.length === 0, `R28 belum mengizinkan BA: ${blockers.join(' | ')}`);

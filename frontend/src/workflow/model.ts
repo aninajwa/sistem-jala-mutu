@@ -418,6 +418,7 @@ export type OperationalWorkflowState = {
   /** Tahap 3B R28 server state per period (versions, status, stored fields and form answers). */
   /** Tahap 4 R28 server state (version, stored fields, staged form answers). */
   serverSubmission?: { version: number; fields: string[]; answers: Record<string, Record<string, string>> };
+  serverAudit?: { versions: Record<number, number>; answers: Record<number, Record<string, Record<string, string>>> };
   serverVerval?: { scheduleVersion: number; versions: Record<string, number>; statuses: Record<string, string>; answers: Record<string, Record<string, Record<string, string>>>; fields: Record<string, string[]> };
   balaiDecisionHistory?: Array<{stage:'Tahap 0'|'Tahap 2'|'Tahap 6'; recordedAt:string; actor:WorkflowRole; previousDecision:string; decision:string; previousNote:string; note:string; previousReference?:string; reference?:string}>;
   pciMethodDrafts?: Partial<Record<"manual" | "ai", ProductionTest>>;

@@ -1,0 +1,118 @@
+/**
+ * Server adapter for R28 Tahap 5 "Audit tingkat 1-3". Each level (R28 AuditLevel) and the answers of its audit source
+ * forms come from /paket/:id/tahap5-r28; a commit saves the active role's own level (Tingkat 1 Penyedia, Tingkat 2 PIC).
+ * The Penyedia may only answer an open Tingkat 2 clarification. Flags R28 sets on other levels (requiresReview) are
+ * set again by the server. Not wired: Tingkat 3 (Direktorat) and Ditolak (opens correction cases).
+ */
+import { apiRequest } from '../auth/client';
+import type { AuditLevel, OperationalWorkflowState, SurveyType } from '../workflow/model';
+import { readLocal, writeLocal } from '../workflow/repository/localPersistence';
+import { SOURCE_FORM_CHANGED } from '../workflow/repository/workflowReconciliation';
+import { sourceDocument, sourceDocumentKey } from '../workflow/sourceDocumentModel';
+import type { ApiRequest } from './serverPreparation';
+
+type Answers = Record<string, Record<string, string>>;
+type Level = 1 | 2 | 3;
+export type ServerAuditLevel = { tingkat: Level; data: AuditLevel; jawaban: Answers; versi: number };
+export type ServerAudit = { tingkat: ServerAuditLevel[] };
+export type AuditAction = { tingkat: 1 | 2; expected_version: number; data: AuditLevel; jawaban: Answers };
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const blankLevel = (level: Level): AuditLevel => ({ level, status: 'Belum Dimulai', sampleIds: [], decisionNote: '', baNumber: '', bridgeTrustScore: 0 });
+/** No audit started (never the demo values). */
+export const blankAudits = (): OperationalWorkflowState['audits'] => [blankLevel(1), blankLevel(2), blankLevel(3)];
+
+const ownLevel = (role: OperationalWorkflowState['role']): 1 | 2 | null =>
+  role === 'Penyedia Jasa / Ketua Tim' ? 1 : role === 'PIC Balai / Pengguna Jasa' ? 2 : null;
+
+function formKey(state: OperationalWorkflowState, type: SurveyType, level: Level) {
+  const document = sourceDocument(type, 'audit', state.productionTests.PCI.pciManual !== false);
+  return document ? sourceDocumentKey(`${state.project.id}::audit-${level}`, document.id) : null;
+}
+
+export function applyServerAudit(state: OperationalWorkflowState, data: ServerAudit): OperationalWorkflowState {
+  const audits = blankAudits();
+  const versions: Record<number, number> = {}, answers: Record<number, Answers> = {};
+  let changedForms = false;
+  for (const row of data.tingkat) {
+    audits[row.tingkat - 1] = { ...blankLevel(row.tingkat), ...row.data, level: row.tingkat };
+    versions[row.tingkat] = row.versi;
+    answers[row.tingkat] = row.jawaban;
+    for (const [entry, values] of Object.entries(row.jawaban)) {
+      const key = formKey(state, entry.split(':')[0] as SurveyType, row.tingkat);
+      if (!key) continue;
+      const marker = `${key}:server-versi`;
+      if (readLocal<number>(marker, 0) >= row.versi) continue; // keep this browser's newer draft
+      writeLocal(key, values);
+      writeLocal(marker, row.versi);
+      changedForms = true;
+    }
+  }
+  if (changedForms && typeof window !== 'undefined') window.dispatchEvent(new Event(SOURCE_FORM_CHANGED));
+  return { ...state, audits, serverAudit: { versions, answers } };
+}
+
+/** The level's stored answers overlaid with this browser's audit forms. */
+function answersToSend(state: OperationalWorkflowState, level: 1 | 2): Answers {
+  const jawaban: Answers = { ...(state.serverAudit?.answers[level] ?? {}) };
+  for (const type of state.project.surveyTypes) {
+    const key = formKey(state, type, level);
+    if (!key) continue;
+    const values = readLocal<Record<string, string>>(key, {});
+    if (Object.keys(values).length) jawaban[`${type}:audit`] = values; else delete jawaban[`${type}:audit`];
+  }
+  return jawaban;
+}
+
+/** R28 Tahap 5 commits as saves of the role's own level; null when no audit changed. */
+export function auditActions(prev: OperationalWorkflowState, next: OperationalWorkflowState): AuditAction[] | null {
+  const meta = prev.serverAudit;
+  if (!meta || same(prev.audits, next.audits)) return null;
+  if (!same(prev.corrections, next.corrections) || next.audits.some((audit, i) => audit.status === 'Ditolak' && prev.audits[i].status !== 'Ditolak')) {
+    throw new Error('Penolakan audit membuka kasus koreksi yang belum tersambung ke server.');
+  }
+  const own = ownLevel(prev.role);
+  if (!own) throw new Error('Audit Tingkat 3 (Direktorat) belum tersambung ke server.');
+  if (own === 2 && !same(prev.audits[2], next.audits[2]) && next.audits[2].status !== prev.audits[2].status) {
+    throw new Error('Audit Tingkat 3 (Direktorat) belum tersambung ke server.');
+  }
+  const actions: AuditAction[] = [];
+  if (!same(prev.audits[own - 1], next.audits[own - 1])) {
+    actions.push({ tingkat: own, expected_version: meta.versions[own] ?? 0, data: plain(next.audits[own - 1]), jawaban: answersToSend(next, own) });
+  }
+  // R28 checks the response (respondAuditClarification); the server checks that only the last response was added.
+  const before = prev.audits[1].clarifications ?? [], after = next.audits[1].clarifications ?? [];
+  if (own === 1 && after.length && after.length === before.length && !before.at(-1)?.response && after.at(-1)?.response) {
+    actions.push({ tingkat: 2, expected_version: meta.versions[2] ?? 0,
+      data: plain({ ...prev.audits[1], clarifications: next.audits[1].clarifications }), jawaban: meta.answers[2] ?? {} });
+  }
+  return actions.length ? actions : null;
+}
+
+/**
+ * R28 commits audit form answers only when a passed level must be re-checked. For the auditor this builds the save of
+ * the answers with the level unchanged; null when they match the server.
+ */
+export function auditFormActions(state: OperationalWorkflowState): AuditAction[] | null {
+  const meta = state.serverAudit, own = ownLevel(state.role);
+  if (!meta || !own) return null;
+  const jawaban = answersToSend(state, own);
+  const sorted = (answers: Answers) => Object.keys(answers).sort().map(type => [type, Object.keys(answers[type]).sort().map(k => [k, answers[type][k]])]);
+  if (same(sorted(jawaban), sorted(meta.answers[own] ?? {}))) return null;
+  return [{ tingkat: own, expected_version: meta.versions[own] ?? 0, data: plain(state.audits[own - 1]), jawaban }];
+}
+
+const browserRequest: ApiRequest = (path, init) => apiRequest(path, init);
+
+export async function loadServerAudit(state: OperationalWorkflowState, signal?: AbortSignal, request: ApiRequest = browserRequest) {
+  const result = await request<{ data: ServerAudit }>(`/paket/${state.project.id}/tahap5-r28`, { signal });
+  if (!result.data || !Array.isArray(result.data.tingkat)) throw new Error('Respons audit dari server tidak sesuai kontrak.');
+  return applyServerAudit(state, result.data);
+}
+
+export async function runAuditActions(packageId: string, actions: AuditAction[], request: ApiRequest = browserRequest) {
+  for (const { tingkat, ...body } of actions) {
+    await request(`/paket/${packageId}/tahap5-r28/${tingkat}`, { method: 'PUT', body: JSON.stringify(body) });
+  }
+}

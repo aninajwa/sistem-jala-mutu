@@ -28,7 +28,11 @@ app.use(
   }),
 );
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173" }));
-app.use(express.json({ limit: "100kb" }));
+// R28 audit levels keep every sample unit and decision snapshot (simpan_audit_r28 caps one level at 1 MB).
+const auditLevelBody = express.json({ limit: "1mb" });
+const defaultBody = express.json({ limit: "100kb" });
+app.use((req, res, next) =>
+  (req.method === "PUT" && /^\/api\/paket\/\d+\/tahap5-r28\/[123]$/.test(req.path) ? auditLevelBody : defaultBody)(req, res, next));
 app.use(express.urlencoded({ extended: true }));
 
 // Any write by a user may change their review queue; drop their cached copy before handling it.
