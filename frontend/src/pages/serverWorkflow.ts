@@ -6,7 +6,7 @@ import {
   browserAnswerStore, loadServerStage1Review, runStage1ReviewActions, stage1ReviewActions,
   type AnswerStore, type Stage1ReviewAction,
 } from './serverStage1Review';
-import { loadServerStage2Production, runStage2ProductionActions, stage2ProductionActions, type Stage2ProductionAction } from './serverStage2Production';
+import { applyServerStage2Production, loadServerStage2Production, runStage2ProductionActions, stage2ProductionActions, type Stage2ProductionAction } from './serverStage2Production';
 
 export type ServerActions =
   | { stage: 'preparation'; actions: PreparationAction[] }
@@ -14,12 +14,48 @@ export type ServerActions =
   | { stage: 'calibrationReview'; actions: Stage1ReviewAction[] }
   | { stage: 'production'; actions: Stage2ProductionAction[] };
 
+type Part = {
+  label: string;
+  load: (state: OperationalWorkflowState, signal: AbortSignal | undefined, request: ApiRequest | undefined, answers: AnswerStore) => Promise<OperationalWorkflowState>;
+  /** Server marker that enables this part's writes; dropped when the part fails, so writes stay "belum tersambung". */
+  marker?: 'serverPreparation' | 'serverCalibration' | 'serverStage1Review' | 'serverStage2Production';
+  /** What to show when the part fails instead of local sample values. */
+  empty?: (state: OperationalWorkflowState) => OperationalWorkflowState;
+};
+const PARTS: Part[] = [
+  { label: 'Lingkup survei', load: (s, signal, request) => loadServerScope(s, signal, request) },
+  { label: 'Persiapan (Tahap 0)', load: (s, signal, request) => loadServerPreparation(s, signal, request), marker: 'serverPreparation' },
+  { label: 'Penugasan kalibrasi (Tahap 1)', load: (s, signal, request) => loadServerCalibration(s, signal, request), marker: 'serverCalibration' },
+  { label: 'Pemeriksaan kalibrasi (Tahap 1)', load: loadServerStage1Review, marker: 'serverStage1Review' },
+  { label: 'Validasi produksi (Tahap 2)', load: (s, signal, request) => loadServerStage2Production(s, signal, request), marker: 'serverStage2Production',
+    empty: s => applyServerStage2Production(s, { paket_id: 0, produksi: [], pengajuan: { status: 'DRAFT', versi: 0, catatan_penyedia: '', catatan_pic: '', nomor_ba: '', diajukan_pada: null, direview_pada: null, efektif: false } }) },
+];
+
+/**
+ * Reads every wired stage independently: a part that fails (gate off, server error) is listed in `issues`
+ * and loses its server marker; the parts that loaded still show. Only an abort stops the whole read.
+ */
+export async function loadServerWorkflowParts(state: OperationalWorkflowState, signal?: AbortSignal, request?: ApiRequest, answers: AnswerStore = browserAnswerStore) {
+  let current = state;
+  const issues: string[] = [];
+  for (const part of PARTS) {
+    try {
+      current = await part.load(current, signal, request, answers);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      issues.push(`${part.label}: ${error instanceof Error ? error.message : 'gagal dimuat'}`);
+      if (part.empty) current = part.empty(current);
+      if (part.marker) { const { [part.marker]: _dropped, ...rest } = current; current = rest; }
+    }
+  }
+  return { state: current, issues };
+}
+
+/** Strict read for scripts: any part that fails is an error. */
 export async function loadServerWorkflow(state: OperationalWorkflowState, signal?: AbortSignal, request?: ApiRequest, answers: AnswerStore = browserAnswerStore) {
-  const scoped = await loadServerScope(state, signal, request);
-  const prepared = await loadServerPreparation(scoped, signal, request);
-  const calibrated = await loadServerCalibration(prepared, signal, request);
-  const reviewed = await loadServerStage1Review(calibrated, signal, request, answers);
-  return loadServerStage2Production(reviewed, signal, request);
+  const { state: loaded, issues } = await loadServerWorkflowParts(state, signal, request, answers);
+  if (issues.length) throw new Error(issues.join(' · '));
+  return loaded;
 }
 
 /** Null when the commit touches nothing that is wired to the server. */
