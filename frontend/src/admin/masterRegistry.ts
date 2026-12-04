@@ -7,7 +7,7 @@ import {buildMasterReferences, displayMasterCode, type MasterCategory, type Mast
 
 export const MASTER_REGISTRY_KEY='jala-master-registry-v1';
 export type MasterEntry={id:string;category:MasterCategory;name:string;fields:Record<string,string>;createdAt:string;status?:'Aktif'|'Nonaktif'};
-export type MasterRow=MasterReference&{fields:Record<string,string>;recordState:'Referensi bawaan'|'Referensi lokal'|'Referensi lama';};
+export type MasterRow=MasterReference&{fields:Record<string,string>;recordState:'Referensi bawaan'|'Referensi lokal'|'Referensi lama'|'Referensi server';};
 export type FieldSpec={key:string;label:string;kind:'text'|'number'|'textarea'|'survey';required?:boolean;hint?:string};
 export const fieldSpecs:Record<MasterCategory,FieldSpec[]>={
  'Balai & wilayah':[
@@ -100,7 +100,7 @@ export function masterRegistryCsv(rows:readonly MasterRow[],surveyNames:Readonly
  const escape=(s:string)=>'"'+String(s).replace(/^[\s\uFEFF]*[=+@-]/u,v=>"'"+v).replace(/"/g,'""')+'"';
  const fields=[...new Set(rows.flatMap(r=>Object.keys(r.fields)))].sort();
  const header=['Kode Referensi','Nama','Kategori','Asal','Status referensi',...fields];
- return [header.map(escape).join(','),...rows.map(r=>[r.code,r.name,r.category,r.recordState==='Referensi bawaan'?'Bawaan sistem':r.recordState==='Referensi lokal'?'Ditambahkan':'Data sebelumnya',r.status,...fields.map(f=>f==='surveyId'?surveyNames.get(r.fields[f]??'')??r.fields[f]??'':r.fields[f]??'')].map(escape).join(','))].join('\r\n')+'\r\n';
+ return [header.map(escape).join(','),...rows.map(r=>[r.code,r.name,r.category,r.recordState==='Referensi bawaan'?'Bawaan sistem':r.recordState==='Referensi lokal'?'Ditambahkan':r.recordState==='Referensi server'?'Data server':'Data sebelumnya',r.status,...fields.map(f=>f==='surveyId'?surveyNames.get(r.fields[f]??'')??r.fields[f]??'':r.fields[f]??'')].map(escape).join(','))].join('\r\n')+'\r\n';
 }
 export function parseRegistry(raw:string|null):MasterEntry[]{
  try{

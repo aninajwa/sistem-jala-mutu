@@ -40,6 +40,7 @@ import {
 } from "../admin/masterRegistry";
 
 import { masterDisplaySections } from "../admin/masterPresentation";
+import { loadServerMaster, serverMasterRows } from "./serverMaster";
 
 const labels: Record<MasterCategory, string> = {
   "Balai & wilayah": "Balai & Wilayah",
@@ -66,7 +67,20 @@ const actionFor = (category: MasterCategory) =>
           ? "Tambah Jenis Survei"
           : "Tambah Parameter Uji";
 
-export default function MasterPage(p: PageProps) {
+/** server: logged in. References then come from the server (read-only); adding or changing them is not wired. */
+export default function MasterPage(p: PageProps & { server?: boolean }) {
+  const server = Boolean(p.server);
+  const [serverRows, setServerRows] = useState<MasterRow[] | null>(null);
+  const [serverError, setServerError] = useState("");
+  useEffect(() => {
+    if (!server) return;
+    let live = true;
+    loadServerMaster().then(
+      data => { if (live) setServerRows(serverMasterRows(data)); },
+      cause => { if (live) setServerError(cause instanceof Error ? cause.message : "Data Master gagal dimuat."); },
+    );
+    return () => { live = false; };
+  }, [server]);
   const area = areaFor(p.activeTab);
   const [sub, setSub] = useState<MasterCategory>("Jenis survei");
   const [query, setQuery] = useState("");
@@ -109,8 +123,8 @@ export default function MasterPage(p: PageProps) {
           ? "Personel"
           : "Alat survei";
   const storedRecords = useMemo(
-    () => registryRows(balais, surveiTypes, p.store.docs, entries),
-    [p.store.docs, entries],
+    () => server ? serverRows ?? [] : registryRows(balais, surveiTypes, p.store.docs, entries),
+    [server, serverRows, p.store.docs, entries],
   );
   const records = useMemo(
     () => [...storedRecords, ...masterSourceParameterRows(storedRecords)],
@@ -143,6 +157,7 @@ export default function MasterPage(p: PageProps) {
     setLocalNotice("");
   };
   const add = () => {
+    if (server) { setLocalNotice("Tambah referensi belum tersambung ke server."); return; }
     setEditingId(null);
     setForm({});
     setErrors([]);
@@ -166,6 +181,7 @@ export default function MasterPage(p: PageProps) {
   };
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (server) { setErrors(["Perubahan Data Master belum tersambung ke server."]); return; }
     if(p.workflow.role!=="Admin"){setErrors(["Perubahan Data Master hanya untuk Admin."]);return;}
     const clean = Object.fromEntries(
       Object.entries(form).map(([key, value]) => [key, value.trim()]),
@@ -255,10 +271,12 @@ export default function MasterPage(p: PageProps) {
       ? "Bawaan sistem"
       : origin === "Referensi lokal"
         ? "Ditambahkan"
+        : origin === "Referensi server"
+        ? "Data server"
         : origin === "Referensi lama"
           ? "Data sebelumnya"
           : origin;
-  const emptyTitle = `Belum ada ${labels[category].toLowerCase()} yang tercatat.`;
+  const emptyTitle = server && !serverRows ? (serverError || "Memuat Data Master dari server…") : `Belum ada ${labels[category].toLowerCase()} yang tercatat.`;
   return (
     <div className="b-master-workspace">
       <PageHeading

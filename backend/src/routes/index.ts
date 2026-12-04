@@ -4,6 +4,7 @@ import paketRouter from "./paket";
 import adminUsersRouter from "./admin-users";
 import adminAuditTrailRouter from "./admin-audit-trail";
 import adminRoleManagementRouter from "./admin-role-management";
+import adminDataMasterRouter from "./admin-data-master";
 
 const router: IRouter = Router();
 
@@ -11,6 +12,7 @@ router.use(healthRouter);
 router.use(adminUsersRouter);
 router.use(adminAuditTrailRouter);
 router.use(adminRoleManagementRouter);
+router.use(adminDataMasterRouter);
 router.use(paketRouter);
 
 export default router;
