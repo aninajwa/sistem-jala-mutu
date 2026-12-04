@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+const memory = new Map<string, string>();
+(globalThis as { localStorage?: unknown }).localStorage = {
+  get length() { return memory.size; }, key: (i: number) => [...memory.keys()][i] ?? null, clear: () => memory.clear(),
+  getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => void memory.set(k, String(v)), removeItem: (k: string) => void memory.delete(k),
+};
+const { blankPackageState } = await import('../workflow/packageStore');
+const { applySubmissionEdit } = await import('../workflow/submissionEdit');
+const { sourceDocument, sourceDocumentKey } = await import('../workflow/sourceDocumentModel');
+const { readLocal, writeLocal } = await import('../workflow/repository/localPersistence');
+const { applyServerSubmission, blankSubmission, stagedFormActions, submissionActions } = await import('./serverStage4Submission');
+
+const base = (role: 'Penyedia Jasa / Ketua Tim' | 'PIC Balai / Pengguna Jasa' = 'Penyedia Jasa / Ketua Tim') => {
+  const s = blankPackageState();
+  return { ...s, role, project: { ...s.project, id: '14', surveyTypes: ['IRI' as const] } };
+};
+const stagedKey = sourceDocumentKey('14', sourceDocument('IRI', 'staged')!.id);
+const server = { data: { rawFileName: 'raw.zip', stagedReviews: { IRI: { decision: 'Sesuai' as const, note: 'ok', reviewedAt: '2026-12-04' } } },
+  jawaban: { 'IRI:staged': { q: 'Ya' } }, versi: 3 };
+
+test('the server submission replaces the demo values and fills the staged form', () => {
+  memory.clear();
+  const state = applyServerSubmission(base(), server);
+  assert.equal(state.submission.rawFileName, 'raw.zip');
+  assert.equal(state.submission.geometryFormat, '', 'no demo GeoJSON');
+  assert.equal(state.submission.rniValidatedDate, '');
+  assert.equal(state.submission.stagedReviews?.IRI?.decision, 'Sesuai');
+  assert.deepEqual(readLocal(stagedKey, {}), { q: 'Ya' });
+  assert.deepEqual(applyServerSubmission(base(), { data: {}, jawaban: {}, versi: 0 }).submission, blankSubmission());
+});
+
+test('a provider edit sends its fields, the stored ones and the server answers; never the audit fields', () => {
+  memory.clear();
+  const prev = applyServerSubmission(base(), server);
+  writeLocal(stagedKey, { q: 'diubah lokal' });
+  const next = applySubmissionEdit(prev, { geometryFormat: 'SHP', topologyErrors: 0 });
+  const [action] = submissionActions(prev, next)!;
+  assert.equal(action.expected_version, 3);
+  assert.equal(action.data.geometryFormat, 'SHP');
+  assert.equal(action.data.rawFileName, 'raw.zip');
+  assert.equal('internalAudit' in action.data, false);
+  assert.equal('coordinatesBoundToLrs' in action.data, false, 'blank fields are not sent');
+  assert.deepEqual(action.jawaban, { 'IRI:staged': { q: 'Ya' } }, 'the provider never sends the staged form');
+  assert.equal(submissionActions(prev, { ...prev }), null);
+});
+
+test('a PIC staged review sends the staged form; readiness, VALID and LRS cases are refused', () => {
+  memory.clear();
+  const prev = applyServerSubmission(base('PIC Balai / Pengguna Jasa'), server);
+  writeLocal(stagedKey, { q: 'Tidak' });
+  const reviewed = applySubmissionEdit(prev, { stagedReviews: { IRI: { decision: 'Temuan', note: 'cek', reviewedAt: '2026-12-04' } } });
+  const [action] = submissionActions(prev, reviewed)!;
+  assert.equal(action.data.stagedReviews?.IRI?.decision, 'Temuan');
+  assert.deepEqual(action.jawaban, { 'IRI:staged': { q: 'Tidak' } });
+  const provider = applyServerSubmission(base(), server);
+  assert.throws(() => submissionActions(provider, { ...provider, submission: { ...provider.submission, localReadinessConfirmed: true } }), /Audit Tingkat 1/);
+  assert.throws(() => submissionActions(provider, { ...provider, submission: { ...provider.submission, validationStatus: 'VALID' } }), /sistem sumber/);
+  assert.throws(() => submissionActions(provider, { ...provider, submission: { ...provider.submission, topologyErrors: 2 }, corrections: [{ id: 'K' } as never] }), /koreksi/);
+});
+
+test('a PIC staged form change alone is saved with the stored data unchanged; the provider never sends it', () => {
+  memory.clear();
+  const pic = applyServerSubmission(base('PIC Balai / Pengguna Jasa'), server);
+  assert.equal(stagedFormActions(pic), null, 'nothing changed');
+  writeLocal(stagedKey, { q: 'Ya', r: 'Sesuai' });
+  const [action] = stagedFormActions(pic)!;
+  assert.equal(action.expected_version, 3);
+  assert.deepEqual(action.data, server.data);
+  assert.deepEqual(action.jawaban, { 'IRI:staged': { q: 'Ya', r: 'Sesuai' } });
+  assert.equal(stagedFormActions(applyServerSubmission(base(), server)), null);
+});

@@ -9,6 +9,8 @@ import { addCorrectionDemoPackages } from "../workflow/testing/correctionDemoPac
 import { loadServerPackages, serverPrincipal } from "../pages/serverPackages";
 import { PREPARATION_CHANGED } from "../pages/serverPreparation";
 import { loadServerWorkflowParts, runServerActions, serverActions } from "../pages/serverWorkflow";
+import { runSubmissionActions, stagedFormActions } from "../pages/serverStage4Submission";
+import { SOURCE_FORM_CHANGED } from "../workflow/repository/workflowReconciliation";
 
 /** One notice for the parts of a server package that did not load; the rest of the package still shows. */
 const partialLoadNotice = (issues: string[]) =>
@@ -119,7 +121,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   // Server mode: read the wired stages (Tahap 0, Tahap 1 penugasan + pemeriksaan, Tahap 2 produksi) of the package on screen once; saves reload them.
   const shownServerPackage = authenticatedRole && packageStore.packages[workflow.project.id] ? workflow : null;
   const shownId = shownServerPackage?.project.id ?? null;
-  const shownLoaded = Boolean(shownServerPackage?.serverPreparation && shownServerPackage.serverCalibration && shownServerPackage.serverStage1Review && shownServerPackage.serverStage2Production && shownServerPackage.serverDaily && shownServerPackage.serverVerval);
+  const shownLoaded = Boolean(shownServerPackage?.serverPreparation && shownServerPackage.serverCalibration && shownServerPackage.serverStage1Review && shownServerPackage.serverStage2Production && shownServerPackage.serverDaily && shownServerPackage.serverVerval && shownServerPackage.serverSubmission);
   useEffect(() => {
     if (!shownId || shownLoaded) return;
     const controller = new AbortController();
@@ -185,6 +187,35 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
       })
       .finally(() => { saving.current = false; });
   };
+
+  // R28 keeps the PIC's staged (V&V bertahap) form in the browser without a commit: save it shortly after it changes.
+  // shortcut: answers typed while that save runs are replaced by the server copy on the reload (rare; type again).
+  const latestShown = useRef(shownServerPackage);
+  latestShown.current = shownServerPackage;
+  useEffect(() => {
+    if (!authenticatedRole) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sync = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const shown = latestShown.current;
+        if (!shown) return;
+        if (saving.current) { sync(); return; }
+        const actions = stagedFormActions({ ...shown, role: authenticatedRole });
+        if (!actions) return;
+        const id = shown.project.id;
+        saving.current = true;
+        runSubmissionActions(id, actions)
+          .catch(error => setMutationError("Form V&V bertahap tidak tersimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.")))
+          .then(() => loadServerWorkflowParts(shown))
+          .then(({ state: next }) => setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } })))
+          .catch(() => setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman."))
+          .finally(() => { saving.current = false; });
+      }, 800);
+    };
+    window.addEventListener(SOURCE_FORM_CHANGED, sync);
+    return () => { clearTimeout(timer); window.removeEventListener(SOURCE_FORM_CHANGED, sync); };
+  }, [authenticatedRole]);
 
   const updateWorkflow = (
     update: (

@@ -30,3 +30,4 @@ STAGE2_R28_PRODUKSI_RPC=false
 # Tahap 3A R28 survei harian (sesi_survei + stage3_r28_harian, migrasi 20261204090000)
 STAGE3A_R28_HARIAN_RPC=false
 STAGE3B_R28_VERVAL_RPC=false
+STAGE4_R28_PENYERAHAN_RPC=false
