@@ -23,14 +23,14 @@ test('one part that fails does not hide the parts that loaded', async () => {
   assert.ok(state.serverStage2Production);
   assert.equal(state.serverPreparation, undefined);
   assert.equal(state.serverStage1Review, undefined);
-  assert.equal(issues.length, 8);
+  assert.equal(issues.length, 9);
   assert.ok(issues.some(issue => issue.startsWith('Pemeriksaan kalibrasi (Tahap 1)') && issue.includes('belum diaktifkan')));
 });
 
 test('a failed part drops its server marker, so its writes stay "belum tersambung"', async () => {
   const loaded = { ...base(), serverStage2Production: { versions: { IRI: 2 }, submissionVersion: 1, status: 'DRAFT', efektif: false } };
   const { state, issues } = await loadServerWorkflowParts(loaded, undefined, fakeRequest({}), memoryAnswerStore());
-  assert.equal(issues.length, 10);
+  assert.equal(issues.length, 11);
   assert.equal(state.serverStage2Production, undefined);
   // No server production data: blank values, never the local sample numbers.
   assert.equal(state.productionTests.IRI.trialKm, 0);
