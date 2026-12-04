@@ -716,7 +716,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
                   </Route>
 
                   <Route path="/audit">
-                    <AuditPage {...pageProps} />
+                    <AuditPage {...pageProps} server={principal.source === "server"} />
                   </Route>
 
                   <Route>

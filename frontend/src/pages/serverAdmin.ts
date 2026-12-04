@@ -1,0 +1,69 @@
+/**
+ * Server adapter for the R28 Admin page (AuditPage): "Pengguna & Penugasan" reads /admin/users and "Jejak Aktivitas"
+ * reads /admin/audit-trail. Both are read-only and Admin-only on the server; this file only maps rows to R28 shapes.
+ */
+import { apiRequest } from '../auth/client';
+import type { AdminAccessRole, TrailRecord } from '../admin/accessPolicy';
+import type { ApiRequest } from './serverPreparation';
+
+export type ServerAdminUser = {
+  pengguna_id: number; username: string; terkunci: boolean | null;
+  peran: Array<{ nama: string; scope_balai_id: number | null; scope_paket_id: number | null }>;
+};
+/** trail_id is decimal text: a bigint must not be rounded by JavaScript. */
+export type ServerTrailRow = {
+  trail_id: string; waktu: string | null; pengguna_id: number | null; tabel: string; aksi: string; ringkasan: string; username: string | null;
+};
+export type AdminUserRow = { id: string; username: string; roles: AdminAccessRole[]; assignments: string[]; status: 'Aktif' | 'Terkunci' };
+
+const ROLE: Record<string, AdminAccessRole> = {
+  penyedia_jasa: 'Penyedia Jasa / Ketua Tim', pic_balai: 'PIC Balai / Pengguna Jasa', direktorat: 'Direktorat / Pusat', admin: 'Admin',
+};
+
+export function adminUserRows(users: ServerAdminUser[], packageName: (id: string) => string | undefined): AdminUserRow[] {
+  return users.map(u => {
+    const known = u.peran.filter(r => ROLE[r.nama]);
+    return {
+      id: String(u.pengguna_id), username: u.username,
+      roles: [...new Set(known.map(r => ROLE[r.nama]))],
+      assignments: known.map(r => {
+        const scope = r.scope_paket_id !== null ? `Paket: ${packageName(String(r.scope_paket_id)) ?? `#${r.scope_paket_id}`}`
+          : r.scope_balai_id !== null ? `Balai #${r.scope_balai_id}` : 'Seluruh sistem';
+        return `${ROLE[r.nama]} · ${scope}`;
+      }),
+      status: u.terkunci ? 'Terkunci' : 'Aktif',
+    };
+  });
+}
+
+/** waktu is a timezone-free server timestamp: shown as recorded, never shifted to the browser's zone. */
+export function adminTrailRecords(rows: ServerTrailRow[]): TrailRecord[] {
+  return rows.map(r => ({
+    id: `server:${r.trail_id}`, waktu: r.waktu ? r.waktu.slice(0, 19).replace('T', ' ') : 'Tidak tercatat',
+    pengguna: r.username ?? (r.pengguna_id === null ? 'Sistem' : `Pengguna #${r.pengguna_id}`),
+    aktivitas: r.aksi, objek: r.tabel, hasil: 'Tercatat',
+  }));
+}
+
+const browserRequest: ApiRequest = (path, init) => apiRequest(path, init);
+const PAGE = 100;
+const rowsOf = <T>(result: { data?: unknown }): T[] => {
+  if (!Array.isArray(result.data)) throw new Error('Respons administrasi dari server tidak sesuai kontrak.');
+  return result.data as T[];
+};
+
+export async function loadAdminUsers(request: ApiRequest = browserRequest): Promise<ServerAdminUser[]> {
+  const all: ServerAdminUser[] = [];
+  // shortcut: at most 20 pages (2000 accounts); enough for the test project.
+  for (let page = 1; page <= 20; page++) {
+    const rows = rowsOf<ServerAdminUser>(await request<{ data: unknown }>(`/admin/users?page=${page}&page_size=${PAGE}`));
+    all.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return all;
+}
+
+/** The latest 100 activities; the R28 search and filter then work on these rows. */
+export async function loadAdminTrail(request: ApiRequest = browserRequest): Promise<ServerTrailRow[]> {
+  return rowsOf<ServerTrailRow>(await request<{ data: unknown }>(`/admin/audit-trail?page=1&page_size=${PAGE}`));
+}

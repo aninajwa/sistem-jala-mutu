@@ -19,6 +19,7 @@ import {
   activeMasterRows,
 } from "../admin/masterRegistry";
 import { ADMIN_READ_FIXTURE_KEY, parseAdminReadModel } from "../admin/adminReadModel";
+import { adminTrailRecords, adminUserRows, loadAdminTrail, loadAdminUsers, type ServerAdminUser, type ServerTrailRow } from "./serverAdmin";
 import { validateAssignmentConsistency, proposalBalaiLookup, proposalBalaiAliasError } from "../admin/assignmentConsistency";
 import { moduleAreas, moduleAccess } from "../admin/moduleAccess";
 import type { PageProps } from "../types";
@@ -48,7 +49,20 @@ const subpages = [
   { id: "Keamanan akun", label: "Keamanan Akun" },
   { id: "Riwayat backup", label: "Riwayat Backup" },
 ] as const;
-export default function AuditPage(p: PageProps) {
+/** server: logged in. Users and the activity trail then come from the server (read-only); account proposals are not wired. */
+export default function AuditPage(p: PageProps & { server?: boolean }) {
+  const server = Boolean(p.server);
+  const [serverUsers, setServerUsers] = useState<ServerAdminUser[] | null>(null);
+  const [serverTrail, setServerTrail] = useState<ServerTrailRow[] | null>(null);
+  const [serverError, setServerError] = useState("");
+  useEffect(() => {
+    if (!server) return;
+    let live = true;
+    const fail = (cause: unknown) => { if (live) setServerError(cause instanceof Error ? cause.message : "Data administrasi gagal dimuat."); };
+    loadAdminUsers().then(rows => { if (live) setServerUsers(rows); }, fail);
+    loadAdminTrail().then(rows => { if (live) setServerTrail(rows); }, fail);
+    return () => { live = false; };
+  }, [server]);
   const selected =
     subpages.find((tab) => tab.id === p.activeTab)?.id ?? "Pengguna";
   const [selectedRole, setSelectedRole] = useState<AdminAccessRole>("Admin");
@@ -213,6 +227,8 @@ export default function AuditPage(p: PageProps) {
       );
     }
   };
+  const accountRows = useMemo(() => adminUserRows(serverUsers ?? [], id => p.packages[id]?.project.packageName), [serverUsers, p.packages]);
+  const visibleAccounts = accountRows.filter(a => (!userRole || a.roles.includes(userRole as AdminAccessRole)) && [a.username, ...a.assignments].some(v => v.toLowerCase().includes(userQuery.trim().toLowerCase())));
   const visibleDrafts = drafts.filter(d=>(!userRole || d.assignments.some(a=>a.role===userRole)) && [d.username,d.email,d.organization,...d.assignments.map(assignmentDisplay)].some(v=>v.toLowerCase().includes(userQuery.trim().toLowerCase())));
   const editDraft = (d:AccountDraft) => {setAssignmentPending(false);setProposalScopeRef("");setProposalRole(d.assignments[0].role);setProposalScopeType(d.assignments[0].scopeType);setEditingId(d.id);setProposalName(d.username);setProposalEmail(d.email);setProposalOrganization(d.organization);setProposalPersonnel(d.personnelRef ?? "");setProposalAssignments(d.assignments);setProposalError("");setSelectedDraftId(null);setShowProposalForm(true);};
   const selectedDraft = drafts.find((d) => d.id === selectedDraftId) ?? null;
@@ -220,7 +236,7 @@ export default function AuditPage(p: PageProps) {
     () => new Set(demoStoreSeed.logs.map((log) => log.id)),
     [],
   );
-  const allTrailRows = useMemo(()=>[...p.store.logs.filter(log=>!exampleIds.has(log.id)),...workflowTrail(p.packages)], [p.store.logs,p.packages,exampleIds]);
+  const allTrailRows = useMemo(()=>server ? adminTrailRecords(serverTrail ?? []) : [...p.store.logs.filter(log=>!exampleIds.has(log.id)),...workflowTrail(p.packages)], [server,serverTrail,p.store.logs,p.packages,exampleIds]);
   const rows = useMemo(
     () =>
       filterTrail(
@@ -264,6 +280,7 @@ export default function AuditPage(p: PageProps) {
       />
 
       {adminRead && <p className="subtle">Data uji administrasi</p>}
+      {serverError && <div className="notice" role="alert" data-testid="admin-server-error">{serverError}</div>}
       {selected === "Pengguna" && (
         <>
           <div
@@ -288,8 +305,8 @@ export default function AuditPage(p: PageProps) {
               </div>
               <div>
                 <div className="kpi-label">Akun terhubung</div>
-                <div className="kpi-value">—</div>
-                <div className="kpi-note">Belum tersedia</div>
+                <div className="kpi-value" data-testid="admin-account-count">{server && serverUsers ? serverUsers.length : "—"}</div>
+                <div className="kpi-note">{server ? (serverUsers ? "Akun di server" : "Memuat…") : "Belum tersedia"}</div>
               </div>
             </div>
             <div className="kpi">
@@ -313,6 +330,7 @@ export default function AuditPage(p: PageProps) {
                 className="btn primary"
                 type="button"
                 onClick={() => {
+                  if (server) { p.setNotice("Usulan akun belum tersambung ke server."); return; }
                   setAssignmentPending(false);setProposalRole("Penyedia Jasa / Ketua Tim");setProposalScopeType("paket");setEditingId(null); setProposalName(""); setProposalEmail(""); setProposalOrganization(""); setProposalPersonnel(""); setProposalAssignments([]); setProposalScopeRef("");
                   setShowProposalForm((v) => !v);
                   setProposalError("");
@@ -326,7 +344,7 @@ export default function AuditPage(p: PageProps) {
           >
             <div className="panel-body">
               <p className="subtle">
-                Usulan akun belum aktif.
+                {server ? "Akun dan penugasan peran sesuai server." : "Usulan akun belum aktif."}
               </p>
               {showProposalForm && (
                 <div
@@ -533,7 +551,30 @@ export default function AuditPage(p: PageProps) {
                 <div className="field"><label htmlFor="admin-user-query">Cari pengguna</label><input id="admin-user-query" value={userQuery} onChange={e=>setUserQuery(e.target.value)} placeholder="Nama, email, instansi atau paket" /></div>
                 <div className="field"><label htmlFor="admin-user-role">Peran pengguna</label><select id="admin-user-role" value={userRole} onChange={e=>setUserRole(e.target.value)}><option value="">Semua peran</option>{adminAccessRoles.map(r=><option key={r}>{r}</option>)}</select></div>
               </div>
-              {visibleDrafts.length === 0 ? (
+              {server ? (
+                visibleAccounts.length === 0 ? (
+                  <div className="empty" data-testid="admin-users-empty">
+                    <Users size={22} />
+                    <strong>{!serverUsers ? "Memuat akun…" : accountRows.length ? "Tidak ada akun yang cocok" : "Belum ada akun"}</strong>
+                  </div>
+                ) : (
+                  <div className="table-wrap">
+                    <table data-testid="admin-accounts-table">
+                      <thead><tr><th>Username</th><th>Peran</th><th>Penugasan</th><th>Status</th></tr></thead>
+                      <tbody>
+                        {visibleAccounts.map(a => (
+                          <tr key={a.id}>
+                            <td><strong>{a.username}</strong></td>
+                            <td>{a.roles.join(", ") || "—"}</td>
+                            <td>{a.assignments.join("; ") || "Belum ada penugasan"}</td>
+                            <td>{a.status}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )
+              ) : visibleDrafts.length === 0 ? (
                 <div className="empty" data-testid="admin-users-empty">
                   <Users size={22} />
                   <strong>{drafts.length ? "Tidak ada usulan yang cocok" : "Belum ada usulan akun"}</strong>
@@ -731,7 +772,7 @@ export default function AuditPage(p: PageProps) {
                 </tbody>
               </table>
               {rows.length === 0 && (
-                <div className="empty">Tidak ada aktivitas yang cocok.</div>
+                <div className="empty">{server && !serverTrail ? "Memuat aktivitas…" : "Tidak ada aktivitas yang cocok."}</div>
               )}
             </div>
           </Section>

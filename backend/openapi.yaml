@@ -743,6 +743,7 @@ paths:
                         tabel: { type: string }
                         aksi: { type: string }
                         ringkasan: { type: string }
+                        username: { type: string, nullable: true, description: Username pelaku; tanpa email atau ID auth. }
                   page: { type: integer }
                   page_size: { type: integer }
         "400": { $ref: "#/components/responses/BadRequest" }

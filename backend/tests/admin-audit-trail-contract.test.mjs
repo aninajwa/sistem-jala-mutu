@@ -32,7 +32,7 @@ test('audit proposal preserves exact timestamp and actor column semantics withou
 test('audit bigint is serialized as decimal text all the way through the API contract', async () => {
   const route = await readFile(new URL('../src/routes/admin-audit-trail.ts', import.meta.url), 'utf8');
   const openapi = await readFile(new URL('../openapi.yaml', import.meta.url), 'utf8');
-  const frontend = await readFile(new URL('../../frontend/src/pages/AdminAuditTrailPage.tsx', import.meta.url), 'utf8');
+  const frontend = await readFile(new URL('../../frontend/src/pages/serverAdmin.ts', import.meta.url), 'utf8');
   assert.match(definition, /returns table\s*\([\s\S]*trail_id text/i);
   assert.match(definition, /safe_events\.trail_id::text/);
   assert.match(route, /trail_id: string/);
