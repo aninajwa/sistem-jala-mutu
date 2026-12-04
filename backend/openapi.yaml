@@ -2841,6 +2841,130 @@ paths:
         "409":
           $ref: '#/components/responses/Conflict'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/catatan:
+    get:
+      operationId: getPaketIdCatatan
+      tags: [survei]
+      summary: "Baca Catatan Direktorat dan Pengawasan Lapangan paket"
+      description: "Route `catatan-konteks.ts`. Gate `CATATAN_KONTEKS_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_catatan_konteks`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    post:
+      operationId: postPaketIdCatatan
+      tags: [survei]
+      summary: "Tulis catatan (Direktorat; PIC Balai untuk Pengawasan Lapangan)"
+      description: "Route `catatan-konteks.ts`. Gate `CATATAN_KONTEKS_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_catatan_konteks`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/catatan/{catatanId}:
+    patch:
+      operationId: patchPaketIdCatatanCatatanId
+      tags: [survei]
+      summary: "Ubah teks atau tarik catatan (hanya penulis)"
+      description: "Route `catatan-konteks.ts`. Gate `CATATAN_KONTEKS_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: catatanId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_catatan_konteks`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/catatan/{catatanId}/dibaca:
+    post:
+      operationId: postPaketIdCatatanCatatanIdDibaca
+      tags: [survei]
+      summary: "Tandai catatan dibaca (hanya peran penerima)"
+      description: "Route `catatan-konteks.ts`. Gate `CATATAN_KONTEKS_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: catatanId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_catatan_konteks`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/kalibrasi-r28:
     post:
       operationId: postPaketIdKalibrasiR28

@@ -13,7 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "verify:server-stage0": "node --import tsx scripts/verifyServerStage0Journey.ts",
     "verify:server-stage1": "node --import tsx scripts/verifyServerStage1Journey.ts",
-    "test:server": "node --import tsx --test src/auth/config.test.ts src/auth/identity.test.ts src/auth/sessionStability.test.ts src/pages/serverPackages.test.ts src/pages/serverPreparation.test.ts src/pages/serverCalibration.test.ts src/pages/serverStage1Review.test.ts src/pages/serverStage2Production.test.ts src/pages/serverWorkflow.test.ts src/pages/serverStage3Daily.test.ts src/pages/serverStage3Periodic.test.ts src/pages/serverStage4Submission.test.ts src/pages/serverStage5Audit.test.ts src/pages/serverStage6Acceptance.test.ts",
+    "test:server": "node --import tsx --test src/auth/config.test.ts src/auth/identity.test.ts src/auth/sessionStability.test.ts src/pages/serverPackages.test.ts src/pages/serverPreparation.test.ts src/pages/serverCalibration.test.ts src/pages/serverStage1Review.test.ts src/pages/serverStage2Production.test.ts src/pages/serverWorkflow.test.ts src/pages/serverStage3Daily.test.ts src/pages/serverStage3Periodic.test.ts src/pages/serverStage4Submission.test.ts src/pages/serverStage5Audit.test.ts src/pages/serverStage6Acceptance.test.ts src/pages/serverContextNotes.test.ts",
     "test:flow": "node --import tsx --test src/workflow/flowRules.test.ts",
     "test:domain": "node --import tsx --test src/workflow/stageProgress.test.ts src/workflow/flowRules.test.ts src/workflow/auditSampleIntegrity.test.ts src/workflow/workflowRevisions.test.ts src/workflow/checklistCompleteness.test.ts src/workflow/access/operationalPolicy.test.ts src/workflow/repository/httpRepository.test.ts src/workflow/ba/documentWorkflow.test.ts src/workflow/ba/technicalMapping.test.ts src/workflow/ba/fieldValidation.test.ts src/workflow/sourceDocumentModel.test.ts src/workflow/repository/sourceChecklistRepository.test.ts src/workflow/sourceTechnicalEvaluation.test.ts src/workflow/reviewReadiness.test.ts src/workflow/closureValidation.test.ts src/workflow/stagedReviewPolicy.test.ts src/workflow/sourceSemantics08C.test.ts src/workflow/sourceConcernEvaluation.test.ts src/workflow/checkpoint09.test.ts src/workflow/periodicSubmission.test.ts",
     "test:permissions": "vitest run src/workflow/workflowPermissions.test.ts src/workflow/checkpoint09Permissions.test.ts",
@@ -51,7 +51,8 @@
     "verify:server-stage3b": "node --import tsx scripts/verifyServerStage3bJourney.ts",
     "verify:server-stage4": "node --import tsx scripts/verifyServerStage4Journey.ts",
     "verify:server-stage5": "node --import tsx scripts/verifyServerStage5Journey.ts",
-    "verify:server-stage6": "node --import tsx scripts/verifyServerStage6Journey.ts"
+    "verify:server-stage6": "node --import tsx scripts/verifyServerStage6Journey.ts",
+    "verify:server-notes": "node --import tsx scripts/verifyServerNotesJourney.ts"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",

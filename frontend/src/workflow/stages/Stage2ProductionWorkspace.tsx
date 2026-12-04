@@ -50,6 +50,8 @@ import {
   testId,
 } from "./stageSupport";
 import { useWorkflowStage } from "./useWorkflowStage";
+import { useServerNotes } from "../comments/useServerNotes";
+import { stage2NotesFor } from "../../pages/serverContextNotes";
 
 type Stage2DirectorateNote = {
   id: string;
@@ -65,14 +67,18 @@ type Stage2DirectorateNote = {
 };
 
 /** Catatan koordinasi Tahap 2: tidak menggantikan pemeriksaan/keputusan Balai. */
-function Stage2DirectorateNotes({ packageId, surveyType, role, principalId }: {
+function Stage2DirectorateNotes({ packageId, surveyType, role, principalId, server = false }: {
   packageId: string;
   surveyType: SurveyType;
   role: WorkflowStageProps["state"]["role"];
   principalId?: string;
+  /** Logged-in users read and write these notes on the server (/paket/:id/catatan, konteks tahap2). */
+  server?: boolean;
 }) {
   const storageKey = `jala-stage2-directorate-notes-v1:${encodeURIComponent(packageId)}`;
-  const [notes, setNotes] = useState<Stage2DirectorateNote[]>([]);
+  const [localNotes, setNotes] = useState<Stage2DirectorateNote[]>([]);
+  const remote = useServerNotes(packageId, server);
+  const notes: Stage2DirectorateNote[] = server ? (remote.data && principalId ? stage2NotesFor(remote.data, principalId) : []) : localNotes;
   const [draftNote, setDraftNote] = useState("");
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
@@ -81,6 +87,7 @@ function Stage2DirectorateNotes({ packageId, surveyType, role, principalId }: {
   const canWrite = role === "Direktorat / Pusat";
 
   useEffect(() => {
+    if (server) return;
     const refresh = () => {
       const saved = readLocal<Stage2DirectorateNote[]>(storageKey, []);
       setNotes(Array.isArray(saved) ? saved.filter((entry) =>
@@ -93,13 +100,18 @@ function Stage2DirectorateNotes({ packageId, surveyType, role, principalId }: {
     };
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
-  }, [storageKey]);
+  }, [server, storageKey]);
 
   const applicable = notes.filter((note) => note.surveyType === surveyType || note.surveyType === "Semua survei");
   const add = () => {
     const text = draftNote.trim();
     if (!canWrite || text.length < 3 || text.length > 2000) {
       setError("Tulis catatan minimal 3 karakter dan maksimal 2.000 karakter.");
+      return;
+    }
+    if (server) {
+      void remote.run({ kind: "write", body: { konteks: "tahap2", subkonteks: surveyType, peran_penerima: "penyedia_jasa", objek: "", fase: "hasil", teks: text } })
+        .then(ok => { if (ok) { setDraftNote(""); setOpen(false); } });
       return;
     }
     const entry: Stage2DirectorateNote = {
@@ -133,6 +145,11 @@ function Stage2DirectorateNotes({ packageId, surveyType, role, principalId }: {
     }
     const reason = withdrawn ? window.prompt("Alasan menarik catatan:") : null;
     if (withdrawn && (reason === null || !reason.trim() || !window.confirm("Tarik catatan? Riwayat tetap tersimpan."))) return;
+    if (server) {
+      void remote.run(withdrawn ? { kind: "withdraw", id: note.id, alasan: reason!.trim() } : { kind: "edit", id: note.id, teks: value })
+        .then(ok => { if (ok) setEditingId(null); });
+      return;
+    }
     try {
       const current = readLocal<Stage2DirectorateNote[]>(storageKey, []);
       const now = new Date().toISOString();
@@ -174,7 +191,7 @@ function Stage2DirectorateNotes({ packageId, surveyType, role, principalId }: {
           <textarea id="stage2-directorate-note-text" rows={3} maxLength={2000} value={draftNote}
             onChange={(event) => {setDraftNote(event.target.value); setError("");}}
             placeholder="Tuliskan catatan terkait hasil validasi produksi" />
-          {error && <p role="alert" style={{margin: 0}}>{error}</p>}
+          {(error || remote.error) && <p role="alert" style={{margin: 0}}>{error || remote.error}</p>}
           <div className="wf-toolbar">
             <button type="button" className="wf-button primary" disabled={draftNote.trim().length < 3} onClick={add}>Simpan catatan</button>
             <button type="button" className="wf-button" onClick={() => {setOpen(false);setError("");}}>Batal</button>
@@ -892,7 +909,7 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
       {canEnterProduction && <section className="stage2-priority-action" aria-label="Pengajuan hasil uji">
           {roleAction}
       </section>}
-      <Stage2DirectorateNotes packageId={state.project.id} surveyType={prodType} role={state.role} principalId={props.principalId} />
+      <Stage2DirectorateNotes packageId={state.project.id} surveyType={prodType} role={state.role} principalId={props.principalId} server={props.principal?.source === "server"} />
       <details className="stage2-history stage2-documents">
         <summary>Dokumen kalibrasi dan persetujuan</summary>
         <div className="stage2-documents__body">
