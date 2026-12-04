@@ -2668,6 +2668,62 @@ paths:
         "409":
           $ref: '#/components/responses/Conflict'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/tahap4-r28:
+    get:
+      operationId: getPaketIdTahap4R28
+      tags: [survei]
+      summary: "Baca penyiapan data Tahap 4 R28"
+      description: "Route `stage4-r28.ts`. Gate `STAGE4_R28_PENYERAHAN_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_penyerahan_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    put:
+      operationId: putPaketIdTahap4R28
+      tags: [survei]
+      summary: "Simpan penyiapan data / review V&V bertahap (Penyedia/PIC)"
+      description: "Route `stage4-r28.ts`. Gate `STAGE4_R28_PENYERAHAN_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Divalidasi skema Zod di route.
+      responses:
+        "200":
+          description: Berhasil. `data` adalah JSON dari RPC `baca_penyerahan_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/kalibrasi-r28:
     post:
       operationId: postPaketIdKalibrasiR28
