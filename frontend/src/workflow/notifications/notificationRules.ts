@@ -7,8 +7,16 @@ import type {Principal} from '../repository/contracts';
 import {BALAI,CENTRE,PROVIDER,documentIdentityAvailable,documentIdentityKey,eventId,operationalPackage,projectWorkflow,type Member,type NoticeEvent,type Notification,type NotificationConfig,type Obligation,type Projection,type Subject,type Target,type Duty} from './notificationEvents';
 import {escalationMember} from './escalationPolicy';
 export const SELECTION={preparation:'/entry:Persiapan & SPMK',production:'/entry:Validasi produksi',period:'/verification:Verval 14 hari',submission:'/entry:Gerbang RNI/LRS',audit:'/verification:Audit tingkat 1–3',calibration:'/documents:Kalibrasi & personel',acceptance:'/reports:Penerimaan & termin'};
-export function assigned(m:Member,s:OperationalWorkflowState,role:WorkflowRole,duty:Duty){return m.active&&m.role===role&&m.assignments.some(a=>a.packageId===s.project.id&&a.balai===s.project.balai&&a.duties.includes(duty));}
-export function viewerMember(config:NotificationConfig,principal:Principal){const id=principal.source==='server'?principal.id:config.bindings[principal.id];return config.members.find(m=>m.id===id&&m.role===principal.role&&m.active);}
+/** Balai of a server-scope assignment: the server already decided the package access, any balai matches. */
+export const SERVER_SCOPE_BALAI='';
+export function assigned(m:Member,s:OperationalWorkflowState,role:WorkflowRole,duty:Duty){return m.active&&m.role===role&&m.assignments.some(a=>a.packageId===s.project.id&&(a.balai===s.project.balai||a.balai===SERVER_SCOPE_BALAI)&&a.duties.includes(duty));}
+const ALL_DUTIES:Duty[]=['lead','review','audit','supervise','administration'];
+/** Logged-in account without a member in the (browser-local) Admin settings: every package the server lets it open
+ * counts as assigned for its own role. A configured member, active or not, still decides. */
+export function viewerMember(config:NotificationConfig,principal:Principal){const id=principal.source==='server'?principal.id:config.bindings[principal.id];
+ const configured=config.members.find(m=>m.id===id&&m.role===principal.role);if(configured)return configured.active?configured:undefined;
+ if(principal.source!=='server')return undefined;
+ return {id:principal.id,name:principal.role,role:principal.role,active:true,assignments:principal.packageIds.map(packageId=>({packageId,balai:SERVER_SCOPE_BALAI,duties:ALL_DUTIES}))} satisfies Member;}
 export function canAccessNotification(n:Notification,s:OperationalWorkflowState|undefined,config:NotificationConfig,p:Principal){const m=viewerMember(config,p);return !!s&&operationalPackage(s)&&!!m&&n.recipientId===m.id&&n.recipientRole===p.role&&p.packageIds.includes(s.project.id)&&recipients(n,s,config).some(x=>x.id===m.id);}
 export function recipients(e:NoticeEvent,s:OperationalWorkflowState,config:NotificationConfig){
  if(e.subject.kind==='document'&&e.subject.identity&&['document.revision-requested-local','document.rejected-local'].includes(e.type)&&!documentSubmitters(e.subject.identity).includes(e.recipientRole))return [];

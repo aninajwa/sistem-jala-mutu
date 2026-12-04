@@ -1,4 +1,5 @@
 import { finalAcceptanceBlockers } from './acceptanceReadiness';
+import { addDays, days, validDate } from './operationalCalendar';
 import { calibrationReady, effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
 export { effectiveProductionApproval } from './productionReadiness';
 
@@ -42,6 +43,21 @@ function isBalai(role: WorkflowRole): boolean {
   return role === BALAI;
 }
 
+/** User decision 2026-12-05: Tahap 3B is complete only when every 14-day period of the survey schedule is
+ * submitted, reviewed "Sesuai" and has its BA. Periods follow the schedule like Stage3BPeriodSelector. */
+export function unfinishedScheduledPeriods(state: OperationalWorkflowState): number[] {
+  const start = state.project.surveyStartDate, end = state.project.surveyEndDate;
+  if (!validDate(start) || !validDate(end) || end < start || days(start, end) > 3660) return [];
+  const out: number[] = [];
+  for (let n = 1, from = start; from <= end; n++, from = addDays(from, 14)) {
+    const c = n === (state.activeCyclePeriod ?? 1) ? state.cycle : state.cycleHistory?.[String(n)];
+    const done = !!c && c.periodCompleted === true && c.consistency === 'Konsisten' && c.userReview === 'Sesuai'
+      && Boolean(c.certificateId?.trim()) && !c.requiresReview && c.heldRecordIds.length === 0;
+    if (!done) out.push(n);
+  }
+  return out;
+}
+
 export function evaluateStageGate(
   state: OperationalWorkflowState,
   stage: WorkflowStage,
@@ -78,7 +94,9 @@ export function evaluateStageGate(
        correction.source === 'Temuan proses verval'),
   );
 
+  const unfinishedPeriods = unfinishedScheduledPeriods(state);
   const periodicReviewed =
+    unfinishedPeriods.length === 0 &&
     !state.cycle.requiresReview &&
     !state.cycle.reviewPendingTypes?.length &&
     !Object.values(state.cycleHistory??{}).some(cycle=>cycle.requiresReview) &&
@@ -202,6 +220,9 @@ export function evaluateStageGate(
         blockers.push(
           'V&V berkala, pengesahan, atau tindak lanjut temuan belum lengkap.',
         );
+      }
+      if (unfinishedPeriods.length) {
+        blockers.push(`V&V berkala periode ${unfinishedPeriods.join(', ')} belum selesai (diserahkan, dinilai Sesuai, BA tercatat).`);
       }
       break;
 

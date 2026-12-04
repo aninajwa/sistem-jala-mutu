@@ -86,6 +86,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
     mutationError,
     clearMutationError,
     serverLoading,
+    loadAllServerPackages,
   } = usePackageStore(authenticatedRole);
   useEffect(() => {
     if (authenticatedRole && activePackageId) void ensureServerPackage(activePackageId).catch(() => undefined);
@@ -114,6 +115,10 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
   // Local notification scheduler reads demo stores; off in server mode.
   useEffect(() => (authenticatedRole ? undefined : startNotificationScheduler()), [authenticatedRole]);
   const [location, setLocation] = useLocation();
+  // Notifikasi lists tasks of every package: read their stages when the page opens.
+  useEffect(() => {
+    if (authenticatedRole && location.startsWith("/notifications")) loadAllServerPackages();
+  }, [authenticatedRole, location, loadAllServerPackages]);
 
   const [balai, setBalai] = useState("Semua Balai");
   const [periode, setPeriode] = useState("Semester I 2027");
