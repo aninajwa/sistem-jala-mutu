@@ -3,7 +3,8 @@ import {attachmentPlace} from './repository/serverAttachments';
 import {Download, Settings2, Paperclip, Trash2} from 'lucide-react';
 import './documents/attachmentClean.css';
 import {useEffect,useState} from 'react';
-import {attachmentRepository,ATTACHMENT_CHANGED,downloadLocalFile,type LocalFile} from './repository/attachmentRepository';
+import {attachmentRepository,ATTACHMENT_CHANGED,downloadLocalFile} from './repository/attachmentRepository';
+import {attachmentAvailability} from './repository/attachmentAvailability';
 import {readLocal,writeLocal} from './repository/localPersistence';
 import {evidenceCategories,readEvidenceLinks,updateEvidenceLink} from './repository/evidenceLinks';
 export const documentAttachmentId=(scope:string)=>'documents-'+scope.replace(/[^a-zA-Z0-9_-]/g,'-');
@@ -13,13 +14,14 @@ export function DocumentAttachments({title='Dokumen & Lampiran',compactPeriodic=
  const stage0Mode=scope.endsWith(':stage0');
  const prefix=`${scope}:documents:`,packageId=scope.split('::')[0].split(':')[0];
  const [revision,refresh]=useState(0),[category,setCategory]=useState(categories[0]??'Dokumen pendukung');
- const [reuseOpen,setReuseOpen]=useState(false),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[available,setAvailable]=useState<Record<string,LocalFile|undefined>>({});
+ const [reuseOpen,setReuseOpen]=useState(false),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[available,setAvailable]=useState<Record<string,boolean>>({});
  const links=readEvidenceLinks(scope),metadata=attachmentRepository.metadata();
  const fileKeys=[...new Set([...Object.keys(metadata).filter(key=>key.startsWith(prefix)||legacyFileKeys.includes(key)||legacyEvidenceIds.some(id=>key===`${packageId}:${id}`||key.startsWith(`${packageId}:${id}:additional:`))),...Object.keys(links)])].filter(key=>!links[key]?.detached);
  const files=fileKeys.map(key=>({key,fileKey:links[key]?.fileKey??key,meta:metadata[links[key]?.fileKey??key]})).filter(item=>!!item.meta);
  const signature=files.map(item=>`${item.key}:${item.fileKey}:${item.meta?.digest}`).join('|');
  useEffect(()=>{const update=()=>refresh(old=>old+1);window.addEventListener(ATTACHMENT_CHANGED,update);return()=>window.removeEventListener(ATTACHMENT_CHANGED,update);},[]);
- useEffect(()=>{let live=true;void Promise.all(files.map(async item=>[item.key,(await attachmentRepository.get(item.fileKey))??undefined] as const)).then(items=>{if(live)setAvailable(Object.fromEntries(items));}).catch(()=>setNotice('Sebagian berkas belum dapat dibaca di perangkat ini.'));return()=>{live=false;};},[scope,signature,revision]);
+ useEffect(()=>{let live=true;void attachmentAvailability(files,attachmentPlace()==='server',attachmentRepository.get).then(items=>{if(live)setAvailable(items);}).catch(()=>setNotice('Sebagian berkas belum dapat dibaca di perangkat ini.'));return()=>{live=false;};},[scope,signature,revision]);
+ async function download(fileKey:string){try{const file=await attachmentRepository.get(fileKey);if(file)downloadLocalFile(file);else setNotice('Berkas tidak ditemukan.');}catch{setNotice('Berkas belum dapat diunduh. Coba lagi.');}}
  const legacyReferences=Object.entries(readLocal<Record<string,{reference?:string;fileName?:string}>>('jala-mutu-evidence-v1',{})).filter(([key,value])=>legacyEvidenceIds.some(id=>key===`${packageId}:${id}`)&&(value.reference||value.fileName));
  const effectiveCategory=categories.includes(category)?category:categories[0]??'Dokumen pendukung';
  function changed(){refresh(old=>old+1);onChanged?.();}
@@ -99,7 +101,7 @@ export function DocumentAttachments({title='Dokumen & Lampiran',compactPeriodic=
    {legacyReferences.length>0&&<details><summary>Referensi yang telah dicatat ({legacyReferences.length})</summary>{legacyReferences.map(([key,value])=><p key={key}>{value.reference||value.fileName}<small>Referensi tercatat; keberadaan berkas diperiksa terpisah.</small></p>)}</details>}
    {files.filter(item=>assignments(item.key).includes(effectiveCategory)).length===0&&<p className="wf-note">Belum ada dokumen untuk kategori ini.</p>}
    {files.filter(item=>assignments(item.key).includes(effectiveCategory)).map(({key,meta})=>{const link=links[key],assigned=assignments(key),items=link?.items??[];return <article className="document-file" key={key}>
-    <div className="wf-row"><div className="document-file-info"><Paperclip size={16} aria-hidden="true"/><div><strong>{meta.name}</strong><small>{(meta.size / 1024 / 1024).toLocaleString('id-ID',{maximumFractionDigits:2})} MB{!available[key]?' · Berkas tidak ditemukan':''}{link?.status==='Perlu perbaikan'?' · Perlu perbaikan':''}</small></div></div><div className="wf-toolbar document-file-actions"><button type="button" className="wf-button" disabled={!available[key]} onClick={()=>{const file=available[key];if(file)downloadLocalFile(file);}}><Download size={14} aria-hidden="true"/> Unduh</button>{editable&&<>
+    <div className="wf-row"><div className="document-file-info"><Paperclip size={16} aria-hidden="true"/><div><strong>{meta.name}</strong><small>{(meta.size / 1024 / 1024).toLocaleString('id-ID',{maximumFractionDigits:2})} MB{!available[key]?' · Berkas tidak ditemukan':''}{link?.status==='Perlu perbaikan'?' · Perlu perbaikan':''}</small></div></div><div className="wf-toolbar document-file-actions"><button type="button" className="wf-button" disabled={!available[key]} onClick={()=>void download(links[key]?.fileKey??key)}><Download size={14} aria-hidden="true"/> Unduh</button>{editable&&<>
 <FileUploadButton
  disabled={busy}
  label="Ganti"

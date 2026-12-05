@@ -122,6 +122,10 @@ export function serverActions(prev: OperationalWorkflowState, next: OperationalW
 }
 
 function stageActions(prev: OperationalWorkflowState, next: OperationalWorkflowState, answers: AnswerStore): ServerActions | null {
+  // A daily record save also marks Tahap 3B/4/5 for re-review in R28 (recordDailyChange); the record is what goes to
+  // the server. shortcut: those review marks stay in this browser only and are gone after a reload.
+  const daily = dailyActions(prev, next);
+  if (daily) return { stage: 'daily', actions: daily };
   const preparation = preparationActions(prev, next);
   if (preparation) return { stage: 'preparation', actions: preparation };
   const calibration = calibrationActions(prev, next);
@@ -138,8 +142,6 @@ function stageActions(prev: OperationalWorkflowState, next: OperationalWorkflowS
   if (audit) return { stage: 'audit', actions: audit };
   const acceptance = acceptanceActions(prev, next);
   if (acceptance) return { stage: 'acceptance', actions: acceptance };
-  const daily = dailyActions(prev, next);
-  if (daily) return { stage: 'daily', actions: daily };
   return null;
 }
 

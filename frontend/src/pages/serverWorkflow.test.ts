@@ -94,3 +94,17 @@ test('new cases are saved before the stage, changed cases after; a failed case s
   await assert.rejects(runServerActions('14', actions, (async (path: string) => { failing.push(path); throw new Error('ditolak'); }) as ApiRequest), /ditolak/);
   assert.deepEqual(failing, ['/paket/14/koreksi-r28/K1'], 'the stage is not saved when its case is refused');
 });
+
+test('a new Tahap 3A daily record is saved as Tahap 3A, not as Tahap 3B or Tahap 4', async () => {
+  const { recordDailyChange } = await import('../workflow/workflowRevisions');
+  const s = base();
+  const prev = {
+    ...s, project: { ...s.project, routes: ['R-1'] }, serverRoutes: { 'R-1': 2 }, serverDaily: { versions: {} },
+    serverVerval: { scheduleVersion: 1, versions: {}, statuses: {}, answers: {}, fields: {} },
+    serverSubmission: { version: 1, fields: [], answers: {} },
+  };
+  const record = { id: 'D-1', date: '2026-12-05', surveyType: 'IRI', road: 'R-1' } as unknown as typeof prev.dailyRecords[number];
+  const result = serverActions(prev, recordDailyChange(prev, record), memoryAnswerStore());
+  assert.equal(result?.stage, 'daily');
+  assert.equal(result?.actions.length, 1);
+});
