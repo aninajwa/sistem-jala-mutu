@@ -61,7 +61,7 @@ test('a provider edit sends the period with its version and own-phase answers me
   assert.deepEqual(action.jawaban, { 'IRI:consistency': { c: 'Ya' }, 'IRI:periodic14': { p: 'Sesuai' } });
 });
 
-test('switching period is local; schedule change is a schedule call; hold and findings are not wired', () => {
+test('switching period is local; schedule change is a schedule call; hold is not wired', () => {
   memory.clear();
   const prev = applyServerVerval(base(), server());
   const switched = switchWorkflowCyclePeriod(prev, 3);
@@ -72,7 +72,8 @@ test('switching period is local; schedule change is a schedule call; hold and fi
   assert.throws(() => vervalActions(prev, { ...prev, cycle: { ...prev.cycle, heldRecordIds: ['SESI-1'] }, dailyRecords: [{ id: 'SESI-1' } as never] }), /Tahan data/);
   // A BA rebuilds the record list without changing it: not a hold.
   assert.ok(vervalActions(prev, { ...prev, cycle: { ...prev.cycle, userReviewNote: 'x' }, dailyRecords: [...prev.dailyRecords] }));
-  assert.throws(() => vervalActions(prev, { ...prev, cycle: { ...prev.cycle, userReview: 'Temuan' }, corrections: [{ id: 'KASUS-1' } as never] }), /Temuan/);
+  // The case a Temuan opens is saved by serverCorrections in the same commit.
+  assert.ok(vervalActions(prev, { ...prev, cycle: { ...prev.cycle, userReview: 'Temuan' }, corrections: [{ id: 'KASUS-1' } as never] }));
 });
 
 test('a submission always sends the scope and the cleared Balai review', () => {

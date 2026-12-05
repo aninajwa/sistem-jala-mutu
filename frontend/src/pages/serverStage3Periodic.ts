@@ -90,7 +90,6 @@ export function vervalActions(prev: OperationalWorkflowState, next: OperationalW
   const cycleChanged = prev.cycle !== next.cycle || prev.cycleHistory !== next.cycleHistory || prev.activeCyclePeriod !== next.activeCyclePeriod;
   if (!scheduleChanged && !cycleChanged) return null;
   if (!same(prev.dailyRecords, next.dailyRecords)) throw new Error('Tahan data 14 hari belum tersambung ke server.');
-  if (!same(prev.corrections, next.corrections)) throw new Error('Temuan verval yang membuka kasus koreksi belum tersambung ke server.');
   if ((prev.activeCyclePeriod ?? 1) !== (next.activeCyclePeriod ?? 1)) {
     if (scheduleChanged || !isExactCyclePeriodSwitch(prev, next)) throw new Error('Pindah periode tidak boleh disertai perubahan lain.');
     return [{ kind: 'activePeriod', periode: next.activeCyclePeriod ?? 1 }];

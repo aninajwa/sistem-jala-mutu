@@ -53,7 +53,8 @@ export default function CorrectionCaseHeader({ workflow, onBack }: Props) {
         <div><strong>{correctionHasPendingWork(item) ? `${workflow.role === correctionNextStep(item).actor ? "Tugas Anda" : "Penanggung jawab berikutnya"}: ${correctionNextStep(item).actor}` : "Kasus selesai"}</strong>
           <p>{correctionNextStep(item).label}</p></div>
       </div>}
-      <details className="corr-mode-local"><summary>Mode lokal</summary><p>Data dan lampiran tersimpan di perangkat ini, belum dikirim ke server atau pemeriksa lain.</p></details>
+      {/* Server cases are saved to the server; only local (demo) cases stay on this device. */}
+      {!workflow.serverCorrections && <details className="corr-mode-local"><summary>Mode lokal</summary><p>Data dan lampiran tersimpan di perangkat ini, belum dikirim ke server atau pemeriksa lain.</p></details>}
       <details className="ui09-case-context">
         <summary>Asal temuan</summary>
         <p>

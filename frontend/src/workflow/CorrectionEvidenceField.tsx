@@ -86,7 +86,7 @@ allowNoFile = true}: Props) {
     </label>
     {files.length > 0 && <div className="corr-evidence-list">
       {files.map(file => <div className="corr-evidence-item" key={file.key}>
-        <div className="corr-evidence-file"><strong>{file.name}</strong><small>{(file.size / 1024).toFixed(0)} KB · {file.record ? 'Berkas lokal' : 'Belum dapat dibuka'}</small></div>
+        <div className="corr-evidence-file"><strong>{file.name}</strong><small>{(file.size / 1024).toFixed(0)} KB · {file.record ? `Tersimpan di ${attachmentPlace()}` : 'Belum dapat dibuka'}</small></div>
         <div className="corr-evidence-buttons">
           <button type="button" className="wf-button" disabled={!file.record} onClick={() => { if (file.record) downloadLocalFile(file.record); }}>Unduh</button>
           {editable && <button type="button" className="wf-button" onClick={() => detach(file.key)}>Hapus</button>}

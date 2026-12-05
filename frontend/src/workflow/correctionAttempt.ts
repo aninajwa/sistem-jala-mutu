@@ -10,7 +10,9 @@ export function resetCorrectionAttempt() {
   };
 }
 
-/** Stable scope of the submitted version, independent of the current case phase. */
-export function correctionAttemptNumber(events: readonly {object: string; action: string}[], caseId: string): number {
+/** Stable scope of the submitted version, independent of the current case phase. Logged in, the server counts
+ * the submissions (attempts); otherwise this browser's events do. */
+export function correctionAttemptNumber(events: readonly {object: string; action: string}[], caseId: string, attempts?: Record<string, number>): number {
+  if (attempts && caseId in attempts) return attempts[caseId];
   return events.filter(e => e.object === caseId && e.action === "Ajukan tindakan koreksi untuk persetujuan").length;
 }

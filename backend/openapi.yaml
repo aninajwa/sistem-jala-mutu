@@ -2835,6 +2835,91 @@ paths:
         "409":
           $ref: '#/components/responses/Conflict'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/koreksi-r28:
+    get:
+      operationId: getPaketIdKoreksiR28
+      tags: [survei]
+      summary: "Baca kasus Tindakan Perbaikan R28 paket"
+      description: "Route `koreksi-r28.ts`. Gate `KOREKSI_R28_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah daftar `{kasus_id, data, versi, ajuan}` dari RPC `baca_koreksi_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/koreksi-r28/riwayat:
+    get:
+      operationId: getPaketIdKoreksiR28Riwayat
+      tags: [survei]
+      summary: "Baca riwayat kasus Tindakan Perbaikan R28 paket"
+      description: "Route `koreksi-r28.ts`. Gate `KOREKSI_R28_RPC`. Hanya simpanan yang mengubah status, keputusan, uji ulang atau bukti verifikasi."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Berhasil. `data` adalah daftar `{kasus_id, waktu, peran, ajuan, sebelum, sesudah}` dari RPC `baca_riwayat_koreksi_r28`, terlama dulu.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/koreksi-r28/{kasusId}:
+    put:
+      operationId: putPaketIdKoreksiR28KasusId
+      tags: [survei]
+      summary: "Buka atau ubah satu kasus Tindakan Perbaikan R28 (peran dan transisi dicek server)"
+      description: "Route `koreksi-r28.ts`. Gate `KOREKSI_R28_RPC`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - name: kasusId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[A-Za-z0-9._:-]{1,80}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: "`{expected_version, data}`; divalidasi skema Zod di route."
+      responses:
+        "200":
+          description: Berhasil. `data` adalah daftar kasus paket dari RPC `simpan_koreksi_r28`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/tahap6-r28:
     get:
       operationId: getPaketIdTahap6R28

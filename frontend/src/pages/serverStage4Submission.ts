@@ -55,7 +55,6 @@ export function applyServerSubmission(state: OperationalWorkflowState, data: Ser
 export function submissionActions(prev: OperationalWorkflowState, next: OperationalWorkflowState): SubmissionAction[] | null {
   const meta = prev.serverSubmission;
   if (!meta || same(prev.submission, next.submission)) return null;
-  if (!same(prev.corrections, next.corrections)) throw new Error('Kasus koreksi gerbang RNI/LRS belum tersambung ke server.');
   const blank = blankSubmission() as unknown as Record<string, unknown>;
   const stored = new Set(meta.fields);
   const plain = JSON.parse(JSON.stringify(next.submission)) as Record<string, unknown>;

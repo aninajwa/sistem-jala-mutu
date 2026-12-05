@@ -43,7 +43,7 @@ export function correctionMutationError(before:OperationalWorkflowState,after:Op
   }
   const evidenceChanged=keys.includes('verificationEvidence');
   const evidenceCleared=Object.keys(n.verificationEvidence ?? {}).length===0;
-  const attempt=correctionVerificationAttempt(c,correctionAttemptNumber(before.events,c.id));
+  const attempt=correctionVerificationAttempt(c,correctionAttemptNumber(before.events,c.id,before.serverCorrections?.attempts));
   const reviewer=correctionReviewer(c),only=(allowed:string[])=>keys.every(k=>allowed.includes(k));
   if(n.status==='Ditutup'){
    if(!only(['status']))return 'Penutupan tidak boleh mengubah usulan atau bukti.';
@@ -56,7 +56,7 @@ export function correctionMutationError(before:OperationalWorkflowState,after:Op
    if(n.status==='Terbuka'&&n.retest==='Gagal'&&n.approval==='Perlu Revisi'&&n.retestFailureReason?.trim()&&!n.verification?.surveyor&&!n.verification?.teamLeader&&!n.verification?.balai&&evidenceCleared)continue;
    return 'Hasil gagal harus kembali untuk revisi dengan alasan; hasil lulus menunggu penutupan.';
   }
-  if(role===P&&c.status==='Disetujui'&&c.approval==='Disetujui'&&n.status==='Dilaksanakan'&&n.executionReference?.trim()&&only(['status','executionReference','executionResult'])){const errors=correctionExecutionErrors(correctionWithSourceMethod(c,before.dailyRecords),n.executionResult,before.project.id,correctionAttemptNumber(before.events,c.id));if(errors.length)return errors.join(' · ');continue;}
+  if(role===P&&c.status==='Disetujui'&&c.approval==='Disetujui'&&n.status==='Dilaksanakan'&&n.executionReference?.trim()&&only(['status','executionReference','executionResult'])){const errors=correctionExecutionErrors(correctionWithSourceMethod(c,before.dailyRecords),n.executionResult,before.project.id,correctionAttemptNumber(before.events,c.id,before.serverCorrections?.attempts));if(errors.length)return errors.join(' · ');continue;}
   if(role===B&&c.status==='Menunggu Persetujuan'&&only(['reviewNote','verification','verificationEvidence','approval','status','retest'])){
    if(n.verification?.surveyor!==c.verification?.surveyor||n.verification?.teamLeader!==c.verification?.teamLeader){if(!(n.status==='Terbuka'&&n.approval==='Perlu Revisi'&&!n.verification?.surveyor&&!n.verification?.teamLeader&&!n.verification?.balai))return 'Pemeriksa tidak dapat mengisi verifikasi internal Penyedia.';}
    const returning=n.status==='Terbuka'&&n.approval==='Perlu Revisi';
