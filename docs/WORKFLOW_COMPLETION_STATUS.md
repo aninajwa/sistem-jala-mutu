@@ -336,5 +336,5 @@ Bukti (API dengan token peran, UI Playwright): Audit 1 Penyedia, 2 PIC, 3 Direkt
 Belum:
 - `paket_kontrak.status` tetap `DRAFT` setelah penerimaan akhir R28 (hanya alur lama yang mengisi `SELESAI`). Frontend tidak membacanya.
 - Syarat Semester II R28 (kalibrasi ulang, uji produksi ulang, survei harian Semester II) adalah isian data di Tahap 1/2/3A; tidak diuji lewat UI pada paket 14.
-- `localReadinessConfirmed` Tahap 4 masih ditolak server ("menunggu Audit Tingkat 1 tersambung"), padahal Audit 1 kini tersambung.
+- ~~`localReadinessConfirmed` Tahap 4 selalu ditolak server~~ (selesai 2026-12-05, migrasi `20261205180000-stage4-kesiapan-lokal`): hanya Penyedia, setelah Audit Tingkat 1 Lulus, file data terisi dan V&V bertahap Sesuai; PIC ditolak 403. "Catat kesiapan lokal" tidak lagi menimpa bukti hasil sistem sumber bila status sudah VALID/Error. Diuji di UI paket 14 (PUT 200, bukti tetap).
 - Keputusan audit Ditolak (membuka kasus koreksi) belum tersambung.

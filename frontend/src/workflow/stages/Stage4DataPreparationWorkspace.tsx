@@ -133,15 +133,19 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
       return;
     }
     const destination = requiredTargets.join(", ");
+    // A recorded source-system result keeps its evidence in validationMessage.
+    const sourceRecorded = state.submission.validationStatus !== "Draft";
     updateSubmission(
       {
         targetSystems: requiredTargets,
         localReadinessConfirmed: true,
-        validationMessage: `Kesiapan lokal telah dicatat untuk ${destination}; menunggu validasi sistem sumber.`,
+        ...(sourceRecorded ? {} : { validationMessage: `Kesiapan lokal telah dicatat untuk ${destination}; menunggu validasi sistem sumber.` }),
       },
       "Konfirmasi kesiapan lokal Tahap 4",
     );
-    setNotice(`Kesiapan lokal dicatat. Status VALID menunggu bukti dari sistem sumber (${destination}).`);
+    setNotice(sourceRecorded
+      ? `Kesiapan lokal dicatat. Hasil sistem sumber tetap ${state.submission.validationStatus}.`
+      : `Kesiapan lokal dicatat. Status VALID menunggu bukti dari sistem sumber (${destination}).`);
   };
   const openLrsCase = () => {
     if (
