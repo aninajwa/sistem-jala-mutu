@@ -2,7 +2,9 @@
  * Server adapter for R28 Tahap 5 "Audit tingkat 1-3". Each level (R28 AuditLevel) and the answers of its audit source
  * forms come from /paket/:id/tahap5-r28; a commit saves the active role's own level (Tingkat 1 Penyedia, Tingkat 2 PIC,
  * Tingkat 3 Direktorat). The Penyedia may also answer an open Tingkat 2 or 3 clarification. Flags R28 sets on other
- * levels (requiresReview) are set again by the server. Not wired: Ditolak (opens correction cases).
+ * levels (requiresReview) are set again by the server. Ditolak is saved with the correction cases it opens.
+ * shortcut: R28's acceptance reset on rejection (finalReport, finalAcceptance, T3/T4) is not sent; the server refuses new
+ * acceptance until Audit 3 passes again.
  */
 import { apiRequest } from '../auth/client';
 import type { AuditLevel, OperationalWorkflowState, SurveyType } from '../workflow/model';
@@ -69,9 +71,7 @@ function answersToSend(state: OperationalWorkflowState, level: Level): Answers {
 export function auditActions(prev: OperationalWorkflowState, next: OperationalWorkflowState): AuditAction[] | null {
   const meta = prev.serverAudit;
   if (!meta || same(prev.audits, next.audits)) return null;
-  if (!same(prev.corrections, next.corrections) || next.audits.some((audit, i) => audit.status === 'Ditolak' && prev.audits[i].status !== 'Ditolak')) {
-    throw new Error('Penolakan audit membuka kasus koreksi yang belum tersambung ke server.');
-  }
+  // A rejection's new cases go with it (serverActions saves them first); simpan_audit_r28 needs an open case.
   const own = ownLevel(prev.role);
   if (!own) throw new Error('Peran aktif tidak mengisi audit.');
   if (own === 2 && next.audits[2].status !== prev.audits[2].status) throw new Error('Audit Tingkat 3 diisi oleh Direktorat.');
