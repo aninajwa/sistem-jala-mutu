@@ -1,4 +1,5 @@
 import {scopedAutofill} from '../ba/scopedAutofill';
+import { serverBaKeys, serverBaOn } from "../ba/serverBa";
 import {canAutofillLiveSource} from '../ba/scopedSource';
 import {parseBaKey,parseBaAttachmentScope} from '../ba/documentIdentity';
 import {automaticFields,fieldsFor} from '../ba/baTemplateModel';
@@ -82,7 +83,7 @@ export function availablePeriods(state: OperationalWorkflowState) {
 export function listPackageDocuments(state: OperationalWorkflowState) {
   const rows = [];
   const evidenceKeys=new Set((state.baScopedEvidence??[]).map(e=>baKey(e.identity)));
-  for (const key of new Set([...(localPersistence.keys?.() ?? []),...evidenceKeys])) {
+  for (const key of new Set([...(serverBaOn() ? serverBaKeys() : localPersistence.keys?.() ?? []),...evidenceKeys])) {
     const identity = parseBaKey(key);
     if (!identity || identity.packageId !== state.project.id) continue;
     const template = BA_TEMPLATES.find(t => t.id === identity.kind);

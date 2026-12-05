@@ -6,6 +6,7 @@ import "../workflow/ui09.css";
 import { DocumentInsights09 } from "../workflow/documents/DocumentInsights09";
 import { SOURCE_FORM_CHANGED } from "../workflow/repository/workflowReconciliation";
 import { BA_DOCUMENT_CHANGED } from "../workflow/ba/documentRepository";
+import { BA_SERVER_LOADED, ensureServerBa, serverBaOn } from "../workflow/ba/serverBa";
 import "../workflow/checkpoint09.css";
 import { useEffect, useMemo, useState } from "react";
 import { FileText, FolderOpen } from "lucide-react";
@@ -48,15 +49,22 @@ export default function DocumentsPage(p: PageProps) {
     if (!serverAttachmentsOn() || view !== "archive") return;
     for (const id of packageKey.split(",").filter(Boolean)) void ensureServerPackage(id).catch(() => undefined);
   }, [packageKey, view]);
+  // Logged in: Berita Acara records come from the server, per package.
+  useEffect(() => {
+    if (!serverBaOn()) return;
+    for (const id of packageKey.split(",").filter(Boolean)) void ensureServerBa(id).catch(() => undefined);
+  }, [packageKey]);
   useEffect(() => {
     const update = () => refresh((x) => x + 1);
     window.addEventListener(SOURCE_FORM_CHANGED, update);
     window.addEventListener(BA_DOCUMENT_CHANGED, update);
+    window.addEventListener(BA_SERVER_LOADED, update);
     window.addEventListener("storage", update);
     window.addEventListener(ATTACHMENT_CHANGED, update);
     return () => {
       window.removeEventListener(SOURCE_FORM_CHANGED, update);
       window.removeEventListener(BA_DOCUMENT_CHANGED, update);
+      window.removeEventListener(BA_SERVER_LOADED, update);
       window.removeEventListener("storage", update);
       window.removeEventListener(ATTACHMENT_CHANGED, update);
     };

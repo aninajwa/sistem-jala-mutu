@@ -22,7 +22,7 @@ test('server audit rows become R28 trail records without raw payloads', () => {
     { trail_id: '9007199254740993', waktu: '2026-12-04T07:07:31.023602', pengguna_id: 5, tabel: 'Catatan Direktorat', aksi: 'Tulis catatan', ringkasan: 'x', username: 'direktorat' },
     { trail_id: '2', waktu: null, pengguna_id: null, tabel: 'Data aplikasi lain', aksi: 'Aktivitas lain', ringkasan: 'x', username: null },
   ]);
-  assert.deepEqual(row, { id: 'server:9007199254740993', waktu: '2026-12-04 07:07:31', pengguna: 'direktorat', aktivitas: 'Tulis catatan', objek: 'Catatan Direktorat', hasil: 'Tercatat' });
+  assert.deepEqual(row, { id: 'server:9007199254740993', waktu: '2026-12-04 14:07:31 WIB', pengguna: 'direktorat', aktivitas: 'Tulis catatan', objek: 'Catatan Direktorat', hasil: 'Tercatat' }, 'stored in UTC, shown in WIB');
   assert.equal(system.pengguna, 'Sistem');
   assert.equal(system.waktu, 'Tidak tercatat');
 });
@@ -55,6 +55,6 @@ test('server account security becomes the R28 admin read model; unknown failed l
   assert.deepEqual(paths, ['/admin/keamanan-akun']);
   assert.deepEqual(model.accounts, [{ id: '1', username: 'admin', mfaActive: true, failedLogins: null, locked: false }]);
   assert.deepEqual(model.logins, [{ id: '1', userId: '1', waktu: '2026-12-04T07:07:27.773245+00:00', berhasil: true, ipAddress: 'Tidak tercatat' }]);
-  assert.deepEqual(model.backups, [{ id: '2', packageId: '14', media: 'Cloud', lokasi: 'Bucket A', waktu: '2026-12-01T00:00:00', berhasil: false }]);
+  assert.deepEqual(model.backups, [{ id: '2', packageId: '14', media: 'Cloud', lokasi: 'Bucket A', waktu: '2026-12-01T00:00:00Z', berhasil: false }], 'a zone-free server time is UTC');
   await assert.rejects(loadAdminSecurity(async <T,>() => ({ data: { akun: [] } }) as T), /kontrak/);
 });

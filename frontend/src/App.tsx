@@ -1,6 +1,8 @@
 import { prepareReviewNavigation, clearReviewNavigation } from "./workflow/reviewNavigation";
 import { apiBlob, apiRequest } from "./auth/client";
 import { ensureServerPackage, setServerAttachmentTransport, type AttachmentTransport } from "./workflow/repository/serverAttachments";
+import { ensureServerBa, setServerBaTransport } from "./workflow/ba/serverBa";
+import { ensureServerNotifications, setServerNotificationTransport } from "./workflow/notifications/serverNotifications";
 import { localPrincipal } from "./workflow/access/packageAccess";
 import "./design/v2.css";
 import { useResponsiveTables } from "./design/b/useResponsiveTables";
@@ -13,7 +15,7 @@ import { isRoleTestMode } from "./workflow/access/packageAccess";
 import { localPersistence } from "./workflow/repository/localPersistence";
 
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Route, Router as WouterRouter, Switch, useLocation } from "wouter";
+import { Redirect, Route, Router as WouterRouter, Switch, useLocation } from "wouter";
 import { CheckCircle2, CircleAlert } from "lucide-react";
 
 import { workflowSubmodules } from "./app/navigation";
@@ -31,12 +33,16 @@ import { isInPeriod } from "./lib/periods";
 
 import ActionsPage from "./pages/ActionsPage";
 import { collectCorrections, correctionReturnTab, ROLE_TABS } from "./pages/corrections/correctionViewModel";
-import AuditPage from "./pages/AuditPage";
-import CompliancePage from "./pages/CompliancePage";
+// Role-specific and rarely opened pages load on first visit, to keep the first download small.
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const AdminWorkflowMonitoringPage = lazy(() => import("./pages/AdminWorkflowMonitoringPage"));
+const DirectorateAuditPage = lazy(() => import("./pages/DirectorateAuditPage"));
+const EntryPage = lazy(() => import("./pages/EntryPage"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+const MasterPage = lazy(() => import("./pages/MasterPage"));
+const CompliancePage = lazy(() => import("./pages/CompliancePage"));
+const AuditPage = lazy(() => import("./pages/AuditPage"));
 import DocumentsPage from "./pages/DocumentsPage";
-import EntryPage from "./pages/EntryPage";
-import MasterPage from "./pages/MasterPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import {
   startNotificationScheduler,
@@ -46,10 +52,7 @@ import {
 import type { Target } from "./workflow/notifications/notificationEvents";
 import PackageDetailPage from "./pages/PackageDetailPage";
 import PackagesPage from "./pages/PackagesPage";
-import ReportsPage from "./pages/ReportsPage";
 import VerificationPage from "./pages/VerificationPage";
-import DirectorateAuditPage from "./pages/DirectorateAuditPage";
-import AdminWorkflowMonitoringPage from "./pages/AdminWorkflowMonitoringPage";
 
 import { SubmoduleWorkspace } from "./SubmoduleWorkspace";
 import type { PageProps } from "./types";
@@ -71,7 +74,11 @@ const serverAttachmentTransport: AttachmentTransport = { json: (path, init) => a
 function App({ authenticatedRole, onSignOut }: AppProps = {}) {
   useResponsiveTables();
   // Set during render, before any child reads an attachment, so logged-in users never see this browser's files.
-  useMemo(() => setServerAttachmentTransport(authenticatedRole ? serverAttachmentTransport : null), [authenticatedRole]);
+  useMemo(() => {
+    setServerAttachmentTransport(authenticatedRole ? serverAttachmentTransport : null);
+    setServerBaTransport(authenticatedRole ? serverAttachmentTransport : null);
+    setServerNotificationTransport(authenticatedRole ? serverAttachmentTransport : null);
+  }, [authenticatedRole]);
   const {
     packageStore,
     principal,
@@ -89,7 +96,13 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
     loadAllServerPackages,
   } = usePackageStore(authenticatedRole);
   useEffect(() => {
-    if (authenticatedRole && activePackageId) void ensureServerPackage(activePackageId).catch(() => undefined);
+    if (authenticatedRole) void ensureServerNotifications().catch(() => undefined);
+  }, [authenticatedRole]);
+  useEffect(() => {
+    if (authenticatedRole && activePackageId) {
+      void ensureServerPackage(activePackageId).catch(() => undefined);
+      void ensureServerBa(activePackageId).catch(() => undefined);
+    }
   }, [authenticatedRole, activePackageId]);
 
   const {
@@ -599,7 +612,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
                 )
               )}
 
-              {!isPackageWorkspace && location === "/entry" && (
+              {!authenticatedRole && !isPackageWorkspace && location === "/entry" && (
                 <MobileFilters
                   balai={balai}
                   setBalai={setBalai}
@@ -695,7 +708,8 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
                   <Route path="/packages">{packageList}</Route>
 
                   <Route path="/entry">
-                    <EntryPage {...pageProps} />
+                    {/* The local survey register is not wired to the server: logged-in users work in Tahap 3A instead. */}
+                    {authenticatedRole ? <Redirect to="/packages" /> : <EntryPage {...pageProps} />}
                   </Route>
 
                   <Route path="/verification">{roleVerificationPage}</Route>

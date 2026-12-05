@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import type { OperationalWorkflowState } from '../model';
 import { BalaiDecisionHistory } from '../BalaiDecisionHistory';
 import { stage6MonitorTabsForRole, type Stage6MonitorTab } from '../stage6Presentation';
-import { Stage6DirectorateNotes } from './Stage6DirectorateNotes';
 import { Stage6HandoverStatus } from './Stage6HandoverWorkspace';
 
 export function Stage6MonitoringOverview({state,onNavigate,principalId}:{state:OperationalWorkflowState;onNavigate:(selection:string)=>void;principalId?:string}) {
@@ -43,7 +42,7 @@ export function Stage6MonitoringOverview({state,onNavigate,principalId}:{state:O
           {openCorrections.length>0?<div><strong>{openCorrections.length} temuan masih terbuka</strong><span>Tinjau tindak lanjut sebelum penerimaan diselesaikan.</span></div>:null}
           {acceptance.acceptanceDecision==='Ditolak'?<div><strong>Balai menolak penerimaan</strong><span>{acceptance.acceptanceRejectionReason||'Buka riwayat pemeriksaan Balai.'}</span></div>:null}
         </div>
-        <div className="stage6-actions">{nav('Buka Audit Tingkat 3','/verification:Audit tingkat 1–3')}{openCorrections.length>0&&nav('Lihat tindak lanjut','/actions:Koreksi berbukti')}<button type="button" className="wf-button" onClick={()=>setActiveTab('notes')}>Buka catatan</button></div>
+        <div className="stage6-actions">{nav('Buka Audit Tingkat 3','/verification:Audit tingkat 1–3')}{openCorrections.length>0&&nav('Lihat tindak lanjut','/actions:Koreksi berbukti')}</div>
       </div>:<div className="stage6-panel"><div className="stage6-section-heading"><h3>Dokumen penerimaan</h3></div>
         <div className="stage6-details-grid"><div><span>BA akhir</span><strong>{acceptance.finalAcceptanceBa||'Belum tersedia'}</strong></div><div><span>Laporan akhir</span><strong>{acceptance.finalReport?'Tercatat':'Belum tercatat'}</strong></div></div>
         <div className="stage6-actions">{nav('Lihat dokumen mutu','/documents:BA & dokumen workflow')}<button type="button" className="wf-button" onClick={()=>setActiveTab('terms')}>Buka status termin</button></div>
@@ -59,7 +58,6 @@ export function Stage6MonitoringOverview({state,onNavigate,principalId}:{state:O
       <div className="stage6-details-grid"><div><span>Jenis survei dalam paket</span><strong>{project.surveyTypes.join(', ')||'Belum ditentukan'}</strong></div><div><span>Status validasi sistem sumber (paket)</span><strong>{state.submission.validationStatus==='Draft'?'Belum tersedia':state.submission.validationStatus||'Belum tercatat'}</strong></div></div>
       <div className="stage6-actions">{nav('Buka pemeriksaan Audit Tingkat 3','/verification:Audit tingkat 1–3')}</div>
     </div>}
-    {directorate && activeTab==='notes' && <Stage6DirectorateNotes packageId={project.id} role={state.role} principalId={principalId}/>}
     {activeTab==='terms' && !directorate && <div className="stage6-panel"><div className="stage6-section-heading"><h3>Status termin</h3><span>Data Penyedia, hanya lihat</span></div>
       <div className="stage6-terms-readonly">{acceptance.terms.map(t=><div key={t.id}><strong>{t.id} · {t.percentage}%</strong><span>{t.complete?'Selesai':`Progres ${t.progress??0}%`}</span><small>{t.milestone}</small></div>)}</div>
       <p className="stage6-footnote">Progres termin bukan status pencairan pembayaran.</p>

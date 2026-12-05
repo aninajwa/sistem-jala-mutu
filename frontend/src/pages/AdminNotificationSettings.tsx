@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
+import {NOTIFICATION_SAVE_FAILED} from '../workflow/notifications/serverNotifications';
 import type {OperationalWorkflowState} from '../workflow/model';
 import type {Principal} from '../workflow/repository/contracts';
 import type {NotificationConfig,EscalationRule,Appointment} from '../workflow/notifications/notificationEvents';
@@ -21,6 +22,8 @@ export default function AdminNotificationSettings({principal,packages,onSaved}:P
  function editAppointment(id:string,patch:Partial<Appointment>){update({...config,appointments:(config.appointments??[]).map(a=>a.id===id?{...a,...patch}:a)});}
  function addAppointment(){const s=Object.values(packages).find(operationalPackage);if(!s)return;const option=appointmentOptions(s)[0];if(!option)return;update({...config,appointments:[...(config.appointments??[]),{...option,id:crypto.randomUUID(),packageId:s.project.id,date:'',reference:'',recipientId:''}]});}
  function reload(){try{const c=readConfig();setConfig(c.config);setRevision(c.revision);setSavedAppointments((c.config.appointments??[]).map(a=>a.id));setMessage('Pengaturan dimuat ulang.');}catch(e){setMessage(String(e));}}
+ // Logged in: a save the server rejects (e.g. another Admin saved first) is reported here; the server copy is read again.
+ useEffect(()=>{const failed=(e:Event)=>setMessage(`Gagal disimpan ke server: ${(e as CustomEvent<{message:string}>).detail?.message}. Klik Muat ulang.`);window.addEventListener(NOTIFICATION_SAVE_FAILED,failed);return()=>window.removeEventListener(NOTIFICATION_SAVE_FAILED,failed);},[]);
  function save(){try{saveConfig(config,principal,packages,revision);const c=readConfig();setRevision(c.revision);setConfig(c.config);setSavedAppointments((c.config.appointments??[]).map(a=>a.id));reconcileNotifications();setMessage('Pengaturan berhasil disimpan.');onSaved('Pengaturan notifikasi disimpan.');}catch(e){setMessage(e instanceof Error?e.message:String(e));}}
  return <section className="notif-settings" aria-label="Pengaturan Notifikasi">
   <header className="notif-settings-head"><div><span className="notif-section-kicker">ADMINISTRASI</span><h2>Pengaturan penerima & jadwal</h2><p>Konfirmasi jadwal dan atur eskalasi.</p></div><button className="notif-outline-btn" onClick={reload}>Muat ulang</button></header>

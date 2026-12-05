@@ -1,4 +1,5 @@
 import "../documents/documents.css";
+import { BA_SAVE_FAILED, BA_SERVER_LOADED } from "./serverBa";
 import {scopedAutofill} from './scopedAutofill';
 import {canAutofillLiveSource} from './scopedSource';
 import type {Principal} from '../repository/contracts';
@@ -99,8 +100,25 @@ function AuthorizedBaDocumentEditor({
       );
       preview.current?.replaceChildren();
     };
+    // Logged in: the record arrives from the server after the first render; a failed save shows the server again.
+    const loaded = (event: Event) => {
+      if ((event as CustomEvent<{ packageId: string }>).detail?.packageId !== identity.packageId) return;
+      const next = documentRepository.read(identity);
+      setDraft(next.draft);
+      setVersions(next.versions);
+    };
+    const failed = (event: Event) => {
+      const detail = (event as CustomEvent<{ packageId: string; message: string }>).detail;
+      if (detail?.packageId === identity.packageId) setNotice(`Berita acara gagal disimpan ke server: ${detail.message}. Data dimuat ulang dari server.`);
+    };
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    window.addEventListener(BA_SERVER_LOADED, loaded);
+    window.addEventListener(BA_SAVE_FAILED, failed);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(BA_SERVER_LOADED, loaded);
+      window.removeEventListener(BA_SAVE_FAILED, failed);
+    };
   }, [
     identity.packageId,
     identity.kind,

@@ -349,6 +349,22 @@ before(async () => {
     }
     if (url.pathname === '/rest/v1/rpc/baca_lampiran_r28') return send({ lampiran: [...lampiranRows.values()].map(b => ({ kunci: b.p_kunci })), tautan: [] });
     if (url.pathname === '/rest/v1/rpc/simpan_tautan_lampiran_r28') { res.statusCode = 204; return res.end(); }
+    if (url.pathname === '/rest/v1/rpc/baca_ba_r28') return send([...baRows.entries()].map(([kunci, r]) => ({ kunci, data: r.data, versi: r.versi })));
+    if (url.pathname === '/rest/v1/rpc/simpan_ba_r28') {
+      let raw = ''; for await (const c of req) raw += c; const b = JSON.parse(raw); const old = baRows.get(b.p_kunci);
+      if ((old?.versi ?? null) !== b.p_versi) return send({ code: 'PT409', message: 'Berita acara sudah diubah pengguna lain; muat ulang' }, 409);
+      const versi = (old?.versi ?? 0) + 1; baRows.set(b.p_kunci, { data: b.p_data, versi }); return send(versi);
+    }
+    if (url.pathname === '/rest/v1/rpc/baca_notifikasi_dibaca_r28') return send(Object.fromEntries(notifDibaca));
+    if (url.pathname === '/rest/v1/rpc/tandai_notifikasi_dibaca_r28') {
+      let raw = ''; for await (const c of req) raw += c; let n = 0; for (const k of JSON.parse(raw).p_kunci) if (!notifDibaca.has(k)) { notifDibaca.set(k, '2026-12-05T00:00:00Z'); n++; } return send(n);
+    }
+    if (url.pathname === '/rest/v1/rpc/baca_pengaturan_notifikasi_r28') return send(notifSettings);
+    if (url.pathname === '/rest/v1/rpc/simpan_pengaturan_notifikasi_r28') {
+      let raw = ''; for await (const c of req) raw += c; const b = JSON.parse(raw);
+      if ((notifSettings?.revisi ?? null) !== b.p_revisi) return send({ code: 'PT409', message: 'Pengaturan sudah diubah Admin lain; muat ulang' }, 409);
+      notifSettings = { data: b.p_data, revisi: (notifSettings?.revisi ?? 0) + 1 }; return send(notifSettings.revisi);
+    }
     if(url.pathname.startsWith('/storage/v1/object/authenticated/dokumen-kalibrasi/')) {
       const path=decodeURIComponent(url.pathname.split('/dokumen-kalibrasi/')[1]);const bytes=storageFiles.get(path);if(!bytes)return send({message:'Object not found'},404);
       res.setHeader('Content-Type','application/pdf');return res.end(bytes);
@@ -833,7 +849,7 @@ before(async () => {
   const probe = http.createServer(); await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port; await new Promise(resolve => probe.close(resolve));
   base = `http://127.0.0.1:${port}/api`;
-  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', STAGE3A_R28_HARIAN_RPC: 'true', STAGE3B_R28_VERVAL_RPC: 'true', STAGE4_R28_PENYERAHAN_RPC: 'true', STAGE5_R28_AUDIT_RPC: 'true', STAGE6_R28_PENERIMAAN_RPC: 'true', CATATAN_KONTEKS_RPC: 'true', ADMIN_MASTER_READ_RPC: 'true', ADMIN_SECURITY_READ_RPC: 'true', LAMPIRAN_R28_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
+  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', STAGE3A_R28_HARIAN_RPC: 'true', STAGE3B_R28_VERVAL_RPC: 'true', STAGE4_R28_PENYERAHAN_RPC: 'true', STAGE5_R28_AUDIT_RPC: 'true', STAGE6_R28_PENERIMAAN_RPC: 'true', CATATAN_KONTEKS_RPC: 'true', ADMIN_MASTER_READ_RPC: 'true', ADMIN_SECURITY_READ_RPC: 'true', LAMPIRAN_R28_RPC: 'true', BA_R28_RPC: 'true', NOTIFIKASI_R28_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
   let ready = false;
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/healthz')).ok) { ready = true; break; } } catch {} await delay(50); }
   assert.ok(ready, 'server starts');
@@ -1088,6 +1104,7 @@ test('stale checklist version returns 409', async () => assert.equal((await requ
 test('submitted checklist returns 409', async () => assert.equal((await request('/paket/4/checklist-persiapan', 'provider', checklistBody, 'PATCH')).status, 409));
 test('foreign template item rejected by database response', async () => assert.equal((await request(checklistPath, 'provider', { expected_version: 0, jawaban: [{ item_id: 999, jawaban: 'Ya' }] }, 'PATCH')).status, 400));
 
+const baRows = new Map(); const notifDibaca = new Map(); let notifSettings = null;
 const lampiranRows = new Map();
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n');
 function uploadForm({ file = pdfBytes, filename = 'ujian.pdf', type = 'application/pdf', judul = 'Laporan Ujian', extra = false, includeFile = true, double = false } = {}) {
@@ -2432,4 +2449,29 @@ test('R28 attachments: PDF/JPG/PNG with matching content, package-bound keys, do
   const removed = await fetch(base + '/paket/3/lampiran?kunci=' + encodeURIComponent('3:dokumen:foto'), { method: 'DELETE', headers: { Authorization: 'Bearer provider' } });
   assert.equal(removed.status, 200);
   assert.deepEqual((await removed.json()).data, { kunci: '3:dokumen:foto' });
+});
+
+test('R28 Berita Acara: package members save with the version they read; Admin cannot write', async () => {
+  const put = (body, who = 'provider') => fetch(base + '/paket/3/ba', { method: 'PUT', headers: { Authorization: 'Bearer ' + who, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const first = await put({ kunci: '3:BA-1', data: { draft: {}, versions: [] }, versi: null });
+  assert.equal(first.status, 200); assert.deepEqual((await first.json()).data, { kunci: '3:BA-1', versi: 1 });
+  assert.equal((await put({ kunci: '3:BA-1', data: { draft: { a: 1 }, versions: [] }, versi: null })).status, 409, 'stale version');
+  assert.equal((await put({ kunci: '3:BA-1', data: { draft: { a: 1 }, versions: [] }, versi: 1 })).status, 200);
+  assert.equal((await put({ kunci: '9:BA-1', data: {}, versi: null })).status, 400, 'key of another package');
+  assert.equal((await put({ kunci: '3:BA-2', data: {}, versi: null }, 'admin')).status, 403);
+  const read = await fetch(base + '/paket/3/ba', { headers: { Authorization: 'Bearer provider' } });
+  assert.equal(read.status, 200); assert.deepEqual((await read.json()).data.map(r => [r.kunci, r.versi]), [['3:BA-1', 2]]);
+});
+
+test('R28 notifications: read status per user, settings written only by Admin with the revision read', async () => {
+  const call = (path, method, body, who = 'provider') => fetch(base + path, { method, headers: { Authorization: 'Bearer ' + who, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  assert.equal((await call('/notifikasi/dibaca', 'POST', { kunci: [] })).status, 400);
+  const marked = await call('/notifikasi/dibaca', 'POST', { kunci: ['task:1', 'task:1'] });
+  assert.equal(marked.status, 200); assert.deepEqual((await marked.json()).data, { ditandai: 1 });
+  assert.ok(Object.hasOwn((await (await call('/notifikasi/dibaca', 'GET')).json()).data, 'task:1'));
+  assert.equal((await call('/notifikasi/pengaturan', 'PUT', { data: {}, revisi: null })).status, 403, 'not Admin');
+  const saved = await call('/notifikasi/pengaturan', 'PUT', { data: { members: [] }, revisi: null }, 'admin');
+  assert.equal(saved.status, 200); assert.deepEqual((await saved.json()).data, { revisi: 1 });
+  assert.equal((await call('/notifikasi/pengaturan', 'PUT', { data: {}, revisi: null }, 'admin')).status, 409);
+  assert.deepEqual((await (await call('/notifikasi/pengaturan', 'GET')).json()).data, { data: { members: [] }, revisi: 1 });
 });

@@ -1,7 +1,6 @@
 import {ScopedEvidencePanel} from '../ba/ScopedEvidencePanel';
 import {appendScopedEvidence} from '../ba/scopedEvidence';
 import { Stage6MonitoringOverview } from "./Stage6MonitoringOverview";
-import { Stage6DirectorateNotes } from "./Stage6DirectorateNotes";
 import { Stage6HandoverWorkspace } from "./Stage6HandoverWorkspace";
 import { handoverLinkProblems, stage6HandoverKey, type HandoverRecord } from "../stage6Handover";
 import { readLocal } from "../repository/localPersistence";
@@ -837,7 +836,6 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
       {activeTab === "overview" && state.acceptance.acceptanceReviewNote&&<div className="review-note"><strong>Catatan penerimaan tersimpan</strong><p>{state.acceptance.acceptanceReviewNote}</p></div>}
       {activeTab === "overview" && state.acceptance.acceptanceRejectionReason&&<div className="review-note important"><strong>Alasan / hasil review penerimaan tersimpan</strong><p>{state.acceptance.acceptanceRejectionReason}</p><button type="button" className="wf-button" onClick={()=>onNavigate('/actions:Koreksi berbukti')}>Lihat tindak lanjut</button></div>}
       {activeTab === "overview" && <BalaiDecisionHistory state={state} stage="Tahap 6"/>}
-      {activeTab === 'overview' && <Stage6DirectorateNotes packageId={state.project.id} role={state.role} principalId={props.principalId}/>}
     </>
   );
 }

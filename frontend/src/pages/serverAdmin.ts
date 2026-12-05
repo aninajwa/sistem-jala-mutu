@@ -37,10 +37,18 @@ export function adminUserRows(users: ServerAdminUser[], packageName: (id: string
   });
 }
 
-/** waktu is a timezone-free server timestamp: shown as recorded, never shifted to the browser's zone. */
+/** Server times without a zone (timestamp columns filled by localtimestamp) are UTC. */
+const utc = (value: string) => /(Z|[+-]dd:?dd)$/.test(value) ? value : `${value}Z`;
+const WIB = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+/** "2026-12-04 14:07:31 WIB": Jejak Aktivitas always in Indonesian western time, whatever the browser's zone. */
+export function wibTime(value: string) {
+  const at = new Date(utc(value));
+  return Number.isFinite(at.getTime()) ? `${WIB.format(at)} WIB` : value;
+}
+
 export function adminTrailRecords(rows: ServerTrailRow[]): TrailRecord[] {
   return rows.map(r => ({
-    id: `server:${r.trail_id}`, waktu: r.waktu ? r.waktu.slice(0, 19).replace('T', ' ') : 'Tidak tercatat',
+    id: `server:${r.trail_id}`, waktu: r.waktu ? wibTime(r.waktu) : 'Tidak tercatat',
     pengguna: r.username ?? (r.pengguna_id === null ? 'Sistem' : `Pengguna #${r.pengguna_id}`),
     aktivitas: r.aksi, objek: r.tabel, hasil: 'Tercatat',
   }));
@@ -84,6 +92,6 @@ export async function loadAdminSecurity(request: ApiRequest = browserRequest): P
   return {
     accounts: data.akun.map(a => ({ id: String(a.pengguna_id), username: a.username, mfaActive: a.mfa_aktif, failedLogins: a.gagal_login, locked: a.terkunci })),
     logins: data.login.map(l => ({ id: String(l.id), userId: String(l.pengguna_id), waktu: l.waktu, berhasil: l.berhasil, ipAddress: l.ip_address ?? 'Tidak tercatat' })),
-    backups: data.backup.map(b => ({ id: String(b.id), packageId: b.paket_id === null ? '' : String(b.paket_id), media: b.media ?? '', lokasi: b.lokasi ?? '', waktu: b.waktu, berhasil: b.berhasil })),
+    backups: data.backup.map(b => ({ id: String(b.id), packageId: b.paket_id === null ? '' : String(b.paket_id), media: b.media ?? '', lokasi: b.lokasi ?? '', waktu: utc(b.waktu), berhasil: b.berhasil })),
   };
 }
