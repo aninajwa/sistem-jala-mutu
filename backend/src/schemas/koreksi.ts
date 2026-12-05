@@ -3,7 +3,7 @@ import { isoDate } from './common';
 
 const workflowVersionSchema = z.number().int().min(0).max(2147483646);
 
-const validDate = isoDate('Tarikh tidak sah', 'Tarikh mesti menggunakan format YYYY-MM-DD');
+const validDate = isoDate('Tanggal tidak valid', 'Tanggal harus memakai format YYYY-MM-DD');
 
 const correctionActions = new Set([
     'Survei ulang sebagian ruas',
@@ -20,7 +20,7 @@ const correctionActions = new Set([
 
 const actionTypeSchema = z.string().trim().max(200).refine(
     value => value === '' || correctionActions.has(value),
-    'Jenis tindakan tidak sah'
+    'Jenis tindakan tidak valid'
 );
 
 const surveyTypeSchema = z.enum(['IRI', 'PCI', 'Lendutan', 'Jembatan', 'Lereng', 'Drainase', 'Lalu Lintas', 'RNI']);
@@ -70,7 +70,7 @@ export const koreksiPatchSchema = z.object({
     province_update_ba: nullableText(200),
 }).strict().refine(
     value => Object.keys(value).length > 1,
-    'Sekurang-kurangnya satu medan usulan diperlukan'
+    'Minimal satu isian usulan diperlukan'
 );
 
 export const koreksiSubmitSchema = z.object({

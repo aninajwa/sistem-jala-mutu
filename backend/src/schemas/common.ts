@@ -8,5 +8,5 @@ export function isIsoDate(value: string): boolean {
 }
 
 /** YYYY-MM-DD date string. Messages stay per schema so API error text does not change. */
-export const isoDate = (message = 'Tarikh tidak valid', formatMessage?: string) =>
+export const isoDate = (message = 'Tanggal tidak valid', formatMessage?: string) =>
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/, formatMessage).refine(isIsoDate, message);

@@ -9,7 +9,7 @@ import { addCorrectionDemoPackages } from "../workflow/testing/correctionDemoPac
 import { loadServerPackages, serverPrincipal } from "../pages/serverPackages";
 import { caseDraftActions, isCaseDraftEdit, keepTypedCases, loadOpenCorrections, readServerCases, runCorrectionActions } from "../pages/serverCorrections";
 import { PREPARATION_CHANGED } from "../pages/serverPreparation";
-import { loadServerWorkflowParts, runServerActions, serverActions } from "../pages/serverWorkflow";
+import { loadServerWorkflowParts, runServerActions, savedParts, serverActions } from "../pages/serverWorkflow";
 import { runSubmissionActions, stagedFormActions } from "../pages/serverStage4Submission";
 import { auditFormActions, runAuditActions } from "../pages/serverStage5Audit";
 import { SOURCE_FORM_CHANGED } from "../workflow/repository/workflowReconciliation";
@@ -125,17 +125,23 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   const shownServerPackage = authenticatedRole && packageStore.packages[workflow.project.id] ? workflow : null;
   const shownId = shownServerPackage?.project.id ?? null;
   const shownLoaded = Boolean(shownServerPackage?.serverPreparation && shownServerPackage.serverCalibration && shownServerPackage.serverStage1Review && shownServerPackage.serverStage2Production && shownServerPackage.serverDaily && shownServerPackage.serverVerval && shownServerPackage.serverSubmission && shownServerPackage.serverAudit && shownServerPackage.serverAcceptance);
+  // The package being read for the first time. While it loads, an open package shows the loading screen: its
+  // stages would otherwise show the list's empty values (no calibrations, ...) and a review saved on them is wrong.
+  const [detailLoading, setDetailLoading] = useState<string | null>(null);
   useEffect(() => {
     if (!shownId || shownLoaded) return;
     const controller = new AbortController();
-    loadServerWorkflowParts(packageStore.packages[shownId], controller.signal)
+    const first = packageStore.packages[shownId];
+    if (!first.serverPreparation && !first.serverCalibration && !first.serverStage1Review) setDetailLoading(shownId);
+    loadServerWorkflowParts(first, controller.signal)
       .then(({ state: next, issues }) => {
         if (controller.signal.aborted) return;
         setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } }));
         if (issues.length) setMutationError(partialLoadNotice(issues));
       })
-      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data paket dari server gagal dimuat."); });
-    return () => controller.abort();
+      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data paket dari server gagal dimuat."); })
+      .finally(() => { if (!controller.signal.aborted) setDetailLoading(null); });
+    return () => { controller.abort(); setDetailLoading(current => current === shownId ? null : current); };
   // packageStore is read once per package; reloads happen after saves.
   }, [shownId, shownLoaded]);
   // A document upload changed the checklist (evidence link, version): re-read it.
@@ -145,24 +151,41 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     window.addEventListener(PREPARATION_CHANGED, bump);
     return () => window.removeEventListener(PREPARATION_CHANGED, bump);
   }, []);
+  const saving = useRef(false);
+  // A change made while a save runs (a second checkbox ticked quickly) waits its turn and is applied to the fresh
+  // server state, instead of being refused.
+  const queued = useRef<Array<(current: OperationalWorkflowState) => OperationalWorkflowState>>([]);
+  const [drainTick, setDrainTick] = useState(0);
+  const finishSave = () => {
+    saving.current = false;
+    if (queued.current.length) setDrainTick(tick => tick + 1);
+  };
+  // The upload changed the checklist version on the server: ticks made meanwhile wait for this re-read (else they
+  // are saved with the old version and refused as "Checklist telah berubah").
   useEffect(() => {
     if (!shownId || !preparationReload) return;
     const controller = new AbortController();
-    loadServerWorkflowParts(packageStore.packages[shownId], controller.signal)
-      .then(({ state: next, issues }) => {
-        if (controller.signal.aborted) return;
-        setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } }));
-        if (issues.length) setMutationError(partialLoadNotice(issues));
-      })
-      .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data paket dari server gagal dimuat."); });
-    return () => controller.abort();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const run = () => {
+      if (saving.current) { timer = setTimeout(run, 300); return; }
+      saving.current = true;
+      loadServerWorkflowParts(packageStore.packages[shownId], controller.signal)
+        .then(({ state: next, issues }) => {
+          if (controller.signal.aborted) return;
+          setPackageStore(current => ({ ...current, packages: { ...current.packages, [shownId]: next } }));
+          if (issues.length) setMutationError(partialLoadNotice(issues));
+        })
+        .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Data paket dari server gagal dimuat."); })
+        .finally(finishSave);
+    };
+    run();
+    return () => { clearTimeout(timer); controller.abort(); };
   // Runs only when an upload asks for it.
   }, [preparationReload]);
-
-  const saving = useRef(false);
-  const saveToServer = (update: (current: OperationalWorkflowState) => OperationalWorkflowState) => {
+  const saveToServer =(update: (current: OperationalWorkflowState) => OperationalWorkflowState) => {
     const previous = shownServerPackage && authenticatedRole ? { ...shownServerPackage, role: authenticatedRole } : null;
     if (!previous) { setMutationError("Perubahan tidak disimpan. Buka paket yang tersedia dari Paket Saya."); return; }
+    if (detailLoading === previous.project.id) { setMutationError("Perubahan tidak disimpan. Data paket masih dimuat dari server; coba lagi sebentar."); return; }
     const proposed = update(previous);
     if (proposed === previous) return;
     const violation = workflowMutationError(previous, proposed, previous.role);
@@ -171,6 +194,8 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     try { actions = serverActions(previous, proposed); }
     catch (error) { setMutationError("Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "")); return; }
     if (!actions) { setMutationError("Perubahan tidak disimpan. Aksi ini belum tersambung ke server."); return; }
+    // A review is checked against the calibration rows; without them it would be saved against empty data.
+    if (actions.stage === "calibrationReview" && !previous.serverCalibration) { setMutationError("Perubahan tidak disimpan. Data penugasan kalibrasi belum termuat; muat ulang halaman lalu coba lagi."); return; }
     const id = previous.project.id;
     // A case field typed without a status change: show it now, save it once typing stops (sync below).
     if (actions.stage === "corrections" && actions.corrections && !actions.corrections.creates.length
@@ -179,14 +204,15 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
       window.dispatchEvent(new Event(SOURCE_FORM_CHANGED));
       return;
     }
-    if (saving.current) { setMutationError("Penyimpanan sebelumnya masih berjalan. Tunggu sebentar."); return; }
+    if (saving.current) { queued.current.push(update); return; }
     saving.current = true;
     // Show the change at once; the server read below replaces it (or restores the old state on failure).
     setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
     let saveError = "";
     runServerActions(id, actions)
       .catch(error => { saveError = "Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan."); setMutationError(saveError); })
-      .then(() => loadServerWorkflowParts(previous))
+      // More changes waiting: re-read only what this save wrote; the last save of the queue re-reads everything.
+      .then(() => loadServerWorkflowParts(previous, undefined, undefined, undefined, queued.current.length ? savedParts(actions) : undefined))
       .then(({ state: next, issues }) => {
         setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } }));
         if (issues.length) setMutationError([saveError, partialLoadNotice(issues)].filter(Boolean).join(" "));
@@ -195,8 +221,17 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
         setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: previous } }));
         setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman.");
       })
-      .finally(() => { saving.current = false; });
+      .finally(finishSave);
   };
+  // Runs after React rendered the reloaded server state, so the queued changes start from it (and its versions).
+  // One change per save: R28's guard accepts a single checklist item per commit.
+  useEffect(() => {
+    const next = queued.current.shift();
+    if (!next) return;
+    if (saving.current) { queued.current.unshift(next); return; }
+    saveToServer(next);
+  // Only when a save finished with changes waiting.
+  }, [drainTick]);
 
   // R28 keeps the PIC's staged (V&V bertahap) form and the audit forms in the browser without a commit: save them shortly after they change.
   // shortcut: answers typed while that save runs are replaced by the server copy on the reload (rare; type again).
@@ -227,7 +262,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
               return { ...store, packages: { ...store.packages, [id]: kept.state } };
             }))
             .catch(() => setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman."))
-            .finally(() => { saving.current = false; });
+            .finally(finishSave);
           return;
         }
         if (!staged && !audit) return;
@@ -237,7 +272,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
           .then(() => loadServerWorkflowParts(shown))
           .then(({ state: next }) => setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } })))
           .catch(() => setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman."))
-          .finally(() => { saving.current = false; });
+          .finally(finishSave);
       }, 800);
     };
     window.addEventListener(SOURCE_FORM_CHANGED, sync);
@@ -316,6 +351,6 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     updateWorkflow,
     mutationError,
     clearMutationError: () => setMutationError(""),
-    serverLoading,
+    serverLoading: serverLoading || (detailLoading !== null && detailLoading === activePackageId),
   };
 }

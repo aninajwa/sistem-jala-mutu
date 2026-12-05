@@ -14,7 +14,7 @@ export const ujiCobaSeksiCreateSchema = z.object({
 }).strict().refine(
     (data) => data.sta_akhir > data.sta_awal,
     {
-        message: 'STA akhir mesti lebih besar daripada STA awal',
+        message: 'STA akhir harus lebih besar dari STA awal',
         path: ['sta_akhir'],
     }
 );

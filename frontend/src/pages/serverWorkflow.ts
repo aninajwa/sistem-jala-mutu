@@ -29,11 +29,12 @@ export type ServerActions = (
   | { stage: 'corrections'; actions: [] }
 ) & { corrections?: CorrectionActions };
 
+type Marker = 'serverPreparation' | 'serverCalibration' | 'serverStage1Review' | 'serverStage2Production' | 'serverRoutes' | 'serverDaily' | 'serverVerval' | 'serverSubmission' | 'serverAudit' | 'serverAcceptance' | 'serverCorrections';
 type Part = {
   label: string;
   load: (state: OperationalWorkflowState, signal: AbortSignal | undefined, request: ApiRequest | undefined, answers: AnswerStore) => Promise<OperationalWorkflowState>;
   /** Server marker that enables this part's writes; dropped when the part fails, so writes stay "belum tersambung". */
-  marker?: 'serverPreparation' | 'serverCalibration' | 'serverStage1Review' | 'serverStage2Production' | 'serverRoutes' | 'serverDaily' | 'serverVerval' | 'serverSubmission' | 'serverAudit' | 'serverAcceptance' | 'serverCorrections';
+  marker?: Marker;
   /** What to show when the part fails instead of local sample values. */
   empty?: (state: OperationalWorkflowState) => OperationalWorkflowState;
 };
@@ -62,7 +63,8 @@ const PARTS: Part[] = [
  * Reads every wired stage independently: a part that fails (gate off, server error) is listed in `issues`
  * and loses its server marker; the parts that loaded still show. Only an abort stops the whole read.
  */
-export async function loadServerWorkflowParts(state: OperationalWorkflowState, signal?: AbortSignal, request?: ApiRequest, answers: AnswerStore = browserAnswerStore) {
+export async function loadServerWorkflowParts(state: OperationalWorkflowState, signal?: AbortSignal, request?: ApiRequest, answers: AnswerStore = browserAnswerStore, only?: Marker[]) {
+  const parts = only ? PARTS.filter(part => part.marker && only.includes(part.marker)) : PARTS;
   // Speed: every part first runs at once on the starting state, so their GET calls go out together and are
   // kept for this read. The ordered pass below then reuses them; a call that depends on an earlier part
   // (another path) is simply fetched then. Writes are never cached.
@@ -71,15 +73,16 @@ export async function loadServerWorkflowParts(state: OperationalWorkflowState, s
   const cached: ApiRequest = <T,>(path: string, init?: RequestInit) => {
     if ((init?.method ?? 'GET') !== 'GET' || init?.body) return base<T>(path, init);
     let read = reads.get(path);
-    if (!read) { read = base<T>(path, init); read.catch(() => undefined); reads.set(path, read); }
+    // One retry: under load the database sometimes answers 503 ("sedang sibuk"); a part that fails shows empty values.
+    if (!read) { read = base<T>(path, init).catch(() => { if (signal?.aborted) throw signal.reason; return base<T>(path, init); }); read.catch(() => undefined); reads.set(path, read); }
     return read as Promise<T>;
   };
-  await Promise.all(PARTS.map(part => part.load(state, signal, cached, answers).catch(() => undefined)));
+  await Promise.all(parts.map(part => part.load(state, signal, cached, answers).catch(() => undefined)));
   if (signal?.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError');
   request = cached;
   let current = state;
   const issues: string[] = [];
-  for (const part of PARTS) {
+  for (const part of parts) {
     try {
       current = await part.load(current, signal, request, answers);
     } catch (error) {
@@ -97,6 +100,17 @@ export async function loadServerWorkflow(state: OperationalWorkflowState, signal
   const { state: loaded, issues } = await loadServerWorkflowParts(state, signal, request, answers);
   if (issues.length) throw new Error(issues.join(' · '));
   return loaded;
+}
+
+const STAGE_PART: Record<Exclude<ServerActions['stage'], 'corrections'>, Marker> = {
+  preparation: 'serverPreparation', calibration: 'serverCalibration', calibrationReview: 'serverStage1Review',
+  production: 'serverStage2Production', daily: 'serverDaily', verval: 'serverVerval', submission: 'serverSubmission',
+  audit: 'serverAudit', acceptance: 'serverAcceptance',
+};
+/** The parts a save wrote, for a quick reload between queued saves (the full reload follows the last one). */
+export function savedParts(actions: ServerActions): Marker[] {
+  const parts: Marker[] = actions.stage === 'corrections' ? [] : [STAGE_PART[actions.stage]];
+  return actions.corrections ? [...parts, 'serverCorrections'] : parts;
 }
 
 /** Null when the commit touches nothing that is wired to the server. */

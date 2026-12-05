@@ -45,7 +45,7 @@ router.post(ROOT,providerOnly,loadContext,upload,async(req,res) => {
   const parsed=qualificationEvidenceUploadSchema.safeParse(req.body);
   if (!parsed.success) {res.status(400).json({error:'Versi kualifikasi tidak valid',details:parsed.error.flatten()});return;}
   const c=res.locals.qualificationContext as Awaited<ReturnType<typeof context>>;
-  if (c.qualification.versi!==parsed.data.expected_version) throw new ApiError(409,'Rekod kualifikasi telah berubah. Baca semula');
+  if (c.qualification.versi!==parsed.data.expected_version) throw new ApiError(409,'Data kualifikasi telah berubah. Muat ulang');
   const data=await storeAndRegister(req,res.locals.identity.token,c.packageId,'/rest/v1/rpc/daftar_bukti_kualifikasi',{p_tim_id:c.teamId,p_personel_id:c.personId,p_kualifikasi_id:c.qualificationId,p_expected_version:parsed.data.expected_version},BUCKET,`${c.personId}/${c.qualificationId}`);
   res.status(201).json({data});
 });

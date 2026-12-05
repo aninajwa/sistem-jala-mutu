@@ -62,14 +62,14 @@ test('unset and empty official scope are unavailable, never complete', () => {
     paket_id: packageId, state: 'unset', version: null, surveys: [],
   }, []);
   assert.equal(unset.state, 'unavailable');
-  assert.match(unset.label, /skop survei rasmi belum ditetapkan/);
+  assert.match(unset.label, /lingkup survei resmi belum ditetapkan/);
 
   const empty = calculateStage2PackageCompletion(packageId, {
     paket_id: packageId, state: 'defined', version: 1, surveys: [],
   }, []);
   assert.equal(empty.state, 'unavailable');
   assert.equal(empty.reason, 'DECLARED_SCOPE_EMPTY');
-  assert.match(empty.label, /skop survei rasmi kosong/);
+  assert.match(empty.label, /lingkup survei resmi kosong/);
 });
 
 test('failed, malformed, or cross-package reads fail closed', async () => {

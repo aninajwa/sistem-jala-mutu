@@ -153,7 +153,7 @@ router.patch('/paket/:id/checklist-persiapan', async (req, res) => {
   const id = paketIdSchema.safeParse(req.params.id);
   if (!id.success) throw new ApiError(400, 'ID paket tidak valid');
   const result = checklistDraftSchema.safeParse(req.body);
-  if (!result.success) { res.status(400).json({ error: 'Jawapan checklist tidak valid', details: result.error.flatten() }); return; }
+  if (!result.success) { res.status(400).json({ error: 'Jawaban checklist tidak valid', details: result.error.flatten() }); return; }
   const data = await supabaseRequest('/rest/v1/rpc/simpan_checklist_persiapan', identity.token, {
     method: 'POST', body: JSON.stringify({ p_paket_id: id.data, p_expected_version: result.data.expected_version, p_jawaban: result.data.jawaban }),
   });

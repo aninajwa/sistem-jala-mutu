@@ -11,7 +11,7 @@ export const ujiCobaCreateSchema = z.object({
     // Boleh null untuk rekod DRAFT.
     ruas_id: z.number().int().positive().max(2147483647).nullable(),
 
-    tanggal: isoDate('Tanggal tidak valid', 'Tanggal mesti menggunakan format YYYY-MM-DD'),
+    tanggal: isoDate('Tanggal tidak valid', 'Tanggal harus memakai format YYYY-MM-DD'),
 
     panjang_km: z.number().positive().finite(),
 

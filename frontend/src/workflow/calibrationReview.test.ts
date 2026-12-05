@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {createDemoWorkflow} from './demoScenario';
 import {canPerformAction} from './workflowPermissions';
 import {workflowMutationError} from './workflowMutationPermissions';
-import {calibrationReviewIsCurrent,calibrationReviewIsSuitable,calibrationSourceSignature} from './calibrationReview';
+import {calibrationReviewIsCurrent,calibrationReviewIsSuitable,calibrationReviewUnchanged,calibrationSourceSignature} from './calibrationReview';
 import {productionReviewBlockers} from './reviewReadiness';
 
 describe('Pemeriksaan kalibrasi Balai',()=>{
@@ -29,5 +29,15 @@ describe('Pemeriksaan kalibrasi Balai',()=>{
   s.calibrations=[...s.calibrations,{...s.calibrations[0],id:'alat-baru',surveyType:'IRI'}];
   expect(calibrationReviewIsCurrent(s,'IRI')).toBe(false);
   expect(productionReviewBlockers(s).some(b=>b.includes('perlu diperbarui'))).toBe(true);
+ });
+});
+
+describe('Simpan ulang pemeriksaan yang sama',()=>{
+ it('dikenali sebagai tanpa perubahan, bukan aksi baru',()=>{
+  const entry={result:'Sesuai' as const,note:'Alat sesuai',evidenceReference:'',reviewedAt:'2026-12-05',reviewer:'PIC Balai / Pengguna Jasa' as const,sourceSignature:'sig-1'};
+  expect(calibrationReviewUnchanged(entry,{result:'Sesuai',note:' Alat sesuai ',evidenceReference:'',sourceSignature:'sig-1'})).toBe(true);
+  expect(calibrationReviewUnchanged(entry,{result:'Sesuai',note:'Alat sesuai (ulang)',evidenceReference:'',sourceSignature:'sig-1'})).toBe(false);
+  expect(calibrationReviewUnchanged(entry,{result:'Sesuai',note:'Alat sesuai',evidenceReference:'',sourceSignature:'sig-2'})).toBe(false);
+  expect(calibrationReviewUnchanged(undefined,{result:'Sesuai',note:'Alat sesuai',evidenceReference:'',sourceSignature:'sig-1'})).toBe(false);
  });
 });

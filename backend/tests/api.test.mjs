@@ -206,6 +206,11 @@ before(async () => {
       const q={kualifikasi_id:111+qualificationRows.length,personel_id:lastRpc.p_personel_id,jenis:d.jenis,nomor:d.nomor,jenjang:d.jenjang??null,berlaku_sd:d.berlaku_sd??null,dokumen_id:null,versi:1};qualificationRows.push(q);
       return send({kualifikasi:q,kelayakan_belum_dinilai:true});
     }
+    if(url.pathname === '/rest/v1/rpc/baca_kalibrasi_alat_r28') {
+      let raw='';for await(const c of req)raw+=c;lastRpc={...JSON.parse(raw),rpc:'baca_kalibrasi_alat_r28'};
+      if(token==='foreign-reviewer')return send({code:'P0002',message:'Paket tidak ditemukan atau tidak boleh diakses'},404);
+      return send(calibrationRows.filter(k=>k.paket_id===lastRpc.p_paket_id).slice((lastRpc.p_page-1)*50,lastRpc.p_page*50).map(k=>({...k,dokumen:k.dokumen_id ? {dokumen_id:k.dokumen_id,versi_aktif:calibrationCertificate.versi_aktif}:null})));
+    }
     if(url.pathname === '/rest/v1/kalibrasi_alat') {
       if(token==='foreign-reviewer')return send([]);
       return send(calibrationRows.filter(k=>url.searchParams.get('paket_id')===`eq.${k.paket_id}` && (!url.searchParams.has('kalibrasi_id')||url.searchParams.get('kalibrasi_id')===`eq.${k.kalibrasi_id}`)).map(k=>({...k,dokumen:k.dokumen_id ? {dokumen_id:k.dokumen_id,versi_aktif:calibrationCertificate.versi_aktif}:null})));
@@ -229,12 +234,12 @@ before(async () => {
     if(url.pathname==='/rest/v1/rpc/daftar_bukti_kualifikasi') {
       let raw='';for await(const c of req)raw+=c;lastRpc=JSON.parse(raw);
       assert.equal(lastRpc.p_personel_id,91);assert.equal(lastRpc.p_kualifikasi_id,111);assert.equal(lastRpc.p_tim_id,21);assert.equal(lastRpc.p_paket_id,3);
-      if(token==='race-qualification')return send({code:'55000',message:'Rekod kualifikasi telah berubah. Baca semula'},409);
+      if(token==='race-qualification')return send({code:'55000',message:'Data kualifikasi telah berubah. Muat ulang'},409);
       if(token==='closed-qualification')return send({code:'55000',message:'Status paket belum disokong'},409);
       if(lastRpc.p_nama_file==='reject.pdf')return send({code:'22023',message:'Metadata rejected'},400);
       if(lastRpc.p_nama_file==='uncertain.pdf')return send({error:'Unknown upstream failure'},500);
       const q=qualificationRows.find(q=>q.kualifikasi_id===lastRpc.p_kualifikasi_id);
-      if(q.versi!==lastRpc.p_expected_version)return send({code:'55000',message:'Rekod kualifikasi telah berubah. Baca semula'},409);
+      if(q.versi!==lastRpc.p_expected_version)return send({code:'55000',message:'Data kualifikasi telah berubah. Muat ulang'},409);
       const bytes=storageFiles.get(lastRpc.p_object_path);assert.equal(lastRpc.p_sha256,createHash('sha256').update(bytes).digest('hex'));assert.equal(lastRpc.p_ukuran,bytes.length);
       const v={dok_versi_id:301+(qualificationEvidence?.dokumen_versi.length??0),bucket_id:'dokumen-kualifikasi',object_path:lastRpc.p_object_path,nama_file:lastRpc.p_nama_file,hash_file:lastRpc.p_sha256,ukuran_byte:bytes.length,mime_type:'application/pdf',versi_ke:qualificationEvidence?qualificationEvidence.versi_aktif+1:1};
       qualificationEvidence={dokumen_id:88,paket_id:3,sumber_tipe:'KUALIFIKASI',sumber_id:q.kualifikasi_id,versi_aktif:v.versi_ke,dokumen_versi:[...(qualificationEvidence?.dokumen_versi??[]),v]};q.dokumen_id=88;q.versi++;
@@ -322,7 +327,7 @@ before(async () => {
         const k={...lastRpc.p_data,kalibrasi_id:17+calibrationRows.length,paket_id:3,dokumen_id:null,versi:1,status:'DRAFT',created_by:3};calibrationRows.push(k);return send(k);
       }
       const k=calibrationRows.find(k=>k.kalibrasi_id===lastRpc.p_kalibrasi_id);if(!k)return send({code:'P0002'},404);
-      if(k.versi!==lastRpc.p_expected_version)return send({code:'55000',message:'Rekod kalibrasi telah berubah. Baca semula'},409);
+      if(k.versi!==lastRpc.p_expected_version)return send({code:'55000',message:'Data kalibrasi telah berubah. Muat ulang'},409);
       const next={...k,...lastRpc.p_data};
       if(next.berlaku_sd && next.berlaku_sd<next.tgl_kalibrasi)return send({code:'22023',message:'Tarikh tamat tidak boleh lebih awal'},400);
       if(Object.keys(lastRpc.p_data).some(key=>k[key]!==lastRpc.p_data[key])){Object.assign(k,lastRpc.p_data);k.versi++;}return send(k);
@@ -385,11 +390,11 @@ before(async () => {
     }
     if(url.pathname==='/rest/v1/rpc/daftar_sertifikat_kalibrasi') {
       let raw='';for await(const c of req)raw+=c;lastRpc=JSON.parse(raw);
-      if(token==='race-calibration')return send({code:'55000',message:'Rekod kalibrasi telah berubah. Baca semula'},409);
+      if(token==='race-calibration')return send({code:'55000',message:'Data kalibrasi telah berubah. Muat ulang'},409);
       if(lastRpc.p_nama_file==='reject.pdf')return send({code:'22023',message:'Metadata rejected'},400);
       if(lastRpc.p_nama_file==='uncertain.pdf')return send({error:'Unknown upstream failure'},500);
       const k=calibrationRows.find(k=>k.kalibrasi_id===lastRpc.p_kalibrasi_id);
-      if(k.versi!==lastRpc.p_expected_version)return send({code:'55000',message:'Rekod kalibrasi telah berubah. Baca semula'},409);
+      if(k.versi!==lastRpc.p_expected_version)return send({code:'55000',message:'Data kalibrasi telah berubah. Muat ulang'},409);
       const bytes=storageFiles.get(lastRpc.p_object_path);assert.equal(lastRpc.p_sha256,createHash('sha256').update(bytes).digest('hex'));assert.equal(lastRpc.p_ukuran,bytes.length);
       const v={bucket_id:'dokumen-kalibrasi',object_path:lastRpc.p_object_path,nama_file:lastRpc.p_nama_file,hash_file:lastRpc.p_sha256,ukuran_byte:bytes.length,versi_ke:calibrationCertificate?calibrationCertificate.versi_aktif+1:1};
       calibrationCertificate={dokumen_id:77,paket_id:3,sumber_tipe:'KALIBRASI',sumber_id:k.kalibrasi_id,versi_aktif:v.versi_ke,dokumen_versi:[...(calibrationCertificate?.dokumen_versi??[]),v]};k.dokumen_id=77;k.versi++;
@@ -1587,6 +1592,7 @@ test('calibration creates draft with null expiry and no fabricated certificate',
 });
 test('calibration list/detail enforces package scope and pagination',async()=>{
  assert.equal((await request(calibrationPath,'reviewer')).body.data.length,1);
+ assert.deepEqual(lastRpc,{rpc:'baca_kalibrasi_alat_r28',p_paket_id:3,p_page:1},'the list is one RPC read, not a table read through RLS');
  assert.equal((await request(calibrationPath+'/17','reviewer')).status,200);
  assert.equal((await request(calibrationPath,'foreign-reviewer')).status,404);
  assert.equal((await request(calibrationPath+'/17','foreign-reviewer')).status,404);
@@ -2289,7 +2295,7 @@ test('scope amendment reports disabled capabilities and fails closed while its g
   for (const [path, body] of [['/paket/3/scope-amendment', undefined], ['/paket/3/scope-amendment', { expected_scope_version: 1, jenis_survei_ids: [2] }], ['/paket/3/scope-amendment/1/review', { keputusan: 'DISETUJUI' }]]) {
     const r = await request(path, body ? 'provider' : 'provider', body);
     assert.equal(r.status, 503, path);
-    assert.equal(r.body.error, 'Penambahan jenis survei belum diaktifkan; migrasi pindaan scope belum dipasang.');
+    assert.equal(r.body.error, 'Penambahan jenis survei belum diaktifkan; migrasi perubahan lingkup belum dipasang.');
   }
   assert.equal((await request('/paket/3/scope-amendment-capabilities')).status, 401);
 });

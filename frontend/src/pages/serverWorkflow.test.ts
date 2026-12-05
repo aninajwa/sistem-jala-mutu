@@ -3,7 +3,7 @@ import test from 'node:test';
 import { blankPackageState } from '../workflow/packageStore';
 import type { ApiRequest } from './serverPreparation';
 import { memoryAnswerStore } from './serverStage1Review';
-import { loadServerWorkflow, loadServerWorkflowParts, runServerActions, serverActions } from './serverWorkflow';
+import { loadServerWorkflow, loadServerWorkflowParts, runServerActions, savedParts, serverActions } from './serverWorkflow';
 import { applyServerCorrections } from './serverCorrections';
 import { applyServerAcceptance } from './serverStage6Acceptance';
 import type { CorrectionCase } from '../workflow/model';
@@ -38,6 +38,27 @@ test('a failed part drops its server marker, so its writes stay "belum tersambun
   assert.equal(state.serverStage2Production, undefined);
   // No server production data: blank values, never the local sample numbers.
   assert.equal(state.productionTests.IRI.trialKm, 0);
+});
+
+test('a quick reload reads only the saved stage and keeps the other parts', async () => {
+  const paths: string[] = [];
+  const request = (async (path: string) => { paths.push(path); return { data: production }; }) as ApiRequest;
+  const loaded = { ...base(), serverPreparation: { version: 1, itemIds: {}, gaps: [], evidence: {} } } as ReturnType<typeof base>;
+  const { state, issues } = await loadServerWorkflowParts(loaded, undefined, request, memoryAnswerStore(), savedParts({ stage: 'production', actions: [] }));
+  assert.deepEqual([...new Set(paths)], ['/paket/14/tahap2-r28']);
+  assert.deepEqual(issues, []);
+  assert.ok(state.serverPreparation, 'parts not read stay as they were');
+  assert.equal(state.productionTests.IRI.trialKm, 7);
+  assert.deepEqual(savedParts({ stage: 'corrections', actions: [], corrections: { creates: [], updates: [] } }), ['serverCorrections']);
+  assert.deepEqual(savedParts({ stage: 'audit', actions: [], corrections: { creates: [], updates: [] } }), ['serverAudit', 'serverCorrections']);
+});
+
+test('a read that fails once (database busy) is tried again', async () => {
+  let calls = 0;
+  const request = (async () => { if (++calls === 1) throw new Error('Database sedang sibuk. Coba lagi sebentar.'); return { data: production }; }) as ApiRequest;
+  const { state, issues } = await loadServerWorkflowParts(base(), undefined, request, memoryAnswerStore(), ['serverStage2Production']);
+  assert.deepEqual(issues, []);
+  assert.equal(state.productionTests.IRI.trialKm, 7);
 });
 
 test('loadServerWorkflow (scripts) still fails on any missing part', async () => {

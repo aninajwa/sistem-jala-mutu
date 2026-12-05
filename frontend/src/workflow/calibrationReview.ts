@@ -60,6 +60,11 @@ export function calibrationReviewBlockedReason(state:OperationalWorkflowState,ty
  }
  return undefined;
 }
+/** The review the PIC is saving equals the stored one: nothing to send to the server. */
+export function calibrationReviewUnchanged(entry:CalibrationReviewEntry|undefined,next:Pick<CalibrationReviewEntry,'result'|'note'|'evidenceReference'|'sourceSignature'>):boolean{
+ return !!entry && entry.result===next.result && entry.note.trim()===next.note.trim()
+  && (entry.evidenceReference??'').trim()===(next.evidenceReference??'').trim() && entry.sourceSignature===next.sourceSignature;
+}
 export function canRespondToCalibrationReview(review:CalibrationReviewEntry|undefined):boolean{
  return !!review && review.result!=='Sesuai';
 }

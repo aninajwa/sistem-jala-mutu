@@ -16,7 +16,7 @@ import { CalibrationRecord, CalibrationReview, CalibrationReviewSubject, Calibra
 import {defaultCase} from '../correctionDefaults';
 import {localPersistence} from '../repository/localPersistence';
 import {pendingCalibrationFinding,calibrationFindingCases} from '../calibrationCorrectionBridge';
-import {calibrationSourceSignature, calibrationReviewIsCurrent, calibrationReviewEntries, CALIBRATION_REVIEW_SUBJECTS, calibrationSubjectEvidenceReady, canRespondToCalibrationReview} from '../calibrationReview';
+import {calibrationSourceSignature, calibrationReviewIsCurrent, calibrationReviewEntries, CALIBRATION_REVIEW_SUBJECTS, calibrationSubjectEvidenceReady, canRespondToCalibrationReview, calibrationReviewUnchanged} from '../calibrationReview';
 import { SourceAlignmentChecklist } from "../SourceAlignmentChecklist";
 import { sourceDocument, sourceDocumentKey } from "../sourceDocumentModel";
 import { validateSourceDocument } from "../sourceFormValidation";
@@ -163,6 +163,9 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     if(reviewResult==='Sesuai'&&pendingCalibrationFinding(state,activeSurvey,reviewSubject)){setReviewError('Tindakan Perbaikan pada bagian ini belum ditutup. Selesaikan pemeriksaan hasilnya dahulu.');return;}
     if(reviewResult==='Sesuai'&&!calibrationSubjectEvidenceReady(state,activeSurvey,reviewSubject)){
       setReviewError(`Bukti ${reviewSubject.toLowerCase()} untuk ${activeSurvey} belum memenuhi persyaratan. Lengkapi bagian ini sebelum menyimpan hasil “Sesuai”.`);return;
+    }
+    if(calibrationReviewUnchanged(currentSection,{result:reviewResult,note:reviewNote,evidenceReference:reviewEvidence,sourceSignature:calibrationSourceSignature(state,activeSurvey)})){
+      setReviewError('Tidak ada perubahan. Hasil pemeriksaan ini sudah tersimpan.');return;
     }
     const previousSnapshot: Omit<CalibrationReviewEntry, 'history'> | undefined = currentSection
       ? (({ history: _history, ...snapshot }: CalibrationReviewEntry) => snapshot)(currentSection)
