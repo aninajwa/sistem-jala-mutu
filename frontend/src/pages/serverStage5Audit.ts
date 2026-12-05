@@ -1,8 +1,8 @@
 /**
  * Server adapter for R28 Tahap 5 "Audit tingkat 1-3". Each level (R28 AuditLevel) and the answers of its audit source
- * forms come from /paket/:id/tahap5-r28; a commit saves the active role's own level (Tingkat 1 Penyedia, Tingkat 2 PIC).
- * The Penyedia may only answer an open Tingkat 2 clarification. Flags R28 sets on other levels (requiresReview) are
- * set again by the server. Not wired: Tingkat 3 (Direktorat) and Ditolak (opens correction cases).
+ * forms come from /paket/:id/tahap5-r28; a commit saves the active role's own level (Tingkat 1 Penyedia, Tingkat 2 PIC,
+ * Tingkat 3 Direktorat). The Penyedia may also answer an open Tingkat 2 or 3 clarification. Flags R28 sets on other
+ * levels (requiresReview) are set again by the server. Not wired: Ditolak (opens correction cases).
  */
 import { apiRequest } from '../auth/client';
 import type { AuditLevel, OperationalWorkflowState, SurveyType } from '../workflow/model';
@@ -15,7 +15,7 @@ type Answers = Record<string, Record<string, string>>;
 type Level = 1 | 2 | 3;
 export type ServerAuditLevel = { tingkat: Level; data: AuditLevel; jawaban: Answers; versi: number };
 export type ServerAudit = { tingkat: ServerAuditLevel[] };
-export type AuditAction = { tingkat: 1 | 2; expected_version: number; data: AuditLevel; jawaban: Answers };
+export type AuditAction = { tingkat: Level; expected_version: number; data: AuditLevel; jawaban: Answers };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -23,8 +23,8 @@ const blankLevel = (level: Level): AuditLevel => ({ level, status: 'Belum Dimula
 /** No audit started (never the demo values). */
 export const blankAudits = (): OperationalWorkflowState['audits'] => [blankLevel(1), blankLevel(2), blankLevel(3)];
 
-const ownLevel = (role: OperationalWorkflowState['role']): 1 | 2 | null =>
-  role === 'Penyedia Jasa / Ketua Tim' ? 1 : role === 'PIC Balai / Pengguna Jasa' ? 2 : null;
+const ownLevel = (role: OperationalWorkflowState['role']): Level | null =>
+  role === 'Penyedia Jasa / Ketua Tim' ? 1 : role === 'PIC Balai / Pengguna Jasa' ? 2 : role === 'Direktorat / Pusat' ? 3 : null;
 
 function formKey(state: OperationalWorkflowState, type: SurveyType, level: Level) {
   const document = sourceDocument(type, 'audit', state.productionTests.PCI.pciManual !== false);
@@ -54,7 +54,7 @@ export function applyServerAudit(state: OperationalWorkflowState, data: ServerAu
 }
 
 /** The level's stored answers overlaid with this browser's audit forms. */
-function answersToSend(state: OperationalWorkflowState, level: 1 | 2): Answers {
+function answersToSend(state: OperationalWorkflowState, level: Level): Answers {
   const jawaban: Answers = { ...(state.serverAudit?.answers[level] ?? {}) };
   for (const type of state.project.surveyTypes) {
     const key = formKey(state, type, level);
@@ -73,19 +73,19 @@ export function auditActions(prev: OperationalWorkflowState, next: OperationalWo
     throw new Error('Penolakan audit membuka kasus koreksi yang belum tersambung ke server.');
   }
   const own = ownLevel(prev.role);
-  if (!own) throw new Error('Audit Tingkat 3 (Direktorat) belum tersambung ke server.');
-  if (own === 2 && !same(prev.audits[2], next.audits[2]) && next.audits[2].status !== prev.audits[2].status) {
-    throw new Error('Audit Tingkat 3 (Direktorat) belum tersambung ke server.');
-  }
+  if (!own) throw new Error('Peran aktif tidak mengisi audit.');
+  if (own === 2 && next.audits[2].status !== prev.audits[2].status) throw new Error('Audit Tingkat 3 diisi oleh Direktorat.');
   const actions: AuditAction[] = [];
   if (!same(prev.audits[own - 1], next.audits[own - 1])) {
     actions.push({ tingkat: own, expected_version: meta.versions[own] ?? 0, data: plain(next.audits[own - 1]), jawaban: answersToSend(next, own) });
   }
   // R28 checks the response (respondAuditClarification); the server checks that only the last response was added.
-  const before = prev.audits[1].clarifications ?? [], after = next.audits[1].clarifications ?? [];
-  if (own === 1 && after.length && after.length === before.length && !before.at(-1)?.response && after.at(-1)?.response) {
-    actions.push({ tingkat: 2, expected_version: meta.versions[2] ?? 0,
-      data: plain({ ...prev.audits[1], clarifications: next.audits[1].clarifications }), jawaban: meta.answers[2] ?? {} });
+  for (const tingkat of own === 1 ? [2, 3] as const : []) {
+    const before = prev.audits[tingkat - 1].clarifications ?? [], after = next.audits[tingkat - 1].clarifications ?? [];
+    if (after.length && after.length === before.length && !before.at(-1)?.response && after.at(-1)?.response) {
+      actions.push({ tingkat, expected_version: meta.versions[tingkat] ?? 0,
+        data: plain({ ...prev.audits[tingkat - 1], clarifications: after }), jawaban: meta.answers[tingkat] ?? {} });
+    }
   }
   return actions.length ? actions : null;
 }

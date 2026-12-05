@@ -1505,6 +1505,9 @@ test('R28 Tahap 5 audit: read, provider/PIC save one level with version',async()
  assert.equal((await request(t5+'/1','provider',body,'PUT')).status,200);
  assert.deepEqual(lastRpc,{rpc:'simpan_audit_r28',p_paket_id:3,p_tingkat:1,p_expected_version:1,p_data:body.data,p_jawaban:body.jawaban});
  assert.equal((await request(t5+'/2','reviewer',body,'PUT')).status,200);
+ // Tingkat 3 is the Direktorat audit; the RPC checks which level each role may write.
+ assert.equal((await request(t5+'/3','director',body,'PUT')).status,200);
+ assert.equal(lastRpc.p_tingkat,3);
  assert.equal((await request(t5+'/1','provider',{...body,expected_version:9},'PUT')).status,409);
  // R28 keeps decision snapshots with every sample unit: an audit level may exceed the default 100 KB body limit.
  const big={...body,data:{...body.data,history:[{note:'x'.repeat(150000)}]}};

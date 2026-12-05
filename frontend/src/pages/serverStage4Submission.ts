@@ -2,7 +2,8 @@
  * Server adapter for R28 Tahap 4 "Penyiapan data & gerbang RNI/LRS". The R28 submission state and the answers of the
  * staged (V&V bertahap) source forms come from /paket/:id/tahap4-r28; every Tahap 4 commit saves the whole state.
  * Readiness confirmation and the handover reference are checked by the server (Audit Tingkat 1 Lulus).
- * Not wired: VALID (source system only), LRS correction cases.
+ * VALID / Error is recorded by Penyedia with evidence (no SMD integration; the server checks the staged review).
+ * Not wired: LRS correction cases.
  */
 import { apiRequest } from '../auth/client';
 import type { OperationalWorkflowState, SubmissionState, SurveyType } from '../workflow/model';
@@ -55,7 +56,6 @@ export function submissionActions(prev: OperationalWorkflowState, next: Operatio
   const meta = prev.serverSubmission;
   if (!meta || same(prev.submission, next.submission)) return null;
   if (!same(prev.corrections, next.corrections)) throw new Error('Kasus koreksi gerbang RNI/LRS belum tersambung ke server.');
-  if (next.submission.validationStatus === 'VALID') throw new Error('Status VALID hanya berasal dari sistem sumber.');
   const blank = blankSubmission() as unknown as Record<string, unknown>;
   const stored = new Set(meta.fields);
   const plain = JSON.parse(JSON.stringify(next.submission)) as Record<string, unknown>;

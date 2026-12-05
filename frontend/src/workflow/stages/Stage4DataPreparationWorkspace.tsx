@@ -71,6 +71,9 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
   const lrs = evaluateLrsGate(state.submission, state.simulationDate);
 
   const canPrepare = state.role === "Penyedia Jasa / Ketua Tim";
+  // Source-system result recorded by Penyedia (no SMD integration); saved with the button, not per keystroke.
+  const [sourceResult, setSourceResult] = useState<SubmissionState['validationStatus']>(state.submission.validationStatus);
+  const [sourceEvidence, setSourceEvidence] = useState(state.submission.validationStatus === 'Draft' ? '' : state.submission.validationMessage);
   const documentItems = [...SUBMISSION_DOCUMENTS];
   const docsPassed = documentItems.every(
     (x) => state.submission.requiredDocuments[x],
@@ -429,13 +432,21 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
         </>}
         {canPrepare && tab==='penyerahan' && <>
           {sourceStatus}
+          <Panel title="Hasil unggah sistem sumber" icon={Archive}>
+            <div className="wf-fields">
+              <Field label="Hasil unggah (SMD Jalan / sistem terkait)"><Select id="select-source-result" value={sourceResult} options={['Draft','VALID','Error']} onChange={v=>setSourceResult(v as SubmissionState['validationStatus'])}/></Field>
+              <Field label="Bukti hasil unggah (nomor/tanggal unggah, catatan sistem)" full><input data-testid="input-source-evidence" value={sourceEvidence} onChange={e=>setSourceEvidence(e.target.value)}/></Field>
+            </div>
+            <p className="stage4-feedback">Draft = belum ada hasil. VALID dicatat setelah PIC Balai menyatakan V&amp;V bertahap Sesuai untuk semua jenis survei.</p>
+            <div className="stage4-actions"><Button id="button-source-result" kind="primary" disabled={sourceResult===state.submission.validationStatus&&sourceEvidence===state.submission.validationMessage} onClick={()=>updateSubmission({validationStatus:sourceResult,validationMessage:sourceEvidence.trim()},'Catat hasil unggah sistem sumber')}><Check size={13}/>Catat hasil unggah</Button></div>
+          </Panel>
           <Panel title="Kesiapan penyerahan" icon={ShieldCheck}>
             {summary('Kesiapan penyerahan',readinessItems)}
             <div className="stage4-steps">
               <span>1 · Siapkan data & bukti</span><span>2 · V&V bertahap Balai</span><span>3 · Audit Tingkat 1</span><span>4 · Kesiapan akhir</span>
             </div>
             {summary('Prasyarat audit',auditGateItems)}
-            <p className="stage4-feedback">Konfirmasi lokal bukan penyerahan atau validasi SMD. Status VALID hanya dari hasil sistem sumber.</p>
+            <p className="stage4-feedback">Konfirmasi kesiapan bukan hasil unggah. Status VALID dicatat Penyedia dari hasil unggah sistem sumber, dengan bukti.</p>
             {state.submission.validationMessage && (state.submission.localReadinessConfirmed || state.submission.validationStatus === 'VALID') && <p className="stage4-feedback">{state.submission.validationMessage}</p>}
             {!stagedFormsReady&&<p className="stage4-feedback">Menunggu pemeriksaan V&V bertahap Balai.</p>}
             <div className="stage4-actions">

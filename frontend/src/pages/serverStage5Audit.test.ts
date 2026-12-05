@@ -14,8 +14,8 @@ const { applyServerAudit, auditActions, auditFormActions, blankAudits } = await 
 type ServerAudit = import('./serverStage5Audit').ServerAudit;
 type AuditLevel = import('../workflow/model').AuditLevel;
 
-const PROVIDER = 'Penyedia Jasa / Ketua Tim' as const, PIC = 'PIC Balai / Pengguna Jasa' as const;
-const base = (role: typeof PROVIDER | typeof PIC = PROVIDER) => {
+const PROVIDER = 'Penyedia Jasa / Ketua Tim' as const, PIC = 'PIC Balai / Pengguna Jasa' as const, DIR = 'Direktorat / Pusat' as const;
+const base = (role: typeof PROVIDER | typeof PIC | typeof DIR = PROVIDER) => {
   const s = blankPackageState();
   return { ...s, role, project: { ...s.project, id: '14', surveyTypes: ['IRI' as const] } };
 };
@@ -67,6 +67,21 @@ test('the provider answers a Tingkat 2 clarification; Ditolak and Tingkat 3 are 
   assert.throws(() => auditActions(prev, { ...prev, audits: [{ ...prev.audits[0], status: 'Ditolak' }, prev.audits[1], prev.audits[2]] as typeof prev.audits }), /koreksi/);
   const pic = applyServerAudit(base(PIC), server);
   assert.throws(() => auditActions(pic, { ...pic, audits: [pic.audits[0], pic.audits[1], { ...pic.audits[2], status: 'Lulus' }] as typeof pic.audits }), /Tingkat 3/);
+});
+
+test('Direktorat saves Tingkat 3; the provider answers a Tingkat 3 clarification', () => {
+  memory.clear();
+  const three: ServerAudit = { tingkat: [...server.tingkat, { tingkat: 3, data: level(3, { status: 'Klarifikasi', clarifications: [{ id: 'K3', requestedAt: '2026-12-05T01:00:00.000Z', note: 'cek 3' }] }), jawaban: {}, versi: 5 }] };
+  const dir = applyServerAudit(base(DIR), three);
+  const [save] = auditActions(dir, { ...dir, audits: [dir.audits[0], dir.audits[1], { ...dir.audits[2], decisionNote: 'ok' }] as typeof dir.audits })!;
+  assert.equal(save.tingkat, 3);
+  assert.equal(save.expected_version, 5);
+  const prov = applyServerAudit(base(), three);
+  const response = { note: 'jawab', reference: 'REF', respondedAt: '2026-12-05T02:00:00.000Z', actor: PROVIDER };
+  const answered = { ...prov, audits: [prov.audits[0], prov.audits[1], { ...prov.audits[2], clarifications: [{ ...prov.audits[2].clarifications![0], response }] }] as typeof prov.audits };
+  const [answer] = auditActions(prov, answered)!;
+  assert.equal(answer.tingkat, 3);
+  assert.equal(answer.data.clarifications?.[0].response?.note, 'jawab');
 });
 
 test('an audit form change alone is saved for the auditor of that level', () => {

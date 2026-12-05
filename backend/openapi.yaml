@@ -2802,7 +2802,7 @@ paths:
     put:
       operationId: putPaketIdTahap5R28Tingkat
       tags: [survei]
-      summary: "Simpan satu tingkat audit (Tingkat 1 Penyedia, Tingkat 2 PIC; tanggapan klarifikasi Penyedia)"
+      summary: "Simpan satu tingkat audit (Tingkat 1 Penyedia, Tingkat 2 PIC, Tingkat 3 Direktorat; tanggapan klarifikasi Penyedia)"
       description: "Route `stage5-r28.ts`. Gate `STAGE5_R28_AUDIT_RPC`."
       parameters:
         - $ref: '#/components/parameters/PackageId'

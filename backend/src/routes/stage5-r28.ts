@@ -6,8 +6,8 @@ import { ApiError, supabaseRequest } from '../services/supabase';
 
 /**
  * R28 Tahap 5 "Audit tingkat 1-3": one R28 AuditLevel object and its audit source-form answers per level.
- * simpan_audit_r28 checks who may write which level (Tingkat 1 Penyedia, Tingkat 2 PIC Balai, Penyedia only answers
- * a Tingkat 2 clarification). Not wired: Tingkat 3 (Direktorat) and the Ditolak decision (correction cases).
+ * simpan_audit_r28 checks who may write which level (Tingkat 1 Penyedia, Tingkat 2 PIC Balai, Tingkat 3 Direktorat;
+ * Penyedia only answers a Tingkat 2 or 3 clarification). Not wired: the Ditolak decision (correction cases).
  */
 const router = Router();
 router.use(denyAdminWorkflowWrites);
@@ -17,9 +17,9 @@ const r28AuditGate: RequestHandler = (_req, _res, next) => {
   if (!r28AuditEnabled()) throw new ApiError(503, 'Audit R28 belum diaktifkan');
   next();
 };
-const providerOrPic: RequestHandler = (_req, res, next) => {
-  if (!res.locals.identity.roles.some((r: { nama: string }) => ['penyedia_jasa', 'pic_balai'].includes(r.nama))) {
-    throw new ApiError(403, 'Hanya Penyedia Jasa atau PIC Balai boleh mengisi audit');
+const auditRole: RequestHandler = (_req, res, next) => {
+  if (!res.locals.identity.roles.some((r: { nama: string }) => ['penyedia_jasa', 'pic_balai', 'direktorat'].includes(r.nama))) {
+    throw new ApiError(403, 'Hanya Penyedia Jasa, PIC Balai atau Direktorat boleh mengisi audit');
   }
   next();
 };
@@ -47,7 +47,7 @@ router.get('/paket/:id/tahap5-r28', r28AuditGate, async (req, res) => {
   res.json({ data: await rpc('baca_audit_r28', res.locals.identity.token, { p_paket_id: id }) });
 });
 
-router.put('/paket/:id/tahap5-r28/:tingkat', r28AuditGate, providerOrPic, async (req, res) => {
+router.put('/paket/:id/tahap5-r28/:tingkat', r28AuditGate, auditRole, async (req, res) => {
   const id = packageId(req);
   const level = levelSchema.safeParse(req.params.tingkat);
   const parsed = auditSchema.safeParse(req.body);

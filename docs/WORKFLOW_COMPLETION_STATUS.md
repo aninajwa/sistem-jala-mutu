@@ -323,3 +323,18 @@ Belum:
 - Halaman `/entry` belum tersambung (dialihkan saat login).
 - Leaked Password Protection hanya ada di paket Pro Supabase; project masih Free, jadi belum bisa dinyalakan.
 - Saat deploy: semua gate di README harus `true`, isi `FRONTEND_ORIGIN` dan `VITE_API_BASE_URL`.
+
+## 18. Uji alur penuh paket 14: Tahap 3B sampai penerimaan akhir (2026-12-05)
+
+Paket 14 "UJI OTOMATIS - Alur R28" dijalankan dari 3B (7/7 periode DITERIMA) sampai penerimaan akhir. Tiga penghambat alur ditemukan dan diperbaiki:
+- **VALID Tahap 4 tidak pernah bisa dicatat.** Tidak ada integrasi SMD, jadi Penyedia mencatat hasil unggah sistem sumber (Draft/VALID/Error) dengan bukti ≥5 karakter di panel baru "Hasil unggah sistem sumber" (tab Penyerahan). VALID hanya setelah PIC menyatakan V&V bertahap Sesuai untuk semua jenis survei. PIC hanya boleh mengembalikan ke Draft. Migrasi `20261205140000-stage4-hasil-sistem-sumber`, aturan klien `sourceResultError` (`submissionEdit.ts`).
+- **Audit Tingkat 3 belum tersambung.** `simpan_audit_r28`: Tingkat 3 hanya Direktorat (lewat `akses_catatan_konteks`), mulai setelah Tingkat 2 Lulus. Penyedia boleh menanggapi klarifikasi Tingkat 2 dan 3. Route `PUT /paket/:id/tahap5-r28/:tingkat` menerima peran `direktorat`; adapter `serverStage5Audit.ts` menyimpan Tingkat 3 untuk Direktorat.
+- **Penerimaan akhir Tahap 6 selalu ditolak.** `simpan_penerimaan_r28` kini menerima T3/T4, laporan akhir, revalidasi Semester II dan keputusan Diterima bila Tahap 4 VALID dan Audit Tingkat 3 Lulus tanpa `requiresReview`. Klien tidak lagi memblokir; server yang memeriksa. Migrasi `20261205160000-audit3-penerimaan-akhir`.
+
+Bukti (API dengan token peran, UI Playwright): Audit 1 Penyedia, 2 PIC, 3 Direktorat → 200; Audit 3 oleh PIC → 403. PIC mencatat BA T3/T4, Penyedia menyelesaikan termin dan laporan akhir, PIC mencatat Diterima + penerimaan akhir → semua 200. Penyerahan Tahap 6 lewat UI: Penyedia "Ajukan penyerahan" → PIC (login lain) "Tandai telah diperiksa", keduanya `PUT /lampiran-tautan` 200. UI PIC: termin 4/4, "Penerimaan telah dicatat oleh Balai". Tes: backend 357/357 + 43/43; frontend `typecheck`, `test:server` 88/88, `test:domain` 734/734.
+
+Belum:
+- `paket_kontrak.status` tetap `DRAFT` setelah penerimaan akhir R28 (hanya alur lama yang mengisi `SELESAI`). Frontend tidak membacanya.
+- Syarat Semester II R28 (kalibrasi ulang, uji produksi ulang, survei harian Semester II) adalah isian data di Tahap 1/2/3A; tidak diuji lewat UI pada paket 14.
+- `localReadinessConfirmed` Tahap 4 masih ditolak server ("menunggu Audit Tingkat 1 tersambung"), padahal Audit 1 kini tersambung.
+- Keputusan audit Ditolak (membuka kasus koreksi) belum tersambung.
