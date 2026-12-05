@@ -85,7 +85,7 @@ export function correctionClosureErrors(state:OperationalWorkflowState,c:Correct
     c.status!=='Verifikasi Ulang'||c.retest!=='Lulus'?'Uji ulang harus lulus':'',
     !c.verification?.balai?'Pemeriksaan Balai belum lengkap':'',
     requiresLayeredCorrectionVerification(c)&&(!c.verification?.surveyor||!c.verification?.teamLeader)?'Bukti pemeriksaan Surveyor dan Ketua Tim belum lengkap':'',
-    ...(requiresLayeredCorrectionVerification(c)?correctionVerificationEvidenceErrors(c,correctionVerificationAttempt(c,correctionAttemptNumber(state.events,c.id)),CORRECTION_VERIFICATION_STEPS):[]),
+    ...(requiresLayeredCorrectionVerification(c)?correctionVerificationEvidenceErrors(c,correctionVerificationAttempt(c,correctionAttemptNumber(state.events,c.id,state.serverCorrections?.attempts)),CORRECTION_VERIFICATION_STEPS):[]),
     !c.evidence.trim()?'Bukti wajib tersedia':'',
     !c.executionReference?.trim()?'Hasil pelaksanaan belum ditautkan ke dokumen/rekaman sumber':'',
     !c.retestReference?.trim()?'Hasil uji ulang tahap asal belum memiliki referensi pemeriksaan':'',

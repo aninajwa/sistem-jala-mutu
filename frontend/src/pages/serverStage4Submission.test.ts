@@ -46,7 +46,7 @@ test('a provider edit sends its fields, the stored ones and the server answers; 
   assert.equal(submissionActions(prev, { ...prev }), null);
 });
 
-test('a PIC staged review sends the staged form; VALID and LRS cases are refused, readiness goes to the server', () => {
+test('a PIC staged review sends the staged form; VALID, readiness and LRS cases go to the server', () => {
   memory.clear();
   const prev = applyServerSubmission(base('PIC Balai / Pengguna Jasa'), server);
   writeLocal(stagedKey, { q: 'Tidak' });
@@ -59,7 +59,8 @@ test('a PIC staged review sends the staged form; VALID and LRS cases are refused
   assert.equal(ready[0].data.localReadinessConfirmed, true, 'the server checks Audit Tingkat 1');
   const valid = submissionActions(provider, { ...provider, submission: { ...provider.submission, validationStatus: 'VALID', validationMessage: 'SMD-123 2026-12-05' } })!;
   assert.equal(valid[0].data.validationStatus, 'VALID', 'the server checks the staged review');
-  assert.throws(() => submissionActions(provider, { ...provider, submission: { ...provider.submission, topologyErrors: 2 }, corrections: [{ id: 'K' } as never] }), /koreksi/);
+  // The RNI/LRS case is saved by serverCorrections in the same commit.
+  assert.ok(submissionActions(provider, { ...provider, submission: { ...provider.submission, topologyErrors: 2 }, corrections: [{ id: 'K' } as never] }));
 });
 
 test('a PIC staged form change alone is saved with the stored data unchanged; the provider never sends it', () => {

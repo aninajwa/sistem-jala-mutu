@@ -36,6 +36,7 @@ import {
   suggestedScenario,
 } from "../correctionRules";
 import { applyClosedCorrection, correctionClosureErrors } from "../flowRules";
+import { closeServerCase } from "../../pages/serverCorrections";
 import {
   CORRECTION_GUIDANCE,
   CorrectionCase,
@@ -87,7 +88,7 @@ const correctionAuditLevel =
 const canVerifyCorrection = !!selectedCase && state.role===correctionReviewer(selectedCase);
 // Bind reviewer input to the current submission attempt, never reuse a previous
 // approval/rejection draft after the Penyedia resubmits a revised proposal.
-const attempt = selectedCase ? correctionAttemptNumber(state.events, selectedCase.id) : 0;
+const attempt = selectedCase ? correctionAttemptNumber(state.events, selectedCase.id, state.serverCorrections?.attempts) : 0;
 const reviewDraftKey = selectedCase ? `${selectedCase.id}:submission-${attempt}` : "";
 const retestDraftKey = reviewDraftKey;
 const proposalEditable = !!selectedCase && correctionProposalEditable(selectedCase);
@@ -494,7 +495,8 @@ updateCurrent(
     commit(
       "Tutup kasus setelah verifikasi hasil pada sistem sumber",
       selectedCase.id,
-      (s) => applyClosedCorrection(s, selectedCase),
+      // Logged in: the server records only the closed case (closeServerCase); local demo keeps R28's stage resets.
+      (s) => s.serverCorrections ? closeServerCase(s, selectedCase.id) : applyClosedCorrection(s, selectedCase),
     );
     const destinations: Record<string, string> = {
       Kalibrasi: "/documents:Kalibrasi & personel",
@@ -1405,6 +1407,8 @@ updateCurrent(
       <p className="wf-note">Aktivitas terbaru lebih dahulu.</p>
       <div className="correction-review-summary">
         {state.events.filter(event => event.object === selectedCase.id).length === 0 ? (
+          // Logged in, the cycle records above come from the server; this browser keeps no activity events.
+          !state.correctionRevisionHistory?.some(entry => entry.caseId === selectedCase.id) &&
           <div className="full"><small>Belum ada aktivitas kasus yang tercatat.</small></div>
         ) : state.events.filter(event => event.object === selectedCase.id).map(event => (
           <div className="full" key={event.id}>

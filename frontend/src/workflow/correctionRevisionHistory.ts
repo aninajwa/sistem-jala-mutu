@@ -20,7 +20,7 @@ export function retainCorrectionRevisionHistory(before: OperationalWorkflowState
     const prior = before.corrections.find(c => c.id === next.id);
     if (prior && prior.status === next.status && prior.approval === next.approval && prior.retest === next.retest && JSON.stringify(prior.verificationEvidence) === JSON.stringify(next.verificationEvidence)) continue;
     const sequence = Math.max(0, ...history.filter(e => e.caseId === next.id).map(e => e.sequence)) + 1;
-    const attempt = correctionAttemptNumber(before.events, next.id) + (next.status === 'Menunggu Persetujuan' && prior?.status !== next.status ? 1 : 0);
+    const attempt = correctionAttemptNumber(before.events, next.id, before.serverCorrections?.attempts) + (next.status === 'Menunggu Persetujuan' && prior?.status !== next.status ? 1 : 0);
     additions.push({ caseId: next.id, sequence, attempt, recordedOn: before.simulationDate, actor: before.role, activity, before: prior && copy(prior), after: copy(next) });
   }
   if (!additions.length && !before.correctionRevisionHistory && !after.correctionRevisionHistory) return after;

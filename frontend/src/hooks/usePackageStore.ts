@@ -7,6 +7,7 @@ import {resolveEditablePackageId} from '../workflow/access/resolveEditablePackag
 import { localPersistence } from '../workflow/repository/localPersistence';
 import { addCorrectionDemoPackages } from "../workflow/testing/correctionDemoPackages";
 import { loadServerPackages, serverPrincipal } from "../pages/serverPackages";
+import { caseDraftActions, isCaseDraftEdit, keepTypedCases, loadOpenCorrections, readServerCases, runCorrectionActions } from "../pages/serverCorrections";
 import { PREPARATION_CHANGED } from "../pages/serverPreparation";
 import { loadServerWorkflowParts, runServerActions, serverActions } from "../pages/serverWorkflow";
 import { runSubmissionActions, stagedFormActions } from "../pages/serverStage4Submission";
@@ -50,6 +51,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     const controller = new AbortController();
     setServerLoading(true);
     loadServerPackages(authenticatedRole, controller.signal)
+      .then(packages => loadOpenCorrections(packages, controller.signal))
       .then(packages => { if (!controller.signal.aborted) setPackageStore(current => ({ ...current, packages })); })
       .catch(error => { if (!controller.signal.aborted) setMutationError(error instanceof Error ? error.message : "Daftar paket server gagal dimuat."); })
       .finally(() => { if (!controller.signal.aborted) setServerLoading(false); });
@@ -161,7 +163,6 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   const saveToServer = (update: (current: OperationalWorkflowState) => OperationalWorkflowState) => {
     const previous = shownServerPackage && authenticatedRole ? { ...shownServerPackage, role: authenticatedRole } : null;
     if (!previous) { setMutationError("Perubahan tidak disimpan. Buka paket yang tersedia dari Paket Saya."); return; }
-    if (saving.current) { setMutationError("Penyimpanan sebelumnya masih berjalan. Tunggu sebentar."); return; }
     const proposed = update(previous);
     if (proposed === previous) return;
     const violation = workflowMutationError(previous, proposed, previous.role);
@@ -171,6 +172,14 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     catch (error) { setMutationError("Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "")); return; }
     if (!actions) { setMutationError("Perubahan tidak disimpan. Aksi ini belum tersambung ke server."); return; }
     const id = previous.project.id;
+    // A case field typed without a status change: show it now, save it once typing stops (sync below).
+    if (actions.stage === "corrections" && actions.corrections && !actions.corrections.creates.length
+        && actions.corrections.updates.every(u => { const before = previous.corrections.find(c => c.id === u.kasus_id); return before && isCaseDraftEdit(before, u.data); })) {
+      setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
+      window.dispatchEvent(new Event(SOURCE_FORM_CHANGED));
+      return;
+    }
+    if (saving.current) { setMutationError("Penyimpanan sebelumnya masih berjalan. Tunggu sebentar."); return; }
     saving.current = true;
     // Show the change at once; the server read below replaces it (or restores the old state on failure).
     setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
@@ -204,8 +213,24 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
         if (saving.current) { sync(); return; }
         const current = { ...shown, role: authenticatedRole };
         const staged = stagedFormActions(current), audit = staged ? null : auditFormActions(current);
-        if (!staged && !audit) return;
         const id = shown.project.id;
+        const cases = staged || audit ? null : caseDraftActions(current);
+        if (cases) {
+          saving.current = true;
+          runCorrectionActions(id, cases)
+            .catch(error => setMutationError("Tindakan perbaikan tidak tersimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.")))
+            .then(() => readServerCases(id))
+            .then(rows => setPackageStore(store => {
+              const kept = keepTypedCases(store.packages[id] ?? shown, cases, rows);
+              // Typed again while saving: save that too (sync is debounced, so a repeated call is harmless).
+              if (kept.pending) queueMicrotask(sync);
+              return { ...store, packages: { ...store.packages, [id]: kept.state } };
+            }))
+            .catch(() => setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman."))
+            .finally(() => { saving.current = false; });
+          return;
+        }
+        if (!staged && !audit) return;
         saving.current = true;
         (staged ? runSubmissionActions(id, staged) : runAuditActions(id, audit!))
           .catch(error => setMutationError("Form checklist tidak tersimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.")))

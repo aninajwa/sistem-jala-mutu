@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ATTACHMENT_CHANGED, attachmentRepository, downloadLocalFile, type LocalFile } from './repository/attachmentRepository';
 import { EVIDENCE_LINK_CHANGED, readEvidenceLinks } from './repository/evidenceLinks';
+import { attachmentPlace } from './repository/serverAttachments';
 import { submittedCorrectionEvidenceKeys, correctionEvidenceDigest, correctionEvidenceIntegrity } from './correctionSubmittedEvidence';
 import './correctionEvidence.css';
 
@@ -46,7 +47,7 @@ export function CorrectionSubmittedEvidence({ projectId, caseId, keys, digests }
     <div className="corr-evidence-head"><strong>Lampiran hasil pelaksanaan</strong><span>{JSON.parse(signature).length} referensi</span></div>
     {entries === null ? <small role="status">Memuat lampiran…</small> : entries.length === 0 ? <small>Belum ada referensi lampiran yang tercatat.</small> :
       <div className="corr-evidence-list">{entries.map((entry, i) => <div key={entry.key} className="corr-evidence-item">
-        <div className="corr-evidence-file"><strong>{entry.name || `Lampiran ${i+1}`}</strong><small>{entry.integrity === 'mismatch' ? 'Isi berkas berbeda dari saat pengajuan' : entry.integrity === 'matched' ? 'Isi sesuai saat pengajuan · Berkas lokal' : entry.file ? 'Berkas lokal · Keutuhan versi lama belum tercatat' : 'Berkas belum tersedia di perangkat ini'}</small></div>
+        <div className="corr-evidence-file"><strong>{entry.name || `Lampiran ${i+1}`}</strong><small>{entry.integrity === 'mismatch' ? 'Isi berkas berbeda dari saat pengajuan' : entry.integrity === 'matched' ? `Isi sesuai saat pengajuan · Tersimpan di ${attachmentPlace()}` : entry.file ? `Tersimpan di ${attachmentPlace()} · Keutuhan versi lama belum tercatat` : `Berkas belum tersedia di ${attachmentPlace()}`}</small></div>
         <button type="button" className="wf-button" disabled={!entry.file} onClick={() => { void download(entry.key); }}>Unduh</button>
       </div>)}</div>}
     {downloadNotice && <small role="status">{downloadNotice}</small>}

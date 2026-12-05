@@ -28,11 +28,15 @@ app.use(
   }),
 );
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173" }));
-// R28 audit levels keep every sample unit and decision snapshot (simpan_audit_r28 caps one level at 1 MB).
+// R28 audit levels keep every sample unit and decision snapshot (simpan_audit_r28 caps one level at 1 MB);
+// an R28 correction case keeps its execution result and evidence (simpan_koreksi_r28 caps a case at 256 KB).
 const auditLevelBody = express.json({ limit: "1mb" });
+const correctionCaseBody = express.json({ limit: "512kb" });
 const defaultBody = express.json({ limit: "100kb" });
 app.use((req, res, next) =>
-  (req.method === "PUT" && /^\/api\/paket\/\d+\/tahap5-r28\/[123]$/.test(req.path) ? auditLevelBody : defaultBody)(req, res, next));
+  (req.method === "PUT" && /^\/api\/paket\/\d+\/tahap5-r28\/[123]$/.test(req.path) ? auditLevelBody
+    : req.method === "PUT" && /^\/api\/paket\/\d+\/koreksi-r28\/[^/]+$/.test(req.path) ? correctionCaseBody
+    : defaultBody)(req, res, next));
 app.use(express.urlencoded({ extended: true }));
 
 // Any write by a user may change their review queue; drop their cached copy before handling it.

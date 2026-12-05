@@ -12,9 +12,11 @@ import { auditActions, blankAudits, loadServerAudit, runAuditActions, type Audit
 import { acceptanceActions, blankAcceptance, loadServerAcceptance, runAcceptanceActions, type AcceptanceAction } from './serverStage6Acceptance';
 import { blankCycle, loadServerVerval, runVervalActions, vervalActions, type VervalAction } from './serverStage3Periodic';
 import { dailyActions, loadServerDaily, loadServerRoutes, runDailyActions, type DailyAction } from './serverStage3Daily';
+import { correctionActions, loadServerCorrections, runCorrectionActions, type CorrectionActions } from './serverCorrections';
 import { applyServerStage2Production, loadServerStage2Production, runStage2ProductionActions, stage2ProductionActions, type Stage2ProductionAction } from './serverStage2Production';
 
-export type ServerActions =
+/** Stage actions; cases opened or changed in the same commit travel along (corrections). */
+export type ServerActions = (
   | { stage: 'preparation'; actions: PreparationAction[] }
   | { stage: 'calibration'; actions: CalibrationAction[] }
   | { stage: 'calibrationReview'; actions: Stage1ReviewAction[] }
@@ -23,13 +25,15 @@ export type ServerActions =
   | { stage: 'verval'; actions: VervalAction[] }
   | { stage: 'submission'; actions: SubmissionAction[] }
   | { stage: 'audit'; actions: AuditAction[] }
-  | { stage: 'acceptance'; actions: AcceptanceAction[] };
+  | { stage: 'acceptance'; actions: AcceptanceAction[] }
+  | { stage: 'corrections'; actions: [] }
+) & { corrections?: CorrectionActions };
 
 type Part = {
   label: string;
   load: (state: OperationalWorkflowState, signal: AbortSignal | undefined, request: ApiRequest | undefined, answers: AnswerStore) => Promise<OperationalWorkflowState>;
   /** Server marker that enables this part's writes; dropped when the part fails, so writes stay "belum tersambung". */
-  marker?: 'serverPreparation' | 'serverCalibration' | 'serverStage1Review' | 'serverStage2Production' | 'serverRoutes' | 'serverDaily' | 'serverVerval' | 'serverSubmission' | 'serverAudit' | 'serverAcceptance';
+  marker?: 'serverPreparation' | 'serverCalibration' | 'serverStage1Review' | 'serverStage2Production' | 'serverRoutes' | 'serverDaily' | 'serverVerval' | 'serverSubmission' | 'serverAudit' | 'serverAcceptance' | 'serverCorrections';
   /** What to show when the part fails instead of local sample values. */
   empty?: (state: OperationalWorkflowState) => OperationalWorkflowState;
 };
@@ -50,6 +54,8 @@ const PARTS: Part[] = [
     empty: s => ({ ...s, audits: blankAudits() }) },
   { label: 'Penerimaan (Tahap 6)', load: (s, signal, request) => loadServerAcceptance(s, signal, request), marker: 'serverAcceptance',
     empty: s => ({ ...s, acceptance: blankAcceptance() }) },
+  { label: 'Tindakan perbaikan', load: (s, signal, request) => loadServerCorrections(s, signal, request), marker: 'serverCorrections',
+    empty: s => ({ ...s, corrections: [] }) },
 ];
 
 /**
@@ -95,6 +101,13 @@ export async function loadServerWorkflow(state: OperationalWorkflowState, signal
 
 /** Null when the commit touches nothing that is wired to the server. */
 export function serverActions(prev: OperationalWorkflowState, next: OperationalWorkflowState, answers: AnswerStore = browserAnswerStore): ServerActions | null {
+  const corrections = correctionActions(prev, next);
+  const stage = stageActions(prev, next, answers);
+  if (stage) return corrections ? { ...stage, corrections } : stage;
+  return corrections ? { stage: 'corrections', actions: [], corrections } : null;
+}
+
+function stageActions(prev: OperationalWorkflowState, next: OperationalWorkflowState, answers: AnswerStore): ServerActions | null {
   const preparation = preparationActions(prev, next);
   if (preparation) return { stage: 'preparation', actions: preparation };
   const calibration = calibrationActions(prev, next);
@@ -116,7 +129,15 @@ export function serverActions(prev: OperationalWorkflowState, next: OperationalW
   return null;
 }
 
-export function runServerActions(packageId: string, actions: ServerActions, request?: ApiRequest) {
+/** New cases first (an audit rejection needs its case), then the stage, then changed cases. */
+export async function runServerActions(packageId: string, actions: ServerActions, request?: ApiRequest) {
+  if (actions.corrections) await runCorrectionActions(packageId, actions.corrections.creates, request);
+  await runStageActions(packageId, actions, request);
+  if (actions.corrections) await runCorrectionActions(packageId, actions.corrections.updates, request);
+}
+
+function runStageActions(packageId: string, actions: ServerActions, request?: ApiRequest) {
+  if (actions.stage === 'corrections') return Promise.resolve();
   if (actions.stage === 'preparation') return runPreparationActions(packageId, actions.actions, request);
   if (actions.stage === 'calibration') return runCalibrationActions(packageId, actions.actions, request);
   if (actions.stage === 'calibrationReview') return runStage1ReviewActions(packageId, actions.actions, request);
