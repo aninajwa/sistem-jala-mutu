@@ -1,5 +1,6 @@
 /** One entry point for the wired R28 stages: read all of them, map one commit to the calls of its stage. */
 import type { OperationalWorkflowState } from '../workflow/model';
+import { apiRequest } from '../auth/client';
 import { calibrationActions, loadServerCalibration, loadServerScope, runCalibrationActions, type CalibrationAction } from './serverCalibration';
 import { loadServerPreparation, preparationActions, runPreparationActions, type ApiRequest, type PreparationAction } from './serverPreparation';
 import {
@@ -56,6 +57,20 @@ const PARTS: Part[] = [
  * and loses its server marker; the parts that loaded still show. Only an abort stops the whole read.
  */
 export async function loadServerWorkflowParts(state: OperationalWorkflowState, signal?: AbortSignal, request?: ApiRequest, answers: AnswerStore = browserAnswerStore) {
+  // Speed: every part first runs at once on the starting state, so their GET calls go out together and are
+  // kept for this read. The ordered pass below then reuses them; a call that depends on an earlier part
+  // (another path) is simply fetched then. Writes are never cached.
+  const base: ApiRequest = request ?? ((path, init) => apiRequest(path, init));
+  const reads = new Map<string, Promise<unknown>>();
+  const cached: ApiRequest = <T,>(path: string, init?: RequestInit) => {
+    if ((init?.method ?? 'GET') !== 'GET' || init?.body) return base<T>(path, init);
+    let read = reads.get(path);
+    if (!read) { read = base<T>(path, init); read.catch(() => undefined); reads.set(path, read); }
+    return read as Promise<T>;
+  };
+  await Promise.all(PARTS.map(part => part.load(state, signal, cached, answers).catch(() => undefined)));
+  if (signal?.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError');
+  request = cached;
   let current = state;
   const issues: string[] = [];
   for (const part of PARTS) {
