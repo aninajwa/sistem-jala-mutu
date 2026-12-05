@@ -2,7 +2,8 @@ import {ScopedEvidencePanel} from '../ba/ScopedEvidencePanel';
 import {appendScopedEvidence} from '../ba/scopedEvidence';
 import { Stage6MonitoringOverview } from "./Stage6MonitoringOverview";
 import { Stage6HandoverWorkspace } from "./Stage6HandoverWorkspace";
-import { handoverLinkProblems, stage6HandoverKey, type HandoverRecord } from "../stage6Handover";
+import { handoverLinkProblems } from "../stage6Handover";
+import { readHandovers } from "../stage6HandoverStore";
 import { readLocal } from "../repository/localPersistence";
 import { stage6TabsForRole, type Stage6Tab } from "../stage6Presentation";
 import "./stage6-redesign.css";
@@ -395,7 +396,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
     const pendingForms=workflowFormIssues(state);if(pendingForms.length){setNotice(`Penerimaan tertahan: ${pendingForms.slice(0,3).map(issue=>issue.message).join(" ")}`);return;}
     // Local-prototype continuity gate: submitted data must be reviewed by Balai
     // before a FINAL acceptance is entered. Not a substitute for backend authorization.
-    const linkedHandovers = readLocal<HandoverRecord[]>(stage6HandoverKey(state.project.id), []);
+    const linkedHandovers = readHandovers(state.project.id);
     const handoverProblems = handoverLinkProblems(state.project.id, state.project.surveyTypes, linkedHandovers);
     if (handoverProblems.length) {
       setNotice(`Penyerahan belum selesai diperiksa: ${handoverProblems.slice(0, 3).join(' · ')}`);
@@ -792,7 +793,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
               <span>Kriteria: {acceptanceCriteriaReady?'Lengkap':'Belum lengkap'}</span>
               <span>Audit: {allAuditsPassed?'Lulus':'Belum lengkap'}</span>
               <span>Temuan: {state.corrections.filter(item=>item.status!=='Ditutup').length} terbuka</span>
-              <span>Penyerahan: {handoverLinkProblems(state.project.id, state.project.surveyTypes, readLocal<HandoverRecord[]>(stage6HandoverKey(state.project.id), [])).length === 0 ? 'Sudah diperiksa' : 'Belum lengkap'}</span>
+              <span>Penyerahan: {handoverLinkProblems(state.project.id, state.project.surveyTypes, readHandovers(state.project.id)).length === 0 ? 'Sudah diperiksa' : 'Belum lengkap'}</span>
             </div>
             <Button
               id="button-final-acceptance"

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { readLocal, writeLocal } from '../repository/localPersistence';
+import { HANDOVER_CHANGED, readHandovers, writeHandovers } from '../stage6HandoverStore';
+import { serverAttachmentsOn } from '../repository/serverAttachments';
 import { stage6HandoverKey, submissionProblems, canSubmitHandover, canReviewHandover, applyHandoverSubmission, applyHandoverReview, type HandoverRecord } from '../stage6Handover';
 import type { OperationalWorkflowState, SurveyType } from '../model';
 
 type Props = {state: OperationalWorkflowState; onNavigate: (route: string) => void; mode: 'provider' | 'balai'};
 export function Stage6HandoverWorkspace({state,onNavigate,mode}:Props){
-  const key=stage6HandoverKey(state.project.id);
-  const [items,setItems]=useState<HandoverRecord[]>(()=>readLocal<HandoverRecord[]>(key,[]));
+  const key=stage6HandoverKey(state.project.id), pkg=state.project.id;
+  const [items,setItems]=useState<HandoverRecord[]>(()=>readHandovers(pkg));
   const [survey,setSurvey]=useState<SurveyType>(state.project.surveyTypes[0] ?? 'IRI');
   const [scope,setScope]=useState('');
   const [evidence,setEvidence]=useState('');
@@ -14,9 +15,9 @@ export function Stage6HandoverWorkspace({state,onNavigate,mode}:Props){
   const [selectedId,setSelectedId]=useState('');
   const [feedback,setFeedback]=useState('');
   useEffect(()=>{
-    setItems(readLocal<HandoverRecord[]>(key,[]));
-    const sync=(event: StorageEvent)=>{if(event.key===key||event.key===null)setItems(readLocal<HandoverRecord[]>(key,[]));};
-    window.addEventListener('storage',sync);return ()=>window.removeEventListener('storage',sync);
+    setItems(readHandovers(pkg));
+    const sync=(event: StorageEvent)=>{if(event.key===key||event.key===null)setItems(readHandovers(pkg));};
+    const loaded=()=>setItems(readHandovers(pkg));window.addEventListener('storage',sync);window.addEventListener(HANDOVER_CHANGED,loaded);return ()=>{window.removeEventListener('storage',sync);window.removeEventListener(HANDOVER_CHANGED,loaded);};
   },[key, state.role]);
   const records=items.filter(item=>item.packageId===state.project.id && state.project.surveyTypes.includes(item.survey));
   const current=records.filter(r=>r.survey===survey).at(-1);
@@ -24,8 +25,10 @@ export function Stage6HandoverWorkspace({state,onNavigate,mode}:Props){
   const validAudits=state.audits.every(a=>a.status==='Lulus'&&!a.requiresReview);
   const problems=submissionProblems(survey,scope,evidence,count,validAudits);
   function persist(next:HandoverRecord[]){
-    try {writeLocal(key,next);setItems(next);setFeedback('');return true;}
-    catch {setFeedback('Gagal menyimpan pencatatan lokal.');return false;}
+    // Logged in: shown at once and saved to the server; a rejected save shows the server copy again.
+    setItems(next);setFeedback('');
+    writeHandovers(pkg,next).catch(error=>{setFeedback(error instanceof Error?`Gagal menyimpan: ${error.message}`:'Gagal menyimpan penyerahan.');setItems(readHandovers(pkg));});
+    return true;
   }
   function submit(){
     if(!canSubmitHandover(state.role,problems,current)){setFeedback(problems.join(' · ')||'Penyerahan belum dapat diajukan.');return;}
@@ -49,7 +52,7 @@ export function Stage6HandoverWorkspace({state,onNavigate,mode}:Props){
   }
   const latest=records.slice().reverse();
   return <section className="stage6-panel stage6-handover" aria-label="Penyerahan data Tahap 6">
-    <div className="stage6-section-heading"><h3>{mode==='provider'?'Ajukan penyerahan data':'Penyerahan menunggu pemeriksaan'}</h3><span>{mode==='provider'?'Pencatatan lokal':'Pemeriksaan Pengguna Jasa'}</span></div>
+    <div className="stage6-section-heading"><h3>{mode==='provider'?'Ajukan penyerahan data':'Penyerahan menunggu pemeriksaan'}</h3><span>{mode==='provider'?(serverAttachmentsOn()?'Tersimpan di server':'Pencatatan lokal'):'Pemeriksaan Pengguna Jasa'}</span></div>
     {mode==='provider' && <div className="stage6-handover-form">
       <div className="stage6-form-grid">
         <label>Jenis survei<select value={survey} onChange={e=>{const next=e.target.value as SurveyType;const prior=records.filter(r=>r.survey===next).at(-1);setSurvey(next);setScope(prior?.scope??'');setEvidence(prior?.evidence??'');setFeedback('');}}>{state.project.surveyTypes.map(s=><option value={s} key={s}>{s}</option>)}</select></label>
@@ -59,7 +62,7 @@ export function Stage6HandoverWorkspace({state,onNavigate,mode}:Props){
       {current && <p className="stage6-handover-status">Penyerahan {survey}: <strong>{current.status}</strong> · versi {current.version}</p>}
       {problems.length>0 && <details className="stage6-inline-help"><summary>{problems.length} syarat belum lengkap</summary><ul>{problems.map(p=><li key={p}>{p}</li>)}</ul></details>}
       <div className="stage6-actions"><button type="button" className="wf-button" onClick={()=>onNavigate('/verification:Audit tingkat 1–3')}>Buka audit</button><button type="button" className="wf-button primary" disabled={!canSubmitHandover(state.role,problems,current)} onClick={submit}>{current?.status==='Perlu Perbaikan'?'Ajukan ulang':'Ajukan penyerahan'}</button></div>
-      <small className="stage6-inline-muted">Pengajuan hanya tercatat di perangkat ini. Belum terkirim ke server Balai.</small>
+      <small className="stage6-inline-muted">{serverAttachmentsOn()?'Pengajuan tersimpan di server dan terlihat oleh Balai.':'Pengajuan hanya tercatat di perangkat ini. Belum terkirim ke server Balai.'}</small>
     </div>}
     {latest.length===0?<p className="stage6-empty">Belum ada penyerahan yang dicatat untuk paket ini.</p>:<div className="stage6-handover-list">{latest.map(item=><article key={item.id} className="stage6-handover-item">
       <div className="stage6-handover-item-head"><strong>{item.survey} · {item.status}</strong><span>Versi {item.version} · {new Date(item.submittedAt).toLocaleDateString('id-ID')}</span></div>
@@ -78,16 +81,16 @@ export function Stage6HandoverWorkspace({state,onNavigate,mode}:Props){
 
 /** Monitoring only; never exposes mutation controls to Directorate/Admin. */
 export function Stage6HandoverStatus({packageId}:{packageId:string}){
-  const key=stage6HandoverKey(packageId);
-  const [items,setItems]=useState<HandoverRecord[]>(()=>readLocal<HandoverRecord[]>(key,[]));
+  const key=stage6HandoverKey(packageId), pkg=packageId;
+  const [items,setItems]=useState<HandoverRecord[]>(()=>readHandovers(pkg));
   useEffect(()=>{
-    setItems(readLocal<HandoverRecord[]>(key,[]));
-    const sync=(event:StorageEvent)=>{if(event.key===key||event.key===null)setItems(readLocal<HandoverRecord[]>(key,[]));};
-    window.addEventListener('storage',sync);return ()=>window.removeEventListener('storage',sync);
+    setItems(readHandovers(pkg));
+    const sync=(event:StorageEvent)=>{if(event.key===key||event.key===null)setItems(readHandovers(pkg));};
+    const loaded=()=>setItems(readHandovers(pkg));window.addEventListener('storage',sync);window.addEventListener(HANDOVER_CHANGED,loaded);return ()=>{window.removeEventListener('storage',sync);window.removeEventListener(HANDOVER_CHANGED,loaded);};
   },[key]);
   const scoped=items.filter(item=>item.packageId===packageId);
   return <div className="stage6-panel" aria-label="Penyerahan data tercatat">
-    <div className="stage6-section-heading"><h3>Status penyerahan data</h3><span>Catatan lokal</span></div>
+    <div className="stage6-section-heading"><h3>Status penyerahan data</h3><span>{serverAttachmentsOn()?'Dari server':'Catatan lokal'}</span></div>
     {scoped.length===0?<p className="stage6-empty">Belum ada pengajuan penyerahan tercatat.</p>:
       <div className="stage6-audit-list">{scoped.map(item=><div key={item.id} className="stage6-audit-row"><div><strong>{item.survey} · {item.status}</strong><span>{item.scope}</span></div><span>Versi {item.version}</span></div>)}</div>}
   </div>;

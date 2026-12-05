@@ -304,6 +304,8 @@ UI tetap R28 (Dirah). Yang kini tersimpan di server untuk pengguna login:
 | Berita Acara (draf + riwayat versi per kunci BA) | `ba_dokumen_r28` (jsonb, versi optimistis, PT409) | `BA_R28_RPC` | `20261205120000` |
 | Status baca notifikasi per pengguna | `notifikasi_dibaca_r28` | `NOTIFIKASI_R28_RPC` | `20261205120000` |
 | Pengaturan notifikasi (Admin) | `pengaturan_notifikasi_r28` (satu baris, revisi, PT409) | `NOTIFIKASI_R28_RPC` | `20261205120000` |
+| Penyerahan data Tahap 6 (Penyedia ajukan, PIC periksa) | `tautan_lampiran_r28`, lingkup `<paket>:stage6-handover` | `LAMPIRAN_R28_RPC` | — |
+| Nilai pemeriksaan periode Lendutan (internal, 14 hari) | `tautan_lampiran_r28`, lingkup `<paket>:lendutan-period:<fase>` | `LAMPIRAN_R28_RPC` | — |
 
 Perubahan lain:
 - Tahap 6 tidak punya Catatan Direktorat lagi (catatan hanya Tahap 0–4, termasuk 3A/3B). Di 3A/3B semua peran paket melihat semua catatan.
@@ -318,6 +320,6 @@ Pemeriksaan 2026-12-05: backend `npm test` 357/357 + 43/43; frontend `typecheck`
 Belum:
 - Isi kotak masuk notifikasi (rekaman kejadian) masih dibentuk di browser dari perubahan yang dilihat browser itu; status bacanya kini di server. Tugas dan catatan sudah dari data server.
 - Daftar penerima di Pengaturan Notifikasi Admin belum diisi dari akun server (kosong saat login).
-- Serah terima Tahap 6 lokal, nilai periode Lendutan, dan halaman `/entry` belum tersambung.
-- Leaked Password Protection di Supabase Auth harus dinyalakan dari dashboard.
+- Halaman `/entry` belum tersambung (dialihkan saat login).
+- Leaked Password Protection hanya ada di paket Pro Supabase; project masih Free, jadi belum bisa dinyalakan.
 - Saat deploy: semua gate di README harus `true`, isi `FRONTEND_ORIGIN` dan `VITE_API_BASE_URL`.
