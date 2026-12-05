@@ -52,7 +52,22 @@ test('the provider saves Tingkat 1 with its form; later-level flags are left to 
   assert.equal(auditActions(prev, { ...prev }), null);
 });
 
-test('the provider answers a Tingkat 2 clarification; Ditolak and Tingkat 3 are refused', () => {
+test('a rejection saves the level after its new case (the server needs the open case)', async () => {
+  memory.clear();
+  const { serverActions } = await import('./serverWorkflow');
+  const { applyServerCorrections } = await import('./serverCorrections');
+  const { defaultCase } = await import('../workflow/correctionDefaults');
+  const prev = applyServerCorrections(applyServerAudit(base(PIC), server), []);
+  const kasus = { ...defaultCase(prev, 'KOR-A2'), source: 'Penolakan audit tingkat 2', blockedStage: 'Audit tingkat 2', returnStage: 'Audit tingkat 2' };
+  const next = { ...prev, corrections: [kasus], audits: [prev.audits[0], { ...prev.audits[1], status: 'Ditolak' as const, decisionNote: 'Sampel tidak valid' }, prev.audits[2]] as typeof prev.audits };
+  const actions = serverActions(prev, next)!;
+  assert.equal(actions.stage, 'audit');
+  assert.deepEqual(actions.corrections?.creates.map(c => [c.kasus_id, c.data.blockedStage]), [['KOR-A2', 'Audit tingkat 2']]);
+  const [audit] = actions.actions as Array<{ tingkat: number; expected_version: number; data: AuditLevel }>;
+  assert.deepEqual([audit.tingkat, audit.expected_version, audit.data.status, audit.data.decisionNote], [2, 2, 'Ditolak', 'Sampel tidak valid']);
+});
+
+test('the provider answers a Tingkat 2 clarification; Tingkat 3 is refused', () => {
   memory.clear();
   const prev = applyServerAudit(base(), server);
   const ready = { ...prev, submission: { ...prev.submission, rawFileName: 'r', cleanedFileName: 'c', reviewHandoverReference: 'H' } };
@@ -64,7 +79,6 @@ test('the provider answers a Tingkat 2 clarification; Ditolak and Tingkat 3 are 
   assert.equal(action.expected_version, 2);
   assert.equal(action.data.clarifications?.[0].response?.note, 'jawab');
   assert.deepEqual(action.jawaban, {});
-  assert.throws(() => auditActions(prev, { ...prev, audits: [{ ...prev.audits[0], status: 'Ditolak' }, prev.audits[1], prev.audits[2]] as typeof prev.audits }), /koreksi/);
   const pic = applyServerAudit(base(PIC), server);
   assert.throws(() => auditActions(pic, { ...pic, audits: [pic.audits[0], pic.audits[1], { ...pic.audits[2], status: 'Lulus' }] as typeof pic.audits }), /Tingkat 3/);
 });
