@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { CorrectionCase, OperationalWorkflowState, WorkflowRole } from '../model';
+import type { Principal } from '../repository/contracts';
+import { BALAI, CENTRE, PROVIDER, emptyConfig, type Duty } from './notificationEvents';
+import { correctionTasks } from './correctionTasks';
+const c={id:'C1',blockedStage:'Audit tingkat 3',status:'Terbuka',retest:'Belum Diuji'} as CorrectionCase;
+const s={project:{id:'PK-A',balai:'B'},corrections:[c]} as OperationalWorkflowState;
+const cfg=()=>({...emptyConfig(),members:([['p',PROVIDER,'lead'],['b',BALAI,'review'],['d',CENTRE,'audit'],['a','Admin','administration']] as [string,WorkflowRole,Duty][]).map(([id,role,duty])=>({id,name:id,role,active:true,assignments:[{packageId:'PK-A',balai:'B',duties:[duty]}]})),caseOwners:{'PK-A:C1':'p'}});
+const principal=(id:string,role:WorkflowRole):Principal=>({id,role,source:'server',packageIds:['PK-A'],balaiIds:['B']});
+const tasks=(status:CorrectionCase['status'],id:string,role:WorkflowRole,retest:CorrectionCase['retest']='Belum Diuji',stage=c.blockedStage)=>correctionTasks({'PK-A':{...s,corrections:[{...c,status,retest,blockedStage:stage}]}},cfg(),principal(id,role));
+test('existing open cases are work without notification history; closed cases disappear',()=>{assert.equal(tasks('Terbuka','p',PROVIDER).length,1);assert.equal(tasks('Ditutup','p',PROVIDER).length,0);});
+test('Balai approves proposal; Direktorat rechecks audit 3; provider executes',()=>{assert.equal(tasks('Menunggu Persetujuan','b',BALAI).length,1);assert.equal(tasks('Menunggu Persetujuan','d',CENTRE).length,0);assert.equal(tasks('Disetujui','p',PROVIDER).length,1);assert.equal(tasks('Dilaksanakan','d',CENTRE).length,1);assert.equal(tasks('Dilaksanakan','b',BALAI).length,0);assert.equal(tasks('Verifikasi Ulang','d',CENTRE,'Lulus').length,1);assert.equal(tasks('Verifikasi Ulang','p',PROVIDER,'Gagal').length,1);});
+test('audit 1 recheck belongs to provider; other source to Balai',()=>{assert.equal(tasks('Dilaksanakan','p',PROVIDER,'Belum Diuji','Audit tingkat 1').length,1);assert.equal(tasks('Dilaksanakan','b',BALAI,'Belum Diuji','Verval 14 hari').length,1);});
+test('revocation, another case owner, scope, demo and Admin are excluded; a case without owner goes to every assigned Ketua Tim',()=>{const config=cfg(),p=principal('p',PROVIDER);assert.equal(correctionTasks({'PK-A':s},config,{...p,packageIds:[]}).length,0);assert.equal(correctionTasks({'PK-A':s},config,principal('a','Admin')).length,0);assert.equal(correctionTasks({'PK-A':s},{...config,caseOwners:{}},p).length,1);assert.equal(correctionTasks({'PK-A':s},{...config,caseOwners:{'PK-A:C1':'other'}},p).length,0);config.members[0].active=false;assert.equal(correctionTasks({'PK-A':s},config,p).length,0);const demo={...s,project:{...s.project,id:'PAKET-DEMO-1'}};assert.equal(correctionTasks({'PAKET-DEMO-1':demo},cfg(),{...p,packageIds:['PAKET-DEMO-1']}).length,0);});
+test('duplicate source case identity projects one task with exact navigation target',()=>{const result=correctionTasks({'PK-A':{...s,corrections:[c,c]}},cfg(),principal('p',PROVIDER));assert.equal(result.length,1);assert.deepEqual(result[0].target,{module:'correction',packageId:'PK-A',caseId:'C1'});});

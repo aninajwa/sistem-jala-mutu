@@ -1,0 +1,82 @@
+# Salin file ini menjadi .env lalu isi SUPABASE_PUBLISHABLE_KEY (publishable key project Jala-Mutu, bukan secret).
+# Gate fitur fail-closed: baris yang hilang atau bukan "true" berarti fitur mati (endpoint 503).
+# Nilai true di bawah = fitur selesai dan migrasinya sudah terpasang di Jala-Mutu (vnvknmwcidberkjwtqjx).
+# Memakai project Supabase lain? Pasang dulu migrasi di backend/db-reference/*-applied.sql, atau set gate ke false.
+# Setelah git pull: bandingkan .env Anda dengan file ini dan salin baris gate yang baru.
+PORT=5000
+NODE_ENV=development
+LOG_LEVEL=info
+FRONTEND_ORIGIN=http://localhost:5173
+SUPABASE_URL=https://vnvknmwcidberkjwtqjx.supabase.co
+SUPABASE_PUBLISHABLE_KEY=
+
+# --- Alur R28 (layar Dirah) ---
+# Tahap 1 R28 penugasan alat & personel (migrasi 20261203120000)
+STAGE1_R28_ASSIGNMENT_RPC=true
+# Tahap 1 R28 checklist + pemeriksaan PIC + konfirmasi otomatis (migrasi 20261203140000)
+STAGE1_R28_REVIEW_RPC=true
+# Tahap 2 R28 validasi produksi + keputusan PIC (migrasi 20261204010000)
+STAGE2_R28_PRODUKSI_RPC=true
+# Tahap 3A R28 survei harian (migrasi 20261204090000)
+STAGE3A_R28_HARIAN_RPC=true
+# Tahap 3B R28 verval berkala (migrasi 20261204120000, 20261204130000)
+STAGE3B_R28_VERVAL_RPC=true
+# Tahap 4 R28 penyiapan data & gerbang RNI/LRS (migrasi 20261204150000)
+STAGE4_R28_PENYERAHAN_RPC=true
+# Tahap 5 R28 audit tingkat 1-2 (migrasi 20261204170000)
+STAGE5_R28_AUDIT_RPC=true
+KOREKSI_R28_RPC=true
+# Tahap 6 R28 penerimaan: termin T1/T2, BA parsial, kriteria, Semester II, Ditolak (migrasi 20261204190000)
+STAGE6_R28_PENERIMAAN_RPC=true
+# Catatan Direktorat Tahap 0-4 dan Catatan Pengawasan Lapangan Tahap 3A (migrasi 20261204210000)
+CATATAN_KONTEKS_RPC=true
+# Data Master Admin (baca saja): Balai, jenis survei, alat, personel (migrasi 20261204240000)
+ADMIN_MASTER_READ_RPC=true
+# Keamanan Akun dan Riwayat Backup Admin (baca saja; migrasi 20261204250000)
+ADMIN_SECURITY_READ_RPC=true
+# Lampiran R28 Tahap 1-6, BA, koreksi di Storage lampiran-r28 (PDF/JPG/PNG 10 MB; migrasi 20261204260000)
+LAMPIRAN_R28_RPC=true
+# Berita Acara R28 di server (draf + versi per kunci BA; migrasi 20261205120000)
+BA_R28_RPC=true
+# Status baca notifikasi per pengguna + pengaturan notifikasi Admin (migrasi 20261205120000)
+NOTIFIKASI_R28_RPC=true
+
+# --- Paket, ruas, konfirmasi Tahap 1 (tiga gate per fitur; semua harus true) ---
+PACKAGE_ROAD_ASSIGNMENT_ENABLED=true
+PACKAGE_ROAD_ASSIGNMENT_APPROVED=true
+PACKAGE_ROAD_ASSIGNMENT_AUTHORIZATION_INSTALLED=true
+STAGE1_PIC_CONFIRMATION_ENABLED=true
+STAGE1_PIC_CONFIRMATION_APPROVED=true
+STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED=true
+STAGE1_IRI_CHECKLIST_ENABLED=true
+STAGE1_IRI_PROJECT_DRAFT_ACCEPTED=true
+STAGE1_IRI_AUTHORIZATION_CONTRACT_INSTALLED=true
+# Pindaan scope survei (Penyedia -> PIC), migrasi 20261118120000
+PACKAGE_SCOPE_AMENDMENT_RPCS=true
+
+# --- Fitur backend lama yang masih dipakai endpoint pendukung ---
+# Kasus koreksi produksi
+CORRECTION_PRODUCTION_RPCS=true
+# Tahap 4 LRS, submit/review (migrasi 20261124020000)
+STAGE4_LRS_RPCS=true
+STAGE4_WORKFLOW_RPCS=true
+# Tahap 4 upload log, Tahap 5 audit, Tahap 6 penerimaan (migrasi 20261124020000)
+AUDIT_ACCEPTANCE_RPCS=true
+# Tahap 3B Verval 14 hari (migrasi 20261125020000)
+STAGE3B_PRODUCTION_RPCS=true
+# Pemeriksaan harian alat (prototipe; item belum disahkan KAK; migrasi 20261202010000)
+DAILY_EQUIPMENT_CHECK_RPCS=true
+
+# --- Dashboard dan notifikasi ---
+# Antrean review satu panggilan (migrasi 20261201000000)
+REVIEW_QUEUE_RPC=true
+# Progres volume per lokasi (migrasi 20261203000000)
+VOLUME_READ_RPC=true
+# Kepatuhan per jenis survei / peringkat Balai (migrasi 20261203020000)
+COMPLIANCE_RPC=true
+# Jadwal & Pengingat (migrasi 20261203070000)
+SCHEDULE_RPC=true
+
+# --- Admin: penugasan peran. Biarkan false kecuali memang menguji fitur admin. ---
+ADMIN_ROLE_READS_ENABLED=false
+ADMIN_ROLE_MANAGEMENT_ENABLED=false

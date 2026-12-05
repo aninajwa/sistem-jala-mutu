@@ -133,7 +133,7 @@ function correctionCase(status:CorrectionCase['status']):CorrectionCase{
   return {
     id:'KOR-DEMO-001',source:'Verval 14 hari',blockedStage:'Verval 14 hari',road:DEMO_ROAD,stationing:'STA 2+000 – 2+100',
     rejectionReason:'Koefisien variasi IRI pada sampel repeatability melebihi batas konfigurasi demo.',severity:'Mayor',owner:'Ketua Tim IRI',dueDate:'2027-06-04',
-    rootCause:'Metode',fieldDataValid:'Tidak',surveyType:'IRI',actionType:'Survei ulang sebagian ruas',evidence:'EVID-KOREKSI-IRI-DEMO-001',
+    rootCause:'Metode',fieldDataValid:'Tidak',surveyType:'IRI',actionType:'Survei ulang sebagian ruas',proposedPlan:'Survei ulang segmen yang ditandai dan bandingkan dengan data sumber sebelum penyampaian hasil.',evidence:'EVID-KOREKSI-IRI-DEMO-001',
     originalValue:'IRI 4.2 m/km',proposedValue:'Hasil survei ulang tersimpan pada sistem sumber; referensi SRC-IRI-RETEST-001',approval:status==='Terbuka'?'Draft':'Disetujui',
     retest:status==='Terbuka'?'Belum Diuji':'Lulus',status,returnStage:'Verval 14 hari',linkedRecordId:'IRI-001',
     verification:status==='Ditutup'?{surveyor:true,teamLeader:true,balai:true}:{surveyor:true,teamLeader:true,balai:false},
@@ -175,7 +175,7 @@ function auditsPassed(state:OperationalWorkflowState,until:1|2|3){
     decisionNote: level<=until?`Audit Tingkat ${level} paket demo dinyatakan lulus.`:'',
     baNumber: level<=until?`BA-AUDIT-T${level}-DEMO-001`:'',
     bridgeTrustScore:level===3&&level<=until?92:0,
-    reviewChecks: level<=until?{'Format, kelengkapan, ketelitian dan kewajaran seluruh data':true,'Tanggal, ruas, arah, cuaca, alat dan personel diperiksa':true,'Gambar/video dan foto PCI memenuhi spesifikasi':true,'Dokumen, kalibrasi dan proses verval diperiksa':true,'Penilaian ulang acak tanpa melihat data awal':true,'Cek acak gambar/video: ruas, arah dan kualitas':true,'Seluruh ketidaksesuaian diklarifikasi dan diterima':true,'Format, kelengkapan, ketelitian dan kewajaran data sistem diperiksa':true,'Penilaian ulang acak minimum 1% selesai':true}:{},
+    reviewChecks: level<=until?{'Format, kelengkapan, ketelitian dan kewajaran seluruh data':true,'Tanggal, ruas, arah, cuaca, alat dan personel diperiksa':true,'Gambar/video dan foto PCI memenuhi spesifikasi':true,'Dokumen, kalibrasi dan proses verval diperiksa':true,'Penilaian ulang acak tanpa melihat data awal':true,'Cek acak gambar/video: ruas, arah dan kualitas':true,'Seluruh ketidaksesuaian diklarifikasi dan diterima':true,'Format, kelengkapan, ketelitian dan kewajaran data sistem diperiksa':true,'Penilaian ulang acak sesuai cakupan audit selesai (jembatan minimum 1%)':true}:{},
   })) as OperationalWorkflowState['audits'];
 }
 

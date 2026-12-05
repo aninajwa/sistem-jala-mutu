@@ -1,4 +1,5 @@
 import {readLocal,writeLocal} from './localPersistence';
+import {serverAttachments,serverAttachmentsOn} from './serverAttachments';
 const DATABASE='jala-mutu-stage3b-evidence-local',STORE='files',INDEX='jala-local-attachment-index-v1';
 export const ATTACHMENT_CHANGED='jala-attachment-changed';
 export type LocalFile={file:File;name:string;savedAt:string;digest?:string};
@@ -8,10 +9,11 @@ function transaction(key:string,value?:LocalFile|null):Promise<LocalFile|null>{
 }
 function index(){return readLocal<Record<string,AttachmentMetadata>>(INDEX,{});}
 function notify(key:string){if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent(ATTACHMENT_CHANGED,{detail:{key}}));}
+/** Logged in: the server (serverAttachments). Demo mode: this browser (IndexedDB + index in localStorage). */
 export const attachmentRepository={
- get:(key:string)=>transaction(key),
- metadata:index,
- async put(key:string,file:File){const bytes=await file.arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('');const record:LocalFile={file,name:file.name,savedAt:new Date().toISOString(),digest};await transaction(key,record);writeLocal(INDEX,{...index(),[key]:{name:file.name,size:file.size,mimeType:file.type,updatedAt:record.savedAt,digest}});notify(key);return record;},
- async remove(key:string){await transaction(key,null);const next=index();delete next[key];writeLocal(INDEX,next);notify(key);},
+ get:(key:string)=>serverAttachmentsOn()?serverAttachments.get(key):transaction(key),
+ metadata:()=>serverAttachmentsOn()?serverAttachments.metadata():index(),
+ async put(key:string,file:File){if(serverAttachmentsOn())return serverAttachments.put(key,file);const bytes=await file.arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('');const record:LocalFile={file,name:file.name,savedAt:new Date().toISOString(),digest};await transaction(key,record);writeLocal(INDEX,{...index(),[key]:{name:file.name,size:file.size,mimeType:file.type,updatedAt:record.savedAt,digest}});notify(key);return record;},
+ async remove(key:string){if(serverAttachmentsOn())return serverAttachments.remove(key);await transaction(key,null);const next=index();delete next[key];writeLocal(INDEX,next);notify(key);},
 };
 export function downloadLocalFile(record:LocalFile){const url=URL.createObjectURL(record.file),link=document.createElement('a');link.href=url;link.download=record.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}

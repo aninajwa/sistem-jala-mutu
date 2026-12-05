@@ -1,10 +1,14 @@
+import {ScopedEvidencePanel} from '../ba/ScopedEvidencePanel';
+import {appendScopedEvidence} from '../ba/scopedEvidence';
+import {stagedDecisionProjection} from '../ba/stagedDecisionProjection';
+import { evaluateSubmissionReadiness } from '../submissionReadiness';
 import {DocumentAttachments} from '../DocumentAttachments';
+import {Stage3BSourceEvidenceIndex} from '../Stage3BSourceEvidenceIndex';
 import {sourceInspectionStatus} from '../repository/sourceChecklistRepository';
 import {RoleWorkSection} from '../RoleWorkSection';
 import {stagedFallbackReviewReady,stagedSurveyReviewMode} from '../stagedReviewPolicy';
 import {
   Archive,
-  ArrowRight,
   BookOpen,
   Check,
   ClipboardCheck,
@@ -14,8 +18,11 @@ import {
   Wrench,
 } from "lucide-react";
 import { useCorrectionSelection } from "./useCorrectionSelection";
+import { useEffect, useState } from "react";
+import type {SurveyType} from "../model";
+import "./stage4-redesign.css";
 
-import { fieldReadiness } from "../flowRules";
+import { fieldReadiness, workflowDocumentReferences } from "../flowRules";
 import {
   evaluateLrsGate,
   SUBMISSION_DOCUMENTS,
@@ -23,7 +30,6 @@ import {
 } from "../model";
 import { SourceAlignmentChecklist } from "../SourceAlignmentChecklist";
 import { GateSummary } from "../WorkflowComponents";
-import { STAGE4_ROLE_GUIDANCE } from "../workflowConfig";
 
 import type { WorkflowStageProps } from "./stageSupport";
 import {
@@ -34,7 +40,6 @@ import {
   Field,
   Panel,
   Select,
-  SYSTEM_TARGET_ORDER,
   systemsByType,
   testId,
 } from "./stageSupport";
@@ -42,19 +47,38 @@ import { useWorkflowStage } from "./useWorkflowStage";
 
 export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
   const { selection, state, onUpdate, setNotice, onNavigate } = props;
-  const { baAccess, commit, updateSubmission, heading } =
+  const { baAccess, goToBA, commit, updateSubmission, heading } =
     useWorkflowStage(props);
   const [caseId, setCaseId] = useCorrectionSelection(state.project.id);
+  type Stage4Tab = 'paket' | 'mutu' | 'penyerahan' | 'dokumen' | 'hasil' | 'bertahap' | 'keputusan' | 'ba' | 'monitor' | 'administrasi';
+  const [currentTab, setCurrentTab] = useState<Stage4Tab | null>(null);
+  const [sourceSurvey, setSourceSurvey] = useState<SurveyType>();
+  const [sourceDetailsOpen, setSourceDetailsOpen] = useState(false);
+  useEffect(() => {
+    const key=`jala-stage4-review-survey:${state.project.id}`;
+    const requested=sessionStorage.getItem(key);
+    if(!requested)return;
+    sessionStorage.removeItem(key);
+    const survey=state.project.surveyTypes.find(type=>type===requested);
+    setSourceSurvey(survey);
+    if(survey){
+      if(state.role==='PIC Balai / Pengguna Jasa')setCurrentTab('bertahap');
+      if(state.role==='Penyedia Jasa / Ketua Tim')setCurrentTab('mutu');
+      if(state.role==='Direktorat / Pusat'){setCurrentTab('monitor');setSourceDetailsOpen(true);}
+    }
+  },[state.project.id,state.role]);
+
   const lrs = evaluateLrsGate(state.submission, state.simulationDate);
 
   const canPrepare = state.role === "Penyedia Jasa / Ketua Tim";
+  // Source-system result recorded by Penyedia (no SMD integration); saved with the button, not per keystroke.
+  const [sourceResult, setSourceResult] = useState<SubmissionState['validationStatus']>(state.submission.validationStatus);
+  const [sourceEvidence, setSourceEvidence] = useState(state.submission.validationStatus === 'Draft' ? '' : state.submission.validationMessage);
   const documentItems = [...SUBMISSION_DOCUMENTS];
   const docsPassed = documentItems.every(
     (x) => state.submission.requiredDocuments[x],
   );
-  const requiredTargets = SYSTEM_TARGET_ORDER.filter((system) =>
-    state.project.surveyTypes.some((type) => systemsByType[type] === system),
-  );
+  const { ready: readyToSubmit, requiredTargets } = evaluateSubmissionReadiness(state);
   const targetAssignments = requiredTargets.map((system) => ({
     system,
     types: state.project.surveyTypes.filter(
@@ -71,16 +95,12 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
   const pciManual=state.productionTests.PCI.pciManual!==false;
   const stagedHasSource=(type:(typeof state.project.surveyTypes)[number])=>stagedSurveyReviewMode(type,pciManual)==='source-form';
   const stagedSourceTypes=state.project.surveyTypes.filter(stagedHasSource);
-  const stagedFallbackTypes=state.project.surveyTypes.filter(type=>!stagedHasSource(type));
+  const prioritizeSurvey=(types:SurveyType[])=>sourceSurvey&&types.includes(sourceSurvey)?[sourceSurvey,...types.filter(type=>type!==sourceSurvey)]:types;
+  const stagedFallbackTypes=prioritizeSurvey(state.project.surveyTypes.filter(type=>!stagedHasSource(type)));
   const stagedTypeReady=(type:(typeof state.project.surveyTypes)[number])=>stagedHasSource(type)
     ?sourceInspectionStatus(state.project.id,type,'staged',pciManual,state.project).complete
     :stagedFallbackReviewReady(state,type);
   const stagedFormsReady=state.project.surveyTypes.length>0&&state.project.surveyTypes.every(stagedTypeReady);
-  const readyToSubmit =
-    stagedFormsReady && preAuditReady &&
-    state.audits[0].status === "Lulus" &&
-    !state.audits[0].requiresReview &&
-    targetsPassed;
   const updateReq = (key: string, value: boolean) =>
     updateSubmission(
       {
@@ -113,15 +133,19 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
       return;
     }
     const destination = requiredTargets.join(", ");
+    // A recorded source-system result keeps its evidence in validationMessage.
+    const sourceRecorded = state.submission.validationStatus !== "Draft";
     updateSubmission(
       {
         targetSystems: requiredTargets,
-        validationStatus: "VALID",
-        validationMessage: `Paket data siap diteruskan ke ${destination}.`,
+        localReadinessConfirmed: true,
+        ...(sourceRecorded ? {} : { validationMessage: `Kesiapan lokal telah dicatat untuk ${destination}; menunggu validasi sistem sumber.` }),
       },
-      "Konfirmasi kesiapan penyerahan",
+      "Konfirmasi kesiapan lokal Tahap 4",
     );
-    setNotice(`Paket data ditandai siap diteruskan ke ${destination}.`);
+    setNotice(sourceRecorded
+      ? `Kesiapan lokal dicatat. Hasil sistem sumber tetap ${state.submission.validationStatus}.`
+      : `Kesiapan lokal dicatat. Status VALID menunggu bukti dari sistem sumber (${destination}).`);
   };
   const openLrsCase = () => {
     if (
@@ -150,9 +174,6 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
     c.blockedStage = "Gerbang RNI/LRS";
     c.returnStage = "Gerbang RNI/LRS";
     c.surveyType = surveyType;
-    c.originalValue =
-      state.dailyRecords.find((record) => record.surveyType === surveyType)
-        ?.rawValue || "Belum ada nilai sumber tertaut";
     c.rejectionReason =
       lrs.checks
         .filter((check) => !check.pass)
@@ -269,601 +290,234 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
     <div className="wf-row" key={x} data-testid={`stage4-review-doc-${i}`}>
       <span>{x}</span>
       <Badge tone={state.submission.requiredDocuments[x] ? "good" : "warn"}>
-        {state.submission.requiredDocuments[x] ? "Tercatat" : "Belum"}
+        {state.submission.requiredDocuments[x] ? "Dikonfirmasi" : "Belum dikonfirmasi"}
       </Badge>
     </div>
   ));
-  return (
+  const tabs: {id: Stage4Tab; label: string}[] = canPrepare
+    ? [{id:'paket',label:'Paket Data'},{id:'mutu',label:'Pemeriksaan Mutu'},{id:'dokumen',label:'Dokumen & Bukti'},{id:'penyerahan',label:'Kesiapan & Status Data'}]
+    : isBalaiReview
+      ? [{id:'hasil',label:'Hasil Penyedia'},{id:'bertahap',label:'V&V Bertahap'},{id:'keputusan',label:'Hasil Pemeriksaan'},{id:'ba',label:'BA'}]
+      : state.role === 'Direktorat / Pusat'
+        ? [{id:'monitor',label:'Hasil Pemeriksaan'},{id:'dokumen',label:'Dokumen'}]
+        : [{id:'administrasi',label:'Status Administrasi'},{id:'dokumen',label:'Dokumen'}];
+  const tab = tabs.some(item=>item.id===currentTab) ? currentTab : tabs[0].id;
+  const summary = (title:string, items:typeof readinessItems) => (
+    <div className="stage4-summary" aria-label={title}>
+      {items.map(item=><div key={item.label} className="stage4-summary-row">
+        <span>{item.label}</span><Badge tone={item.ready?'good':'warn'}>{item.ready?'Siap':'Perlu diperiksa'}</Badge>
+      </div>)}
+    </div>
+  );
+  const documentReview = (
     <>
-      {heading("Tahap 4 · penyiapan data", stage4Title, stage4Detail)}
-
-      <div className="wf-callout" style={{ marginBottom: 12 }}>
-        <strong>{state.role}:</strong> {STAGE4_ROLE_GUIDANCE[state.role]}
-      </div>
-      <GateSummary
-        title={canPrepare ? "Kesiapan Tahap 4" : "Ringkasan kesiapan paket"}
-        items={readinessItems}
-      />
-
-      <DocumentAttachments scope={`${state.project.id}:stage4`} categories={['Paket / referensi data sumber','Paket / referensi data tervalidasi','Dokumen mutu pendukung']} legacyEvidenceIds={['stage4-raw-package','stage4-validated-package','stage4-quality-document']} editable={canPrepare}/>
-      <div
-        className="wf-callout"
-        data-testid="stage4-process-guide"
-        style={{ marginBottom: 12 }}
-      >
-        <strong>Urutan kerja:</strong> Penyedia menyiapkan data sumber dan data
-        tervalidasi terpisah, melengkapi dokumen mutu, lalu memeriksa gerbang
-        RNI/LRS. Setelah audit internal Tingkat 1 dan kesiapan paket terpenuhi,
-        status penyerahan dapat dikonfirmasi. Status VALID di sini adalah
-        catatan workflow, bukan bukti berhasil unggah ke sistem eksternal.
-      </div>
-      <RoleWorkSection primary={state.role==="PIC Balai / Pengguna Jasa"} title="Pemeriksaan V&V bertahap Balai">
-        {stagedSourceTypes.length>0&&<SourceAlignmentChecklist pciManual={pciManual}
-          projectInfo={state.project}
-          packageId={state.project.id}
-          phase="staged"
-          surveyTypes={stagedSourceTypes}
-          role={state.role}
-          editableRoles={["PIC Balai / Pengguna Jasa"]}
-          title="Checklist Verifikasi Data"
-        />}
-        {stagedFallbackTypes.map(type=>{const review=state.submission.stagedReviews?.[type]??{decision:'Belum Diperiksa' as const,note:'',reviewedAt:''};const editable=state.role==='PIC Balai / Pengguna Jasa';return <div className="wf-callout" key={type} style={{marginTop:10}}>
-          <strong>{type} · review bertahap</strong>
-          <p className="wf-note">Tidak ada checklist staged khusus {type} pada katalog sumber. Review ini mencatat keputusan V&V bertahap dari kesiapan data dan bukti Tahap 4; tidak membuat checklist metode baru.</p>
-          <div className="wf-fields">
-            <Field label="Hasil review">
-              <Select id={`stage4-staged-review-${testId(type)}`} disabled={!editable} value={review.decision} options={['Belum Diperiksa','Sesuai','Temuan']} onChange={(decision)=>updateSubmission({stagedReviews:{...(state.submission.stagedReviews??{}),[type]:{...review,decision:decision as 'Belum Diperiksa'|'Sesuai'|'Temuan',reviewedAt:decision==='Belum Diperiksa'?'':state.simulationDate}}},`Review V&V bertahap ${type}`)}/></Field>
-            <Field label="Catatan review" full><textarea disabled={!editable} rows={2} value={review.note} onChange={(e)=>updateSubmission({stagedReviews:{...(state.submission.stagedReviews??{}),[type]:{...review,note:e.target.value}}},`Catatan V&V bertahap ${type}`)} placeholder="Isi catatan bila ada temuan atau klarifikasi"/></Field>
-          </div>
-          <Badge tone={review.decision==='Sesuai'?'good':review.decision==='Temuan'?'bad':'warn'}>{review.decision}</Badge>
-        </div>;})}
-      </RoleWorkSection>
-
-      {canPrepare&&!stagedFormsReady&&<p className="wf-callout warn">Penyerahan menunggu pemeriksaan V&V bertahap PIC Balai. Data dan audit internal tetap dapat disiapkan.</p>}
-      {canPrepare ? (
-        <div className="wf-grid" style={{ marginTop: 12, alignItems: "start" }}>
-          <div style={{ display: "grid", gap: 12, alignContent: "start" }}>
-            <Panel
-              title="Pemeriksaan mutu paket data"
-              icon={ClipboardCheck}
-              extra={
-                <Badge
-                  tone={qualityChecks.every((x) => x.ready) ? "good" : "warn"}
-                >
-                  {qualityChecks.filter((x) => x.ready).length}/
-                  {qualityChecks.length}
-                </Badge>
-              }
-            >
-              {qualityChecks.map((item, i) => (
-                <div
-                  className="wf-row"
-                  key={item.label}
-                  data-testid={`stage4-quality-${i}`}
-                >
-                  <span>
-                    {item.label}
-                    <span className="wf-note" style={{ display: "block" }}>
-                      {item.detail}
-                    </span>
-                  </span>
-                  <Badge tone={item.ready ? "good" : "warn"}>
-                    {item.ready ? "Siap" : "Periksa"}
-                  </Badge>
-                </div>
-              ))}
-              <div className="wf-note" style={{ marginTop: 10 }}>
-                Pemeriksaan mencakup format, kelengkapan, keterikatan spasial,
-                konsistensi antar data, dan kewajaran sebelum paket masuk audit.
-              </div>
-            </Panel>
-            <Panel
-              title="Dokumen mutu Tahap 0–3"
-              icon={BookOpen}
-              extra={
-                <Badge tone={docsPassed ? "good" : "warn"}>
-                  {
-                    documentItems.filter(
-                      (x) => state.submission.requiredDocuments[x],
-                    ).length
-                  }
-                  /{documentItems.length}
-                </Badge>
-              }
-            >
-              <div className="wf-note" style={{ marginBottom: 8 }}>
-                Pastikan bukti kalibrasi/validasi, verval berkala, temuan, dan
-                tindak lanjut yang diwajibkan sudah tercatat.
-              </div>
-              {documentItems.map((x) => (
-                <CheckRow
-                  key={x}
-                  id={`submission-doc-${testId(x)}`}
-                  label={x}
-                  checked={!!state.submission.requiredDocuments[x]}
-                  disabled={!canPrepare}
-                  onChange={(v) => updateReq(x, v)}
-                />
-              ))}
-            </Panel>
-            <Panel
-              title="Kesiapan integrasi data"
-              icon={ArrowRight}
-              extra={
-                <Badge tone={targetsPassed ? "good" : "warn"}>
-                  {targetsPassed ? "Otomatis" : "Belum tersedia"}
-                </Badge>
-              }
-            >
-              <div className="wf-note" style={{ marginBottom: 8 }}>
-                Tujuan integrasi mengikuti konfigurasi paket dan tidak dipilih
-                manual oleh pengguna.
-              </div>
-              {targetAssignments.length ? (
-                targetAssignments.map(({ system, types }) => (
-                  <div
-                    className="wf-row"
-                    key={system}
-                    data-testid={`target-system-${testId(system)}`}
-                  >
-                    <span>
-                      <strong>{system}</strong>
-                      <span className="wf-note" style={{ display: "block" }}>
-                        {types.join(" · ")}
-                      </span>
-                    </span>
-                    <Badge tone="good">Terkonfigurasi</Badge>
-                  </div>
-                ))
-              ) : (
-                <div className="wf-callout warn">
-                  Belum ada jenis survei pada paket sehingga sistem tujuan belum
-                  dapat ditentukan.
-                </div>
-              )}
-            </Panel>
-            <Panel title="Lanjut ke audit & penyerahan" icon={ShieldCheck}>
-              <GateSummary
-                title="Gerbang Tahap 4 → Tahap 5"
-                items={auditGateItems}
-              />
-              <div className="wf-callout" style={{ marginTop: 10 }}>
-                {state.submission.validationMessage ||
-                  "Belum ada konfirmasi kesiapan penyerahan."}
-              </div>
-              <div className="wf-toolbar" style={{ marginTop: 10 }}>
-                <Button
-                  id="button-go-audit-one"
-                  disabled={!preAuditReady}
-                  onClick={() =>
-                    onNavigate("/verification:Audit tingkat 1–3")
-                  }
-                >
-                  <ClipboardCheck size={13} />
-                  Lanjut Audit Tingkat 1
-                </Button>
-                <Button
-                  id="button-submission-validate"
-                  kind="primary"
-                  disabled={!readyToSubmit || !canPrepare}
-                  onClick={validate}
-                >
-                  <Check size={13} />
-                  Konfirmasi siap diserahkan
-                </Button>
-              </div>
-            </Panel>
-          </div>
-          <div style={{ display: "grid", gap: 12, alignContent: "start" }}>
-            <Panel
-              title="Gerbang RNI / LRS"
-              icon={MapPinned}
-              extra={
-                <Badge tone={lrs.passed ? "good" : "bad"}>
-                  {lrs.passed ? "Lulus" : "Tertahan"}
-                </Badge>
-              }
-            >
-              {lrs.checks.map((c, i) => (
-                <div
-                  className="wf-row"
-                  key={c.label}
-                  data-testid={`lrs-gate-check-${i}`}
-                >
-                  <span>
-                    {c.label}
-                    <span className="wf-note" style={{ display: "block" }}>
-                      {c.actual}
-                    </span>
-                  </span>
-                  <Badge tone={c.pass ? "good" : "bad"}>
-                    {c.pass ? "Lulus" : "Tertahan"}
-                  </Badge>
-                </div>
-              ))}
-              {!lrs.passed && (
-                <div className="wf-toolbar" style={{ marginTop: 10 }}>
-                  <Button
-                    id="button-open-lrs-correction"
-                    kind="danger"
-                    onClick={openLrsCase}
-                  >
-                    <Wrench size={13} />
-                    Buka tindak lanjut
-                  </Button>
-                </div>
-              )}
-              <div className="wf-fields" style={{ marginTop: 12 }}>
-                <CheckRow
-                  id="submission-route-changed"
-                  label="Ada perubahan trase / panjang"
-                  checked={state.submission.routeChanged}
-                  disabled={!canPrepare}
-                  onChange={(v) =>
-                    updateSubmission(
-                      { routeChanged: v },
-                      "Catat perubahan trase",
-                    )
-                  }
-                />
-                <Field label="Deviasi panjang (m)">
-                  <input
-                    type="number"
-                    disabled={!canPrepare}
-                    data-testid="input-submission-deviation"
-                    value={state.submission.routeLengthDeviation}
-                    onChange={(e) =>
-                      updateSubmission(
-                        { routeLengthDeviation: Number(e.target.value) },
-                        "Ubah deviasi panjang",
-                      )
-                    }
-                  />
-                </Field>
-                <Field label="Format geometri">
-                  <Select
-                    id="select-submission-geometry"
-                    disabled={!canPrepare}
-                    value={state.submission.geometryFormat || ""}
-                    options={["", "SHP", "GeoJSON"]}
-                    onChange={(v) =>
-                      updateSubmission(
-                        {
-                          geometryFormat:
-                            v as SubmissionState["geometryFormat"],
-                        },
-                        "Pilih format geometri",
-                      )
-                    }
-                  />
-                </Field>
-                <Field label="Kesalahan topologi">
-                  <input
-                    type="number"
-                    disabled={!canPrepare}
-                    data-testid="input-submission-topology"
-                    value={state.submission.topologyErrors}
-                    onChange={(e) =>
-                      updateSubmission(
-                        { topologyErrors: Number(e.target.value) },
-                        "Ubah hasil topologi",
-                      )
-                    }
-                  />
-                </Field>
-                <Field label="Tanggal validasi RNI">
-                  <input
-                    type="date"
-                    disabled={!canPrepare}
-                    data-testid="input-submission-rni-date"
-                    value={state.submission.rniValidatedDate}
-                    onChange={(e) =>
-                      updateSubmission(
-                        { rniValidatedDate: e.target.value },
-                        "Ubah tanggal validasi RNI",
-                      )
-                    }
-                  />
-                </Field>
-                <CheckRow
-                  id="submission-stationing"
-                  label="STA konsisten antar data"
-                  checked={state.submission.stationingConsistent}
-                  disabled={!canPrepare}
-                  onChange={(v) =>
-                    updateSubmission(
-                      { stationingConsistent: v },
-                      "Validasi STA semua survei",
-                    )
-                  }
-                />
-                <CheckRow
-                  id="submission-coordinates"
-                  label="Seluruh data berkoordinat dan terikat LRS"
-                  checked={!!state.submission.coordinatesBoundToLrs}
-                  disabled={!canPrepare}
-                  onChange={(v) =>
-                    updateSubmission(
-                      { coordinatesBoundToLrs: v },
-                      "Periksa koordinat dan ikatan LRS",
-                    )
-                  }
-                />
-                <CheckRow
-                  id="submission-glossary"
-                  label="Format kode & glossary sesuai"
-                  checked={!!state.submission.formatGlossaryCompliant}
-                  disabled={!canPrepare}
-                  onChange={(v) =>
-                    updateSubmission(
-                      { formatGlossaryCompliant: v },
-                      "Periksa format kode & glossary",
-                    )
-                  }
-                />
-                <CheckRow
-                  id="submission-raw-separated"
-                  label="Data sumber dipisahkan"
-                  checked={state.submission.rawSeparated}
-                  disabled={!canPrepare}
-                  onChange={(v) =>
-                    updateSubmission(
-                      { rawSeparated: v },
-                      "Konfirmasi pemisahan data sumber",
-                    )
-                  }
-                />
-                <CheckRow
-                  id="submission-cleaned-separated"
-                  label="Data tervalidasi dipisahkan"
-                  checked={state.submission.cleanedSeparated}
-                  disabled={!canPrepare}
-                  onChange={(v) =>
-                    updateSubmission(
-                      { cleanedSeparated: v },
-                      "Konfirmasi pemisahan data tervalidasi",
-                    )
-                  }
-                />
-              </div>
-            </Panel>
-            <Panel title="Paket data yang disiapkan" icon={Archive}>
-              <Field label="Referensi data sumber / raw" full>
-                <input
-                  disabled={!canPrepare}
-                  data-testid="input-submission-raw-file"
-                  value={state.submission.rawFileName}
-                  onChange={(e) =>
-                    updateSubmission(
-                      { rawFileName: e.target.value },
-                      "Catat referensi data sumber",
-                    )
-                  }
-                />
-              </Field>
-              <Field label="Referensi data tervalidasi" full>
-                <input
-                  disabled={!canPrepare}
-                  data-testid="input-submission-clean-file"
-                  value={state.submission.cleanedFileName}
-                  onChange={(e) =>
-                    updateSubmission(
-                      { cleanedFileName: e.target.value },
-                      "Catat referensi data tervalidasi",
-                    )
-                  }
-                />
-              </Field>
-              <Field label="Referensi bukti visual (bila berlaku)" full>
-                <input
-                  disabled={!canPrepare}
-                  data-testid="input-submission-video"
-                  value={state.submission.videoLink}
-                  onChange={(e) =>
-                    updateSubmission(
-                      { videoLink: e.target.value },
-                      "Catat referensi bukti visual",
-                    )
-                  }
-                />
-              </Field>
-              <div className="wf-note">
-                Referensi paket nantinya dapat berasal dari sistem
-                sumber/storage; halaman ini tetap menjadi ringkasan kesiapan
-                QA/QC.
-              </div>
-            </Panel>
-          </div>
+      <Panel title="Pemeriksaan dokumen sebelumnya" icon={BookOpen}>
+        <div className="stage4-document-source" aria-label="Referensi dokumen dari tahap sebelumnya">
+          {workflowDocumentReferences(state).filter(item =>
+            /Kalibrasi|Alat|Verval|Koreksi|Validasi|Persetujuan|tindakan perbaikan/.test(item.name)
+          ).map((item,index)=><div className="stage4-summary-row" key={`${item.name}-${index}`}>
+            <span>{item.name}<small>{item.reference}</small></span>
+            <Badge tone={["Disetujui","Lulus","Konsisten","Terverifikasi","Tercatat"].includes(item.status)?"good":"warn"}>{item.status}</Badge>
+          </div>)}
         </div>
-      ) : (
-        <div className="wf-grid" style={{ marginTop: 12, alignItems: "start" }}>
-          <div style={{ display: "grid", gap: 12, alignContent: "start" }}>
-            <Panel
-              title={
-                isBalaiReview
-                  ? "Ringkasan pemeriksaan Penyedia"
-                  : "Ringkasan mutu paket"
-              }
-              icon={ClipboardCheck}
-              extra={
-                <Badge
-                  tone={qualityChecks.every((x) => x.ready) ? "good" : "warn"}
-                >
-                  {qualityChecks.filter((x) => x.ready).length}/
-                  {qualityChecks.length}
-                </Badge>
-              }
-            >
-              {qualityChecks.map((item, i) => (
-                <div
-                  className="wf-row"
-                  key={item.label}
-                  data-testid={`stage4-review-quality-${i}`}
-                >
-                  <span>
-                    {item.label}
-                    <span className="wf-note" style={{ display: "block" }}>
-                      {item.detail}
-                    </span>
-                  </span>
-                  <Badge tone={item.ready ? "good" : "warn"}>
-                    {item.ready ? "Siap" : "Perlu tindak lanjut"}
-                  </Badge>
-                </div>
-              ))}
-              <div className="wf-callout" style={{ marginTop: 10 }}>
-                {isBalaiReview
-                  ? "Balai meninjau hasil kesiapan yang disiapkan Penyedia; bila belum sesuai, tindak lanjut dikembalikan ke Penyedia sebelum audit."
-                  : "Ringkasan ini menjadi konteks monitoring sebelum audit tingkat pusat."}
-              </div>
-            </Panel>
-            <Panel
-              title="Dokumen mutu yang tersedia"
-              icon={BookOpen}
-              extra={
-                <Badge tone={docsPassed ? "good" : "warn"}>
-                  {
-                    documentItems.filter(
-                      (x) => state.submission.requiredDocuments[x],
-                    ).length
-                  }
-                  /{documentItems.length}
-                </Badge>
-              }
-            >
-              {readOnlyDocRows}
-            </Panel>
-            <Panel
-              title="Kesiapan integrasi data"
-              icon={ArrowRight}
-              extra={
-                <Badge tone={targetsPassed ? "good" : "warn"}>
-                  {targetsPassed ? "Otomatis" : "Belum tersedia"}
-                </Badge>
-              }
-            >
-              <div className="wf-note" style={{ marginBottom: 8 }}>
-                Tujuan integrasi ditampilkan read-only dan mengikuti konfigurasi
-                paket.
-              </div>
-              {targetAssignments.length ? (
-                targetAssignments.map(({ system, types }) => (
-                  <div
-                    className="wf-row"
-                    key={system}
-                    data-testid={`review-target-system-${testId(system)}`}
-                  >
-                    <span>
-                      <strong>{system}</strong>
-                      <span className="wf-note" style={{ display: "block" }}>
-                        {types.join(" · ")}
-                      </span>
-                    </span>
-                    <Badge tone="good">Terkonfigurasi</Badge>
-                  </div>
-                ))
-              ) : (
-                <div className="wf-callout warn">
-                  Belum ada jenis survei pada paket sehingga sistem tujuan belum
-                  dapat ditentukan.
-                </div>
-              )}
-            </Panel>
-            <Panel
-              title={
-                isBalaiReview
-                  ? "Status menuju Audit Tingkat 1"
-                  : "Status menuju audit"
-              }
-              icon={ShieldCheck}
-            >
-              <GateSummary
-                title="Gerbang Tahap 4 → Tahap 5"
-                items={auditGateItems}
-              />
-              <div className="wf-callout" style={{ marginTop: 10 }}>
-                {state.submission.validationMessage ||
-                  "Belum ada konfirmasi kesiapan penyerahan dari Penyedia."}
-              </div>
-              {isBalaiReview && (
-                <div className="wf-note" style={{ marginTop: 10 }}>
-                  Tahap ini menampilkan kesiapan paket. Keputusan assurance
-                  Balai dilakukan pada proses review/audit sesuai kewenangan,
-                  bukan dengan mengubah data penyiapan Penyedia di halaman ini.
-                </div>
-              )}
-            </Panel>
-          </div>
-          <div style={{ display: "grid", gap: 12, alignContent: "start" }}>
-            <Panel
-              title="Hasil gerbang RNI / LRS"
-              icon={MapPinned}
-              extra={
-                <Badge tone={lrs.passed ? "good" : "bad"}>
-                  {lrs.passed ? "Lulus" : "Tertahan"}
-                </Badge>
-              }
-            >
-              {lrs.checks.map((c, i) => (
-                <div
-                  className="wf-row"
-                  key={c.label}
-                  data-testid={`stage4-review-lrs-${i}`}
-                >
-                  <span>
-                    {c.label}
-                    <span className="wf-note" style={{ display: "block" }}>
-                      {c.actual}
-                    </span>
-                  </span>
-                  <Badge tone={c.pass ? "good" : "bad"}>
-                    {c.pass ? "Lulus" : "Tertahan"}
-                  </Badge>
-                </div>
-              ))}
-              {!lrs.passed && isBalaiReview && (
-                <div className="wf-callout warn" style={{ marginTop: 10 }}>
-                  Ada kriteria RNI/LRS yang belum terpenuhi. Paket belum siap
-                  diteruskan; tindak lanjut perlu dilakukan Penyedia pada
-                  data/sumber terkait.
-                </div>
-              )}
-            </Panel>
-            <Panel title="Referensi paket data" icon={Archive}>
-              <div className="wf-row">
-                <span>Data sumber / raw</span>
-                <strong>
-                  {state.submission.rawFileName || "Belum tercatat"}
-                </strong>
-              </div>
-              <div className="wf-row">
-                <span>Data tervalidasi</span>
-                <strong>
-                  {state.submission.cleanedFileName || "Belum tercatat"}
-                </strong>
-              </div>
-              <div className="wf-row">
-                <span>Bukti visual</span>
-                <strong>
-                  {state.submission.videoLink || "Tidak/belum tercatat"}
-                </strong>
-              </div>
-              <div className="wf-note" style={{ marginTop: 10 }}>
-                Referensi bersifat read-only pada peran ini. Perubahan paket
-                dilakukan oleh Penyedia Jasa / Ketua Tim.
-              </div>
-            </Panel>
-          </div>
-        </div>
-      )}
-      <details className="stage-document-details"><summary>Dokumen hasil pemeriksaan · Berita Acara V&V Bertahap</summary>
-      <Panel title="Berita Acara V&V Bertahap" icon={FileText}>
-        <p className="wf-note">
-          Draft dibuat dari hasil pemeriksaan bertahap, bukan otomatis disahkan.
-        </p>
-        {baAccess("bertahap", "Susun BA V&V Bertahap")}
+        <details className="stage4-document-verification">
+          <summary>Konfirmasi kelengkapan dokumen ({documentItems.filter(x=>state.submission.requiredDocuments[x]).length}/{documentItems.length})</summary>
+          {canPrepare && <p className="wf-note">Periksa bukti terlebih dahulu. Konfirmasi ini bukan bukti unggahan server.</p>}
+          {canPrepare ? documentItems.map(x=><CheckRow key={x} id={`submission-doc-${testId(x)}`} label={x} checked={!!state.submission.requiredDocuments[x]} onChange={v=>updateReq(x,v)}/>) : readOnlyDocRows}
+        </details>
       </Panel>
-      </details>
     </>
+  );
+  const stagedReview = (
+    <>
+      {stagedSourceTypes.length>0&&<SourceAlignmentChecklist
+        pciManual={pciManual} projectInfo={state.project} packageId={state.project.id}
+        phase="staged" surveyTypes={stagedSourceTypes} role={state.role} defaultSurvey={sourceSurvey} onSurveyChange={setSourceSurvey}
+        editableRoles={["PIC Balai / Pengguna Jasa"]} title="Checklist Verifikasi Data"
+      />}
+      {stagedFallbackTypes.map(type=>{
+        const review=state.submission.stagedReviews?.[type]??{decision:'Belum Diperiksa' as const,note:'',reviewedAt:''};
+        return <Panel key={type} title={`V&V ${type}`} icon={ClipboardCheck}>
+          {isBalaiReview ? <div className="wf-fields">
+            <Field label="Hasil review"><Select id={`stage4-staged-review-${testId(type)}`} value={review.decision} options={['Belum Diperiksa','Sesuai','Temuan']} onChange={decision=>updateSubmission({stagedReviews:{...(state.submission.stagedReviews??{}),[type]:{...review,decision:decision as 'Belum Diperiksa'|'Sesuai'|'Temuan',reviewedAt:decision==='Belum Diperiksa'?'':state.simulationDate}}},`Review V&V bertahap ${type}`)}/></Field>
+            <Field label="Catatan review" full><textarea rows={2} value={review.note} onChange={e=>updateSubmission({stagedReviews:{...(state.submission.stagedReviews??{}),[type]:{...review,note:e.target.value}}},`Catatan V&V bertahap ${type}`)} placeholder="Isi catatan bila ada temuan atau klarifikasi"/></Field>
+          </div> : <div className="stage4-summary-row"><span>{review.note||type}</span><Badge tone={review.decision==='Sesuai'?'good':review.decision==='Temuan'?'bad':'warn'}>{review.decision}</Badge></div>}
+        </Panel>;
+      })}
+    </>
+  );
+  const stagedResultsSummary = (
+    <Panel title="Hasil V&V Bertahap per Survei" icon={ClipboardCheck}>
+      {prioritizeSurvey(state.project.surveyTypes).map(type => {
+        const hasSource = stagedHasSource(type);
+        const complete = stagedTypeReady(type);
+        const fallbackDecision = state.submission.stagedReviews?.[type]?.decision;
+        const projected=hasSource?stagedDecisionProjection(state,type):undefined;
+        return <div className="stage4-summary-row" key={type}>
+          <span>{type}<small>{hasSource ? (projected?.detail||"Formulir pemeriksaan sumber") : "Pemeriksaan Balai tercatat"}</small></span>
+          <Badge tone={hasSource?(projected?.status==='Sesuai'?'good':'warn'):complete?'good':'warn'}>{hasSource ? (projected&&projected.status!=='Belum diputuskan'?projected.status:complete?'Formulir lengkap · belum diputuskan':'Belum lengkap') : (fallbackDecision ?? 'Belum diperiksa')}</Badge>
+        </div>;
+      })}
+      {state.project.surveyTypes.length===0&&<p className="stage4-feedback">Belum ada jenis survei pada paket.</p>}
+      <p className="stage4-feedback">Kelengkapan formulir bukan persetujuan BA. Keputusan dan temuan mengikuti catatan pemeriksaan.</p>
+    </Panel>
+  );
+  const lrsResults = (
+    <Panel title="Hasil RNI / LRS" icon={MapPinned}>
+      {lrs.checks.map((check,i)=><div key={`${check.label}-${i}`} className="stage4-summary-row" data-testid={`stage4-review-lrs-${i}`}>
+        <span>{check.label}<small>{check.actual}</small></span>
+        <Badge tone={check.pass?'good':'bad'}>{check.pass?'Lulus':'Tertahan'}</Badge>
+      </div>)}
+    </Panel>
+  );
+  const packageReferences = (
+    <Panel title="Referensi Paket Data" icon={Archive}>
+      <div className="stage4-summary-row"><span>Data sumber</span><strong>{state.submission.rawFileName||'Belum tercatat'}</strong></div>
+      <div className="stage4-summary-row"><span>Data tervalidasi</span><strong>{state.submission.cleanedFileName||'Belum tercatat'}</strong></div>
+      <div className="stage4-summary-row"><span>Bukti visual</span><strong>{state.submission.videoLink||'Belum tercatat'}</strong></div>
+    </Panel>
+  );
+  const sourceStatus = (
+    <Panel title="Status Data Sistem Sumber" icon={Archive}>
+      {targetAssignments.length ? targetAssignments.map(({system,types})=><div className="stage4-summary-row" key={system}><span>{system}<small>{types.join(' · ')}</small></span></div>) : <p>Belum ada jenis survei pada paket.</p>}
+      <div className="stage4-summary-row"><span>Status validasi tercatat (paket)</span><Badge tone={state.submission.validationStatus==='VALID'?'good':'warn'}>{state.submission.validationStatus==='Draft'?'Belum tersedia':state.submission.validationStatus}</Badge></div>
+      <div className="stage4-summary-row"><span>Kesiapan lokal</span><span>{state.submission.localReadinessConfirmed?'Tercatat':'Belum tercatat'}</span></div>
+      <div className="stage4-summary-row"><span>Referensi serah untuk pemeriksaan Balai</span><span>{state.submission.reviewHandoverReference?.trim()||'Belum tercatat'}</span></div>
+      <p className="stage4-feedback">Unggahan dan validasi berlangsung pada sistem terkait. Catatan lokal bukan status validasi sumber.</p>
+    </Panel>
+  );
+  return (
+    <section className="stage4-workspace" data-testid="stage4-workspace">
+      <div className="stage4-header">
+        <div className="stage4-heading">
+          <p className="wf-eyebrow">Tahap 4 · penyiapan data</p>
+          <h1 className="wf-title stage4-title">Penyiapan dan Pemeriksaan Data</h1>
+        </div>
+        <div className="stage4-header-actions">
+          {props.stage4Notes?.(state)}
+          <Badge tone={fieldErrors.length===0?'good':'warn'}>{fieldErrors.length===0?'Tahap sebelumnya siap':'Menunggu prasyarat'}</Badge>
+        </div>
+      </div>
+      <nav className="stage4-tabs" aria-label="Pekerjaan Tahap 4">
+        {tabs.map(item=><button key={item.id} type="button" className={`stage4-tab${tab===item.id?' active':''}`} data-testid={`stage4-tab-${item.id}`} aria-current={tab===item.id?'page':undefined} onClick={()=>setCurrentTab(item.id)}>{item.label}</button>)}
+      </nav>
+      <div className="stage4-content" key={tab}>
+        {canPrepare && tab==='paket' && <>
+          <Panel title="Paket yang disiapkan" icon={Archive}>
+            <div className="wf-fields">
+              <Field label="Referensi data sumber / raw" full><input data-testid="input-submission-raw-file" value={state.submission.rawFileName} onChange={e=>updateSubmission({rawFileName:e.target.value},'Catat referensi data sumber')}/></Field>
+              <Field label="Referensi data tervalidasi" full><input data-testid="input-submission-clean-file" value={state.submission.cleanedFileName} onChange={e=>updateSubmission({cleanedFileName:e.target.value},'Catat referensi data tervalidasi')}/></Field>
+              <Field label="Referensi bukti visual (bila berlaku)" full><input data-testid="input-submission-video" value={state.submission.videoLink} onChange={e=>updateSubmission({videoLink:e.target.value},'Catat referensi bukti visual')}/></Field>
+            </div>
+          </Panel>
+          <Panel title="Referensi lokasi RNI / LRS" icon={MapPinned}>
+            <div className="stage4-summary">{lrs.checks.map((check,i)=><div className="stage4-summary-row" key={check.label} data-testid={`lrs-gate-check-${i}`}><span>{check.label}</span><Badge tone={check.pass?'good':'warn'}>{check.pass?'Lulus':'Periksa'}</Badge></div>)}</div>
+            <div className="wf-fields stage4-form-spaced">
+              <CheckRow id="submission-route-changed" label="Ada perubahan trase / panjang" checked={state.submission.routeChanged} onChange={v=>updateSubmission({routeChanged:v},'Catat perubahan trase')}/>
+              <Field label="Deviasi panjang (m)"><input type="number" data-testid="input-submission-deviation" value={state.submission.routeLengthDeviation} onChange={e=>updateSubmission({routeLengthDeviation:Number(e.target.value)},'Ubah deviasi panjang')}/></Field>
+              <Field label="Format geometri"><Select id="select-submission-geometry" value={state.submission.geometryFormat||''} options={['','SHP','GeoJSON']} onChange={v=>updateSubmission({geometryFormat:v as SubmissionState['geometryFormat']},'Pilih format geometri')}/></Field>
+              <Field label="Kesalahan topologi"><input type="number" data-testid="input-submission-topology" value={state.submission.topologyErrors} onChange={e=>updateSubmission({topologyErrors:Number(e.target.value)},'Ubah hasil topologi')}/></Field>
+              <Field label="Tanggal validasi RNI"><input type="date" data-testid="input-submission-rni-date" value={state.submission.rniValidatedDate} onChange={e=>updateSubmission({rniValidatedDate:e.target.value},'Ubah tanggal validasi RNI')}/></Field>
+              <CheckRow id="submission-stationing" label="STA konsisten antar data" checked={state.submission.stationingConsistent} onChange={v=>updateSubmission({stationingConsistent:v},'Validasi STA semua survei')}/>
+              <CheckRow id="submission-coordinates" label="Seluruh data berkoordinat dan terikat LRS" checked={!!state.submission.coordinatesBoundToLrs} onChange={v=>updateSubmission({coordinatesBoundToLrs:v},'Periksa koordinat dan ikatan LRS')}/>
+              <CheckRow id="submission-glossary" label="Format kode & glossary sesuai" checked={!!state.submission.formatGlossaryCompliant} onChange={v=>updateSubmission({formatGlossaryCompliant:v},'Periksa format kode & glossary')}/>
+              <CheckRow id="submission-raw-separated" label="Data sumber dipisahkan" checked={state.submission.rawSeparated} onChange={v=>updateSubmission({rawSeparated:v},'Konfirmasi pemisahan data sumber')}/>
+              <CheckRow id="submission-cleaned-separated" label="Data tervalidasi dipisahkan" checked={state.submission.cleanedSeparated} onChange={v=>updateSubmission({cleanedSeparated:v},'Konfirmasi pemisahan data tervalidasi')}/>
+            </div>
+            {!lrs.passed&&<Button id="button-open-lrs-correction" kind="danger" onClick={openLrsCase}><Wrench size={13}/>Buka tindak lanjut</Button>}
+          </Panel>
+        </>}
+        {canPrepare && tab==='mutu' && <>
+          <Panel title="Pemeriksaan mutu paket" icon={ClipboardCheck}>
+            {qualityChecks.map((item,i)=><div className="stage4-summary-row" key={item.label} data-testid={`stage4-quality-${i}`}><span>{item.label}<small>{item.detail}</small></span><Badge tone={item.ready?'good':'warn'}>{item.ready?'Siap':'Periksa'}</Badge></div>)}
+          </Panel>
+          {stagedResultsSummary}
+          {documentReview}
+        </>}
+        {canPrepare && tab==='penyerahan' && <>
+          {sourceStatus}
+          <Panel title="Hasil unggah sistem sumber" icon={Archive}>
+            <div className="wf-fields">
+              <Field label="Hasil unggah (SMD Jalan / sistem terkait)"><Select id="select-source-result" value={sourceResult} options={['Draft','VALID','Error']} onChange={v=>setSourceResult(v as SubmissionState['validationStatus'])}/></Field>
+              <Field label="Bukti hasil unggah (nomor/tanggal unggah, catatan sistem)" full><input data-testid="input-source-evidence" value={sourceEvidence} onChange={e=>setSourceEvidence(e.target.value)}/></Field>
+            </div>
+            <p className="stage4-feedback">Draft = belum ada hasil. VALID dicatat setelah PIC Balai menyatakan V&amp;V bertahap Sesuai untuk semua jenis survei.</p>
+            <div className="stage4-actions"><Button id="button-source-result" kind="primary" disabled={sourceResult===state.submission.validationStatus&&sourceEvidence===state.submission.validationMessage} onClick={()=>updateSubmission({validationStatus:sourceResult,validationMessage:sourceEvidence.trim()},'Catat hasil unggah sistem sumber')}><Check size={13}/>Catat hasil unggah</Button></div>
+          </Panel>
+          <Panel title="Kesiapan penyerahan" icon={ShieldCheck}>
+            {summary('Kesiapan penyerahan',readinessItems)}
+            <div className="stage4-steps">
+              <span>1 · Siapkan data & bukti</span><span>2 · V&V bertahap Balai</span><span>3 · Audit Tingkat 1</span><span>4 · Kesiapan akhir</span>
+            </div>
+            {summary('Prasyarat audit',auditGateItems)}
+            <p className="stage4-feedback">Konfirmasi kesiapan bukan hasil unggah. Status VALID dicatat Penyedia dari hasil unggah sistem sumber, dengan bukti.</p>
+            {state.submission.validationMessage && (state.submission.localReadinessConfirmed || state.submission.validationStatus === 'VALID') && <p className="stage4-feedback">{state.submission.validationMessage}</p>}
+            {!stagedFormsReady&&<p className="stage4-feedback">Menunggu pemeriksaan V&V bertahap Balai.</p>}
+            <div className="stage4-actions">
+              <Button id="button-go-audit-one" disabled={!preAuditReady} onClick={()=>onNavigate('/verification:Audit tingkat 1–3')}><ClipboardCheck size={13}/>Buka Audit Tingkat 1 (Tahap 5)</Button>
+              <Button id="button-submission-validate" kind="primary" disabled={!readyToSubmit || state.submission.localReadinessConfirmed === true} onClick={validate}><Check size={13}/>{state.submission.localReadinessConfirmed ? "Kesiapan lokal tercatat" : "Catat kesiapan lokal"}</Button>
+            </div>
+            {state.audits[0].status === 'Lulus' && !state.audits[0].requiresReview && (
+              <div className="wf-fields stage4-form-spaced">
+                <Field label="Referensi penyerahan untuk pemeriksaan Balai" full>
+                  <input data-testid="input-stage4-review-handover" value={state.submission.reviewHandoverReference ?? ''}
+                    placeholder="Nomor surat, berita acara, atau tanda terima"
+                    onChange={e => updateSubmission({reviewHandoverReference:e.target.value},'Catat referensi penyerahan pemeriksaan')} />
+                </Field>
+                <p className="stage4-feedback">Catatan lokal serah untuk pemeriksaan; bukan unggahan atau status VALID SMD.</p>
+              </div>
+            )}
+          </Panel>
+        </>}
+        {isBalaiReview && tab==='hasil' && <>
+          {sourceStatus}
+          <Panel title="Hasil Penyiapan Penyedia" icon={ClipboardCheck}>
+            {summary('Kesiapan',readinessItems)}
+            {qualityChecks.map((item,i)=><div className="stage4-summary-row" key={item.label} data-testid={`stage4-review-quality-${i}`}><span>{item.label}</span><Badge tone={item.ready?'good':'warn'}>{item.ready?'Siap':'Perlu tindak lanjut'}</Badge></div>)}
+          </Panel>
+          {packageReferences}
+          <details className="stage4-prior-evidence"><summary>Bukti paket dan pemeriksaan periode</summary>
+            <DocumentAttachments title="Lampiran paket data" scope={`${state.project.id}:stage4`} categories={['Paket / referensi data sumber','Paket / referensi data tervalidasi','Dokumen mutu pendukung']} legacyEvidenceIds={['stage4-raw-package','stage4-validated-package','stage4-quality-document']} editable={false}/>
+            <Panel title="Bukti formulir Konsistensi & Internal" icon={FileText}><Stage3BSourceEvidenceIndex packageId={state.project.id} period={state.activeCyclePeriod ?? 1} surveys={state.project.surveyTypes} pciManual={pciManual}/></Panel>
+            <DocumentAttachments title="Bukti pemeriksaan 3B" compactPeriodic scope={`${state.project.id}:stage3b-${state.activeCyclePeriod ?? 1}`} categories={['Bukti repeatability / hasil pemeriksaan berkala','Bukti pendukung periode']} legacyEvidenceIds={[`stage3b-repeatability-${state.activeCyclePeriod ?? 1}`,`stage3b-supporting-evidence-${state.activeCyclePeriod ?? 1}`]} editable={false}/>
+          </details>
+        </>}
+        {isBalaiReview && tab==='bertahap' && stagedReview}
+        {isBalaiReview && tab==='keputusan' && <>
+          {stagedResultsSummary}
+          <details className="stage4-prior-evidence"><summary>Hasil RNI/LRS dan prasyarat audit</summary>
+            {lrsResults}
+            <Panel title="Status Pemeriksaan" icon={ShieldCheck}>{summary('Status',auditGateItems)}</Panel>
+          </details>
+        </>}
+        {isBalaiReview && tab==='ba' && <ScopedEvidencePanel key={state.project.id} state={state} kind="bertahap" onSave={input=>commit("Catat bukti kegiatan",input.reference,current=>{try{if(!props.principal||props.principal.role!==current.role||!props.principal.id.trim()||!props.principal.packageIds.includes(current.project.id))throw new Error('Paket di luar penugasan.');return appendScopedEvidence(current,input);}catch(error){setNotice(error instanceof Error?error.message:String(error),'error');return current;}},"Bukti kegiatan tersimpan.")} onOpen={id=>goToBA(id.kind,0,{survey:id.survey,activityRef:id.activityRef,acceptanceScope:id.acceptanceScope})}/>}
+        {isBalaiReview && tab==='ba' && <Panel title="Berita Acara V&V Bertahap" icon={FileText}>{baAccess('bertahap','Susun BA V&V Bertahap')}</Panel>}
+        {state.role==='Direktorat / Pusat' && tab==='monitor' && <>
+          {sourceStatus}
+          {stagedResultsSummary}
+          <details className="stage4-prior-evidence" open={sourceDetailsOpen} onToggle={e=>setSourceDetailsOpen(e.currentTarget.open)}><summary>Detail formulir V&V bertahap</summary>
+            {stagedSourceTypes.length > 0 && <SourceAlignmentChecklist pciManual={pciManual} projectInfo={state.project} packageId={state.project.id} phase="staged" surveyTypes={stagedSourceTypes} role={state.role} defaultSurvey={sourceSurvey} onSurveyChange={setSourceSurvey} editableRoles={["PIC Balai / Pengguna Jasa"]} title="Hasil pemeriksaan Balai" />}
+            {stagedFallbackTypes.map(type=><div key={type} className="stage4-summary-row"><span>{type}</span><Badge tone={stagedFallbackReviewReady(state,type)?'good':'warn'}>{stagedFallbackReviewReady(state,type)?'Sesuai':'Belum diperiksa'}</Badge></div>)}
+          </details>
+          <details className="stage4-prior-evidence"><summary>Kesiapan paket dan hasil RNI/LRS</summary>
+            <Panel title="Kesiapan Paket" icon={ShieldCheck}>{summary('Kesiapan',readinessItems)}{summary('Audit',auditGateItems)}</Panel>
+            {packageReferences}{lrsResults}
+          </details>
+        </>}
+        {state.role==='Admin' && tab==='administrasi' && <>
+          <Panel title="Status Paket" icon={ClipboardCheck}>{summary('Kelengkapan',readinessItems)}{summary('Audit',auditGateItems)}</Panel>
+          {sourceStatus}
+        </>}
+        {tab==='dokumen' && <>
+          {documentReview}
+          <DocumentAttachments title="Lampiran paket Tahap 4" scope={`${state.project.id}:stage4`} categories={['Paket / referensi data sumber','Paket / referensi data tervalidasi','Dokumen mutu pendukung']} legacyEvidenceIds={['stage4-raw-package','stage4-validated-package','stage4-quality-document']} editable={canPrepare}/>
+          <details className="stage4-prior-evidence"><summary>Bukti periode Tahap 3B</summary>
+            <Panel title="Lampiran formulir Konsistensi & Internal" icon={FileText}><Stage3BSourceEvidenceIndex packageId={state.project.id} period={state.activeCyclePeriod ?? 1} surveys={state.project.surveyTypes} pciManual={pciManual}/></Panel>
+            <DocumentAttachments title="Bukti pemeriksaan berkala" compactPeriodic scope={`${state.project.id}:stage3b-${state.activeCyclePeriod ?? 1}`} categories={['Bukti repeatability / hasil pemeriksaan berkala','Bukti pendukung periode']} legacyEvidenceIds={[`stage3b-repeatability-${state.activeCyclePeriod ?? 1}`,`stage3b-supporting-evidence-${state.activeCyclePeriod ?? 1}`]} editable={false}/>
+          </details>
+
+        </>}
+      </div>
+    </section>
   );
 }

@@ -1,11 +1,9 @@
 import { z } from 'zod';
+import { isoDate } from './common';
 const id = z.number().int().positive().max(2147483647);
 const text = z.string().trim().min(1).max(255);
 const optionalText = z.string().trim().max(255).nullable().optional();
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return !value.startsWith('0000') && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}, 'Tarikh tidak valid').nullable().optional();
+const date = isoDate().nullable().optional();
 const membership = z.object({ peran: text, mulai: date, selesai: date });
 export const personnelSchema = z.union([
   membership.extend({ personel_id: id }).strict(),

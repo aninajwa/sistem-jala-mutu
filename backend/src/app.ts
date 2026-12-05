@@ -4,6 +4,7 @@ import { errorHandler } from "./middleware/error";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { forgetReviewQueue } from "./services/review-queue";
 
 const app: Express = express();
 
@@ -27,9 +28,25 @@ app.use(
   }),
 );
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173" }));
-app.use(express.json({ limit: "100kb" }));
+// R28 audit levels keep every sample unit and decision snapshot (simpan_audit_r28 caps one level at 1 MB);
+// an R28 correction case keeps its execution result and evidence (simpan_koreksi_r28 caps a case at 256 KB).
+const auditLevelBody = express.json({ limit: "1mb" });
+const correctionCaseBody = express.json({ limit: "512kb" });
+const defaultBody = express.json({ limit: "100kb" });
+app.use((req, res, next) =>
+  (req.method === "PUT" && /^\/api\/paket\/\d+\/tahap5-r28\/[123]$/.test(req.path) ? auditLevelBody
+    : req.method === "PUT" && /^\/api\/paket\/\d+\/koreksi-r28\/[^/]+$/.test(req.path) ? correctionCaseBody
+    : defaultBody)(req, res, next));
 app.use(express.urlencoded({ extended: true }));
 
+// Any write by a user may change their review queue; drop their cached copy before handling it.
+app.use("/api", (req, _res, next) => {
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const bearer = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? "");
+    if (bearer) forgetReviewQueue(bearer[1]);
+  }
+  next();
+});
 app.use("/api", router);
 
 app.use(errorHandler);

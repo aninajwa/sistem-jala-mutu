@@ -1,13 +1,12 @@
-import {affectedReviewTypes} from '../periodicReview';
-import {periodicSurveyTypes} from '../reviewReadiness';
+import { applySubmissionEdit } from '../submissionEdit';
+import { applyCycleEdit } from '../cycleEdit';
+import { applyPreparationCheck, PREPARATION_CHECKLIST_ACTION } from '../access/providerChecklistCascade';
 import {RoleWorkSection} from '../RoleWorkSection';
-import {submissionInputChanged} from '../submissionRevisions';
 import {displayText} from '../displayText';
 import { localPersistence } from '../repository/localPersistence';
 import { FileText } from "lucide-react";
-import { workflowMutationError } from "../workflowMutationPermissions";
+import { commitState } from "./commitState";
 import {
-  markAuditsForReview,
   retainDecisionHistory,
 } from "../workflowRevisions";
 
@@ -25,7 +24,6 @@ import {
   collectAuditChanges,
   idNow,
   invalidateDependentStages,
-  invalidateVervalStages,
   testId,
 } from "./stageSupport";
 export function useWorkflowStage({
@@ -45,11 +43,12 @@ export function useWorkflowStage({
       | "audit"
       | "penerimaan",
     period = 0,
+    context?: {survey?:string;auditLevel?:1|2|3;acceptanceScope?:import("../ba/documentIdentity").AcceptanceScope;activityRef?:string},
   ) => {
     try {
       localPersistence.setItem(
         "jala-ba-navigation-v2",
-        JSON.stringify({ packageId: state.project.id, kind, period }),
+        JSON.stringify({ packageId: state.project.id, kind, period, ...context }),
       );
     } catch {}
     try {
@@ -68,11 +67,12 @@ export function useWorkflowStage({
       | "penerimaan",
     label: string,
     period = 0,
+    context?: {survey?:string;auditLevel?:1|2|3;acceptanceScope?:import("../ba/documentIdentity").AcceptanceScope;activityRef?:string},
   ) => (
     <button
       type="button"
       className="wf-button"
-      onClick={() => goToBA(kind, period)}
+      onClick={() => goToBA(kind, period, context)}
     >
       <FileText size={14} />
       {label}
@@ -87,37 +87,17 @@ export function useWorkflowStage({
     const eventId = idNow("EVT");
     onUpdate(
       (current) => {
-        const proposed = updater(current);
-        const error = workflowMutationError(current, proposed, selection);
-        if (error) {
-          setNotice(error);
+        const result = commitState(current, updater, activity, object, eventId, selection);
+        if (result.error !== undefined) {
+          setNotice(result.error, "error");
           return current;
         }
-        const next = retainDecisionHistory(current, proposed);
-        const changes = collectAuditChanges(current, next);
-        const event: WorkflowEvent = {
-          id: eventId,
-          date: current.simulationDate,
-          actor: current.role,
-          action: activity,
-          object,
-          oldValue:
-            changes
-              .map((change) => `${change.path}: ${change.before}`)
-              .join(" · ")
-              .slice(0, 600) || "Tidak ada perubahan nilai",
-          newValue:
-            changes
-              .map((change) => `${change.path}: ${change.after}`)
-              .join(" · ")
-              .slice(0, 600) || "Tidak ada perubahan nilai",
-        };
-        return { ...next, events: [event, ...next.events] };
+        if (notice && result.state !== current) setNotice(notice);
+        return result.state;
       },
       activity,
       object,
     );
-    if (notice) setNotice(notice);
   };
   const setPreparation = (
     updater: (p: PreparationState) => PreparationState,
@@ -131,8 +111,8 @@ export function useWorkflowStage({
       (s) => {
         const preparation = updater(s.project.preparation);
         const invalidateMethod =
-          preparation.reportApproval === "Perlu Revisi" ||
-          preparation.reportApproval === "Ditolak";
+          s.project.preparation.reportApproval !== preparation.reportApproval &&
+          (preparation.reportApproval === "Perlu Revisi" || preparation.reportApproval === "Ditolak");
         const next = { ...s, project: { ...s.project, preparation } };
         return invalidateMethod
           ? invalidateDependentStages(
@@ -144,113 +124,20 @@ export function useWorkflowStage({
       notice,
     );
   const updateCycle = (patch: Partial<VervalCycle>, activity: string) =>
-    commit(activity, state.project.packageName, (s) => {
-      const changed = Object.entries(patch).some(
-        ([key, value]) => !Object.is(s.cycle[key as keyof VervalCycle], value),
-      );
-      if (!changed) return s;
-      const next = invalidateVervalStages(
-        s,
-        "Data atau protokol verval berubah; validasi dan audit perlu diulang.",
-      );
-      const changesTest = [
-        "selectedTypes",
-        "checkedProtocols",
-        "iriCoefficientVariation",
-        "pciAiStandardDeviation",
-        "pciManualMaxDifferencePercent",
-        "reRatingStatus",
-      ].some((key) => key in patch && JSON.stringify(s.cycle[key as keyof VervalCycle])!==JSON.stringify(patch[key as keyof VervalCycle]));
-      return {
-        ...next,
-        cycle: {
-          ...s.cycle,
-          ...patch,
-          ...(changesTest
-            ? {
-                userReview: "Belum Diperiksa" as const,
-                reviewPendingTypes:[...new Set([...(s.cycle.reviewPendingTypes??[]),...affectedReviewTypes(periodicSurveyTypes(s),s.cycle,patch)])],
-                bridgeFieldValidation: false,
-                finalPeriodValidation: false,
-              }
-            : {}),
-          ...(!("certificateId" in patch) && changesTest
-            ? { certificateId: "" }
-            : {}),
-        },
-      };
-    });
+    commit(activity, state.project.packageName, s => applyCycleEdit(s, patch));
   const updateSubmission = (
     patch: Partial<SubmissionState>,
     activity: string,
   ) =>
-    commit(activity, state.project.packageName, (s) => {
-      const submission = { ...s.submission, ...patch };
-      if (!("validationStatus" in patch)) submission.validationStatus = "Draft";
-      const changedInput = submissionInputChanged(s.submission,patch);
-      const invalidatesDownstream =
-        (changedInput || patch.validationStatus === "Draft") &&
-        (s.submission.validationStatus === "VALID" ||
-          s.audits.some((audit) => audit.status !== "Belum Dimulai"));
-      if (!invalidatesDownstream) return { ...s, submission };
-      submission.validationStatus = "Draft";
-      submission.validationMessage =
-        "Bukti penyerahan berubah; validasi dan audit perlu diulang.";
-      return {
-        ...s,
-        submission,
-        audits: Object.keys(patch).some((key) =>
-          [
-            "rawFileName",
-            "cleanedFileName",
-            "geometryFormat",
-            "topologyErrors",
-            "stationingConsistent",
-            "coordinatesBoundToLrs",
-            "routeChanged",
-            "routeLengthDeviation",
-          ].includes(key),
-        )
-          ? markAuditsForReview(
-              s,
-              "Data teknis Tahap 4 berubah; tinjau cakupan audit terkait.",
-            )
-          : s.audits,
-        acceptance: {
-          ...s.acceptance,
-          terms: s.acceptance.terms.map((term) =>
-            term.id === "T3" || term.id === "T4"
-              ? { ...term, complete: false }
-              : term,
-          ),
-          semesterTwoRevalidation: false,
-          finalReport: false,
-          finalAcceptance: false,
-        },
-      };
-    });
+    commit(activity, state.project.packageName, s => applySubmissionEdit(s, patch));
   const setCheck = (
     group: "sourceReviews" | "fieldPlan" | "coordination" | "documents",
     key: string,
     value: boolean,
   ) =>
-    commit("Perbarui checklist persiapan", key, (s) => {
-      const invalidated = invalidateDependentStages(
-        s,
-        "Checklist persiapan berubah; validasi dan audit harus diulang.",
-      );
-      return {
-        ...invalidated,
-        project: {
-          ...invalidated.project,
-          preparation: {
-            ...s.project.preparation,
-            [group]: { ...s.project.preparation[group], [key]: value },
-            reportApproval: "Draft",
-          },
-        },
-      };
-    });
+    commit(PREPARATION_CHECKLIST_ACTION, key, (s) =>
+      applyPreparationCheck(s, group, key, value),
+    );
   const heading = (
     eyebrow: string,
     title: string,
@@ -276,8 +163,9 @@ export function useWorkflowStage({
     checked: Record<string, boolean>,
     onToggle: (key: string, on: boolean) => void,
     disabled = false,
+    alwaysOpen = false,
   ) => (
-    <RoleWorkSection primary={!disabled} title={displayText(title)}><ChecklistPanel
+    <RoleWorkSection primary={alwaysOpen || !disabled} title={displayText(title)}><ChecklistPanel
       title={displayText(title)}
       icon={icon}
       items={items.map((item) => ({

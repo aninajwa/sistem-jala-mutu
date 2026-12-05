@@ -1,30 +1,52 @@
+import {STAGED_ACTIVITY_SOURCE,stagedFindingOptions} from '../ba/scopedCorrectionLink';
+import { correctionSourceStage, manualCorrectionSources } from "../correctionSourcePolicy";
+import { CorrectionSubmittedEvidence } from "../CorrectionSubmittedEvidencePanel";
+import { correctionDisplayStatus } from "../correctionPresentation";
+import { periodForDate } from "../workflowRevisions";
+import { CorrectionRevisionHistory } from "../CorrectionRevisionHistoryPanel";
+import { CORRECTION_VERIFICATION_STEPS, CORRECTION_VERIFICATION_LABELS, correctionVerificationAttempt, correctionProposalRevision, correctionVerificationEvidenceErrors, correctionVerificationMetadataFor, type CorrectionVerificationEvidence, type CorrectionVerificationStep } from "../correctionVerificationEvidence";
+import { Fragment } from "react";
+import { correctionExecutionSummary, correctionResultReference, correctionProposalTechnicalSummary } from "../correctionFormEngine";
+import { correctionCreationError } from "../correctionCreation";
+import { requiresLayeredCorrectionVerification } from "../correctionActionPolicy";
+import type { CorrectionExecution } from "../correctionFormEngine";
+import {correctionActionChange, correctionActionErrors, correctionAllowsNotApplicable, correctionCompatibleActions} from "../correctionActionPolicy";
+import {correctionReviewer} from '../checkpoint09Corrections';
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
 import {
   ArrowRight,
   ClipboardCheck,
-  LockKeyhole,
   Plus,
   TriangleAlert,
   Wrench,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCorrectionSelection } from "./useCorrectionSelection";
+import { CorrectionEvidenceField } from "../CorrectionEvidenceField";
+import { CorrectionExecutionForm } from "./CorrectionExecutionForm";
+import { correctionCanOpenCase, correctionDefaultView, correctionVisibleViews, correctionViewLabel, correctionProposalEditable } from "./correctionJourney";
 
 import {
-  RULE_CHECKS,
+  visibleProposalScenarioChecks,
+  updateProposalScenarioCheck,
   RULE_NUMBERS,
   RULE_SCENARIOS,
-  specialCorrectionErrors,
+  correctionProposalScenarioErrors,
+  requiresNewScenarioEvidence,
+  suggestedScenario,
 } from "../correctionRules";
 import { applyClosedCorrection, correctionClosureErrors } from "../flowRules";
+import { closeServerCase } from "../../pages/serverCorrections";
 import {
-  CORRECTION_ACTIONS,
   CORRECTION_GUIDANCE,
   CorrectionCase,
   SURVEY_TYPES,
   SurveyType,
 } from "../model";
 
+import { matchingCorrectionRecords, correctionRecordLink, correctionWithSourceMethod, eligibleCorrectionRecords } from "../correctionRecordLink";
+import { correctionAttemptNumber, resetCorrectionAttempt } from "../correctionAttempt";
+import { correctionEventSummary } from "../correctionHistory";
 import type { WorkflowStageProps } from "./stageSupport";
 import {
   Badge,
@@ -40,63 +62,177 @@ import { useWorkflowStage } from "./useWorkflowStage";
 
 export function CorrectionWorkspace(props: WorkflowStageProps) {
   const { selection, state, onUpdate, setNotice, onNavigate } = props;
+  const isPenyedia = state.role === "Penyedia Jasa / Ketua Tim";
+  const isBalai = state.role === "PIC Balai / Pengguna Jasa";
   const { commit, heading } = useWorkflowStage(props);
   const [draft,setDraft]=usePersistedDraft<Record<string,string>>(`jala-ui-draft:${state.project.id}:${state.role}:CorrectionWorkspace`,{});
+  const [editingDraft, setEditingDraft] = useState(true);
+  const [reviewDraft, setReviewDraft] = usePersistedDraft<Record<string, string>>(`jala-correction-review:${state.project.id}:${state.role}`, {});
+
+  const [view, setView] = useState<"finding" | "proposal" | "approval" | "execution" | "verification" | "history">();
   const [prodType, setProdType] = useState<SurveyType>("IRI");
   const [newCase, setNewCase] = useState<CorrectionCase>(() =>
-    defaultCase(state),
+    ({...defaultCase(state),dueDate:"",stationing:"",owner:"",surveyType:state.project.surveyTypes[0]??"IRI",linkedRecordId:undefined,originalValue:"Belum ada nilai raw tertaut"}),
   );
   const [caseId, setCaseId] = useCorrectionSelection(state.project.id);
   const test = state.productionTests[prodType];
   const selectedCase =
-    state.corrections.find((c) => c.id === caseId) || state.corrections[0];
+  state.corrections.find((c) => c.id === caseId) ??
+  (!selection.startsWith("/actions:") ? state.corrections[0] : undefined);
+
+const isDirektorat = state.role === "Direktorat / Pusat";
+
+const correctionAuditLevel =
+  selectedCase?.blockedStage.match(/^Audit tingkat ([123])$/i)?.[1];
+
+const canVerifyCorrection = !!selectedCase && state.role===correctionReviewer(selectedCase);
+// Bind reviewer input to the current submission attempt, never reuse a previous
+// approval/rejection draft after the Penyedia resubmits a revised proposal.
+const attempt = selectedCase ? correctionAttemptNumber(state.events, selectedCase.id, state.serverCorrections?.attempts) : 0;
+const reviewDraftKey = selectedCase ? `${selectedCase.id}:submission-${attempt}` : "";
+const retestDraftKey = reviewDraftKey;
+const proposalEditable = !!selectedCase && correctionProposalEditable(selectedCase);
+
+const openedFromActions = selection.startsWith("/actions:");
+
+useEffect(() => {
+  setEditingDraft(selectedCase?.retest !== "Gagal");
+  setView(undefined);
+}, [selectedCase?.id, selectedCase?.retest]);
+useEffect(() => setView(undefined), [selectedCase?.status]);
   const saveText = (key: string, value: string) =>
     setDraft((old) => ({ ...old, [key]: value }));
 
   const patchNew = (patch: Partial<CorrectionCase>) =>
     setNewCase((current) => {
       const next = { ...current, ...patch };
-      if ("road" in patch || "surveyType" in patch) {
-        const record = state.dailyRecords.find(
-          (record) =>
-            record.surveyType === next.surveyType && record.road === next.road,
-        );
-        next.originalValue = record?.rawValue || "Belum ada nilai raw tertaut";
-        next.linkedRecordId = record?.id;
+      if ("source" in patch) {
+        const stage = correctionSourceStage(next.source);
+        if (stage) { next.blockedStage = stage; next.returnStage = stage; }
+      }
+      if ("road" in patch || "surveyType" in patch || "source" in patch) {
+        // Never silently bind the first record: several records may share a route/type.
+        next.linkedRecordId = undefined;
+        if(current.stagedActivityFinding||next.source===STAGED_ACTIVITY_SOURCE){next.stagedActivityFinding=undefined;next.originReference=undefined;}
+        next.originalValue = "Belum ada nilai raw tertaut";
+      }
+      if ("linkedRecordId" in patch) {
+        const link = correctionRecordLink(state.dailyRecords, next.road, next.surveyType, patch.linkedRecordId);
+        next.linkedRecordId = link?.id;
+        next.originalValue = link?.rawValue || "Belum ada nilai raw tertaut";
       }
       return next;
     });
-  const changeCaseType = (surveyType: SurveyType) => {
-    if (!selectedCase) return;
-    const raw =
-      state.dailyRecords.find(
-        (record) =>
-          record.surveyType === surveyType && record.road === selectedCase.road,
-      )?.rawValue || "Belum ada nilai raw tertaut";
-    updateCurrent(
-      {
-        surveyType,
-        originalValue: raw,
-        linkedRecordId: state.dailyRecords.find(
-          (record) =>
-            record.surveyType === surveyType &&
-            record.road === selectedCase.road,
-        )?.id,
-      },
-      "Ubah jenis survei dan tautan raw koreksi",
-    );
-  };
   const updateCurrent = (patch: Partial<CorrectionCase>, activity: string) => {
     if (!selectedCase) return;
-    if (
-      state.role !== "Penyedia Jasa / Ketua Tim" &&
-      state.role !== "PIC Balai / Pengguna Jasa"
-    ) {
-      setNotice("Peran aktif ini tidak dapat mengubah kasus koreksi.");
+    if (!isPenyedia && !isBalai &&
+        !(isDirektorat && correctionAuditLevel === "3")) {
+      setNotice("Peran tidak berwenang mengubah kasus.");
       return;
+    }
+
+    const changesRetest =
+      "retest" in patch || "retestReference" in patch;
+
+    // Clearing an old attempt during proposal submission/revision is not a retest decision.
+    // Actual Lulus/Gagal remains restricted to the source reviewer and the central transaction guard.
+    const resetsProposalAttempt = patch.retest === "Belum Diuji" &&
+      patch.retestReference === undefined && patch.retestFailureReason === undefined && patch.executionReference === undefined &&
+      ((isPenyedia && (selectedCase.status === "Terbuka" || selectedCase.status === "Verifikasi Ulang" && selectedCase.retest === "Gagal") && patch.status === "Menunggu Persetujuan" && patch.approval === "Diajukan") ||
+       (isBalai && selectedCase.status === "Menunggu Persetujuan" && patch.status === "Terbuka" && patch.approval === "Perlu Revisi"));
+    if (changesRetest && !canVerifyCorrection && !resetsProposalAttempt) {
+      setNotice("Pemeriksaan ulang bukan kewenangan peran ini.");
+      return;
+    }
+
+    if (isDirektorat) {
+      const allowed = new Set([
+        "status", "retest", "retestReference", "retestFailureReason",
+        "approval", "verification", "verificationEvidence",
+      ]);
+
+      if (
+        correctionAuditLevel !== "3" ||
+        !["Dilaksanakan", "Verifikasi Ulang"].includes(
+          selectedCase.status
+        ) ||
+        !changesRetest ||
+        Object.keys(patch).some(key => !allowed.has(key)) ||
+        (patch.status === "Terbuka" && !(
+          patch.retest === "Gagal" &&
+          patch.approval === "Perlu Revisi" &&
+          !!patch.retestReference?.trim() &&
+          !!patch.retestFailureReason?.trim() &&
+          patch.verification?.surveyor === false &&
+          patch.verification?.teamLeader === false &&
+          patch.verification?.balai === false
+        )) ||
+        (patch.status === "Verifikasi Ulang" && patch.retest !== "Lulus")
+      ) {
+        setNotice(
+          "Direktorat hanya dapat memeriksa ulang Audit Tingkat 3."
+        );
+        return;
+      }
     }
     if (selectedCase.status === "Ditutup") {
       setNotice("Kasus yang sudah ditutup tidak dapat diubah.");
+      return;
+    }
+    // Identitas temuan ditetapkan oleh pemeriksaan asal, bukan form tindak lanjut.
+    const immutableFields = ["id", "source", "blockedStage", "road", "stationing", "surveyType", "severity", "rejectionReason"];
+    if (immutableFields.some(field => field in patch)) {
+      setNotice("Identitas temuan berasal dari pemeriksaan dan tidak dapat diganti dalam rencana tindakan.");
+      return;
+    }
+    if (isBalai) {
+  const allowedFields = new Set([
+    "reviewNote",
+    "verification",
+    "verificationEvidence",
+    "approval",
+    "status",
+    "retest",
+    "retestReference",
+    "retestFailureReason",
+  ]);
+
+  if (Object.keys(patch).some(key => !allowedFields.has(key))) {
+    setNotice(
+      "Rencana tindakan dan bukti hanya dapat diperbarui oleh Penyedia Jasa.",
+    );
+    return;
+  }
+}
+
+if (isPenyedia && "reviewNote" in patch) {
+  setNotice("Catatan keputusan merupakan kewenangan PIC Balai.");
+  return;
+}
+    // Field checks alone are insufficient: gate modifications by action status.
+
+const failedRetestReturn =
+  canVerifyCorrection &&
+  ["Dilaksanakan", "Verifikasi Ulang"].includes(selectedCase.status) &&
+  patch.status === "Terbuka" &&
+  patch.approval === "Perlu Revisi" &&
+  patch.retest === "Gagal" &&
+  typeof patch.retestReference === "string" &&
+  !!patch.retestReference.trim() &&
+  typeof patch.retestFailureReason === "string" &&
+  !!patch.retestFailureReason.trim();
+
+if (
+  isBalai &&
+  selectedCase.status !== "Menunggu Persetujuan" &&
+  !failedRetestReturn &&
+  (
+    "approval" in patch ||
+    "reviewNote" in patch ||
+    ("verification" in patch && patch.verification?.balai === true)
+  )
+) {
+      setNotice("Pemeriksaan Balai hanya dilakukan pada usulan yang sedang menunggu persetujuan.");
       return;
     }
     const changesProposal = [
@@ -104,6 +240,7 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       "fieldDataValid",
       "surveyType",
       "actionType",
+      "proposedPlan",
       "evidence",
       "originalValue",
       "proposedValue",
@@ -113,14 +250,16 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       "ruleChecks",
       "ruleNumbers",
       "provinceUpdateBa",
+      "owner", "dueDate",
     ].some((key) => key in patch);
     const safePatch = changesProposal
       ? {
           ...patch,
           verification: { surveyor: false, teamLeader: false, balai: false },
+          verificationEvidence: undefined,
           approval: "Draft" as const,
           status: "Terbuka" as const,
-          retest: "Belum Diuji" as const,
+          ...resetCorrectionAttempt(),
         }
       : patch;
     commit(activity, selectedCase.id, (s) => ({
@@ -131,10 +270,7 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
     }));
   };
   const create = () => {
-    if (
-      state.role !== "Penyedia Jasa / Ketua Tim" &&
-      state.role !== "PIC Balai / Pengguna Jasa"
-    ) {
+    if (!correctionCanOpenCase(state.role)) {
       setNotice(
         "Pilih peran Penyedia Jasa atau Pengguna Jasa untuk membuka kasus.",
       );
@@ -144,14 +280,19 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       setNotice("Ruas dan alasan temuan diperlukan untuk membuka kasus.");
       return;
     }
+    const linked = correctionRecordLink(state.dailyRecords,newCase.road,newCase.surveyType,newCase.linkedRecordId);
+    const caseToOpen = correctionWithSourceMethod(newCase.blockedStage === "Verval 14 hari" ? { ...newCase, cyclePeriod: linked ? periodForDate(state,linked.date) : (state.activeCyclePeriod ?? 1) } : newCase,state.dailyRecords);
+    if (newCase.blockedStage === "Verval 14 hari" && caseToOpen.cyclePeriod === undefined) { setNotice("Rekaman tidak berada dalam periode survei paket."); return; }
+    const creationError = correctionCreationError(state, caseToOpen);
+    if (creationError) { setNotice(creationError); return; }
     commit(
       "Buka kasus koreksi berbukti",
       newCase.id,
-      (s) => ({ ...s, corrections: [{ ...newCase }, ...s.corrections] }),
+      (s) => ({ ...s, corrections: [{ ...caseToOpen }, ...s.corrections] }),
       "Kasus baru tercatat dan menahan tahap asal",
     );
     setCaseId(newCase.id);
-    setNewCase(defaultCase(state));
+    setNewCase({...defaultCase(state),dueDate:"",stationing:"",owner:"",surveyType:state.project.surveyTypes[0]??"IRI",linkedRecordId:undefined,originalValue:"Belum ada nilai raw tertaut"});
   };
   const submitAction = () => {
     if (!selectedCase) return;
@@ -162,8 +303,7 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       return;
     }
     if (
-      selectedCase.status !== "Terbuka" &&
-      selectedCase.status !== "Verifikasi Ulang"
+      !proposalEditable
     ) {
       setNotice(
         "Tindakan hanya dapat diajukan dari kasus terbuka atau hasil uji ulang yang gagal.",
@@ -171,48 +311,26 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       return;
     }
     if (
-      !selectedCase.rootCause ||
+      !selectedCase.owner.trim() ||
+      !selectedCase.rootCause.trim() ||
       !selectedCase.fieldDataValid ||
       !selectedCase.actionType ||
+      !selectedCase.proposedPlan?.trim() ||
       !selectedCase.evidence.trim()
     ) {
       setNotice(
-        "Lengkapi akar masalah, validitas data lapangan, tindakan dan bukti terlebih dahulu.",
+        "Lengkapi penanggung jawab, akar masalah, validitas data, jenis tindakan, rencana kerja, dan bukti terlebih dahulu.",
       );
       return;
     }
+    const actionErrors = correctionActionErrors(selectedCase);
+    if (actionErrors.length) { setNotice(actionErrors[0]); return; }
     if (
-      selectedCase.fieldDataValid === "Ya" &&
-      selectedCase.actionType !== "Koreksi pemrosesan dengan bukti"
-    ) {
-      setNotice(
-        "Jika data lapangan valid, pilih hanya koreksi pemrosesan berbasis bukti.",
-      );
-      return;
-    }
-    if (
-      selectedCase.fieldDataValid === "Tidak" &&
-      selectedCase.actionType === "Koreksi pemrosesan dengan bukti"
-    ) {
-      setNotice(
-        "Jika data lapangan tidak valid, pilih tindakan lapangan atau penggantian.",
-      );
-      return;
-    }
-    if (
-      selectedCase.fieldDataValid === "Tidak Berlaku" &&
-      !selectedCase.source.startsWith("Notifikasi H+0")
-    ) {
-      setNotice(
-        "Tidak Berlaku hanya digunakan untuk tindak lanjut tenggat, bukan koreksi data.",
-      );
-      return;
-    }
-    if (
-      selectedCase.fieldDataValid === "Ya" &&
+      selectedCase.actionType === "Koreksi pemrosesan dengan bukti" &&
       (!selectedCase.proposedValue.trim() ||
         !selectedCase.originalValue.trim() ||
-        selectedCase.originalValue === "Belum ada nilai raw tertaut")
+        !correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, selectedCase.linkedRecordId) ||
+        correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, selectedCase.linkedRecordId)?.rawValue !== selectedCase.originalValue)
     ) {
       setNotice(
         "Koreksi data memerlukan nilai raw tertaut dan nilai usulan cleaned.",
@@ -220,75 +338,26 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       return;
     }
     if (
-      !selectedCase.verification?.surveyor ||
-      !selectedCase.verification?.teamLeader
+      requiresLayeredCorrectionVerification(selectedCase) && (!selectedCase.verification?.surveyor ||
+      !selectedCase.verification?.teamLeader)
     ) {
       setNotice(
-        "Surveyor dan Team Leader harus memverifikasi bukti sebelum usulan dikirim.",
+        "Catat bukti pemeriksaan Surveyor dan Ketua Tim sebelum usulan dikirim.",
       );
       return;
     }
-    const ruleErrors = specialCorrectionErrors(selectedCase);
+    const verificationErrors = requiresLayeredCorrectionVerification(selectedCase) ? correctionVerificationEvidenceErrors(selectedCase, correctionVerificationAttempt(selectedCase, attempt), ["surveyor", "teamLeader"]) : [];
+    if (verificationErrors.length) { setNotice(verificationErrors.join(" · ")); return; }
+    const ruleErrors = correctionProposalScenarioErrors(selectedCase);
     if (ruleErrors.length) {
       setNotice(ruleErrors.join(" · "));
       return;
     }
-    const caseContext =
-      `${selectedCase.rejectionReason} ${selectedCase.rootCause} ${selectedCase.evidence}`.toLowerCase();
-    if (
-      selectedCase.surveyType === "PCI" &&
-      /(hujan|genangan)/.test(caseContext) &&
-      selectedCase.actionType === "Koreksi pemrosesan dengan bukti"
-    ) {
-      setNotice(
-        "PCI saat hujan atau genangan tidak boleh dikoreksi; jadwalkan ulang setelah permukaan kering.",
-      );
-      return;
-    }
-    if (
-      selectedCase.surveyType === "PCI" &&
-      /(alur|amblas)/.test(caseContext) &&
-      selectedCase.actionType === "Koreksi pemrosesan dengan bukti" &&
-      !/(straight.?edge|laser|ukur fisik)/.test(
-        selectedCase.evidence.toLowerCase(),
-      )
-    ) {
-      setNotice(
-        "Koreksi alur/amblas PCI memerlukan bukti pengukuran fisik dengan straight edge atau laser.",
-      );
-      return;
-    }
-    if (
-      selectedCase.surveyType === "PCI" &&
-      /(foto|defect|gambar)/.test(caseContext) &&
-      /(tidak sesuai|buruk|kurang)/.test(caseContext) &&
-      selectedCase.actionType !== "Ambil ulang foto/video"
-    ) {
-      setNotice(
-        "Foto defect yang tidak sesuai spesifikasi harus diambil ulang.",
-      );
-      return;
-    }
-    if (
-      selectedCase.surveyType === "IRI" &&
-      /(kehilangan data|underspeed|macet|parkir)/.test(caseContext) &&
-      selectedCase.fieldDataValid === "Tidak" &&
-      !["Survei ulang sebagian ruas", "Survei ulang seluruh ruas"].includes(
-        selectedCase.actionType,
-      )
-    ) {
-      setNotice(
-        "Kehilangan data atau underspeed karena lalu lintas mewajibkan survei ulang pada kondisi normal.",
-      );
-      return;
-    }
     updateCurrent(
-      { status: "Menunggu Persetujuan", approval: "Diajukan" },
+      { ...resetCorrectionAttempt(), status: "Menunggu Persetujuan", approval: "Diajukan" },
       "Ajukan tindakan koreksi untuk persetujuan",
     );
-    setNotice(
-      "Usulan terkirim pada alur tindak lanjut; menunggu persetujuan Pengguna Jasa.",
-    );
+    // The persisted status/next actor confirms submission; never mask a rejected transaction with a success notice.
   };
   const approve = () => {
     if (!selectedCase) return;
@@ -307,18 +376,21 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       );
       return;
     }
-    if (!selectedCase.verification?.balai || !selectedCase.reviewNote?.trim()) {
+    const decisionNote = (reviewDraft[reviewDraftKey] ?? "").trim();
+    if (!selectedCase.verification?.balai || !decisionNote) {
       setNotice(
         "Balai harus memverifikasi bukti dan mencatat dasar keputusan.",
       );
       return;
     }
+    const verificationErrors = requiresLayeredCorrectionVerification(selectedCase) ? correctionVerificationEvidenceErrors(selectedCase, correctionVerificationAttempt(selectedCase, attempt), CORRECTION_VERIFICATION_STEPS) : [];
+    if (verificationErrors.length) { setNotice(verificationErrors.join(" · ")); return; }
     updateCurrent(
-      { approval: "Disetujui", status: "Disetujui" },
+      { reviewNote: decisionNote, approval: "Disetujui", status: "Disetujui" },
       "Setujui tindakan koreksi",
     );
   };
-  const executeAction = () => {
+  const executeAction = (submittedReference: string, executionResult: CorrectionExecution) => {
     if (!selectedCase) return;
     if (state.role !== "Penyedia Jasa / Ketua Tim") {
       setNotice("Peran Penyedia Jasa diperlukan untuk melaksanakan tindakan.");
@@ -331,42 +403,79 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       setNotice("Tindakan belum memperoleh persetujuan Pengguna Jasa.");
       return;
     }
+    const executionReference = (submittedReference ?? "").trim();
+    if (!executionReference) {
+      setNotice('Catat referensi hasil tindakan nyata (ID rekaman baru / dokumen hasil survei ulang, kalibrasi, atau pemrosesan) sebelum menandai dilaksanakan.');
+      return;
+    }
     updateCurrent(
-      { status: "Dilaksanakan" },
-      "Tandai tindakan telah dilaksanakan",
+      { status: "Dilaksanakan", executionReference, executionResult },
+      "Catat pelaksanaan tindakan dan referensi hasil",
     );
   };
   const runRetest = () => {
     if (!selectedCase) return;
-    if (
-      state.role !== "Penyedia Jasa / Ketua Tim" &&
-      state.role !== "PIC Balai / Pengguna Jasa"
-    ) {
-      setNotice("Penyedia atau PIC Balai mencatat/verifikasi hasil uji ulang.");
+    if (!canVerifyCorrection) {
+      setNotice(`Pemeriksaan ulang kasus ini menjadi kewenangan ${selectedCase?correctionReviewer(selectedCase):'pemeriksa tahap sumber'}.`);
       return;
     }
     if (
-      selectedCase.status !== "Dilaksanakan" &&
-      selectedCase.status !== "Verifikasi Ulang"
+      selectedCase.status !== "Dilaksanakan"
     ) {
-      setNotice("Laksanakan tindakan terlebih dahulu sebelum uji ulang.");
+      setNotice("Hasil pemeriksaan hanya dapat dicatat setelah pelaksanaan dan sebelum keputusan disimpan.");
       return;
     }
-    const result = draft[`retest-${selectedCase.id}`] ?? selectedCase.retest;
+    const result = draft[`retest-${retestDraftKey}`] ?? selectedCase.retest;
     if (result !== "Lulus" && result !== "Gagal") {
       setNotice("Pilih hasil uji ulang Lulus atau Gagal terlebih dahulu.");
       return;
     }
-    updateCurrent(
-      { status: "Verifikasi Ulang", retest: result },
-      "Catat / verifikasi hasil uji ulang",
-    );
+    const retestReference = (draft[`retest-reference-${retestDraftKey}`] ?? selectedCase.retestReference ?? '').trim();
+    if (!selectedCase.executionReference || !retestReference) {
+      setNotice('Hasil pelaksanaan dan referensi pemeriksaan ulang tahap asal harus tersedia.');
+      return;
+    }
+    const failureReason = (draft[`retest-failure-reason-${retestDraftKey}`] ?? "").trim();
+    if (result === "Gagal" && !failureReason) {
+      setNotice("Jelaskan alasan teknis hasil Gagal. Referensi pemeriksaan saja belum cukup.");
+      return;
+    }
+
+if (result === "Gagal") {
+  updateCurrent(
+    {
+      status: "Terbuka",
+      approval: "Perlu Revisi",
+      retest: "Gagal",
+      retestReference,
+      retestFailureReason: failureReason,
+      verificationEvidence: undefined,
+      verification: {
+        surveyor: false,
+        teamLeader: false,
+        balai: false,
+      },
+    },
+    `Uji ulang gagal; ${failureReason}. Referensi: ${retestReference}`,
+  );
+
+  return;
+}
+
+updateCurrent(
+  {
+    status: "Verifikasi Ulang",
+    retest: result,
+    retestReference,
+  },
+  "Catat hasil pemeriksaan ulang lulus dengan referensi",
+);
   };
   const closeCase = () => {
     if (!selectedCase) return;
-    if (state.role !== "PIC Balai / Pengguna Jasa") {
+    if (!canVerifyCorrection) {
       setNotice(
-        "PIC Balai / Pengguna Jasa menutup kasus setelah pemeriksaan uji ulang.",
+        "Penutupan hanya oleh pemeriksa tahap asal.",
       );
       return;
     }
@@ -384,9 +493,10 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       return;
     }
     commit(
-      "Tutup kasus dan terapkan cleaned tanpa menimpa raw",
+      "Tutup kasus setelah verifikasi hasil pada sistem sumber",
       selectedCase.id,
-      (s) => applyClosedCorrection(s, selectedCase),
+      // Logged in: the server records only the closed case (closeServerCase); local demo keeps R28's stage resets.
+      (s) => s.serverCorrections ? closeServerCase(s, selectedCase.id) : applyClosedCorrection(s, selectedCase),
     );
     const destinations: Record<string, string> = {
       Kalibrasi: "/documents:Kalibrasi & personel",
@@ -400,10 +510,10 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
     };
     if (destinations[selectedCase.returnStage])
       onNavigate(destinations[selectedCase.returnStage]);
-    setNotice(
-      "Kasus ditutup; cleaned diterapkan bila tertaut, raw tetap utuh. Validasi dan audit terkait wajib diulang.",
-    );
+
   };
+  const verificationDraftKey = (step: CorrectionVerificationStep, field: string) => `${selectedCase?.id}:verification-${correctionVerificationAttempt(selectedCase!, attempt)}:${correctionProposalRevision(selectedCase!)}:${step}:${field}`;
+  const verificationInput = (step: CorrectionVerificationStep, field: keyof Pick<CorrectionVerificationEvidence, "reviewerIdentity" | "reviewedAt" | "dataVersionReference" | "evidenceReference">) => draft[verificationDraftKey(step, field)] ?? selectedCase?.verificationEvidence?.[step]?.[field] ?? "";
   const verifyStep = (
     key: "surveyor" | "teamLeader" | "balai",
     value: boolean,
@@ -417,9 +527,13 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       setNotice(`Langkah ini memerlukan peran ${expected}.`);
       return;
     }
+    if (key === "balai" && selectedCase.status !== "Menunggu Persetujuan") {
+      setNotice("Verifikasi Balai hanya tersedia untuk usulan yang telah diajukan.");
+      return;
+    }
     if (
       (value && key === "teamLeader" && !selectedCase.verification?.surveyor) ||
-      (value && key === "balai" && !selectedCase.verification?.teamLeader)
+      (value && key === "balai" && requiresLayeredCorrectionVerification(selectedCase) && !selectedCase.verification?.teamLeader)
     ) {
       setNotice("Ikuti urutan Surveyor → Team Leader → Balai.");
       return;
@@ -435,14 +549,35 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       verification.balai = false;
       if (key === "surveyor") verification.teamLeader = false;
     }
+    const layered = requiresLayeredCorrectionVerification(selectedCase);
+    const verificationEvidence = { ...selectedCase.verificationEvidence };
+    if (layered) {
+      if (value) {
+        verificationEvidence[key] = correctionVerificationMetadataFor(selectedCase, key, correctionVerificationAttempt(selectedCase, attempt), {
+          reviewerIdentity: verificationInput(key, "reviewerIdentity"),
+          reviewedAt: verificationInput(key, "reviewedAt"),
+          dataVersionReference: verificationInput(key, "dataVersionReference"),
+          evidenceReference: verificationInput(key, "evidenceReference"),
+        });
+        if (key === "surveyor") { delete verificationEvidence.teamLeader; delete verificationEvidence.balai; verification.teamLeader = false; verification.balai = false; }
+        if (key === "teamLeader") { delete verificationEvidence.balai; verification.balai = false; }
+      } else {
+        delete verificationEvidence[key];
+        if (key === "surveyor") delete verificationEvidence.teamLeader;
+        if (key !== "balai") delete verificationEvidence.balai;
+      }
+      const errors = correctionVerificationEvidenceErrors({ ...selectedCase, verification, verificationEvidence }, correctionVerificationAttempt(selectedCase, attempt), value ? (key === "balai" ? CORRECTION_VERIFICATION_STEPS : key === "teamLeader" ? ["surveyor", "teamLeader"] : ["surveyor"]) : []);
+      if (errors.length) { setNotice(errors.join(" · ")); return; }
+    }
     updateCurrent(
       {
         verification,
-        ...(!value
+        ...(layered ? { verificationEvidence } : {}),
+        ...(!value && key!=="balai"
           ? { approval: "Draft" as const, status: "Terbuka" as const }
           : {}),
       },
-      `Verifikasi bukti oleh ${key}`,
+      key === "surveyor" ? "Ketua Tim mencatat bukti pemeriksaan Surveyor" : key === "teamLeader" ? "Ketua Tim mencatat hasil pemeriksaan internal" : "Balai mencatat pemeriksaan bukti",
     );
   };
   const requestCaseRevision = () => {
@@ -451,40 +586,40 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
       setNotice("Pengguna Jasa mengembalikan usulan.");
       return;
     }
-    if (!selectedCase.reviewNote?.trim()) {
-      setNotice("Catatan revisi wajib diisi.");
+    if (selectedCase.status !== "Menunggu Persetujuan") {
+      setNotice("Hanya usulan yang menunggu pemeriksaan dapat dikembalikan untuk revisi.");
+      return;
+    }
+    const decisionNote = (reviewDraft[reviewDraftKey] ?? "").trim();
+    if (!decisionNote) {
+      setNotice("Alasan pengembalian wajib diisi.");
       return;
     }
     updateCurrent(
       {
+        reviewNote: decisionNote,
         approval: "Perlu Revisi",
         status: "Terbuka",
         retest: "Belum Diuji",
+        verificationEvidence: undefined,
         verification: { surveyor: false, teamLeader: false, balai: false },
       },
       "Kembalikan usulan ke akar masalah",
     );
   };
-  const compatibleActions =
-    selectedCase?.fieldDataValid === "Ya"
-      ? ["Koreksi pemrosesan dengan bukti"]
-      : selectedCase?.fieldDataValid === "Tidak"
-        ? CORRECTION_ACTIONS.filter(
-            (action) => action !== "Koreksi pemrosesan dengan bukti",
-          )
-        : selectedCase?.fieldDataValid === "Tidak Berlaku"
-          ? ["Investigasi keterlambatan dan rencana tindak lanjut"]
-          : CORRECTION_ACTIONS;
+  const compatibleActions = selectedCase ? correctionCompatibleActions(selectedCase) : [];
+  const availableViews = selectedCase ? correctionVisibleViews(state.role, selectedCase) : [];
+  const queueTab = new URLSearchParams(window.location.search).get("tab");
+  const defaultView = openedFromActions && isBalai && ["Antrian Verifikasi", "Tindak Lanjut Paket"].includes(queueTab ?? "") ? "finding" : selectedCase ? correctionDefaultView(state.role, selectedCase) : "finding";
+  const activeView = view && availableViews.includes(view) ? view : defaultView;
+  const sections = availableViews.map((key) => [key, correctionViewLabel(state.role, selectedCase!, key)] as const);
   return (
     <>
-      {heading(
-        "Lintas tahap · koreksi",
-        "Koreksi berbukti",
-        "Telusuri tahap tertahan, akar masalah dan cabang validitas lapangan. Raw asli tidak dapat diubah; setiap koreksi membutuhkan bukti, persetujuan dan uji ulang.",
-      )}
-      <div className="wf-grid">
-        <Panel
-          title="Kasus koreksi terbuka"
+      {!openedFromActions && heading("Kasus perbaikan", "Tindakan Perbaikan", "")}
+      {!openedFromActions && (
+  <div className="wf-grid">
+    <Panel
+      title="Kasus koreksi terbuka"
           icon={TriangleAlert}
           extra={
             <Badge tone="warn">
@@ -510,7 +645,7 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                     <tr key={c.id} data-testid={`row-correction-${c.id}`}>
                       <td>
                         <strong>{c.id}</strong>
-                        <div className="wf-note">{c.source}</div>
+                        <div className="wf-note">{c.source}{c.calibrationFinding ? ` · ${c.calibrationFinding.surveyType} / ${c.calibrationFinding.subject}` : ""}</div>
                       </td>
                       <td>
                         {c.road}
@@ -554,38 +689,23 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
             </div>
           )}
         </Panel>
-        <Panel title="Buka kasus baru" icon={Plus}>
+        {correctionCanOpenCase(state.role) && <details className="correction-new-case">
+  <summary>
+    <Plus size={15} />
+    Buka temuan baru
+  </summary>
+  <Panel title="Identitas temuan baru" icon={Plus}>
           <div className="wf-fields">
             <Field label="Sumber kasus">
               <Select
                 id="select-case-source"
                 value={newCase.source}
-                options={[
-                  "Validasi produksi",
-                  "Verval 14 hari",
-                  "Validasi sistem LRS",
-                  "Penolakan audit tingkat 2",
-                  "Penolakan audit tingkat 3",
-                  "Pengingat H+0 terlewat",
-                ]}
+                options={[...manualCorrectionSources]}
                 onChange={(v) => patchNew({ source: v })}
               />
             </Field>
             <Field label="Tahap tertahan">
-              <Select
-                id="select-case-stage"
-                value={newCase.blockedStage}
-                options={[
-                  "Kalibrasi",
-                  "Validasi produksi",
-                  "Verval 14 hari",
-                  "Gerbang RNI/LRS",
-                  "Audit tingkat 1",
-                  "Audit tingkat 2",
-                  "Audit tingkat 3",
-                ]}
-                onChange={(v) => patchNew({ blockedStage: v, returnStage: v })}
-              />
+              <div id="select-case-stage">{newCase.blockedStage}</div>
             </Field>
             <Field label="Ruas">
               <Select
@@ -606,6 +726,23 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                 options={[...SURVEY_TYPES]}
                 onChange={(v) => patchNew({ surveyType: v as SurveyType })}
               />
+            </Field>
+            {newCase.source===STAGED_ACTIVITY_SOURCE&&<Field label="Kegiatan pemeriksaan asal"><select value={newCase.stagedActivityFinding?.activityRef??""} onChange={e=>{const option=stagedFindingOptions(state,newCase.surveyType,newCase.road).find(o=>o.activityRef===e.target.value);patchNew({stagedActivityFinding:option?{activityRef:option.activityRef,evidenceRevision:option.evidenceRevision}:undefined,originReference:option?`${option.reference} · bukti v${option.evidenceRevision}`:undefined,linkedRecordId:undefined});}}><option value="">Pilih kegiatan dengan temuan</option>{stagedFindingOptions(state,newCase.surveyType,newCase.road).map(o=><option key={o.activityRef} value={o.activityRef}>{o.reference} · bukti v{o.evidenceRevision}</option>)}</select></Field>}
+            <Field label={newCase.source===STAGED_ACTIVITY_SOURCE?"Rekaman bukti kegiatan (wajib)":"Rekaman sumber (opsional)"}>
+              <select
+                className="wf-input"
+                data-testid="select-new-case-record"
+                value={newCase.linkedRecordId ?? ""}
+                onChange={(e) => patchNew({ linkedRecordId: e.target.value || undefined })}
+              >
+                <option value="">Tanpa tautan rekaman — temuan administratif/checklist</option>
+                {matchingCorrectionRecords(state.dailyRecords, newCase.road, newCase.surveyType).filter(record=>newCase.source!==STAGED_ACTIVITY_SOURCE||stagedFindingOptions(state,newCase.surveyType,newCase.road).some(o=>o.activityRef===newCase.stagedActivityFinding?.activityRef&&o.evidenceRevision===newCase.stagedActivityFinding?.evidenceRevision&&o.records.some(r=>r.id===record.id))).map(record => (
+                  <option key={record.id} value={record.id}>
+                    {record.id} · {record.date} · {record.rawValue || "Nilai raw kosong"}
+                  </option>
+                ))}
+              </select>
+              <small>Jika temuan berasal dari hasil survei, pilih ID rekaman yang benar; jangan menebak dari ruas.</small>
             </Field>
             <Field label="STA">
               <input
@@ -658,39 +795,102 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
             </div>
           </div>
         </Panel>
+        </details>}
       </div>
+      )}
+      {!selectedCase && openedFromActions && (
+        <div className="wf-callout warn">Kasus yang dipilih tidak ditemukan. Kembali ke Tindakan Perbaikan dan pilih kasus kembali.</div>
+      )}
       {selectedCase && (
-        <div className="wf-grid">
+  <div className="wf-grid correction-case-work">
+    {!openedFromActions && <header className="correction-case-identity" aria-label="Konteks kasus aktif">
+      <div className="correction-case-identity-main">
+        <span className="correction-case-id">{selectedCase.id}</span>
+        <strong>{selectedCase.surveyType} · {selectedCase.road}</strong>
+        <span>{selectedCase.blockedStage}</span>
+      </div>
+      <div className="correction-case-identity-status">
+        <Badge tone={selectedCase.status === "Ditutup" ? "good" : selectedCase.retest === "Gagal" ? "bad" : "warn"}>
+          {correctionDisplayStatus(selectedCase)}
+        </Badge>
+        {selectedCase.dueDate && <span>Tenggat: {selectedCase.dueDate}</span>}
+      </div>
+    </header>}
+    <nav className="correction-work-nav b-view-tabs" aria-label="Bagian kasus">
+      {sections.map(([key, label]) => (
+        <button type="button" key={key} className="wf-button" aria-current={activeView === key ? "step" : undefined}
+          onClick={() => setView(key)}>{label}</button>
+      ))}
+    </nav>
+    {activeView === "finding" && (
+      <Panel title="Temuan dan bukti sumber" icon={TriangleAlert}>
+        <dl className="v2-decision-facts">
+          <dt>Sumber temuan</dt><dd>{selectedCase.source} · {selectedCase.blockedStage}</dd>
+          <dt>Lingkup</dt><dd>{selectedCase.surveyType} · {selectedCase.road || "Paket / objek belum dirinci"}{selectedCase.stationing ? ` · ${selectedCase.stationing}` : ""}</dd>
+          {selectedCase.originReference && <><dt>Bukti pemeriksaan asal</dt><dd>{selectedCase.originReference}</dd></>}
+          {selectedCase.cyclePeriod && <><dt>Periode data</dt><dd>{selectedCase.cyclePeriod}</dd></>}
+          <dt>Uraian temuan</dt><dd>{selectedCase.rejectionReason || "Belum tercatat"}</dd>
+          <dt>Rekaman sumber</dt><dd>{selectedCase.linkedRecordId || "Belum tertaut"}</dd>
+          <dt>Penanggung jawab</dt><dd>{selectedCase.owner || "Belum ditetapkan"}</dd>
+          {selectedCase.dueDate && <><dt>Tenggat</dt><dd>{selectedCase.dueDate}</dd></>}
+        </dl>
+        {isBalai && queueTab === "Antrian Verifikasi" && availableViews.includes("proposal") && <div className="wf-toolbar"><button type="button" className="wf-button" onClick={()=>setView("proposal")}>Lanjut ke usulan <ArrowRight size={16}/></button></div>}
+      </Panel>
+    )}
+    {activeView === "proposal" && (
+      <>
+{isPenyedia && proposalEditable && selectedCase.approval === "Perlu Revisi" && selectedCase.reviewNote && (
+  <div className="wf-callout warn" role="note"><strong>Usulan dikembalikan oleh Balai</strong><p className="wf-note">{selectedCase.reviewNote}</p></div>
+)}
+{isPenyedia && proposalEditable && selectedCase.retest === "Gagal" && (
+  <section className="wf-panel" aria-label="Keputusan pemeriksaan terakhir">
+    <div className="wf-panel-head"><h3>Hasil pemeriksaan: Gagal</h3><Badge tone="bad">Gagal</Badge></div>
+    <div className="wf-body">
+      <div className="correction-review-summary">
+        <div className="full"><small>Alasan pemeriksa</small><strong>{selectedCase.retestFailureReason || "Keputusan lama: alasan belum dicatat; periksa dokumen sumber"}</strong></div>
+        <div className="full"><small>Referensi hasil pemeriksaan</small><strong>{selectedCase.retestReference || "Belum tersedia"}</strong></div>
+      </div>
+      {!editingDraft ? (
+        <button type="button" className="wf-button" onClick={() => {
+          setEditingDraft(true);
+          setView("proposal");
+        }}>Mulai perbaikan</button>
+      ) : null}
+    </div>
+  </section>
+)}
+
+
+{isPenyedia&&editingDraft&&proposalEditable&&<div className="wf-fields"><label className="wf-field">Penanggung jawab pelaksanaan<input aria-label="Penanggung jawab pelaksanaan" value={selectedCase.owner} onChange={e=>updateCurrent({owner:e.target.value},'Tetapkan penanggung jawab tindakan')}/></label><label className="wf-field">Tenggat rencana · opsional sesuai penugasan<input type="date" aria-label="Tenggat rencana tindakan" value={selectedCase.dueDate} onChange={e=>updateCurrent({dueDate:e.target.value},'Catat tenggat sesuai penugasan')}/></label></div>}
+    {(isPenyedia || isBalai || (isDirektorat && correctionAuditLevel === "3")) && !(isPenyedia && proposalEditable && selectedCase.retest === "Gagal" && !editingDraft) && (<>
+          {isPenyedia && !editingDraft && proposalEditable && (
+            <section className="wf-panel correction-draft-summary">
+              <div className="wf-panel-head"><h3>Draft rencana tindakan</h3><Badge tone="info">Tersimpan</Badge></div>
+              <div className="wf-body">
+                <div className="correction-summary-grid">
+                  <div><small>Akar masalah</small><strong>{selectedCase.rootCause || "Belum diisi"}</strong></div>
+                  <div><small>Tindakan</small><strong>{selectedCase.actionType || "Belum dipilih"}</strong></div>
+                  <div className="full"><small>Rencana kerja</small><p>{selectedCase.proposedPlan || "Belum diisi"}</p></div>
+                  <div className="full"><small>Catatan bukti</small><p>{selectedCase.evidence || "Belum ada catatan"}</p></div>
+                </div>
+                <div className="wf-toolbar"><button type="button" className="wf-button" onClick={() => setEditingDraft(true)}>Edit draft</button></div>
+              </div>
+            </section>
+          )}
+
+{isPenyedia && proposalEditable && editingDraft && (
+          <fieldset className="correction-proposal">
           <Panel
-            title={`Rencana tindakan · ${selectedCase.id}`}
+            title="Rencana tindakan dan bukti"
             icon={Wrench}
-            extra={
-              <Badge
-                tone={
-                  selectedCase.status === "Ditutup"
-                    ? "good"
-                    : selectedCase.status === "Terbuka"
-                      ? "warn"
-                      : "info"
-                }
-              >
-                {selectedCase.status}
-              </Badge>
-            }
           >
-            <div className="wf-callout danger">
-              Tahap tertahan: <strong>{selectedCase.blockedStage}</strong> ·{" "}
-              {selectedCase.road} · {selectedCase.stationing} ·{" "}
-              {selectedCase.rejectionReason}
-            </div>
-            <div className="wf-immutable">
-              <LockKeyhole size={14} />
-              Raw asli bersifat immutable. Perubahan hanya pada proposed value
-              dengan alasan dan bukti verifikasi.
+            <div className="wf-callout" style={{marginBottom:10}}>
+              {selectedCase.blockedStage} · {selectedCase.road}{selectedCase.calibrationFinding ? ` · ${selectedCase.calibrationFinding.surveyType} / ${selectedCase.calibrationFinding.subject}` : ` · ${selectedCase.stationing}`}
             </div>
             <div className="wf-fields" style={{ marginTop: 11 }}>
               <Field label="Akar masalah">
                 <Select
+                  placeholder="Pilih akar masalah"
                   id={`select-case-root-${selectedCase.id}`}
                   value={selectedCase.rootCause}
                   options={[
@@ -709,15 +909,15 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                   }
                 />
               </Field>
-              <Field label="Data lapangan valid?">
+              <Field label={selectedCase.calibrationFinding ? "Validitas data terkait kalibrasi" : "Validitas data yang terdampak"}>
                 <Select
+                  placeholder="Pilih validitas data"
                   id={`select-case-valid-${selectedCase.id}`}
                   value={selectedCase.fieldDataValid}
                   options={[
                     "",
-                    "Ya",
-                    "Tidak",
-                    ...(selectedCase.source.startsWith("Notifikasi H+0")
+                    ...(selectedCase.calibrationFinding ? ["Tidak"] : ["Ya", "Tidak"]),
+                    ...(correctionAllowsNotApplicable(selectedCase)
                       ? ["Tidak Berlaku"]
                       : []),
                   ]}
@@ -729,25 +929,30 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                   }
                 />
               </Field>
-              <Field label="Jenis survei">
-                <Select
-                  id={`select-case-type-${selectedCase.id}`}
-                  value={selectedCase.surveyType}
-                  options={[...SURVEY_TYPES]}
-                  onChange={(v) => changeCaseType(v as SurveyType)}
-                />
-              </Field>
               <Field label="Tindakan">
                 <Select
+                  placeholder="Pilih tindakan"
                   id={`select-case-action-${selectedCase.id}`}
                   value={selectedCase.actionType}
                   options={["", ...compatibleActions]}
-                  onChange={(v) =>
-                    updateCurrent({ actionType: v }, "Pilih tindakan perbaikan")
-                  }
+                  onChange={(v) => {
+                    if (v === selectedCase.actionType) return;
+                    saveText(`proposed-${selectedCase.id}`, "");
+                    updateCurrent(correctionActionChange(selectedCase, v), "Pilih tindakan perbaikan");
+                  }}
                 />
               </Field>
-              <Field label="Nilai raw asli (terkunci)">
+              <Field label="Rencana tindakan dan cara pembuktian *" full>
+                <textarea
+                  rows={3}
+                  data-testid={`input-case-proposed-plan-${selectedCase.id}`}
+                  value={selectedCase.proposedPlan ?? ""}
+                  onChange={(event) => updateCurrent({ proposedPlan: event.target.value }, "Catat rencana tindakan")}
+                  placeholder="Uraikan tindakan yang akan dilakukan, cakupan objek, dan bukti yang akan dihasilkan"
+                />
+              </Field>
+              {selectedCase.actionType === "Koreksi pemrosesan dengan bukti" && <>
+              <Field label="Nilai raw asli">
                 <input
                   data-testid={`input-case-original-${selectedCase.id}`}
                   value={selectedCase.originalValue}
@@ -755,39 +960,14 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                   aria-readonly="true"
                 />
               </Field>
-              <Field label="Rekaman lapangan tertaut">
-                <select
-                  data-testid="select-correction-record"
-                  value={selectedCase.linkedRecordId ?? ""}
-                  onChange={(e) => {
-                    const r = state.dailyRecords.find(
-                      (r) => r.id === e.target.value,
-                    );
-                    updateCurrent(
-                      {
-                        linkedRecordId: r?.id,
-                        originalValue:
-                          r?.rawValue || "Belum ada nilai raw tertaut",
-                      },
-                      "Tautkan rekaman koreksi",
-                    );
-                  }}
-                >
-                  <option value="">Pilih rekaman</option>
-                  {state.dailyRecords
-                    .filter(
-                      (r) =>
-                        r.road === selectedCase.road &&
-                        r.surveyType === selectedCase.surveyType,
-                    )
-                    .map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.id} · {r.date} · raw {r.rawValue}
-                      </option>
-                    ))}
+              <Field label="Rekaman lapangan">
+                <select disabled={!!selectedCase.stagedActivityFinding} data-testid="input-correction-linked-record" value={correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, selectedCase.linkedRecordId)?.id ?? ""}
+                  onChange={e => { saveText(`proposed-${selectedCase.id}`, ""); const linked = correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, e.target.value); updateCurrent({ linkedRecordId: linked?.id, originalValue: linked?.rawValue || "Belum ada nilai raw tertaut", ruleChecks: {}, ruleNumbers: {}, provinceUpdateBa: "", proposedValue: "" }, "Tautkan rekaman sumber"); }}>
+                  <option value="" disabled={!!selectedCase.linkedRecordId && !!correctionWithSourceMethod(selectedCase,state.dailyRecords).originPciMethod}>Pilih rekaman pada ruas dan survei ini</option>
+                  {eligibleCorrectionRecords(selectedCase,state.dailyRecords).filter(r => selectedCase.cyclePeriod === undefined || periodForDate(state,r.date) === selectedCase.cyclePeriod).map(r => <option key={r.id} value={r.id}>{r.id} · {r.date} · {r.rawValue}</option>)}
                 </select>
               </Field>
-              <Field label="Usulan nilai cleaned">
+              <Field label="Usulan nilai hasil pemrosesan">
                 <input
                   data-testid={`input-case-proposed-${selectedCase.id}`}
                   value={
@@ -799,56 +979,44 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                   }
                 />
               </Field>
-              <Field label="Bukti foto/video / referensi posisi" full>
-                <textarea
-                  data-testid={`input-case-evidence-${selectedCase.id}`}
-                  value={
-                    draft[`evidence-${selectedCase.id}`] ??
-                    selectedCase.evidence
-                  }
-                  onChange={(e) =>
-                    saveText(`evidence-${selectedCase.id}`, e.target.value)
-                  }
-                  placeholder="Deskripsikan bukti dan lokasi. Jangan unggah file nyata."
-                />
-              </Field>
+              </>}
               <div className="wf-field full">
-                <Button
-                  id={`button-save-case-evidence-${selectedCase.id}`}
-                  onClick={() =>
-                    updateCurrent(
-                      {
-                        proposedValue:
-                          draft[`proposed-${selectedCase.id}`] ??
-                          selectedCase.proposedValue,
-                        evidence:
-                          draft[`evidence-${selectedCase.id}`] ??
-                          selectedCase.evidence,
-                      },
-                      "Simpan usulan nilai dan bukti",
-                    )
-                  }
-                >
-                  Simpan usulan & bukti
-                </Button>
+                <CorrectionEvidenceField
+  key={`${state.project.id}:${selectedCase.id}`}
+  scope={`${state.project.id}::correction::${selectedCase.id}`}
+  editable={proposalEditable}
+  note={draft[`evidence-${selectedCase.id}`] ?? selectedCase.evidence}
+  onNoteChange={(value) =>
+    saveText(`evidence-${selectedCase.id}`, value)
+  }
+  noFile={false}
+  allowNoFile={false}
+  onChanged={() => {
+    if (proposalEditable) {
+      updateCurrent(
+        { evidence: selectedCase.evidence },
+        "Perbarui lampiran bukti kasus"
+      );
+    }
+  }}
+/>
               </div>
             </div>
-            <div className="wf-callout" style={{ marginTop: 11 }}>
-              {selectedCase.fieldDataValid === "Ya"
-                ? "Cabang koreksi penyajian/pemrosesan: raw tetap utuh dan penyesuaian wajib berbasis bukti."
-                : selectedCase.fieldDataValid === "Tidak"
-                  ? "Cabang tindakan lapangan: pilih survei ulang, re-rating, pelatihan, kalibrasi atau penggantian."
-                  : "Tentukan validitas data lapangan untuk mengaktifkan cabang tindakan."}
-            </div>
+            <details className="correction-technical-guide">
+              <summary>Acuan teknis {selectedCase.surveyType}</summary>
             <div className="wf-callout warn" style={{ marginTop: 9 }}>
-              <strong>Panduan khusus {selectedCase.surveyType}</strong>
+              <strong>Ketentuan pemeriksaan</strong>
               <ul>
                 {CORRECTION_GUIDANCE[selectedCase.surveyType].map((rule) => (
                   <li key={rule}>{rule}</li>
                 ))}
               </ul>
             </div>
-            <Field label="Skenario aturan koreksi">
+            </details>
+            <details key={`${selectedCase.id}:${selectedCase.ruleScenario || "Umum"}`} className="correction-technical-guide" open={suggestedScenario(selectedCase.surveyType, selectedCase.rejectionReason) !== "Umum" || (selectedCase.ruleScenario || "Umum") !== "Umum"}>
+              <summary>{suggestedScenario(selectedCase.surveyType, selectedCase.rejectionReason) !== "Umum" ? "Pemeriksaan teknis temuan — perlu dilengkapi" : "Pemeriksaan khusus temuan (jika diperlukan)"}</summary>
+            <p className="wf-note">Pilih jenis pemeriksaan sesuai temuan asal.</p>
+            <Field label="Jenis pemeriksaan khusus">
               <Select
                 id="select-correction-scenario"
                 value={selectedCase.ruleScenario || "Umum"}
@@ -856,28 +1024,31 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                   "Umum",
                   ...(RULE_SCENARIOS[selectedCase.surveyType] || []),
                 ]}
-                onChange={(v) =>
+                onChange={(v) => {
+                  if (v === (selectedCase.ruleScenario || "Umum")) return;
+                  saveText(`proposed-${selectedCase.id}`, "");
                   updateCurrent(
                     {
                       ruleScenario: v,
                       ruleChecks: {},
                       ruleNumbers: {},
                       provinceUpdateBa: "",
+                      proposedValue: "",
                     },
                     "Pilih aturan koreksi khusus",
-                  )
-                }
+                  );
+                }}
               />
             </Field>
-            {(RULE_NUMBERS[selectedCase.ruleScenario || ""] || []).map(
+            {(!requiresNewScenarioEvidence(selectedCase) ? RULE_NUMBERS[selectedCase.ruleScenario || ""] || [] : []).map(
               (key) => (
                 <Field key={key} label={key}>
                   <input
                     type="number"
                     min="0"
-                    step="any"
+                    step={key.startsWith("Jumlah ") ? "1" : "any"}
                     data-testid={`input-correction-rule-${testId(key)}`}
-                    value={selectedCase.ruleNumbers?.[key] ?? ""}
+                    value={Number.isFinite(selectedCase.ruleNumbers?.[key]) ? selectedCase.ruleNumbers?.[key] : ""}
                     onChange={(e) =>
                       updateCurrent(
                         {
@@ -896,7 +1067,7 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                 </Field>
               ),
             )}
-            {(RULE_CHECKS[selectedCase.ruleScenario || ""] || []).map((key) => (
+            {visibleProposalScenarioChecks(selectedCase).map((key) => (
               <CheckRow
                 key={key}
                 id={`correction-rule-${testId(key)}`}
@@ -904,7 +1075,7 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                 checked={!!selectedCase.ruleChecks?.[key]}
                 onChange={(v) =>
                   updateCurrent(
-                    { ruleChecks: { ...selectedCase.ruleChecks, [key]: v } },
+                    { ruleChecks: updateProposalScenarioCheck(selectedCase, key, v) },
                     "Periksa bukti aturan koreksi",
                   )
                 }
@@ -925,52 +1096,133 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                 />
               </Field>
             )}
+            </details>
+              <div className="wf-field full">
+                <Button
+                  id={`button-save-case-evidence-${selectedCase.id}`}
+                  kind="primary"
+                  onClick={() => {
+                    updateCurrent(
+                      {
+                        proposedValue: draft[`proposed-${selectedCase.id}`] ?? selectedCase.proposedValue,
+                        evidence: draft[`evidence-${selectedCase.id}`] ?? selectedCase.evidence,
+                      },
+                      "Simpan draf rencana tindakan",
+                    );
+                    setEditingDraft(false);
+                    setView("approval");
+                  }}
+                >
+                  Simpan draf & lanjut
+                </Button>
+              </div>
           </Panel>
-          <Panel
-            title="Persetujuan, pelaksanaan & retest"
+          </fieldset>
+)}
+
+
+{(!isPenyedia || !proposalEditable) && (
+  <Panel title="Rencana dan bukti usulan" icon={ClipboardCheck}>
+    <CorrectionEvidenceField
+      key={`balai:${state.project.id}:${selectedCase.id}`}
+      scope={`${state.project.id}::correction::${selectedCase.id}`}
+      editable={false}
+      note={selectedCase.evidence}
+    />
+    <div className="correction-review-summary">
+      <div>
+        <small>Akar masalah</small>
+        <strong>{selectedCase.rootCause || "Belum dilengkapi"}</strong>
+      </div>
+      <div>
+        <small>Validitas data lapangan</small>
+        <strong>{selectedCase.fieldDataValid || "Belum ditentukan"}</strong>
+      </div>
+      <div>
+        <small>Jenis tindakan</small>
+        <strong>{selectedCase.actionType || "Belum dipilih"}</strong>
+      </div>
+      <div className="full">
+        <small>Rencana tindakan</small>
+        <p>{selectedCase.proposedPlan || "Belum dicatat"}</p>
+      </div>
+      <div>
+        <small>Rekaman sumber</small>
+        <strong>{selectedCase.linkedRecordId || "Belum tertaut"}</strong>
+      </div>
+      {requiresLayeredCorrectionVerification(selectedCase) && <div className="full">
+        <small>Catatan pemeriksaan internal</small>
+        <p>
+          Bukti Surveyor: {selectedCase.verification?.surveyor ? "Ditinjau" : "Belum ditinjau"}
+          {" · "}
+          Pemeriksaan Ketua Tim: {selectedCase.verification?.teamLeader ? "Dicatat" : "Belum dicatat"}
+        </p>
+        <small>Catatan bukti, bukan tanda tangan individual.</small>
+      </div>}
+    </div>
+    {isBalai && queueTab === "Antrian Verifikasi" && availableViews.includes("approval") && <div className="wf-toolbar"><button type="button" className="wf-button" onClick={()=>setView("approval")}>Lanjut ke keputusan <ArrowRight size={16}/></button></div>}
+  </Panel>
+)}
+</>)}
+      </>
+    )}
+    {activeView === "approval" && (
+<Panel
+            title={isBalai ? "Keputusan pemeriksaan Balai" : proposalEditable && isPenyedia ? "Verifikasi internal dan pengajuan" : "Status pemeriksaan usulan"}
             icon={ClipboardCheck}
           >
-            <div className="wf-callout">
-              Verifikasi berlapis merupakan langkah yang dicatat, bukan hanya
-              panduan. Mengubah bukti mengembalikan seluruh verifikasi dan
-              persetujuan.
-            </div>
-            {(["surveyor", "teamLeader", "balai"] as const).map((key) => (
-              <CheckRow
-                key={key}
-                id={`correction-verify-${key}`}
-                label={
-                  {
-                    surveyor:
-                      "Surveyor memeriksa foto/video, posisi alat dan peta",
-                    teamLeader: "Team Leader memeriksa nilai dan dasar koreksi",
-                    balai: "Balai memverifikasi bukti dan keputusan",
-                  }[key]
-                }
-                checked={!!selectedCase.verification?.[key]}
-                onChange={(v) => verifyStep(key, v)}
-              />
-            ))}
-            <Field label="Catatan persetujuan / alasan revisi">
+
+            {(
+  isPenyedia && proposalEditable
+    ? (requiresLayeredCorrectionVerification(selectedCase) ? (["surveyor", "teamLeader"] as const) : ([] as const))
+    : isBalai && selectedCase.status === "Menunggu Persetujuan"
+      ? (["balai"] as const)
+      : ([] as const)
+).map((key) => {
+              const layered = requiresLayeredCorrectionVerification(selectedCase);
+              const record = selectedCase.verificationEvidence?.[key];
+              if (!layered) return <CheckRow key={key} id={`correction-verify-${key}`} label="Balai telah memeriksa bukti usulan" checked={!!selectedCase.verification?.[key]} onChange={v=>verifyStep(key,v)}/>;
+              return <div key={key} className="wf-callout" style={{marginBottom:12}}>
+                <strong>Pemeriksaan {CORRECTION_VERIFICATION_LABELS[key]}</strong>
+                {record ? <dl className="v2-decision-facts">
+                  <dt>Identitas pemeriksa</dt><dd>{record.reviewerIdentity}</dd>
+                  <dt>Waktu pemeriksaan</dt><dd>{record.reviewedAt.replace("T", " ")}</dd>
+                  <dt>Versi data</dt><dd>{record.dataVersionReference}</dd>
+                  <dt>Referensi dokumen</dt><dd>{record.evidenceReference}</dd>
+                </dl> : <div className="wf-fields">
+                  {([{key:"reviewerIdentity", label:"Nama / identitas pemeriksa", type:"text"}, {key:"reviewedAt",label:"Waktu pemeriksaan",type:"datetime-local"}, {key:"dataVersionReference",label:"Versi data yang diperiksa",type:"text"}, {key:"evidenceReference",label:"Nomor / referensi dokumen pemeriksaan",type:"text"}] as const).map(field => <Field key={field.key} label={field.label+" *"}><input type={field.type} value={verificationInput(key, field.key)} onChange={e=>saveText(verificationDraftKey(key, field.key),e.target.value)}/></Field>)}
+                </div>}
+                <CheckRow id={`correction-verify-${key}`} label={record ? "Referensi pemeriksaan tercatat" : "Catat referensi pemeriksaan"} checked={!!record && !!selectedCase.verification?.[key]} onChange={v=>verifyStep(key,v)}/>
+              </div>;
+            })}
+            {requiresLayeredCorrectionVerification(selectedCase) && <>
+              <p className="wf-note">Referensi dokumen pemeriksaan dicatat di sini. Pencatatan ini bukan tanda tangan elektronik.</p>
+              {!proposalEditable && <dl className="v2-decision-facts">{CORRECTION_VERIFICATION_STEPS.filter(step=>step!=="balai" || selectedCase.status!=="Menunggu Persetujuan").map(step => {const record=selectedCase.verificationEvidence?.[step];return <Fragment key={step}><dt>{CORRECTION_VERIFICATION_LABELS[step]}</dt><dd>{record ? `${record.reviewerIdentity} · ${record.reviewedAt.replace("T", " ")} · ${record.dataVersionReference} · ${record.evidenceReference}` : "Referensi belum tercatat"}</dd></Fragment>;})}</dl>}
+            </>}
+            {isBalai && selectedCase.status === "Menunggu Persetujuan" && <div className="wf-callout">
+              <strong>Ringkasan usulan</strong>
+              <dl className="v2-decision-facts">
+                <dt>Rencana tindakan</dt><dd>{selectedCase.proposedPlan || "Belum dicatat"}</dd>
+                <dt>Penanggung jawab</dt><dd>{selectedCase.owner || "Belum ditetapkan"}</dd>
+                <dt>Tenggat</dt><dd>{selectedCase.dueDate || "Belum ditetapkan"}</dd>
+                {correctionProposalTechnicalSummary(selectedCase).map(row => <Fragment key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></Fragment>)}
+              </dl>
+            </div>}
+            {isBalai && selectedCase.status === "Menunggu Persetujuan" && (
+            <Field label={selectedCase.ruleScenario === "Macet / kendaraan parkir" ? "Keputusan Pengguna Jasa atas kondisi lokasi PCI / alasan pengembalian *" : "Dasar keputusan atau alasan pengembalian *"}>
               <textarea
                 data-testid="input-case-review-note"
-                value={selectedCase.reviewNote ?? ""}
-                onChange={(e) =>
-                  updateCurrent(
-                    { reviewNote: e.target.value },
-                    "Catat keputusan Balai",
-                  )
-                }
+                value={reviewDraft[reviewDraftKey] ?? ""}
+                onChange={(e) => setReviewDraft((old) => ({ ...old, [reviewDraftKey]: e.target.value }))}
               />
             </Field>
-            <Button
-              id="button-case-request-revision"
-              kind="danger"
-              disabled={selectedCase.status !== "Menunggu Persetujuan"}
-              onClick={requestCaseRevision}
-            >
-              Kembalikan untuk revisi
-            </Button>
+            )}
+            {isPenyedia && selectedCase.reviewNote && (
+              <div className="wf-callout" data-testid="correction-provider-review-result">
+                <strong>{selectedCase.approval === "Perlu Revisi" ? "Alasan pengembalian" : selectedCase.status === "Menunggu Persetujuan" ? "Catatan keputusan sebelumnya" : "Catatan pemeriksa"}</strong>
+                <p className="wf-note">{selectedCase.reviewNote}</p>
+              </div>
+            )}
             <div className="wf-stage">
               <span className="wf-stage-num">1</span>
               <div>
@@ -981,14 +1233,14 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
                 </small>
               </div>
               <Badge tone={selectedCase.evidence ? "good" : "warn"}>
-                {selectedCase.evidence ? "Bukti tercatat" : "Menunggu bukti"}
+                {selectedCase.evidence ? "Catatan tercatat" : "Catatan belum ada"}
               </Badge>
             </div>
             <div className="wf-stage">
               <span className="wf-stage-num">2</span>
               <div>
                 <strong>Persetujuan Pengguna Jasa</strong>
-                <small>Peran aktif saat ini: {state.role}</small>
+                <small>{selectedCase.reviewNote || "Belum ada catatan keputusan"}</small>
               </div>
               <Badge
                 tone={selectedCase.approval === "Disetujui" ? "good" : "warn"}
@@ -997,21 +1249,22 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
               </Badge>
             </div>
             <div className="wf-toolbar" style={{ margin: "10px 0" }}>
+              {isPenyedia && proposalEditable && (
               <Button
                 id={`button-submit-case-${selectedCase.id}`}
                 kind="primary"
                 onClick={submitAction}
-                disabled={
-                  selectedCase.status === "Ditutup" ||
-                  selectedCase.status === "Menunggu Persetujuan" ||
-                  selectedCase.status === "Disetujui" ||
-                  selectedCase.status === "Dilaksanakan"
-                }
               >
                 <ArrowRight size={13} />
-                Ajukan usulan
+                Catat pengajuan
+              </Button>
+              )}
+              {isBalai && selectedCase.status === "Menunggu Persetujuan" && <>
+              <Button id="button-case-request-revision" kind="danger" onClick={requestCaseRevision}>
+                Kembalikan untuk revisi
               </Button>
               <Button
+                kind="primary"
                 id={`button-approve-case-${selectedCase.id}`}
                 onClick={approve}
                 disabled={
@@ -1021,74 +1274,198 @@ export function CorrectionWorkspace(props: WorkflowStageProps) {
               >
                 Setujui usulan
               </Button>
-              <Button
-                id={`button-execute-case-${selectedCase.id}`}
-                onClick={executeAction}
-                disabled={
-                  selectedCase.status !== "Disetujui" ||
-                  selectedCase.approval !== "Disetujui"
-                }
-              >
-                Tandai dilaksanakan
-              </Button>
+              </>}
+
             </div>
-            <Field label="Hasil uji ulang">
-              <Select
-                id={`select-retest-${selectedCase.id}`}
-                value={
-                  draft[`retest-${selectedCase.id}`] ?? selectedCase.retest
-                }
-                options={["Belum Diuji", "Lulus", "Gagal"]}
-                onChange={(v) => saveText(`retest-${selectedCase.id}`, v)}
+</Panel>
+    )}
+{activeView === "execution" && (
+  selectedCase.status === "Disetujui" ||
+  selectedCase.status === "Dilaksanakan" ||
+  selectedCase.status === "Verifikasi Ulang" ||
+  selectedCase.status === "Ditutup"
+) && (isPenyedia && selectedCase.status === "Disetujui" ? (
+  <CorrectionExecutionForm
+    key={`${selectedCase.id}:${attempt}`}
+    attempt={attempt}
+    correction={correctionWithSourceMethod(selectedCase,state.dailyRecords)}
+    projectId={state.project.id}
+    editable
+    onSubmit={executeAction}
+  />
+) : (
+  <Panel title="Hasil pelaksanaan" icon={Wrench}>
+    <dl className="v2-decision-facts" data-testid="correction-execution-summary">
+      <dt>Jenis tindakan</dt><dd>{selectedCase.actionType || "Belum ditetapkan"}</dd>
+      <dt>Pelaksana</dt><dd>{selectedCase.owner || "Belum ditetapkan"}</dd>
+      <dt>Status</dt><dd>{correctionDisplayStatus(selectedCase)}</dd>
+      {selectedCase.executionResult ? correctionExecutionSummary(selectedCase).map(row => <Fragment key={row.label}><dt>{row.label}</dt><dd style={{whiteSpace: "pre-wrap", overflowWrap: "anywhere"}}>{row.value}</dd></Fragment>) : <><dt>Referensi hasil</dt><dd style={{whiteSpace: "pre-wrap", overflowWrap: "anywhere"}}>{correctionResultReference(selectedCase) || "Belum diserahkan"}</dd></>}
+    </dl>
+    {selectedCase.executionResult && <CorrectionSubmittedEvidence projectId={state.project.id} caseId={selectedCase.id} keys={selectedCase.executionResult.evidenceKeys} digests={selectedCase.executionResult.evidenceDigests}/>}
+  </Panel>
+))}
+
+{activeView === "verification" && <Panel title="Pemeriksaan ulang hasil perbaikan" icon={ClipboardCheck}>
+  {selectedCase.status === "Terbuka" ||
+   selectedCase.status === "Menunggu Persetujuan" ||
+   selectedCase.status === "Disetujui" ? (
+    <div className="wf-note">
+      Menunggu Penyedia Jasa menyelesaikan dan menyerahkan hasil perbaikan.
+    </div>
+  ) : (
+    <div style={{ display: "grid", gap: 12 }}>
+      <div className="wf-callout">
+        <strong>Tahap pemeriksaan: </strong>
+        {selectedCase.returnStage}
+        <div className="wf-note">
+          Referensi hasil: {correctionResultReference(selectedCase) || "Belum tersedia"}
+        </div>
+      </div>
+
+      {selectedCase.executionResult && <details className="correction-technical-guide" open={canVerifyCorrection && selectedCase.status === "Dilaksanakan"}>
+        <summary>Hasil teknis pelaksanaan</summary>
+        <dl className="v2-decision-facts">{correctionExecutionSummary(selectedCase).map(row => <Fragment key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></Fragment>)}</dl>
+      </details>}
+      {selectedCase.executionResult && <CorrectionSubmittedEvidence projectId={state.project.id} caseId={selectedCase.id} keys={selectedCase.executionResult.evidenceKeys} digests={selectedCase.executionResult.evidenceDigests}/>}
+
+      {canVerifyCorrection && selectedCase.status === "Dilaksanakan" ? (
+        <>
+          <Field label="Referensi pemeriksaan ulang *" full>
+            <textarea
+              rows={3}
+              style={{ width: "100%", boxSizing: "border-box" }}
+              value={
+                draft[`retest-reference-${retestDraftKey}`] ??
+                selectedCase.retestReference ??
+                ""
+              }
+              onChange={(e) =>
+                saveText(`retest-reference-${retestDraftKey}`, e.target.value)
+              }
+              placeholder="Nomor BA atau referensi pemeriksaan tahap asal"
+            />
+          </Field>
+
+          <Field label="Hasil pemeriksaan ulang *">
+            <Select
+              id={`select-retest-${selectedCase.id}`}
+              value={
+                draft[`retest-${retestDraftKey}`] ??
+                selectedCase.retest
+              }
+              options={["Belum Diuji", "Lulus", "Gagal"]}
+              onChange={(v) => saveText(`retest-${retestDraftKey}`, v)}
+            />
+          </Field>
+
+          {(draft[`retest-${retestDraftKey}`] ?? selectedCase.retest) === "Gagal" && (
+            <Field label="Alasan teknis hasil Gagal (wajib)" full>
+              <textarea
+                data-testid={`input-retest-failure-reason-${selectedCase.id}`}
+                rows={3}
+                style={{ width: "100%", boxSizing: "border-box" }}
+                value={draft[`retest-failure-reason-${retestDraftKey}`] ?? ""}
+                onChange={event => saveText(`retest-failure-reason-${retestDraftKey}`, event.target.value)}
+                placeholder="Butir pemeriksaan yang tidak memenuhi dan tindakan yang perlu diperbaiki"
               />
             </Field>
-            <div className="wf-toolbar" style={{ marginTop: 9 }}>
-              <Button
-                id={`button-retest-case-${selectedCase.id}`}
-                onClick={runRetest}
-                disabled={
-                  selectedCase.status !== "Dilaksanakan" &&
-                  selectedCase.status !== "Verifikasi Ulang"
-                }
-              >
-                Catat retest
-              </Button>
-              <Button
-                id={`button-close-case-${selectedCase.id}`}
-                kind="primary"
-                onClick={closeCase}
-                disabled={
-                  selectedCase.status !== "Verifikasi Ulang" ||
-                  selectedCase.retest !== "Lulus"
-                }
-              >
-                Tutup kasus & kembali ke tahap
-              </Button>
-            </div>
-            <Field label="Kembali ke tahap" full>
-              <Select
-                id={`select-return-stage-${selectedCase.id}`}
-                value={selectedCase.returnStage}
-                options={[
-                  "Kalibrasi",
-                  "Validasi produksi",
-                  "Verval 14 hari",
-                  "Gerbang RNI/LRS",
-                  "Audit tingkat 1",
-                  "Audit tingkat 2",
-                  "Audit tingkat 3",
-                  "Penerimaan & termin",
-                ]}
-                onChange={(v) =>
-                  updateCurrent({ returnStage: v }, "Tentukan tahap kembali")
-                }
-              />
-            </Field>
-            <div className="wf-callout warn" style={{ marginTop: 10 }}>
-              Rantai: surveyor → team leader → Balai. Kasus ditutup hanya
-              setelah uji ulang lulus; objek raw tidak pernah ditimpa.
-            </div>
-          </Panel>
+          )}
+          <p className="wf-note">{(draft[`retest-${retestDraftKey}`] ?? selectedCase.retest) === "Gagal" ? "Kasus dikembalikan kepada Penyedia untuk diperbaiki." : (draft[`retest-${retestDraftKey}`] ?? selectedCase.retest) === "Lulus" ? "Hasil lulus dicatat terlebih dahulu. Penutupan kasus dilakukan terpisah." : "Pilih hasil pemeriksaan sebelum menyimpan."}</p>
+          <div className="wf-toolbar">
+            <Button
+              id={`button-retest-case-${selectedCase.id}`}
+              kind="primary"
+              onClick={runRetest}
+            >
+              Simpan hasil pemeriksaan
+            </Button>
+
+
+          </div>
+        </>
+      ) : (
+        <div className="wf-note">
+          Hasil pemeriksaan: {selectedCase.retest}
+          {selectedCase.retest === "Gagal" && <p>Alasan: {selectedCase.retestFailureReason || "Belum tercatat"}</p>}
+          <p>
+            Referensi: {selectedCase.retestReference || "Belum tersedia"}
+          </p>
+          {canVerifyCorrection && selectedCase.status === "Verifikasi Ulang" && selectedCase.retest === "Lulus" && (
+            <div className="wf-toolbar"><span>Penutupan kasus tidak otomatis meluluskan audit atau penerimaan paket.</span><Button id={`button-close-case-${selectedCase.id}`} kind="primary" onClick={closeCase}>Tutup kasus</Button></div>
+          )}
+        </div>
+      )}
+    </div>
+  )}
+</Panel>}
+{activeView === "history" && <section className="wf-panel corr-case-history">
+  <div className="wf-panel-head">
+    <h3>Riwayat kasus</h3>
+  </div>
+    <div className="wf-body">
+      <CorrectionRevisionHistory state={state} caseId={selectedCase.id}/>
+      <p className="wf-note">Aktivitas terbaru lebih dahulu.</p>
+      <div className="correction-review-summary">
+        {state.events.filter(event => event.object === selectedCase.id).length === 0 ? (
+          // Logged in, the cycle records above come from the server; this browser keeps no activity events.
+          !state.correctionRevisionHistory?.some(entry => entry.caseId === selectedCase.id) &&
+          <div className="full"><small>Belum ada aktivitas kasus yang tercatat.</small></div>
+        ) : state.events.filter(event => event.object === selectedCase.id).map(event => (
+          <div className="full" key={event.id}>
+            <small>{event.date} · {event.actor}</small>
+            <strong>{correctionEventSummary(event).title}</strong>
+            {correctionEventSummary(event).detail && <p className="wf-note">{correctionEventSummary(event).detail}</p>}
+          </div>
+        ))}
+      </div>
+
+      <div className="correction-review-summary">
+        <div>
+          <small>Nomor kasus</small>
+          <strong>{selectedCase.id}</strong>
+        </div>
+        <div>
+          <small>Status terakhir</small>
+          <strong>{correctionDisplayStatus(selectedCase)}</strong>
+        </div>
+        <div>
+          <small>Tahap asal</small>
+          <strong>{selectedCase.blockedStage}</strong>
+        </div>
+        <div>
+          <small>Jenis survei</small>
+          <strong>{selectedCase.surveyType}</strong>
+        </div>
+        <div>
+          <small>Keputusan usulan</small>
+          <strong>{selectedCase.approval}</strong>
+        </div>
+        <div>
+          <small>Hasil pemeriksaan ulang</small>
+          <strong>{selectedCase.retest}</strong>
+        </div>
+        <div className="full">
+          <small>Alasan temuan</small>
+          <p>{selectedCase.rejectionReason || "Belum tersedia"}</p>
+        </div>
+        <div className="full">
+          <small>Catatan keputusan</small>
+          <p>{selectedCase.reviewNote || "Belum tersedia"}</p>
+        </div>
+        <div className="full">
+          <small>Referensi hasil pelaksanaan</small>
+          <p style={{ whiteSpace: "pre-wrap" }}>
+            {correctionResultReference(selectedCase) || "Belum diserahkan"}
+          </p>
+        </div>
+        <div className="full">
+          <small>Referensi pemeriksaan ulang</small>
+          <p>{selectedCase.retestReference || "Belum tersedia"}</p>
+        </div>
+      </div>
+
+    </div>
+</section>}
         </div>
       )}
     </>
