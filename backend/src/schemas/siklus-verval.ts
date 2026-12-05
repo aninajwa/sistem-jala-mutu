@@ -26,10 +26,10 @@ export const siklusVervalConsistencyBodySchema = z.object({
     nilai: finiteNumber,
   }).strict()).min(1).max(20),
 }).strict().superRefine((payload, ctx) => {
-  if (payload.sta_akhir <= payload.sta_awal) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['sta_akhir'], message: 'STA akhir mesti lebih besar daripada STA awal' });
+  if (payload.sta_akhir <= payload.sta_awal) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['sta_akhir'], message: 'STA akhir harus lebih besar dari STA awal' });
   const nums = payload.ulangan.map(item => item.ulangan_ke);
   if (new Set(nums).size !== nums.length || nums.some((value, index) => value !== index + 1)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['ulangan'], message: 'Nomor ulangan mesti unik dan berurutan mulai dari 1' });
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['ulangan'], message: 'Nomor ulangan harus unik dan berurutan mulai dari 1' });
   }
 });
 

@@ -10,4 +10,4 @@ const assignment = z.object({ kendaraan: optionalText, mulai: date, selesai: dat
 export const teamEquipmentSchema = z.union([
   assignment.extend({ alat_id: id }).strict(),
   assignment.extend({ nama_alat: name, nomor_seri: name, kondisi: name, merek_tipe: optionalText, kelas: optionalText, tahun_perolehan: z.number().int().min(1900).max(2100).nullable().optional(), milik_djbm: z.boolean() }).strict(),
-]).refine(value => !value.selesai || (!!value.mulai && value.selesai >= value.mulai), 'Tarikh selesai memerlukan mulai dan tidak boleh lebih awal');
+]).refine(value => !value.selesai || (!!value.mulai && value.selesai >= value.mulai), 'Tanggal selesai memerlukan tanggal mulai dan tidak boleh lebih awal');

@@ -18,7 +18,7 @@ const router = Router();
 const scopeAmendmentEnabled = () => process.env.PACKAGE_SCOPE_AMENDMENT_RPCS === 'true';
 function assertScopeAmendmentEnabled() {
   if (!scopeAmendmentEnabled()) {
-    throw new ApiError(503, 'Penambahan jenis survei belum diaktifkan; migrasi pindaan scope belum dipasang.');
+    throw new ApiError(503, 'Penambahan jenis survei belum diaktifkan; migrasi perubahan lingkup belum dipasang.');
   }
 }
 
@@ -63,14 +63,14 @@ router.post('/paket/:id/scope-amendment/:amendmentId/review', async (req, res) =
   assertScopeAmendmentEnabled();
   const { identity } = res.locals;
   if (!identity.roles.some((role: { nama: string }) => role.nama === 'pic_balai')) {
-    throw new ApiError(403, 'Hanya PIC Balai boleh memutuskan pindaan scope survei.');
+    throw new ApiError(403, 'Hanya PIC Balai yang dapat memutuskan perubahan lingkup survei.');
   }
   const packageId = parsePackageId(req.params.id);
   const parsedId = packageScopeAmendmentIdSchema.safeParse(req.params.amendmentId);
-  if (!parsedId.success) throw new ApiError(400, 'ID pindaan scope tidak valid.');
+  if (!parsedId.success) throw new ApiError(400, 'ID perubahan lingkup tidak valid.');
   const parsed = packageScopeAmendmentReviewSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Keputusan pindaan scope tidak valid.', details: parsed.error.flatten() });
+    res.status(400).json({ error: 'Keputusan perubahan lingkup tidak valid.', details: parsed.error.flatten() });
     return;
   }
   const data = await reviewPackageScopeAmendment(packageId, parsedId.data, parsed.data, identity.token);

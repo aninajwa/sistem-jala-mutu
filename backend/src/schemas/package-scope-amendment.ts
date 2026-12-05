@@ -18,7 +18,7 @@ export const packageScopeAmendmentReviewSchema = z.object({
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['catatan'],
-      message: 'Catatan wajib diisi jika pindaan ditolak.',
+      message: 'Catatan wajib diisi jika perubahan ditolak.',
     });
   }
 });

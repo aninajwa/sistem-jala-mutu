@@ -18,7 +18,7 @@ async function visiblePackage(packageId:number,token:string) {
 }
 async function calibration(packageId:number,calibrationId:number,token:string) {
   const rows=await supabaseRequest<Calibration[]>(`/rest/v1/kalibrasi_alat?select=${columns}&paket_id=eq.${packageId}&kalibrasi_id=eq.${calibrationId}&limit=1`,token);
-  if(!rows.length)throw new ApiError(404,'Rekod kalibrasi tidak ditemukan atau tidak boleh diakses');
+  if(!rows.length)throw new ApiError(404,'Data kalibrasi tidak ditemukan atau tidak boleh diakses');
   return rows[0];
 }
 const providerOnly:RequestHandler=(_req,res,next)=>{if(!res.locals.identity.roles.some(r=>r.nama==='penyedia_jasa'))throw new ApiError(403,'Hanya Penyedia Jasa boleh mengisi kalibrasi');next();};
@@ -26,8 +26,9 @@ router.use((_req,res,next)=>{res.setHeader('Cache-Control','private, no-store');
 router.get('/paket/:id/kalibrasi-alat',async(req,res)=>{
   const packageId=id(req.params.id);const token=res.locals.identity.token;const raw=req.query.page??'1';
   if(typeof raw!=='string'||!/^[1-9]\d*$/.test(raw)||Number(raw)>1000000)throw new ApiError(400,'page tidak valid');
-  const page=Number(raw);await visiblePackage(packageId,token);
-  const data=await supabaseRequest(`/rest/v1/kalibrasi_alat?select=${columns}&paket_id=eq.${packageId}&order=kalibrasi_id.desc&limit=50&offset=${(page-1)*50}`,token);
+  // One RPC (access check + rows): the table read through nested RLS was the slowest call when a package opens.
+  const page=Number(raw);
+  const data=await supabaseRequest('/rest/v1/rpc/baca_kalibrasi_alat_r28',token,{method:'POST',body:JSON.stringify({p_paket_id:packageId,p_page:page})});
   res.json({data,page,page_size:50});
 });
 router.get('/paket/:id/kalibrasi-alat/:kalibrasiId',async(req,res)=>{res.json({data:await calibration(id(req.params.id),id(req.params.kalibrasiId),res.locals.identity.token)});});
@@ -53,7 +54,7 @@ router.post('/paket/:id/kalibrasi-alat/:kalibrasiId/sertifikat',providerOnly,upl
   const parsed=certificateUploadSchema.safeParse(req.body);
   if(!parsed.success){res.status(400).json({error:'Versi kalibrasi tidak valid',details:parsed.error.flatten()});return;}
   const packageId=id(req.params.id);const calibrationId=id(req.params.kalibrasiId);const k=res.locals.calibration as Calibration;
-  if(k.versi!==parsed.data.expected_version)throw new ApiError(409,'Rekod kalibrasi telah berubah. Baca semula');
+  if(k.versi!==parsed.data.expected_version)throw new ApiError(409,'Data kalibrasi telah berubah. Muat ulang');
   const data=await storeAndRegister(req,res.locals.identity.token,packageId,'/rest/v1/rpc/daftar_sertifikat_kalibrasi',{p_kalibrasi_id:calibrationId,p_expected_version:parsed.data.expected_version},BUCKET,`${packageId}/${calibrationId}`);
   res.status(201).json({data});
 });

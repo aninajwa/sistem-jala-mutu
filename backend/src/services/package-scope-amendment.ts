@@ -48,10 +48,10 @@ function parseState(value: unknown, packageId: number): PackageScopeAmendmentSta
         ? item.direview_oleh !== null || item.direview_pada !== null || item.versi_skop_diluluskan !== null
         : item.direview_oleh === null || item.direview_pada === null ||
           (item.status === 'DISETUJUI' ? item.versi_skop_diluluskan === null : item.versi_skop_diluluskan !== null))) {
-    throw new ApiError(502, 'Respons pindaan scope survei tidak lengkap atau tidak konsisten.');
+    throw new ApiError(502, 'Respons perubahan lingkup survei tidak lengkap atau tidak konsisten.');
   }
   const pending = parsed.data.pindaan.filter(item => item.status === 'DIAJUKAN');
-  if (pending.length > 1) throw new ApiError(502, 'Lebih daripada satu pindaan scope masih menunggu keputusan.');
+  if (pending.length > 1) throw new ApiError(502, 'Lebih dari satu perubahan lingkup masih menunggu keputusan.');
   return parsed.data;
 }
 
@@ -89,7 +89,7 @@ export async function submitPackageScopeAmendment(
       latest.expected_scope_version !== parsed.data.expected_scope_version ||
       latest.tambahan_diminta.map(item => item.jenis_survei_id).sort((a, b) => a - b)
         .join(',') !== parsed.data.jenis_survei_ids.join(',')) {
-    throw new ApiError(502, 'Readback permohonan scope tidak sepadan dengan pilihan yang dihantar.');
+    throw new ApiError(502, 'Permohonan lingkup tidak cocok dengan pilihan yang dikirim.');
   }
   return state;
 }
@@ -102,7 +102,7 @@ export async function reviewPackageScopeAmendment(
   request: RpcRequest = supabaseRequest,
 ): Promise<PackageScopeAmendmentState> {
   const parsed = packageScopeAmendmentReviewSchema.safeParse(input);
-  if (!parsed.success) throw new ApiError(400, 'Keputusan pindaan scope tidak valid.');
+  if (!parsed.success) throw new ApiError(400, 'Keputusan perubahan lingkup tidak valid.');
   await request<unknown>('/rest/v1/rpc/review_pindaan_scope_survei', token, {
     method: 'POST',
     body: JSON.stringify({
@@ -119,7 +119,7 @@ export async function reviewPackageScopeAmendment(
       reviewed.versi !== parsed.data.expected_version + 1 ||
       (parsed.data.keputusan === 'DISETUJUI' &&
         state.scope_efektif.version !== reviewed.versi_skop_diluluskan)) {
-    throw new ApiError(502, 'Readback keputusan pindaan scope tidak sepadan dengan rekod server.');
+    throw new ApiError(502, 'Keputusan perubahan lingkup tidak cocok dengan data server.');
   }
   return state;
 }

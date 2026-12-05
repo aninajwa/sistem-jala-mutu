@@ -14,7 +14,7 @@ export const dataSegmenCreateSchema = z.object({
   lon: measurement,
 }).strict().refine(data =>
   Object.entries(data).some(([key, value]) => key !== 'jenis_survei_id' && value !== undefined && value !== null),
-  'Sekurang-kurangnya satu atribut data segmen mesti diisi',
+  'Minimal satu atribut data segmen harus diisi',
 );
 
 export const dataSegmenIdSchema = z.string().regex(/^[1-9]\d*$/).transform(Number)

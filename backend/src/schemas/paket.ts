@@ -18,7 +18,7 @@ export const paketSurveyScopePatchSchema = z.object({
   jenis_survei_ids: surveySelectionSchema,
 }).strict();
 
-const validDate = isoDate('Tarikh mesti sah dan menggunakan YYYY-MM-DD');
+const validDate = isoDate('Tanggal harus valid dan memakai format YYYY-MM-DD');
 
 export const paketPatchSchema = z.object({
   nama_paket: z.string().trim().min(1).max(255).optional(),

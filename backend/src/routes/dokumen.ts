@@ -74,7 +74,7 @@ router.post('/paket/:id/dokumen/:dokumenId/versi', providerDraft, upload, async 
   const token = res.locals.identity.token;
   const docs = await supabaseRequest<DocumentRow[]>(`/rest/v1/dokumen?select=${documentSelect}&paket_id=eq.${id}&dokumen_id=eq.${documentId}&sumber_tipe=eq.PERSIAPAN&status=eq.TERSEDIA&limit=1`, token);
   if (!docs.length) throw new ApiError(404, 'Dokumen tidak ditemukan atau tidak boleh diakses');
-  if (docs[0].versi_aktif !== form.data.expected_version) throw new ApiError(409, 'Versi dokumen telah berubah. Baca senarai dokumen semula');
+  if (docs[0].versi_aktif !== form.data.expected_version) throw new ApiError(409, 'Versi dokumen telah berubah. Muat ulang daftar dokumen');
   const data = await storeAndRegister(req, token, id, '/rest/v1/rpc/tambah_versi_dokumen_persiapan', { p_dokumen_id: documentId, p_expected_version: form.data.expected_version });
   res.status(201).json({ data });
 });

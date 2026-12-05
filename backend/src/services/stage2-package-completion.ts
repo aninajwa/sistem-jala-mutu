@@ -28,7 +28,7 @@ export function calculateStage2PackageCompletion(
   rawTrials: unknown,
 ): Stage2PackageCompletion {
   if (scope.paket_id !== packageId) {
-    throw new ApiError(502, 'Scope rasmi Tahap 2 tidak sepadan dengan paket.');
+    throw new ApiError(502, 'Lingkup resmi Tahap 2 tidak cocok dengan paket.');
   }
   if (!Array.isArray(rawTrials)) {
     throw new ApiError(502, 'Senarai keputusan Uji Coba Tahap 2 tidak sesuai kontrak.');
@@ -36,7 +36,7 @@ export function calculateStage2PackageCompletion(
   const trials = rawTrials.map(row => {
     const parsed = trialSchema.safeParse(row);
     if (!parsed.success || parsed.data.paket_id !== packageId) {
-      throw new ApiError(502, 'Keputusan Uji Coba Tahap 2 tidak lengkap atau tidak sepadan dengan paket.');
+      throw new ApiError(502, 'Keputusan Uji Coba Tahap 2 tidak lengkap atau tidak cocok dengan paket.');
     }
     return parsed.data;
   });
@@ -49,7 +49,7 @@ export function calculateStage2PackageCompletion(
       total_count: null,
       pending_surveys: null,
       reason: 'DECLARED_SCOPE_UNSET',
-      label: 'Belum tersedia · skop survei rasmi belum ditetapkan',
+      label: 'Belum tersedia · lingkup survei resmi belum ditetapkan',
     };
   }
   const declaredSurveys = [...new Map(
@@ -63,7 +63,7 @@ export function calculateStage2PackageCompletion(
       total_count: 0,
       pending_surveys: [],
       reason: 'DECLARED_SCOPE_EMPTY',
-      label: 'Belum tersedia · skop survei rasmi kosong',
+      label: 'Belum tersedia · lingkup survei resmi kosong',
     };
   }
 

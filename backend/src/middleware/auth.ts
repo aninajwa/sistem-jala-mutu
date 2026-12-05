@@ -64,7 +64,7 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
       // Email remains owned and validated by Supabase Auth.
       email: user.email ?? '',
     };
-    if (!Number.isSafeInteger(profile.pengguna_id) || profile.pengguna_id <= 0) throw new ApiError(403, 'Profil pengguna tidak sah');
+    if (!Number.isSafeInteger(profile.pengguna_id) || profile.pengguna_id <= 0) throw new ApiError(403, 'Profil pengguna tidak valid');
     const assignments = Array.isArray(record.penugasan) ? record.penugasan : [];
     const roles = Array.isArray(record.peran) ? record.peran : [];
     if (!assignments.length || !roles.length) throw new ApiError(403, 'Peran belum ditetapkan');
