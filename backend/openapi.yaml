@@ -2909,6 +2909,109 @@ paths:
         "401":
           $ref: '#/components/responses/Unauthorized'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /notifikasi/dibaca:
+    get:
+      operationId: readNotifikasiDibacaR28
+      tags: [notifikasi]
+      summary: "Status baca notifikasi R28 milik pengguna"
+      description: "Route `notifikasi-r28.ts`. Gate `NOTIFIKASI_R28_RPC`. RPC `baca_notifikasi_dibaca_r28`. `data` = objek kunci notifikasi -> waktu dibaca."
+      responses:
+        "200": { description: Berhasil, content: { application/json: { schema: { type: object, properties: { data: { type: object } } } } } }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    post:
+      operationId: markNotifikasiDibacaR28
+      tags: [notifikasi]
+      summary: "Tandai notifikasi R28 dibaca (maks 500 kunci)"
+      description: "Route `notifikasi-r28.ts`. Gate `NOTIFIKASI_R28_RPC`. RPC `tandai_notifikasi_dibaca_r28`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kunci]
+              additionalProperties: false
+              properties:
+                kunci: { type: array, minItems: 1, maxItems: 500, items: { type: string, minLength: 1, maxLength: 300 } }
+      responses:
+        "200": { description: "Berhasil. `data.ditandai` = jumlah baru.", content: { application/json: { schema: { type: object, properties: { data: { type: object } } } } } }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /notifikasi/pengaturan:
+    get:
+      operationId: readPengaturanNotifikasiR28
+      tags: [notifikasi]
+      summary: "Pengaturan notifikasi R28 (semua pengguna login)"
+      description: "Route `notifikasi-r28.ts`. Gate `NOTIFIKASI_R28_RPC`. RPC `baca_pengaturan_notifikasi_r28`. `data` = `{data, revisi, diubah_pada}` atau null."
+      responses:
+        "200": { description: Berhasil, content: { application/json: { schema: { type: object, properties: { data: { type: object, nullable: true } } } } } }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    put:
+      operationId: savePengaturanNotifikasiR28
+      tags: [notifikasi]
+      summary: "Simpan pengaturan notifikasi R28 (hanya Admin, dengan revisi yang dibaca)"
+      description: "Route `notifikasi-r28.ts`. Gate `NOTIFIKASI_R28_RPC`. RPC `simpan_pengaturan_notifikasi_r28`. Revisi basi -> 409."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, revisi]
+              additionalProperties: false
+              properties:
+                data: { type: object }
+                revisi: { type: integer, minimum: 1, nullable: true }
+      responses:
+        "200": { description: "Berhasil. `data.revisi` = revisi baru.", content: { application/json: { schema: { type: object, properties: { data: { type: object } } } } } }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+        "409": { $ref: '#/components/responses/Conflict' }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/ba:
+    get:
+      operationId: readPaketBaR28
+      tags: [survei]
+      summary: "Baca semua Berita Acara R28 paket (draf + versi per kunci BA)"
+      description: "Route `ba-r28.ts`. Gate `BA_R28_RPC`. RPC `baca_ba_r28`. `data` = array `{kunci, data, versi, diubah_pada}`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200": { description: Berhasil, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { type: object } } } } } } }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    put:
+      operationId: savePaketBaR28
+      tags: [survei]
+      summary: "Simpan satu Berita Acara R28 (anggota paket kecuali Admin; versi yang dibaca)"
+      description: "Route `ba-r28.ts`. Gate `BA_R28_RPC`. RPC `simpan_ba_r28`. Kunci diawali `<paket_id>:`. Versi basi -> 409."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kunci, data, versi]
+              additionalProperties: false
+              properties:
+                kunci: { type: string, minLength: 3, maxLength: 300 }
+                data: { type: object }
+                versi: { type: integer, minimum: 1, nullable: true }
+      responses:
+        "200": { description: "Berhasil. `data` = `{kunci, versi}`.", content: { application/json: { schema: { type: object, properties: { data: { type: object } } } } } }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+        "409": { $ref: '#/components/responses/Conflict' }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/lampiran:
     get:
       operationId: getPaketIdLampiran

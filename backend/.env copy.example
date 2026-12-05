@@ -35,6 +35,10 @@ ADMIN_MASTER_READ_RPC=true
 ADMIN_SECURITY_READ_RPC=true
 # Lampiran R28 Tahap 1-6, BA, koreksi di Storage lampiran-r28 (PDF/JPG/PNG 10 MB; migrasi 20261204260000)
 LAMPIRAN_R28_RPC=true
+# Berita Acara R28 di server (draf + versi per kunci BA; migrasi 20261205120000)
+BA_R28_RPC=true
+# Status baca notifikasi per pengguna + pengaturan notifikasi Admin (migrasi 20261205120000)
+NOTIFIKASI_R28_RPC=true
 
 # --- Paket, ruas, konfirmasi Tahap 1 (tiga gate per fitur; semua harus true) ---
 PACKAGE_ROAD_ASSIGNMENT_ENABLED=true

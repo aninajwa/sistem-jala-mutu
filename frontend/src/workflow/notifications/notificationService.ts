@@ -3,6 +3,7 @@ import {currentTasks} from './currentTasks';
 import type {OperationalWorkflowState} from '../model';
 import type {Principal} from '../repository/contracts';
 import {readLocal,localPersistence} from '../repository/localPersistence';
+import {readServerBa,serverBaKeys,serverBaOn} from '../ba/serverBa';
 import {PACKAGE_STORE_KEY,type WorkflowPackageStore} from '../packageStore';
 import type {BaIdentity,BaVersion} from '../ba/documentRepository';
 import {subjectKey,documentIdentityKey,eventId,projectWorkflow,operationalPackage,type Notification,type NotificationConfig,type NotificationStore,type NoticeEvent,type Obligation} from './notificationEvents';
@@ -28,7 +29,8 @@ export function captureWorkflowCommit(before:WorkflowPackageStore|undefined,afte
 }
 import {workflowEvents as workflowEventsSafe} from './notificationRules';
 function saveIfChanged(store:NotificationStore){if(JSON.stringify(readNotificationStore())!==JSON.stringify(store))saveNotificationStore(store);}
-function readDocuments(){const out:{identity:BaIdentity;versions:BaVersion[]}[]=[];for(const key of localPersistence.keys?.()??[]){const identity=parseBaKey(key);if(!identity)continue;const d=readLocal<{versions:BaVersion[]}>(key,{versions:[]});if(!Array.isArray(d?.versions))continue;out.push({identity,versions:d.versions});}return out;}
+/** Logged in: the BA records read from the server so far; demo mode: this browser. */
+function readDocuments(){const out:{identity:BaIdentity;versions:BaVersion[]}[]=[];const server=serverBaOn();for(const key of server?serverBaKeys():localPersistence.keys?.()??[]){const identity=parseBaKey(key);if(!identity)continue;const d=server?readServerBa<BaVersion>(key):readLocal<{versions:BaVersion[]}>(key,{versions:[]});if(!Array.isArray(d?.versions))continue;out.push({identity,versions:d.versions});}return out;}
 export function captureDocumentCommit(identity:BaIdentity,version:BaVersion,previousVersion:number){
  try{const store=readNotificationStore(),packages=sourceStore().packages,s=packages[identity.packageId],cfg=readConfig().config,key=documentIdentityKey(identity!);if(!s||!operationalPackage(s))return;
   if((store.documents[key]??previousVersion)<version.version){addEvents(store,documentEvents(identity,version,s),packages,cfg);store.documents[key]=version.version;saveIfChanged(store);}lastError='';

@@ -1,6 +1,6 @@
 # Status Penyelesaian Jala Mutu
 
-Diperbarui 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905ebbc`) dan dari pemeriksaan baca-saja ke database Supabase Jala-Mutu (`vnvknmwcidberkjwtqjx`). Bagian 7–12 di bawah adalah riwayat per fase.
+Diperbarui 2026-12-05 (bagian 17); peta tahap 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905ebbc`) dan dari pemeriksaan baca-saja ke database Supabase Jala-Mutu (`vnvknmwcidberkjwtqjx`). Bagian 7–12 di bawah adalah riwayat per fase.
 
 ## 1. Peta per tahap
 
@@ -292,3 +292,32 @@ Migrasi yang dipasang (`backend/db-reference/*-applied.sql`):
 Frontend: `CompliancePanels` menampilkan kartu ringkasan, kolom lulus validasi, tren bulanan dan skor Balai. Uji: `npm run typecheck`, `npm run test:domain` 849/849, backend `npm test` 43/43.
 - Perbaikan 2026-12-03: `siklus_verval.jatuh_tempo` kini NOT NULL (migrasi `20261203060000_verval_jatuh_tempo_wajib`; paket 9 dari prototipe TEST/QA memakai `periode_selesai`). Halaman Verval tidak crash lagi bila tanggal kosong (`daysUntil` aman null). Dialog Dirah (Buat Paket) kini scroll di dalam dialog.
 - Jadwal & Pengingat (2026-12-03): migrasi `20261203070000_baca_jadwal_saya` dipasang (baca saja). `GET /jadwal` (gate `SCHEDULE_RPC`) mengirim tanggal verval, termin, koreksi, kalibrasi dan penerimaan akhir dengan tanda `selesai`; kalender Dira menampilkan yang aktif, riwayat lewat centang "kegiatan selesai".
+
+## 17. Persiapan deploy: R28 lampiran, catatan, BA dan notifikasi di server (2026-12-04/05)
+
+UI tetap R28 (Dirah). Yang kini tersimpan di server untuk pengguna login:
+
+| Data R28 | Disimpan di | Gate | Migrasi |
+|---|---|---|---|
+| Lampiran Tahap 1–6, BA, koreksi | Storage privat `lampiran-r28` + tabel `lampiran_r28`, `tautan_lampiran_r28` | `LAMPIRAN_R28_RPC` | `20261204260000` |
+| Catatan Direktorat (Tahap 0–4, 3A, 3B) dan Catatan Pengawasan Lapangan 3A | `catatan_konteks` (+ status baca per penerima) | `CATATAN_KONTEKS_RPC` | `20261204210000`, `20261205090000` |
+| Berita Acara (draf + riwayat versi per kunci BA) | `ba_dokumen_r28` (jsonb, versi optimistis, PT409) | `BA_R28_RPC` | `20261205120000` |
+| Status baca notifikasi per pengguna | `notifikasi_dibaca_r28` | `NOTIFIKASI_R28_RPC` | `20261205120000` |
+| Pengaturan notifikasi (Admin) | `pengaturan_notifikasi_r28` (satu baris, revisi, PT409) | `NOTIFIKASI_R28_RPC` | `20261205120000` |
+
+Perubahan lain:
+- Tahap 6 tidak punya Catatan Direktorat lagi (catatan hanya Tahap 0–4, termasuk 3A/3B). Di 3A/3B semua peran paket melihat semua catatan.
+- Lonceng notifikasi di topbar dengan titik merah; tandai dibaca Tahap 2 ada di tahapnya.
+- Tahap 4 baru terbuka bila semua periode 3B di jadwal selesai diperiksa. Pengguna login mendapat tugas periode di Notifikasi.
+- Jejak Aktivitas dan Riwayat Backup memakai WIB (`audit_trail.waktu` disimpan UTC).
+- Backend mencatat error 500 dengan stack di log; pengguna hanya melihat pesan umum.
+- `/entry` (Entri Survei demo) dialihkan ke `/packages` saat login. Halaman berat dimuat lazy.
+
+Pemeriksaan 2026-12-05: backend `npm test` 357/357 + 43/43; frontend `typecheck`, `test:server` 84/84, `test:domain` 734/734. Browser (data Jala-Mutu): Penyedia menyimpan draf BA paket 3 (`PUT /api/paket/3/ba` 200, baris + audit tercatat), PIC membaca BA itu dari server, Admin menyimpan pengaturan notifikasi (`PUT /api/notifikasi/pengaturan` 200).
+
+Belum:
+- Isi kotak masuk notifikasi (rekaman kejadian) masih dibentuk di browser dari perubahan yang dilihat browser itu; status bacanya kini di server. Tugas dan catatan sudah dari data server.
+- Daftar penerima di Pengaturan Notifikasi Admin belum diisi dari akun server (kosong saat login).
+- Serah terima Tahap 6 lokal, nilai periode Lendutan, dan halaman `/entry` belum tersambung.
+- Leaked Password Protection di Supabase Auth harus dinyalakan dari dashboard.
+- Saat deploy: semua gate di README harus `true`, isi `FRONTEND_ORIGIN` dan `VITE_API_BASE_URL`.

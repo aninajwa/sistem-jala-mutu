@@ -25,7 +25,6 @@ export function stage6MonitorTabsForRole(role: WorkflowRole): Array<{id: Stage6M
   if (role === 'Direktorat / Pusat') return [
     {id:'overview', label:'Ringkasan Pengawasan'},
     {id:'audit', label:'Hasil Audit & Data'},
-    {id:'notes', label:'Catatan Pengawasan'},
     {id:'documents', label:'Dokumen & Tindak Lanjut'},
   ];
   if (role === 'Admin') return [
@@ -38,4 +37,3 @@ export function stage6MonitorTabsForRole(role: WorkflowRole): Array<{id: Stage6M
 }
 
 /** Catatan koordinasi Tahap 6 tidak memberikan kewenangan keputusan Balai. */
-export const canAuthorStage6Note=(role:WorkflowRole)=>role==='Direktorat / Pusat';
