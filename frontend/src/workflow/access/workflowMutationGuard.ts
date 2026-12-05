@@ -1,3 +1,4 @@
+import {sourceResultError} from '../submissionEdit';
 import {auditSampleIntegrity} from '../auditSampleIntegrity';
 import {scopedEvidenceMutationError} from '../ba/scopedEvidence';
 import {clarificationMutation,CLARIFICATION_RESPONSE_ACTION} from '../auditClarification';
@@ -57,8 +58,8 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
  if(role!=='Penyedia Jasa / Ketua Tim'&&(oldStart!==newStart||oldEnd!==newEnd))return 'Jadwal pelaksanaan diisi oleh Penyedia Jasa.';
 
  if(differs(before.baScopedEvidence??[],after.baScopedEvidence??[]))return scopedEvidenceMutationError(before,after);
- // External validation cannot be authored by any interactive QA/QC role.
- if(before.submission.validationStatus!==after.submission.validationStatus && after.submission.validationStatus==='VALID')return 'Status VALID hanya berasal dari sistem sumber; perubahan lokal ditolak.';
+ // Source-system result: only Penyedia, with evidence, after the staged V&V review (no SMD integration).
+ {const sourceError=sourceResultError(before,after);if(sourceError)return sourceError;}
  // Administrative monitoring must never write operational QA/QC, including history.
  if(role==='Admin') {
    const {role:_a,backups:_oldBackups,backupSchedule:_oldSchedule,events:_oldEvents,...oldState}=before;

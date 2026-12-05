@@ -57,7 +57,8 @@ test('a PIC staged review sends the staged form; VALID and LRS cases are refused
   const provider = applyServerSubmission(base(), server);
   const ready = submissionActions(provider, { ...provider, submission: { ...provider.submission, localReadinessConfirmed: true } })!;
   assert.equal(ready[0].data.localReadinessConfirmed, true, 'the server checks Audit Tingkat 1');
-  assert.throws(() => submissionActions(provider, { ...provider, submission: { ...provider.submission, validationStatus: 'VALID' } }), /sistem sumber/);
+  const valid = submissionActions(provider, { ...provider, submission: { ...provider.submission, validationStatus: 'VALID', validationMessage: 'SMD-123 2026-12-05' } })!;
+  assert.equal(valid[0].data.validationStatus, 'VALID', 'the server checks the staged review');
   assert.throws(() => submissionActions(provider, { ...provider, submission: { ...provider.submission, topologyErrors: 2 }, corrections: [{ id: 'K' } as never] }), /koreksi/);
 });
 
@@ -71,4 +72,20 @@ test('a PIC staged form change alone is saved with the stored data unchanged; th
   assert.deepEqual(action.data, server.data);
   assert.deepEqual(action.jawaban, { 'IRI:staged': { q: 'Ya', r: 'Sesuai' } });
   assert.equal(stagedFormActions(applyServerSubmission(base(), server)), null);
+});
+
+test('source-system result: Penyedia records it with evidence, VALID only after every staged review is Sesuai', async () => {
+  const { sourceResultError } = await import('../workflow/submissionEdit');
+  const { INITIAL_WORKFLOW } = await import('../workflow/model');
+  const before = structuredClone(INITIAL_WORKFLOW);
+  before.project.surveyTypes = ['IRI'];
+  before.role = 'Penyedia Jasa / Ketua Tim';
+  const set = (s: typeof before, patch: Partial<typeof before.submission>) => ({ ...s, submission: { ...s.submission, ...patch } });
+  assert.match(sourceResultError(before, set(before, { validationStatus: 'VALID', validationMessage: '' })) ?? '', /bukti/);
+  assert.match(sourceResultError(before, set(before, { validationStatus: 'VALID', validationMessage: 'SMD-123' })) ?? '', /Sesuai/);
+  assert.equal(sourceResultError(before, set(before, { validationStatus: 'Error', validationMessage: 'SMD-123 ditolak' })), undefined);
+  const reviewed = set(before, { stagedReviews: { IRI: { decision: 'Sesuai', note: '', reviewedAt: '2026-12-05' } } });
+  assert.equal(sourceResultError(reviewed, set(reviewed, { validationStatus: 'VALID', validationMessage: 'SMD-123' })), undefined);
+  const pic = { ...reviewed, role: 'PIC Balai / Pengguna Jasa' as const };
+  assert.match(sourceResultError(pic, set(pic, { validationStatus: 'VALID', validationMessage: 'SMD-123' })) ?? '', /Penyedia/);
 });

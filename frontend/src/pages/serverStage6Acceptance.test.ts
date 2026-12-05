@@ -69,13 +69,14 @@ test('the PIC rejects with a reason; final acceptance, T3/T4 and VALID upload ar
   const data = acceptanceActions(prev, rejected)![0].data;
   assert.equal(data.acceptanceDecision, 'Ditolak');
   assert.equal(data.acceptanceRejectionReason, 'kurang');
-  const refused = [
+  // The server refuses these until VALID (Tahap 4) and Audit Tingkat 3 Lulus; the client sends them.
+  const gated = [
     { finalAcceptance: true }, { finalReport: true }, { semesterTwoRevalidation: true },
     { acceptanceDecision: 'Diterima' as const }, { partialReceipts: ['BA penerimaan T3'] },
     { terms: prev.acceptance.terms.map(t => t.id === 'T4' ? { ...t, complete: true } : t) },
     { semesterTwoEvidence: { calibrationDate: '', calibrationReference: '', validationDate: '', validationReference: '', uploadDate: '', uploadValid: true, objectionsClosed: false, finalReportReference: '' } },
   ];
-  for (const patch of refused) {
-    assert.throws(() => acceptanceActions(prev, { ...prev, acceptance: { ...prev.acceptance, ...patch } }), /VALID dan Audit Tingkat 3/);
+  for (const patch of gated) {
+    assert.equal(acceptanceActions(prev, { ...prev, acceptance: { ...prev.acceptance, ...patch } })?.length, 1, JSON.stringify(patch));
   }
 });

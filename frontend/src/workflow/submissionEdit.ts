@@ -82,3 +82,18 @@ export function applySubmissionEdit(s: OperationalWorkflowState, patch: Partial<
     },
   };
 }
+
+/**
+ * Source-system result (VALID / Error). There is no SMD integration (user decision 2026-12-05), so Penyedia records
+ * the upload result with evidence; VALID only after PIC Balai reviewed the staged V&V of every survey as Sesuai.
+ * Same rule as simpan_penyerahan_r28 on the server. Undefined when the change is allowed.
+ */
+export function sourceResultError(before: OperationalWorkflowState, after: OperationalWorkflowState): string | undefined {
+  const next = after.submission;
+  if (before.submission.validationStatus === next.validationStatus || next.validationStatus === 'Draft') return undefined;
+  if (before.role !== 'Penyedia Jasa / Ketua Tim') return 'Hasil sistem sumber dicatat oleh Penyedia.';
+  if ((next.validationMessage ?? '').trim().length < 5) return 'Lengkapi bukti hasil unggah sistem sumber (nomor/tanggal unggah).';
+  if (next.validationStatus === 'VALID' && !after.project.surveyTypes.every(type => before.submission.stagedReviews?.[type]?.decision === 'Sesuai'))
+    return 'Status VALID sistem sumber dicatat setelah PIC Balai menyatakan V&V bertahap Sesuai untuk semua jenis survei.';
+  return undefined;
+}
