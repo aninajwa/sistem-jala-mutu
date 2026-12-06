@@ -1,4 +1,4 @@
-import { evaluateProductionTest, type OperationalWorkflowState, type CorrectionCase } from './model';
+import { evaluateProductionTest, type OperationalWorkflowState, type CorrectionCase, type SurveyType } from './model';
 import { calibrationReviewIsSuitable } from './calibrationReview';
 import { isAdministrativeReminder } from './correctionSourcePolicy';
 
@@ -7,27 +7,33 @@ export function pendingQualityCases(state: OperationalWorkflowState): Correction
   return state.corrections.filter(item => item.status !== 'Ditutup' && !isAdministrativeReminder(item.source));
 }
 
+/** Provider data of one survey: checklist done and at least one valid, calibrated equipment record. */
+function surveyCalibrationDataReady(state: OperationalWorkflowState, type: SurveyType): boolean {
+  return state.calibrationChecklist[type] === true && state.calibrations.some(
+    record =>
+      record.surveyType === type &&
+      record.condition === 'Baik' &&
+      record.qualificationValid === true &&
+      record.trainingVerified === true &&
+      record.dueDate >= state.simulationDate,
+  );
+}
+
 export function calibrationReady(
   state: OperationalWorkflowState,
 ): boolean {
   return (
     state.project.surveyTypes.length > 0 &&
-    state.project.surveyTypes.every(type => {
-      const checklistReady =
-        state.calibrationChecklist[type] === true;
-
-      const equipmentReady = state.calibrations.some(
-        record =>
-          record.surveyType === type &&
-          record.condition === 'Baik' &&
-          record.qualificationValid === true &&
-          record.trainingVerified === true &&
-          record.dueDate >= state.simulationDate,
-      );
-
-      return checklistReady && equipmentReady;
-    })
+    state.project.surveyTypes.every(type => surveyCalibrationDataReady(state, type))
   );
+}
+
+/** Tahap 1 is finished for one survey: provider data ready, the PIC's 4 subjects are current "Sesuai",
+ * and no calibration case is open for it. Its Tahap 2 form may then be filled (submission stays per package). */
+export function surveyCalibrationDone(state: OperationalWorkflowState, type: SurveyType): boolean {
+  return surveyCalibrationDataReady(state, type) && calibrationReviewIsSuitable(state, type) &&
+    !pendingQualityCases(state).some(c => c.calibrationFinding?.surveyType === type ||
+      (c.blockedStage === 'Kalibrasi' && c.surveyType === type));
 }
 
 /** A recorded decision remains in history but must not unlock dependent work

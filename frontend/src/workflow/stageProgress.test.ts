@@ -20,3 +20,11 @@ test('a finished package marks every stage done; an unknown position marks none'
   assert.equal(stageProgress('Selesai', 'Tahap 6'), 'done');
   assert.equal(stageProgress('Tahap belum tersedia', 'Tahap 0'), undefined);
 });
+
+test('Tahap 1 is partial (yellow) while some but not all surveys finished it', () => {
+  assert.equal(stageProgress('Tahap 1', 'Tahap 1', { done: 1, total: 2 }), 'partial');
+  assert.equal(stageProgress('Tahap 1', 'Tahap 1', { done: 0, total: 2 }), undefined);
+  assert.equal(stageProgress('Tahap 1', 'Tahap 1', { done: 1, total: 1 }), undefined);
+  assert.equal(stageProgress('Tahap 2', 'Tahap 1', { done: 1, total: 2 }), 'done');
+  assert.equal(stageProgress('Tahap 1', 'Tahap 2', { done: 1, total: 2 }), undefined);
+});

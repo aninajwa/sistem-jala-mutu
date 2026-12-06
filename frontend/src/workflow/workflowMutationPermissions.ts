@@ -9,6 +9,7 @@ import {correctionMutationError} from './checkpoint09Corrections';
 import type { OperationalWorkflowState } from "./model";
 import { canPerformAction, type WorkflowAction } from "./workflowPermissions";
 import { evaluateStageGate } from "./workflowGate";
+import { surveyCalibrationDone } from "./productionReadiness";
 import {isOnlyCalibrationResponseUpdate,validCalibrationReviewShape,changedSuitableCalibrationSectionIsInvalid} from './calibrationReview';
 const changed = (a: unknown, b: unknown) =>
   JSON.stringify(a) !== JSON.stringify(b);
@@ -83,8 +84,14 @@ export function workflowMutationError(
       }
     }
   }
-  if (changed(before.productionTests, after.productionTests))
+  if (changed(before.productionTests, after.productionTests)) {
     if (!allow("production.edit")) return denied;
+    // Tahap 2 form per survey: only surveys that finished Tahap 1 (cascades from Tahap 0/1 pages stay allowed).
+    if (selection === "/entry:Validasi produksi")
+      for (const type of before.project.surveyTypes)
+        if (changed(before.productionTests[type], after.productionTests[type]) && !surveyCalibrationDone(before, type))
+          return `Tahap 1 ${type} belum selesai.`;
+  }
   if (changed(before.productionApprovalNote,after.productionApprovalNote) &&
       after.productionApproval !== 'Diajukan' && !allow('production.review')) return denied;
   if (changed(before.productionApproval,after.productionApproval) &&

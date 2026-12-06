@@ -24,6 +24,7 @@ import {
 } from "./packageStore";
 
 import { PACKAGE_WORKFLOW_ITEMS, packageMenuLabel } from "./roleNavigation";
+import { surveyCalibrationDone } from "./productionReadiness";
 
 export { packageMenuLabel } from "./roleNavigation";
 
@@ -337,6 +338,10 @@ export function PackageContextHeader({
         selection={selection}
         process={process}
         onNavigate={onNavigate}
+        surveyProgress={{
+          done: state.project.surveyTypes.filter((type) => surveyCalibrationDone(state, type)).length,
+          total: state.project.surveyTypes.length,
+        }}
       />
       <div className="ui09-package-compact">
         <span className="ui09-package-position">
