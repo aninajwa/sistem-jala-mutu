@@ -1,0 +1,79 @@
+[
+  {
+    "id": "BA-01",
+    "kind": "audit",
+    "title": "FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN",
+    "fields": 363,
+    "sha": "cocok",
+    "surveys": "IRI, PCI, Lendutan, Jembatan, Lereng, Drainase, Lalu Lintas, RNI",
+    "docx": "audit-IRI.docx",
+    "server": "107 field tersimpan (PROVIDER) & terbaca role lain, versi 1",
+    "status": "Sesuai"
+  },
+  {
+    "id": "BA-02",
+    "kind": "internal",
+    "title": "FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI INTERNAL PENYEDIA JASA",
+    "fields": 120,
+    "sha": "cocok",
+    "surveys": "IRI, PCI, Lendutan, Jembatan, Lereng, Drainase, Lalu Lintas, RNI",
+    "docx": "internal-IRI.docx",
+    "server": "82 field tersimpan (PROVIDER) & terbaca role lain, versi 1",
+    "status": "Sesuai"
+  },
+  {
+    "id": "BA-03",
+    "kind": "bertahap",
+    "title": "FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI BERTAHAP",
+    "fields": 203,
+    "sha": "cocok",
+    "surveys": "IRI, PCI, Lendutan, Jembatan, Lereng, Drainase, Lalu Lintas, RNI",
+    "docx": "bertahap-IRI.docx",
+    "server": "165 field tersimpan (PIC) & terbaca role lain, versi 1",
+    "status": "Sesuai"
+  },
+  {
+    "id": "BA-04",
+    "kind": "konsistensi",
+    "title": "FORMAT BERITA ACARA KONSISTENSI",
+    "fields": 103,
+    "sha": "cocok",
+    "surveys": "IRI, PCI, Lendutan, Jembatan, Lereng, Drainase, Lalu Lintas, RNI",
+    "docx": "konsistensi-IRI.docx",
+    "server": "103 field tersimpan (PROVIDER) & terbaca role lain, versi 1",
+    "status": "Sesuai"
+  },
+  {
+    "id": "BA-05",
+    "kind": "kalibrasi",
+    "title": "FORMAT BERITA ACARA KALIBRASI DAN VALIDASI",
+    "fields": 80,
+    "sha": "cocok",
+    "surveys": "IRI, PCI, Lendutan, Jembatan, Lereng, Drainase, Lalu Lintas, RNI",
+    "docx": "kalibrasi-IRI.docx",
+    "server": "80 field tersimpan (PROVIDER) & terbaca role lain, versi 1",
+    "status": "Sesuai"
+  },
+  {
+    "id": "BA-06",
+    "kind": "penerimaan",
+    "title": "BERITA ACARA PENERIMAAN DATA",
+    "fields": 429,
+    "sha": "cocok",
+    "surveys": "IRI, PCI, Lendutan, Jembatan, Lereng, Drainase, Lalu Lintas, RNI, Survei Pendahuluan",
+    "docx": "penerimaan-IRI.docx",
+    "server": "49 field tersimpan (PIC) & terbaca role lain, versi 1",
+    "status": "Sesuai"
+  },
+  {
+    "id": "BA-07",
+    "kind": "duaMingguan",
+    "title": "FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI 2",
+    "fields": 150,
+    "sha": "cocok",
+    "surveys": "IRI, PCI, Lendutan, Jembatan, Lereng, Drainase, Lalu Lintas, RNI",
+    "docx": "duaMingguan-IRI.docx",
+    "server": "112 field tersimpan (PIC) & terbaca role lain, versi 1",
+    "status": "Sesuai"
+  }
+]
