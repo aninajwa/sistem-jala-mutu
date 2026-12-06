@@ -110,7 +110,11 @@ const STAGE_PART: Record<Exclude<ServerActions['stage'], 'corrections'>, Marker>
 /** The parts a save wrote, for a quick reload between queued saves (the full reload follows the last one). */
 export function savedParts(actions: ServerActions): Marker[] {
   const parts: Marker[] = actions.stage === 'corrections' ? [] : [STAGE_PART[actions.stage]];
-  return actions.corrections ? [...parts, 'serverCorrections'] : parts;
+  if (!actions.corrections) return parts;
+  // Closing a case makes the server reopen Tahap 3B–6 (trigger koreksi_r28_tutup_reset_tahap).
+  const closes = actions.corrections.updates.some(u => u.data.status === 'Ditutup');
+  const reopened: Marker[] = closes ? ['serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance'] : [];
+  return [...new Set<Marker>([...parts, 'serverCorrections', ...reopened])];
 }
 
 /** Null when the commit touches nothing that is wired to the server. */

@@ -150,10 +150,10 @@ export function keepTypedCases(current: OperationalWorkflowState, sent: Correcti
 }
 
 /**
- * Logged-in close (user decision 2026-12-05, option A): the server records only that the case is Ditutup. R28's
- * closure also reopens the source stages (3B period review, Tahap 4 back to Draft, audits and terms re-review);
- * those stay on the server as they are and the source stage's reviewer re-checks them by hand.
- * shortcut: no server-side stage reset on close; add one RPC if R28's "penyerahan dan audit wajib diulang" must be enforced.
+ * Logged-in close: the client saves only that the case is Ditutup. The server then reopens the source stages as R28
+ * does (trigger koreksi_r28_tutup_reset_tahap, 2026-12-06: 3B period review, Tahap 4 back to Draft, audits re-review,
+ * Tahap 6 terms and final acceptance cleared); savedParts reads those stages again.
+ * shortcut: R28's Tahap 0/Tahap 2 resets (Persiapan, Kalibrasi, Validasi produksi cases) are not done on the server.
  */
 export function closeServerCase(state: OperationalWorkflowState, caseId: string): OperationalWorkflowState {
   return { ...state, corrections: state.corrections.map(c => c.id === caseId ? { ...c, status: 'Ditutup' as const } : c) };
