@@ -17,7 +17,9 @@ const dump = process.argv[2];
 if (!dump) throw new Error('Beri path dump checklist.');
 const OUT = path.resolve('..', 'docs', 'bukti', 'form-dinamis');
 fs.mkdirSync(OUT, { recursive: true });
-const PAKET = process.env.JM_FORM_PAKET ?? '14';
+// Needs a package whose scope has all 8 survey types (none since 2026-12-06); production types outside the scope are refused.
+const PAKET = process.env.JM_FORM_PAKET;
+if (!PAKET && process.env.JM_FORM_SERVER !== '0') throw new Error('Set JM_FORM_PAKET (paket 8 jenis survei) atau JM_FORM_SERVER=0.');
 // Keys accepted by app_private.simpan_produksi_r28 (copied 2026-12-06); a form key outside it would be refused on save.
 const SERVER_PRODUCTION_KEYS = new Set(['trialKm','sections','sectionLengthKm','repeats','speedTrials40','speedTrials50','speedTrialsAbove60',
   'coefficientA','coefficientB','rSquared','coefficientVariation','f1Before','f1After','meanAveragePrecision','segmentsWithinFive',
