@@ -4,9 +4,8 @@ import {stagedDecisionProjection} from '../ba/stagedDecisionProjection';
 import { evaluateSubmissionReadiness } from '../submissionReadiness';
 import {DocumentAttachments} from '../DocumentAttachments';
 import {Stage3BSourceEvidenceIndex} from '../Stage3BSourceEvidenceIndex';
-import {sourceInspectionStatus} from '../repository/sourceChecklistRepository';
 import {RoleWorkSection} from '../RoleWorkSection';
-import {stagedFallbackReviewReady,stagedSurveyReviewMode} from '../stagedReviewPolicy';
+import {stagedReviewDecisionError,stagedReviewReady,stagedSourceStatus,stagedSurveyReviewMode} from '../stagedReviewPolicy';
 import {
   Archive,
   BookOpen,
@@ -96,10 +95,8 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
   const stagedHasSource=(type:(typeof state.project.surveyTypes)[number])=>stagedSurveyReviewMode(type,pciManual)==='source-form';
   const stagedSourceTypes=state.project.surveyTypes.filter(stagedHasSource);
   const prioritizeSurvey=(types:SurveyType[])=>sourceSurvey&&types.includes(sourceSurvey)?[sourceSurvey,...types.filter(type=>type!==sourceSurvey)]:types;
-  const stagedFallbackTypes=prioritizeSurvey(state.project.surveyTypes.filter(type=>!stagedHasSource(type)));
-  const stagedTypeReady=(type:(typeof state.project.surveyTypes)[number])=>stagedHasSource(type)
-    ?sourceInspectionStatus(state.project.id,type,'staged',pciManual,state.project).complete
-    :stagedFallbackReviewReady(state,type);
+  // Option A: a complete source form is only the prerequisite; every survey needs the Balai "Hasil review" Sesuai.
+  const stagedTypeReady=(type:(typeof state.project.surveyTypes)[number])=>stagedReviewReady(state,type);
   const stagedFormsReady=state.project.surveyTypes.length>0&&state.project.surveyTypes.every(stagedTypeReady);
   const updateReq = (key: string, value: boolean) =>
     updateSubmission(
@@ -335,11 +332,20 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
         phase="staged" surveyTypes={stagedSourceTypes} role={state.role} defaultSurvey={sourceSurvey} onSurveyChange={setSourceSurvey}
         editableRoles={["PIC Balai / Pengguna Jasa"]} title="Checklist Verifikasi Data"
       />}
-      {stagedFallbackTypes.map(type=>{
+      {prioritizeSurvey(state.project.surveyTypes).map(type=>{
         const review=state.submission.stagedReviews?.[type]??{decision:'Belum Diperiksa' as const,note:'',reviewedAt:''};
+        // Option A: every survey gets the Balai decision; a source form must be complete first and never decides by itself.
+        const source=stagedSourceStatus(state,type);
+        const blocked=Object.fromEntries((['Sesuai','Temuan'] as const).filter(d=>d!==review.decision).flatMap(d=>{
+          const error=stagedReviewDecisionError(state,type,d,review.note);
+          return error?[[d,source&&!source.complete?'checklist belum lengkap':d==='Temuan'?'isi catatan dulu':source?.concerns.length?`${source.concerns.length} butir perlu diperiksa`:'kesimpulan checklist bukan Sesuai']]:[];
+        }));
         return <Panel key={type} title={`V&V ${type}`} icon={ClipboardCheck}>
+          {source&&<p className="stage4-feedback" data-testid={`stage4-staged-source-${testId(type)}`}>{source.complete
+            ?`Checklist lengkap${source.concerns.length?` · ${source.concerns.length} butir perlu diperiksa`:''}${source.conclusion?` · Kesimpulan isian: ${source.conclusion.raw}`:''}. Kelengkapan bukan kelulusan; tetapkan hasil review setelah memeriksa checklist, hasil teknis dan bukti.`
+            :`Checklist belum lengkap. ${source.reason}`}</p>}
           {isBalaiReview ? <div className="wf-fields">
-            <Field label="Hasil review"><Select id={`stage4-staged-review-${testId(type)}`} value={review.decision} options={['Belum Diperiksa','Sesuai','Temuan']} onChange={decision=>updateSubmission({stagedReviews:{...(state.submission.stagedReviews??{}),[type]:{...review,decision:decision as 'Belum Diperiksa'|'Sesuai'|'Temuan',reviewedAt:decision==='Belum Diperiksa'?'':state.simulationDate}}},`Review V&V bertahap ${type}`)}/></Field>
+            <Field label="Hasil review"><Select id={`stage4-staged-review-${testId(type)}`} value={review.decision} options={['Belum Diperiksa','Sesuai','Temuan']} disabledOptions={blocked} onChange={decision=>updateSubmission({stagedReviews:{...(state.submission.stagedReviews??{}),[type]:{...review,decision:decision as 'Belum Diperiksa'|'Sesuai'|'Temuan',reviewedAt:decision==='Belum Diperiksa'?'':state.simulationDate}}},`Review V&V bertahap ${type}`)}/></Field>
             <Field label="Catatan review" full><textarea rows={2} value={review.note} onChange={e=>updateSubmission({stagedReviews:{...(state.submission.stagedReviews??{}),[type]:{...review,note:e.target.value}}},`Catatan V&V bertahap ${type}`)} placeholder="Isi catatan bila ada temuan atau klarifikasi"/></Field>
           </div> : <div className="stage4-summary-row"><span>{review.note||type}</span><Badge tone={review.decision==='Sesuai'?'good':review.decision==='Temuan'?'bad':'warn'}>{review.decision}</Badge></div>}
         </Panel>;
@@ -355,7 +361,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
         const projected=hasSource?stagedDecisionProjection(state,type):undefined;
         return <div className="stage4-summary-row" key={type}>
           <span>{type}<small>{hasSource ? (projected?.detail||"Formulir pemeriksaan sumber") : "Pemeriksaan Balai tercatat"}</small></span>
-          <Badge tone={hasSource?(projected?.status==='Sesuai'?'good':'warn'):complete?'good':'warn'}>{hasSource ? (projected&&projected.status!=='Belum diputuskan'?projected.status:complete?'Formulir lengkap · belum diputuskan':'Belum lengkap') : (fallbackDecision ?? 'Belum diperiksa')}</Badge>
+          <Badge tone={complete?'good':fallbackDecision==='Temuan'?'bad':'warn'}>{fallbackDecision&&fallbackDecision!=='Belum Diperiksa'?fallbackDecision:hasSource?(stagedSourceStatus(state,type)?.complete?'Formulir lengkap · menunggu hasil review':'Belum lengkap'):'Belum diperiksa'}</Badge>
         </div>;
       })}
       {state.project.surveyTypes.length===0&&<p className="stage4-feedback">Belum ada jenis survei pada paket.</p>}
@@ -497,7 +503,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
           {stagedResultsSummary}
           <details className="stage4-prior-evidence" open={sourceDetailsOpen} onToggle={e=>setSourceDetailsOpen(e.currentTarget.open)}><summary>Detail formulir V&V bertahap</summary>
             {stagedSourceTypes.length > 0 && <SourceAlignmentChecklist pciManual={pciManual} projectInfo={state.project} packageId={state.project.id} phase="staged" surveyTypes={stagedSourceTypes} role={state.role} defaultSurvey={sourceSurvey} onSurveyChange={setSourceSurvey} editableRoles={["PIC Balai / Pengguna Jasa"]} title="Hasil pemeriksaan Balai" />}
-            {stagedFallbackTypes.map(type=><div key={type} className="stage4-summary-row"><span>{type}</span><Badge tone={stagedFallbackReviewReady(state,type)?'good':'warn'}>{stagedFallbackReviewReady(state,type)?'Sesuai':'Belum diperiksa'}</Badge></div>)}
+            {state.project.surveyTypes.map(type=><div key={type} className="stage4-summary-row"><span>{type}</span><Badge tone={stagedReviewReady(state,type)?'good':'warn'}>{state.submission.stagedReviews?.[type]?.decision??'Belum Diperiksa'}</Badge></div>)}
           </details>
           <details className="stage4-prior-evidence"><summary>Kesiapan paket dan hasil RNI/LRS</summary>
             <Panel title="Kesiapan Paket" icon={ShieldCheck}>{summary('Kesiapan',readinessItems)}{summary('Audit',auditGateItems)}</Panel>

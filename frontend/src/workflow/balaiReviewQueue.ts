@@ -3,9 +3,8 @@ import {evaluateStageGate} from './workflowGate';
 import {finalAcceptanceBlockers} from './acceptanceReadiness';
 import {effectiveProductionApproval} from './productionReadiness';
 import {productionReviewBlockers} from './reviewReadiness';
-import {sourceInspectionStatus} from './repository/sourceChecklistRepository';
 import {periodicBaBlockers} from './periodicDecision';
-import {stagedSurveyReviewMode} from './stagedReviewPolicy';
+import {stagedReviewReady} from './stagedReviewPolicy';
 import {PACKAGE_WORKFLOW_ITEMS} from './roleNavigation';
 import {auditReviewEligibility,auditPackagePrepared} from './auditReviewEligibility';
 
@@ -44,7 +43,7 @@ export function balaiReviewQueue(packages:Record<string,OperationalWorkflowState
    const notes=[cycle.userReviewNote,...Object.entries(cycle.surveyReviews??{}).map(([type,r])=>r?.note?`${type}: ${r.note}`:'')].filter(Boolean).join(' · ');
    add('Tahap 3B',`V&V berkala · periode ${period}`,status,cycle.reviewReason||currentBaBlockers.join(' ')|| (resubmitted?'Perbaikan diajukan; buka tindak lanjut dan pemeriksaan ulang.':open.length?`${open.length} temuan belum ditutup.`:finding?'Ada temuan pemeriksaan.':status==='Selesai/Lulus'?'Keputusan sesuai dan referensi BA tercatat.':cycle.periodCompleted?'Pemeriksaan internal periode selesai; review dan BA Balai diperlukan.':'Menunggu pemeriksaan internal Penyedia.'),notes,{period});
   }
-  const stagedReady=state.project.surveyTypes.length>0&&state.project.surveyTypes.every(type=>stagedSurveyReviewMode(type,state.productionTests.PCI.pciManual!==false)==='generic-review'?state.submission.stagedReviews?.[type]?.decision==='Sesuai':sourceInspectionStatus(state.project.id,type,'staged',state.productionTests.PCI.pciManual!==false,state.project).complete);
+  const stagedReady=state.project.surveyTypes.length>0&&state.project.surveyTypes.every(type=>stagedReviewReady(state,type));
   const stagedFinding=Object.values(state.submission.stagedReviews??{}).some(review=>review?.decision==='Temuan');
   const prepared=!!state.submission.rawFileName.trim()&&!!state.submission.cleanedFileName.trim();
   add('Tahap 4','V&V bertahap sebelum audit',stagedFinding?'Perlu Perbaikan':stagedReady?'Selesai/Lulus':prepared?'Perlu Review':'Menunggu',stagedFinding?'Ada temuan review bertahap yang perlu diperbaiki.':stagedReady?'Pemeriksaan bertahap tercatat; penyerahan tetap mengikuti gerbang RNI/LRS dan Audit Tingkat 1.':prepared?'Data telah disiapkan; pemeriksaan bertahap Balai diperlukan.':'Menunggu data dan bukti penyerahan Penyedia.',Object.entries(state.submission.stagedReviews??{}).map(([type,review])=>`${type}: ${review?.note??''}`).join(' · '));

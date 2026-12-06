@@ -1,12 +1,17 @@
+import { stagedReviewReady } from './stagedReviewPolicy';
 import { submissionInputChanged } from './submissionRevisions';
 import { markAuditsForReview } from './workflowRevisions';
 import type { OperationalWorkflowState, SubmissionState } from './model';
 
 export function applySubmissionEdit(s: OperationalWorkflowState, patch: Partial<SubmissionState>): OperationalWorkflowState {
   if (Object.keys(patch).length===1 && 'stagedReviews' in patch) {
+    // VALID is recorded only after every survey is Sesuai: a review that is no longer Sesuai takes it back (the PIC may set Draft).
+    const stillSesuai = s.project.surveyTypes.every(type => patch.stagedReviews?.[type]?.decision === 'Sesuai');
+    const dropValid = s.submission.validationStatus === 'VALID' && !stillSesuai;
     return {
       ...s,
-      submission: { ...s.submission, ...patch, localReadinessConfirmed: false, reviewHandoverReference: '' },
+      submission: { ...s.submission, ...patch, localReadinessConfirmed: false, reviewHandoverReference: '',
+        ...(dropValid ? { validationStatus: 'Draft' as const, validationMessage: 'Hasil review V&V bertahap berubah; status VALID perlu dicatat ulang.' } : {}) },
       audits: s.audits.map(audit =>
         audit.level > 1 && audit.status !== 'Belum Dimulai'
           ? { ...audit, requiresReview: true, reviewReason: 'V&V bertahap berubah; tinjau ulang audit.' }
@@ -26,8 +31,10 @@ export function applySubmissionEdit(s: OperationalWorkflowState, patch: Partial<
     return {
       ...s,
       submission: { ...s.submission, reviewHandoverReference: newReference, localReadinessConfirmed: false },
+      // An audit already marked for re-review (e.g. after a closed correction case) keeps its reason: rewriting it
+      // would be a Penyedia change to a Balai/Direktorat audit, and the new reference is what that audit is waiting for.
       audits: s.audits.map(audit =>
-        audit.level > 1 && audit.status !== 'Belum Dimulai'
+        audit.level > 1 && audit.status !== 'Belum Dimulai' && !audit.requiresReview
           ? { ...audit, requiresReview: true, reviewReason: 'Referensi penyerahan pemeriksaan berubah; tinjau ulang audit.' }
           : audit,
       ) as OperationalWorkflowState['audits'],
@@ -93,7 +100,7 @@ export function sourceResultError(before: OperationalWorkflowState, after: Opera
   if (before.submission.validationStatus === next.validationStatus || next.validationStatus === 'Draft') return undefined;
   if (before.role !== 'Penyedia Jasa / Ketua Tim') return 'Hasil sistem sumber dicatat oleh Penyedia.';
   if ((next.validationMessage ?? '').trim().length < 5) return 'Lengkapi bukti hasil unggah sistem sumber (nomor/tanggal unggah).';
-  if (next.validationStatus === 'VALID' && !after.project.surveyTypes.every(type => before.submission.stagedReviews?.[type]?.decision === 'Sesuai'))
+  if (next.validationStatus === 'VALID' && !after.project.surveyTypes.every(type => stagedReviewReady(before, type)))
     return 'Status VALID sistem sumber dicatat setelah PIC Balai menyatakan V&V bertahap Sesuai untuk semua jenis survei.';
   return undefined;
 }

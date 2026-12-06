@@ -166,3 +166,17 @@ test('provider schedule is still editable without changing contract identity',()
 });
 
 test('Balai cannot bypass bridge sample integrity on a new approval',()=>{const old=fixture(B);old.project.surveyTypes=['Jembatan'];old.audits[0].status='Lulus';const next=structuredClone(old);next.audits[1].status='Lulus';assert.ok(workflowMutationError(old,next,B));});
+
+test('after a closed audit case the Penyedia may record the handover reference again (audit already marked for re-review)',async()=>{
+ const {applySubmissionEdit}=await import('../submissionEdit');
+ const old=fixture(P);
+ old.submission.reviewHandoverReference='';
+ old.audits[0]={...old.audits[0],status:'Lulus',requiresReview:false};
+ old.audits[1]={...old.audits[1],status:'Ditolak',requiresReview:true,reviewReason:'Tindak lanjut KOR-AUD2 selesai; tinjau ulang data terkait.'};
+ const next=applySubmissionEdit(old,{reviewHandoverReference:'SRH-2'});
+ assert.equal(next.audits[1].reviewReason,old.audits[1].reviewReason,'an audit already marked for re-review keeps its reason');
+ assert.equal(workflowMutationError(old,next,P),undefined);
+ // A decided audit that is not under review is still protected from a Penyedia reference change.
+ const decided=fixture(P);decided.audits[0]={...decided.audits[0],status:'Lulus'};decided.audits[1]={...decided.audits[1],status:'Lulus',requiresReview:false};
+ assert.match(workflowMutationError(decided,applySubmissionEdit(decided,{reviewHandoverReference:'SRH-3'}),P)??'',/tingkat 2/);
+});

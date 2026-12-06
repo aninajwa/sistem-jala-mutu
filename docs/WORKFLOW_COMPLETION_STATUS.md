@@ -338,3 +338,28 @@ Belum:
 - Syarat Semester II R28 (kalibrasi ulang, uji produksi ulang, survei harian Semester II) adalah isian data di Tahap 1/2/3A; tidak diuji lewat UI pada paket 14.
 - ~~`localReadinessConfirmed` Tahap 4 selalu ditolak server~~ (selesai 2026-12-05, migrasi `20261205180000-stage4-kesiapan-lokal`): hanya Penyedia, setelah Audit Tingkat 1 Lulus, file data terisi dan V&V bertahap Sesuai; PIC ditolak 403. "Catat kesiapan lokal" tidak lagi menimpa bukti hasil sistem sumber bila status sudah VALID/Error. Diuji di UI paket 14 (PUT 200, bukti tetap).
 - Keputusan audit Ditolak (membuka kasus koreksi) belum tersambung.
+
+## 19. Opsi A Tahap 4 dan dry run Paket A Tahap 0–6 (2026-12-06)
+
+**Opsi A: Hasil review V&V bertahap untuk setiap jenis survei.** PIC Balai menetapkan "Hasil review" (Belum Diperiksa / Sesuai / Temuan) per jenis survei di Tahap 4 · V&V Bertahap, juga untuk survei yang punya form sumber (Jembatan, IRI, PCI, ...). Kontrak API tetap `stagedReviews`.
+- Form sumber lengkap adalah prasyarat keputusan, bukan kelulusan otomatis. Sesuai juga butuh tidak ada butir bermasalah dan kesimpulan form (bila ada) Sesuai. Temuan butuh catatan (`stagedReviewDecisionError`, `stagedReviewPolicy.ts`).
+- Temuan atau keputusan non-Sesuai mengembalikan VALID ke Draft. Perubahan jawaban form sumber membuka ulang keputusan survei itu ke Belum Diperiksa dan mengosongkan VALID, kesiapan lokal dan referensi serah (`reopenChangedReviews`, `serverStage4Submission.ts`).
+- Penyedia tidak melihat kontrolnya dan server menolak PUT `stagedReviews` dari Penyedia (403).
+- Tes: `stagedSourceReview.test.ts` (8), uji server nyata `scripts/uji/uji-tahap4-hasil-review.ts` (8/8).
+
+**Perbaikan dari dry run Paket A:**
+- Migrasi `20261206110000-verval-r28-validasi-akhir-setelah-ba`: PIC boleh mencatat validasi periode akhir (lokasi uji, alat tidak berubah) pada periode yang sudah DITERIMA. Sebelumnya paket macet: BA bisa dicatat tanpa validasi akhir, dan setelah itu validasi akhir tidak bisa diisi lagi, padahal gerbang "Tahap 3 selesai" memintanya.
+- `submissionEdit.ts`: referensi serah baru tidak lagi menulis ulang audit yang sudah ditandai tinjau ulang. Sebelumnya, setelah kasus audit ditutup, Penyedia tidak bisa mencatat referensi serah ("Audit tingkat 2 bukan kewenangan Penyedia"), sedangkan server meminta referensi itu untuk Audit 2. Tes di `workflowMutationGuard.test.ts`.
+
+**Bukti dry run Paket A (paket 33):** Tahap 3B validasi akhir tersimpan (versi 45), VALID, Audit 1 Lulus, Audit 2 Ditolak → kasus 2 (usulan dikembalikan, direvisi, disetujui, dilaksanakan, Lulus, ditutup) → Audit 1/2/3 Lulus, Tahap 6 Diterima dengan BA `BA-SIM-A/T6/PENERIMAAN/001`, termin T1–T4 selesai. Menu dampak 18/18 untuk Penyedia, PIC dan Direktorat. Tes: frontend `typecheck`, `test:domain` 747, `test:server` 111, `test:guard` 68, build; backend 361 + 43. Urutan skrip: `docs/demo/URUTAN-SKRIP-DEMO.md`.
+
+**Gap yang tetap terbuka (didokumentasikan, tidak diklaim selesai):**
+- **BA V&V Bertahap:** bukti per kegiatan (`baScopedEvidence`, tab BA "Simpan bukti") belum tersambung ke server dan ditolak sebagai "belum tersambung". Bukti itu hanya mengisi dokumen BA, bukan gerbang tahap. Template BA V&V Bertahap punya 124 isian; alur BA penuh belum ada.
+- **VALID manual:** status VALID dicatat Penyedia dengan bukti teks sebagai mekanisme sementara. Bukan hasil integrasi SMD/LRS. Server mewajibkan peran Penyedia, bukti ≥5 karakter dan review V&V bertahap Sesuai untuk semua survei.
+- **Kelengkapan form sumber untuk keputusan review** hanya diperiksa di frontend; server percaya browser PIC (`shortcut:` di `serverStage4Submission.ts`).
+- Gerbang Audit 2: frontend menerima "referensi serah atau VALID", server hanya referensi serah.
+- UI 3B menampilkan centang review sebagai tercentang meski server menolak (409).
+- Dua lampiran ganda Tahap 4 di Paket A ("Lepaskan" tidak menghapusnya).
+- Nama ruas master id 2 "TEST-QA-P3-RUAS-001 SIMULASI TEST/QA PAKET #3" dipakai Paket A dan B (dibiarkan; master dipakai paket lain).
+- `paket_kontrak.status` tetap `DRAFT` setelah penerimaan akhir (sudah tercatat di bagian 18).
+- Satu kali `22P02` dari `simpan_penerimaan_r28` saat centang beruntun di Tahap 6; tidak terulang, akar belum ditemukan.

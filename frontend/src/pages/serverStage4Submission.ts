@@ -91,7 +91,23 @@ export function stagedFormActions(state: OperationalWorkflowState): SubmissionAc
   if (same(sorted(jawaban), sorted(meta.answers))) return null;
   const plain = JSON.parse(JSON.stringify(state.submission)) as Record<string, unknown>;
   const data = Object.fromEntries(meta.fields.filter(name => name in plain).map(name => [name, plain[name]])) as Partial<SubmissionState>;
-  return [{ expected_version: meta.version, data, jawaban }];
+  return [{ expected_version: meta.version, data: reopenChangedReviews(state, data, meta.answers, jawaban), jawaban }];
+}
+
+/**
+ * Option A: a Balai decision rests on the staged form it was made on. When that form changes, the decision of that survey
+ * goes back to "Belum Diperiksa", and what depended on it (VALID, local readiness, handover reference) is taken back,
+ * in the same save. These are the resets the server lets the PIC make.
+ * shortcut: the server does not check this pairing itself; it trusts the PIC browser (an authorised role).
+ */
+function reopenChangedReviews(state: OperationalWorkflowState, data: Partial<SubmissionState>, stored: Answers, jawaban: Answers): Partial<SubmissionState> {
+  const reviews = { ...(data.stagedReviews ?? {}) };
+  const reopened = state.project.surveyTypes.filter(type => reviews[type] && reviews[type]!.decision !== 'Belum Diperiksa'
+    && !same(sorted({ x: stored[`${type}:staged`] ?? {} }), sorted({ x: jawaban[`${type}:staged`] ?? {} })));
+  if (!reopened.length) return data;
+  for (const type of reopened) reviews[type] = { ...reviews[type]!, decision: 'Belum Diperiksa', reviewedAt: '' };
+  return { ...data, stagedReviews: reviews, localReadinessConfirmed: false, reviewHandoverReference: '',
+    ...(data.validationStatus === 'VALID' ? { validationStatus: 'Draft' as const, validationMessage: 'Checklist V&V bertahap berubah; hasil review dan status VALID perlu dicatat ulang.' } : {}) };
 }
 
 const browserRequest: ApiRequest = (path, init) => apiRequest(path, init);

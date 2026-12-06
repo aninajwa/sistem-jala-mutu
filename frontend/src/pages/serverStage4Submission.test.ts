@@ -63,14 +63,15 @@ test('a PIC staged review sends the staged form; VALID, readiness and LRS cases 
   assert.ok(submissionActions(provider, { ...provider, submission: { ...provider.submission, topologyErrors: 2 }, corrections: [{ id: 'K' } as never] }));
 });
 
-test('a PIC staged form change alone is saved with the stored data unchanged; the provider never sends it', () => {
+test('a PIC staged form change is saved; the decision of that survey reopens (option A); the provider never sends it', () => {
   memory.clear();
   const pic = applyServerSubmission(base('PIC Balai / Pengguna Jasa'), server);
   assert.equal(stagedFormActions(pic), null, 'nothing changed');
   writeLocal(stagedKey, { q: 'Ya', r: 'Sesuai' });
   const [action] = stagedFormActions(pic)!;
   assert.equal(action.expected_version, 3);
-  assert.deepEqual(action.data, server.data);
+  assert.deepEqual(action.data, { ...server.data, stagedReviews: { IRI: { decision: 'Belum Diperiksa', note: 'ok', reviewedAt: '' } },
+    localReadinessConfirmed: false, reviewHandoverReference: '' }, 'a decision rests on the form it was made on');
   assert.deepEqual(action.jawaban, { 'IRI:staged': { q: 'Ya', r: 'Sesuai' } });
   assert.equal(stagedFormActions(applyServerSubmission(base(), server)), null);
 });
@@ -85,6 +86,10 @@ test('source-system result: Penyedia records it with evidence, VALID only after 
   assert.match(sourceResultError(before, set(before, { validationStatus: 'VALID', validationMessage: '' })) ?? '', /bukti/);
   assert.match(sourceResultError(before, set(before, { validationStatus: 'VALID', validationMessage: 'SMD-123' })) ?? '', /Sesuai/);
   assert.equal(sourceResultError(before, set(before, { validationStatus: 'Error', validationMessage: 'SMD-123 ditolak' })), undefined);
+  // Option A: the review counts only while its source form is complete (scripts/fillSourceForm fills it).
+  const { fillSourceForm } = await import('../../scripts/fillSourceForm');
+  const irDoc = sourceDocument('IRI', 'staged')!;
+  writeLocal(sourceDocumentKey(before.project.id, irDoc.id), fillSourceForm(irDoc, before.project));
   const reviewed = set(before, { stagedReviews: { IRI: { decision: 'Sesuai', note: '', reviewedAt: '2026-12-05' } } });
   assert.equal(sourceResultError(reviewed, set(reviewed, { validationStatus: 'VALID', validationMessage: 'SMD-123' })), undefined);
   const pic = { ...reviewed, role: 'PIC Balai / Pengguna Jasa' as const };
