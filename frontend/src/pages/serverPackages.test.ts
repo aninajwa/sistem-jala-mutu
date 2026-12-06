@@ -63,3 +63,10 @@ test('server principal sees exactly the packages the server returned', () => {
   assert.deepEqual(principal.packageIds, ['3', '12']);
   assert.equal(principal.source, 'server');
 });
+
+test('today follows the server date (WIB), not the browser clock', async () => {
+  const { localToday } = await import('./serverPackages');
+  // 00:30 on 6 Dec in UTC+8 is still 5 Dec 23:30 in Jakarta: the server would refuse 6 Dec as "in the future".
+  assert.equal(localToday(new Date('2026-12-05T16:30:00Z')), '2026-12-05');
+  assert.equal(localToday(new Date('2026-12-05T17:30:00Z')), '2026-12-06');
+});

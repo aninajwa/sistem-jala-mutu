@@ -14,9 +14,9 @@ export type ServerPackageRow = {
 export type ServerBalai = { balai_id: number; nama: string };
 export type ServerStageRow = { paket_id: number; tahap: string; keterangan: string; koreksi_terbuka?: number };
 
-/** Today as YYYY-MM-DD in the user's local time. */
+/** Today as the server sees it (WIB): a browser in WITA/WIT or abroad must not pick a date the server calls the future. */
 export const localToday = (now = new Date()) =>
-  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
 export const STAGE_UNAVAILABLE = 'Tahap belum tersedia';
 

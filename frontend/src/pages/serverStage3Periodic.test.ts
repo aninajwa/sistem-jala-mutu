@@ -10,7 +10,7 @@ const { blankPackageState } = await import('../workflow/packageStore');
 const { switchWorkflowCyclePeriod } = await import('../workflow/cyclePeriodTransition');
 const { sourceDocument, sourceDocumentKey } = await import('../workflow/sourceDocumentModel');
 const { readLocal, writeLocal } = await import('../workflow/repository/localPersistence');
-const { applyServerVerval, blankCycle, vervalActions } = await import('./serverStage3Periodic');
+const { applyServerVerval, blankCycle, vervalActions, vervalFormActions } = await import('./serverStage3Periodic');
 type ServerVerval = import('./serverStage3Periodic').ServerVerval;
 
 const base = (role: 'Penyedia Jasa / Ketua Tim' | 'PIC Balai / Pengguna Jasa' = 'Penyedia Jasa / Ketua Tim') => {
@@ -87,4 +87,17 @@ test('a submission always sends the scope and the cleared Balai review', () => {
   assert.equal(action.expected_version, 0);
   assert.deepEqual(action.siklus.selectedTypes, ['IRI']);
   assert.equal(action.siklus.userReview, 'Belum Diperiksa');
+});
+
+test('a form-only edit (V&V Internal answers, cycle unchanged) is saved after typing', () => {
+  memory.clear();
+  const prev = applyServerVerval(base(), server());
+  assert.equal(vervalFormActions(prev), null, 'nothing typed: nothing to send');
+  writeLocal(docKey('14::period-2', 'internal'), { i: 'Ya' });
+  const actions = vervalFormActions(prev)!;
+  assert.equal(actions?.length, 1);
+  const [action] = actions;
+  assert.ok(action.kind === 'period');
+  assert.equal(action.periode, 2);
+  assert.deepEqual(action.jawaban['IRI:internal'], { i: 'Ya' });
 });
