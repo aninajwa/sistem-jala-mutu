@@ -21,7 +21,7 @@ export type ServerActions = (
   | { stage: 'calibration'; actions: CalibrationAction[] }
   | { stage: 'calibrationReview'; actions: Stage1ReviewAction[] }
   | { stage: 'production'; actions: Stage2ProductionAction[] }
-  | { stage: 'daily'; actions: DailyAction[] }
+  | { stage: 'daily'; actions: DailyAction[]; hold?: VervalAction[] }
   | { stage: 'verval'; actions: VervalAction[] }
   | { stage: 'submission'; actions: SubmissionAction[] }
   | { stage: 'audit'; actions: AuditAction[] }
@@ -110,6 +110,8 @@ const STAGE_PART: Record<Exclude<ServerActions['stage'], 'corrections'>, Marker>
 /** The parts a save wrote, for a quick reload between queued saves (the full reload follows the last one). */
 export function savedParts(actions: ServerActions): Marker[] {
   const parts: Marker[] = actions.stage === 'corrections' ? [] : [STAGE_PART[actions.stage]];
+  // A daily save makes the server mark Tahap 3B–6 for re-review (trigger harian_r28_tandai_review).
+  if (actions.stage === 'daily') parts.push('serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance');
   if (!actions.corrections) return parts;
   // Closing a case makes the server reopen Tahap 0, 2 and 3B–6 (trigger koreksi_r28_tutup_reset_tahap).
   const closes = actions.corrections.updates.some(u => u.data.status === 'Ditutup');
@@ -127,10 +129,15 @@ export function serverActions(prev: OperationalWorkflowState, next: OperationalW
 }
 
 function stageActions(prev: OperationalWorkflowState, next: OperationalWorkflowState, answers: AnswerStore): ServerActions | null {
-  // A daily record save also marks Tahap 3B/4/5 for re-review in R28 (recordDailyChange); the record is what goes to
-  // the server. shortcut: those review marks stay in this browser only and are gone after a reload.
+  // A daily record save also marks Tahap 3B/4/5/6 for re-review in R28 (recordDailyChange); the record is what goes to
+  // the server and trigger harian_r28_tandai_review sets those marks there.
   const daily = dailyActions(prev, next);
-  if (daily) return { stage: 'daily', actions: daily };
+  if (daily) {
+    // R28 "Tahan data periode" holds records and records the hold on the 3B period in one commit: save both.
+    const holds = next.cycle.heldRecordIds.length > prev.cycle.heldRecordIds.length;
+    const hold = holds ? vervalActions({ ...prev, dailyRecords: next.dailyRecords }, next) : null;
+    return hold ? { stage: 'daily', actions: daily, hold } : { stage: 'daily', actions: daily };
+  }
   const preparation = preparationActions(prev, next);
   if (preparation) return { stage: 'preparation', actions: preparation };
   const calibration = calibrationActions(prev, next);
@@ -167,5 +174,7 @@ function runStageActions(packageId: string, actions: ServerActions, request?: Ap
   if (actions.stage === 'acceptance') return runAcceptanceActions(packageId, actions.actions, request);
   if (actions.stage === 'audit') return runAuditActions(packageId, actions.actions, request);
   if (actions.stage === 'verval') return runVervalActions(packageId, actions.actions, request);
-  return runDailyActions(packageId, actions.actions, request);
+  // The period first: the daily saves bump its version (trigger), so the period's expected version must come first.
+  const hold = actions.hold ? runVervalActions(packageId, actions.hold, request) : Promise.resolve();
+  return hold.then(() => runDailyActions(packageId, actions.actions, request));
 }

@@ -101,3 +101,26 @@ test('a form-only edit (V&V Internal answers, cycle unchanged) is saved after ty
   assert.equal(action.periode, 2);
   assert.deepEqual(action.jawaban['IRI:internal'], { i: 'Ya' });
 });
+
+test('Tahan data saves the 3B period (held records) before the records it holds', async () => {
+  memory.clear();
+  const { serverActions, runServerActions, savedParts } = await import('./serverWorkflow');
+  const record = { ...blankPackageState().dailyRecords[0], id: 'SESI-9', road: 'R1', surveyType: 'IRI' as const, date: '2026-12-16', state: 'Tercatat' as const };
+  const prev = { ...applyServerVerval(base(), server()), dailyRecords: [record], serverRoutes: { R1: 7 }, serverDaily: { versions: { 'SESI-9': 3 } } };
+  const next = {
+    ...prev,
+    cycle: { ...prev.cycle, consistency: 'Tidak Konsisten' as const, heldRecordIds: ['SESI-9'] },
+    dailyRecords: [{ ...record, state: 'Ditahan' as const }],
+  };
+  const actions = serverActions(prev, next);
+  assert.equal(actions?.stage, 'daily');
+  const calls: string[] = [];
+  await runServerActions('14', actions!, (async (path: string, init?: RequestInit) => {
+    calls.push(`${init?.method} ${path} ${init?.body}`); return { data: null };
+  }) as never);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /^PUT \/paket\/14\/tahap3b-r28\/periode\/2 .*"heldRecordIds":\["SESI-9"\]/);
+  assert.match(calls[1], /^PUT \/paket\/14\/tahap3a-r28\/9 .*"state":"Ditahan"/);
+  // The server trigger harian_r28_tandai_review marks 3B/4/5/6 after a daily save: read them again.
+  assert.deepEqual(savedParts(actions!), ['serverDaily', 'serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance']);
+});
