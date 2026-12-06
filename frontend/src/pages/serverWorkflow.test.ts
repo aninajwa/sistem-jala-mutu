@@ -51,10 +51,10 @@ test('a quick reload reads only the saved stage and keeps the other parts', asyn
   assert.equal(state.productionTests.IRI.trialKm, 7);
   assert.deepEqual(savedParts({ stage: 'corrections', actions: [], corrections: { creates: [], updates: [] } }), ['serverCorrections']);
   assert.deepEqual(savedParts({ stage: 'audit', actions: [], corrections: { creates: [], updates: [] } }), ['serverAudit', 'serverCorrections']);
-  // Closing a case makes the server reopen Tahap 3B–6 (trigger koreksi_r28_tutup_reset_tahap): those are read again too.
+  // Closing a case makes the server reopen Tahap 0, 2 and 3B–6 (trigger koreksi_r28_tutup_reset_tahap): those are read again too.
   const closed = { kasus_id: 'K1', expected_version: 3, data: { id: 'K1', status: 'Ditutup' } as never };
   assert.deepEqual(savedParts({ stage: 'corrections', actions: [], corrections: { creates: [], updates: [closed] } }),
-    ['serverCorrections', 'serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance']);
+    ['serverCorrections', 'serverPreparation', 'serverStage2Production', 'serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance']);
 });
 
 test('a read that fails once (database busy) is tried again', async () => {

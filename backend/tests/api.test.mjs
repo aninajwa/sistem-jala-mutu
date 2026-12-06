@@ -2307,6 +2307,12 @@ test('identity is resolved once per token within the cache window', async () => 
   assert.equal(identityRpcCalls.length, before + 1);
 });
 
+test('parallel requests with a new token share one identity lookup', async () => {
+  const results = await Promise.all(Array.from({ length: 8 }, () => request('/me', 'reviewer-parallel-probe')));
+  assert.deepEqual(results.map(r => r.status), Array(8).fill(200));
+  assert.equal(identityRpcCalls.filter(token => token === 'reviewer-parallel-probe').length, 1);
+});
+
 test('rejected identities are never cached', async () => {
   const before = identityRpcCalls.filter(token => token === 'locked').length;
   for (let i = 0; i < 2; i += 1) assert.equal((await request('/me', 'locked')).status, 403);

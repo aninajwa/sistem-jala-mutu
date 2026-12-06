@@ -151,9 +151,10 @@ export function keepTypedCases(current: OperationalWorkflowState, sent: Correcti
 
 /**
  * Logged-in close: the client saves only that the case is Ditutup. The server then reopens the source stages as R28
- * does (trigger koreksi_r28_tutup_reset_tahap, 2026-12-06: 3B period review, Tahap 4 back to Draft, audits re-review,
- * Tahap 6 terms and final acceptance cleared); savedParts reads those stages again.
- * shortcut: R28's Tahap 0/Tahap 2 resets (Persiapan, Kalibrasi, Validasi produksi cases) are not done on the server.
+ * does (trigger koreksi_r28_tutup_reset_tahap, 2026-12-06: Persiapan back to Perlu Revisi, Tahap 2 back to Draft with the
+ * old BA number kept in audit_trail, 3B period review, Tahap 4 back to Draft, audits re-review, Tahap 6 terms and final
+ * acceptance cleared); savedParts reads those stages again.
+ * shortcut: R28's bridgeInspectionPermit reset is not done on the server (the permit is not stored there).
  */
 export function closeServerCase(state: OperationalWorkflowState, caseId: string): OperationalWorkflowState {
   return { ...state, corrections: state.corrections.map(c => c.id === caseId ? { ...c, status: 'Ditutup' as const } : c) };
