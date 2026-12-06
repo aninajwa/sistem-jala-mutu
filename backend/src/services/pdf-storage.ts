@@ -4,12 +4,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { ApiError, supabaseFetch, supabaseRequest } from './supabase';
 const MAX = 10 * 1024 * 1024;
 export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX, files: 1, fields: 2, parts: 3, fieldSize: 2048 }, fileFilter(_req, file, callback) {
-  if (file.mimetype !== 'application/pdf' || !/\.pdf$/i.test(file.originalname)) { callback(new ApiError(400, 'Fail mesti PDF')); return; }
+  if (file.mimetype !== 'application/pdf' || !/\.pdf$/i.test(file.originalname)) { callback(new ApiError(400, 'Berkas harus PDF')); return; }
   callback(null, true);
 } }).single('file');
 export async function storeAndRegister(req: Request, token: string, id: number, rpc: string, fields: Record<string, unknown>, bucket = 'dokumen-persiapan', prefix = String(id)) {
   const file = req.file;
-  if (!file || !file.size) throw new ApiError(400, 'Pilih satu fail PDF');
+  if (!file || !file.size) throw new ApiError(400, 'Pilih satu berkas PDF');
   if (file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-' || !file.buffer.subarray(Math.max(0, file.size - 1024)).includes(Buffer.from('%%EOF'))) throw new ApiError(400, 'Kandungan fail bukan PDF yang dikenali');
   const namaFile = file.originalname.replace(/[\x00-\x1f\x7f/\\]/g, '_');
   if (namaFile.length > 255) throw new ApiError(400, 'Nama fail terlalu panjang');
@@ -40,8 +40,8 @@ export async function readPdfBytes(file: StoredPdf, token: string) {
   const reader = response.body?.getReader();
   if (!reader) throw new ApiError(502, 'Fail tidak boleh dibaca');
   const chunks: Uint8Array[] = []; let length = 0;
-  for (;;) { const { value, done } = await reader.read(); if (done) break; length += value.byteLength; if (length > MAX) { await reader.cancel(); throw new ApiError(502, 'Saiz fail tidak sepadan'); } chunks.push(value); }
+  for (;;) { const { value, done } = await reader.read(); if (done) break; length += value.byteLength; if (length > MAX) { await reader.cancel(); throw new ApiError(502, 'Ukuran berkas tidak cocok'); } chunks.push(value); }
   const bytes = Buffer.concat(chunks);
-  if (bytes.length !== Number(file.ukuran_byte) || createHash('sha256').update(bytes).digest('hex') !== file.hash_file) throw new ApiError(502, 'Integriti fail tidak sepadan');
+  if (bytes.length !== Number(file.ukuran_byte) || createHash('sha256').update(bytes).digest('hex') !== file.hash_file) throw new ApiError(502, 'Integritas berkas tidak cocok');
   return bytes;
 }

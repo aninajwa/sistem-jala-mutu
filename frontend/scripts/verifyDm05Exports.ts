@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {JSDOM} from 'jsdom';
+import {unzipSync,strFromU8} from 'fflate';
+import {BA_TEMPLATES,fieldsFor,fillDocx,type BaSurveyScope} from '../src/workflow/ba/docxEngine';
+const dom=new JSDOM('');
+Object.assign(globalThis,{DOMParser:dom.window.DOMParser,XMLSerializer:dom.window.XMLSerializer});
+const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const out=process.env.TEST_ARTIFACTS||'test-artifacts/dm05-exports';fs.mkdirSync(out,{recursive:true});
+const parse=(bytes:Uint8Array)=>{const d=new DOMParser().parseFromString(strFromU8(bytes),'application/xml');assert.equal(d.getElementsByTagName('parsererror').length,0);return d;};
+const surveys:BaSurveyScope[]=['IRI','PCI','Lendutan','Jembatan','Lereng','Drainase','Lalu Lintas','RNI'];
+const results:string[]=[];
+try{for(const t of BA_TEMPLATES){const bytes=fs.readFileSync(path.join('public','ba-templates',t.filename));assert.equal(createHash('sha256').update(bytes).digest('hex'),t.sha256);const original=unzipSync(bytes);const src=parse(original['word/document.xml']);for(const survey of [...surveys,...(t.id==='penerimaan'?['Survei Pendahuluan' as const]:[])]){const fields=fieldsFor(t,survey), values:Record<string,string>={__year:'2026'};const markers:string[]=[];fields.forEach((f,i)=>{const v=f.choices?f.choices[0]:`UJI${i}X`;values[f.id]=v;if(!f.choices)markers.push(v);});const generated=fillDocx(bytes,t,values,survey);const parts=unzipSync(generated);assert.deepEqual(Object.keys(parts).sort(),Object.keys(original).sort());const doc=parse(parts['word/document.xml']);const body=doc.getElementsByTagNameNS(W,'body')[0],orig=src.getElementsByTagNameNS(W,'body')[0];assert.match(body.children[0].textContent||'',/DRAFT LOKAL/);const range=t.bodyRanges[survey];const expected=Array.from(orig.children).filter((el,i)=>t.id!=='penerimaan'||el.localName==='sectPr'||(i>=range[0]&&i<range[1])).map(el=>el.localName);assert.deepEqual(Array.from(body.children).slice(1).map(el=>el.localName),expected);assert.ok(doc.getElementsByTagNameNS(W,'tblHeader').length<=src.getElementsByTagNameNS(W,'tblHeader').length);let text='';for(const [name,b] of Object.entries(parts)){if(/^word\/(document|header\d+|footer\d+)\.xml$/.test(name)){text+=parse(b).documentElement.textContent||'';}else{assert.deepEqual(b,original[name],`${name}: non-edited part changed`);}}for(const marker of markers)assert.ok(text.includes(marker),`${t.id}/${survey}: missing ${marker}`);const file=`${t.id}-${survey.replaceAll(' ','-')}-UJI-DRAFT.docx`;fs.writeFileSync(path.join(out,file),generated);results.push(`${t.id}/${survey}: PASS (${fields.length} fields)`);console.log(results.at(-1));}}assert.equal(results.length,57);console.log('57/57 combinations passed with real fflate and DOM parser');}finally{fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({completed:results.length===57,results},null,2));dom.window.close();}

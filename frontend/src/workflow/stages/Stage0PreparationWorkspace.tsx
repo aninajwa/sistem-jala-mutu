@@ -1,4 +1,9 @@
+import {Stage0StepForm} from '../Stage0StepForm';
+import '../stage0Workspace.css';
+import { canEditPreparationChecklist } from '../preparationChecklistLock';
+import {BalaiDecisionHistory} from '../BalaiDecisionHistory';
 import {DocumentAttachments} from '../DocumentAttachments';
+import {ServerStage0Documents} from '../ServerStage0Documents';
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
 import {
   Activity,
@@ -22,15 +27,15 @@ import {
   PREPARATION_SOURCE_REVIEWS,
   SurveyType,
 } from "../model";
-import { GateSummary } from "../WorkflowComponents";
 
 import type { WorkflowStageProps } from "./stageSupport";
 import { Badge, Button, Field, Panel, resetAuditLevels } from "./stageSupport";
 import { useWorkflowStage } from "./useWorkflowStage";
 
+import { preparationSubmissionEligibility } from '../preparationSubmissionPolicy';
 export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
   const { selection, state, onUpdate, setNotice, onNavigate } = props;
-  const { commit, setPreparation, setCheck, heading, renderChecklist } =
+  const { commit, setPreparation, setCheck, heading, renderChecklist, goToBA } =
     useWorkflowStage(props);
   const [draft,setDraft]=usePersistedDraft<Record<string,string>>(`jala-ui-draft:${state.project.id}:${state.role}:Stage0PreparationWorkspace`,{});
   const saveText = (key: string, value: string) =>
@@ -39,6 +44,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
   const prep = state.project.preparation;
   const canPrepareInput = state.role === "Penyedia Jasa / Ketua Tim";
   const canReviewPreparation = state.role === "PIC Balai / Pengguna Jasa";
+  const canEditChecklist = canEditPreparationChecklist(state.role, prep.reportApproval);
   const allItems = [
     ...PREPARATION_SOURCE_REVIEWS.map((x) => prep.sourceReviews[x]),
     ...PREPARATION_FIELD_PLAN.map((x) => prep.fieldPlan[x]),
@@ -49,25 +55,28 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
   const approve = (status: ApprovalState) => {
     if (status === "Diajukan" && state.role !== "Penyedia Jasa / Ketua Tim") {
       setNotice(
-        "Peran Penyedia Jasa / Ketua Tim diperlukan untuk mengajukan laporan.",
+        "Peran Penyedia Jasa / Ketua Tim diperlukan untuk mengajukan laporan.", "error",
       );
       return;
     }
     if (status !== "Diajukan" && state.role !== "PIC Balai / Pengguna Jasa") {
       setNotice(
-        "Peran PIC Balai / Pengguna Jasa diperlukan untuk meninjau laporan.",
+        "Peran PIC Balai / Pengguna Jasa diperlukan untuk meninjau laporan.", "error",
       );
       return;
     }
     if (status !== "Diajukan" && prep.reportApproval !== "Diajukan") {
       setNotice(
-        "Ajukan laporan terlebih dahulu sebelum revisi atau persetujuan.",
+        "Ajukan laporan terlebih dahulu sebelum revisi atau persetujuan.", "error",
       );
       return;
     }
-    if (status === "Diajukan" && complete !== allItems.length) {
-      setNotice("Checklist persiapan belum lengkap.");
-      return;
+    if (status === "Diajukan") {
+      const eligibility = preparationSubmissionEligibility(prep.reportApproval, complete, allItems.length);
+      if (!eligibility.allowed) { setNotice(eligibility.reason, "error"); return; }
+    }
+    if (status === 'Perlu Revisi' && !(draft.reviewerNote ?? prep.reviewerNote).trim()) {
+      setNotice('Alasan perbaikan persiapan wajib diisi.', 'error'); return;
     }
     setPreparation(
       (p) => ({
@@ -234,108 +243,76 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
       {heading(
         "Tahap 0 · persiapan",
         "Survei pendahuluan & persiapan QA/QC",
-        "Lengkapi telaah awal, rencana survei, koordinasi, dan dokumen pendahuluan sebelum paket masuk ke kalibrasi dan validasi awal.",
+        "",
       )}
-      <div className="workflow-data-origin">
-        <span className="origin-badge contract">DATA PAKET</span>
-        <div>
-          <strong>Informasi paket kontrak</strong>
-          <span>
-            Identitas, ruas, dan lingkup survei mengikuti data paket. Penyedia
-            tidak mengubah ruang lingkup kontrak dari halaman ini.
-          </span>
-        </div>
+      <div className="stage0-compact-status" role="status">
+        <span><strong>Status</strong> {prep.reportApproval}</span>
+        <span><strong>Persiapan</strong> {complete}/{allItems.length}</span>
+
       </div>
-
-      <GateSummary
-        title="Kesiapan menuju Kalibrasi & Validasi Awal"
-        items={[
-          {
-            label: "Checklist survei pendahuluan lengkap",
-            ready: complete === allItems.length,
-            detail: `${complete}/${allItems.length} item`,
-          },
-          {
-            label: "Review PIC Balai selesai",
-            ready: prep.reportApproval === "Disetujui",
-            detail: prep.reportApproval,
-          },
-        ]}
-      />
-
+      <div id="stage0-role-work" />
+      <button type="button" className="wf-button" onClick={()=>goToBA("penerimaan",0,{survey:"Survei Pendahuluan"})}>BA Penerimaan Survei Pendahuluan</button>
       {state.role === "Penyedia Jasa / Ketua Tim" ? (
         <div className="workflow-role-block provider">
-          <div className="workflow-data-origin">
-            <span className="origin-badge provider">INPUT PENYEDIA</span>
-            <div>
-              <strong>Kelengkapan persiapan</strong>
-              <span>
-                Lengkapi kegiatan dan dokumen yang menjadi tanggung jawab
-                Penyedia sebelum diajukan ke PIC Balai.
-              </span>
-            </div>
-          </div>
 
 
 
-          <div className="wf-grid equal">
-            {renderChecklist(
+
+          {!canEditChecklist && <div className="stage0-status-message" role="status">{prep.reportApproval === 'Diajukan' ? 'Menunggu pemeriksaan Balai.' : 'Persiapan telah disetujui.'}</div>}
+          <Stage0StepForm locked={!canEditChecklist} status={prep.reportApproval} steps={[
+              {id:'source',title:'Telaah data awal',complete:PREPARATION_SOURCE_REVIEWS.filter(item=>!!prep.sourceReviews[item]).length,total:PREPARATION_SOURCE_REVIEWS.length,content:renderChecklist(
               "Telaah data awal",
               BookOpen,
               PREPARATION_SOURCE_REVIEWS,
               prep.sourceReviews,
               (k, v) => setCheck("sourceReviews", k, v),
-              !canPrepareInput,
-            )}
-
-            {renderChecklist(
+              !canEditChecklist,
+              true,
+            )},
+              {id:'plan',title:'Rencana survei lapangan',complete:PREPARATION_FIELD_PLAN.filter(item=>!!prep.fieldPlan[item]).length,total:PREPARATION_FIELD_PLAN.length,content:renderChecklist(
               "Rencana survei lapangan",
               MapPinned,
               PREPARATION_FIELD_PLAN,
               prep.fieldPlan,
               (k, v) => setCheck("fieldPlan", k, v),
-              !canPrepareInput,
-            )}
-
-            {renderChecklist(
+              !canEditChecklist,
+              true,
+            )},
+              {id:'coordination',title:'Koordinasi & uji kesiapan',complete:PREPARATION_COORDINATION.filter(item=>!!prep.coordination[item]).length,total:PREPARATION_COORDINATION.length,content:renderChecklist(
               "Koordinasi & uji kesiapan",
               Activity,
               PREPARATION_COORDINATION,
               prep.coordination,
               (k, v) => setCheck("coordination", k, v),
-              !canPrepareInput,
-            )}
-
-            {renderChecklist(
+              !canEditChecklist,
+              true,
+            )},
+              {id:'documents',title:'Dokumen pendahuluan',complete:PREPARATION_DOCUMENTS.filter(item=>!!prep.documents[item]).length,total:PREPARATION_DOCUMENTS.length,content:renderChecklist(
               "Dokumen pendahuluan",
               FileCheck2,
               PREPARATION_DOCUMENTS,
               prep.documents,
               (k, v) => setCheck("documents", k, v),
-              !canPrepareInput,
+              !canEditChecklist,
+              true,
             )}
-          </div>
+            ]} />
 
-          <DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={canPrepareInput}/>
+          <section id="stage0-attachments" className="stage0-section-anchor"><h3>Dokumen pendukung</h3>
 
+          {state.serverPreparation?<ServerStage0Documents state={state} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} editable={canEditChecklist}/>:<DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={canEditChecklist}/>}
+
+          </section>
+          <div id="stage0-decision" className="stage0-section-anchor" />
           <Panel title="Pengajuan ke PIC Balai" icon={ArrowRight}>
             <div className="workflow-action-copy">
-              <strong>
-                {complete === allItems.length
-                  ? "Persiapan lengkap dan siap diajukan"
-                  : "Persiapan belum lengkap"}
-              </strong>
-              <span>
-                {complete === allItems.length
-                  ? "Setelah diajukan, isian Penyedia menjadi bahan review PIC Balai."
-                  : `Masih ada ${allItems.length - complete} item yang perlu dilengkapi.`}
-              </span>
+              <strong>{complete === allItems.length ? 'Checklist lengkap' : `${allItems.length - complete} butir belum lengkap`}</strong>
             </div>
 
-            {prep.reportApproval === "Perlu Revisi" && prep.reviewerNote && (
+            {prep.reviewerNote && (
               <div className="review-note important">
                 <small>CATATAN PIC BALAI</small>
-                <strong>Perlu perbaikan</strong>
+                <strong>Hasil review: {prep.reportApproval}</strong>
                 <p>{prep.reviewerNote}</p>
               </div>
             )}
@@ -344,147 +321,105 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               <Button
                 id="button-prep-submit"
                 kind="primary"
-                disabled={
-                  complete !== allItems.length ||
-                  prep.reportApproval === "Diajukan"
-                }
+                disabled={!preparationSubmissionEligibility(prep.reportApproval, complete, allItems.length).allowed}
                 onClick={() => approve("Diajukan")}
               >
                 <ArrowRight size={13} />
-                {prep.reportApproval === "Diajukan"
-                  ? "Menunggu Review"
-                  : "Ajukan untuk Review"}
+                {prep.reportApproval === "Disetujui"
+                   ? "Sudah Disetujui Balai"
+                   : prep.reportApproval === "Diajukan"
+                     ? "Menunggu Review"
+                     : "Ajukan untuk Review"}
               </Button>
             </div>
           </Panel>
         </div>
       ) : (
-        <div className="workflow-role-block reviewer">
-          <div className="workflow-data-origin">
-            <span className="origin-badge reviewer">{canReviewPreparation?"REVIEW PIC BALAI":"MONITORING PERSIAPAN"}</span>
-            <div>
-              <strong>Pemeriksaan pengajuan Penyedia</strong>
-              <span>
-                Data dan checklist Penyedia ditampilkan read-only. PIC Balai
-                memberi catatan dan keputusan review.
-              </span>
-            </div>
-          </div>
-
-          <Panel
-            title="Review Persiapan"
-            icon={ClipboardCheck}
-            extra={
-              <Badge
-                tone={
-                  prep.reportApproval === "Disetujui"
-                    ? "good"
-                    : prep.reportApproval === "Perlu Revisi"
-                      ? "bad"
-                      : "warn"
-                }
-              >
-                {prep.reportApproval}
-              </Badge>
-            }
-          >
-            <div className="wf-kpis">
-              <div className="wf-kpi">
-                <div className="wf-kpi-label">Kelengkapan Penyedia</div>
-                <div className="wf-kpi-value">
-                  {complete}/{allItems.length}
+        <div className="workflow-role-block reviewer" data-stage0-view={canReviewPreparation ? 'balai' : state.role === 'Direktorat / Pusat' ? 'direktorat' : 'admin'}>
+          <div id="stage0-decision" className="stage0-section-anchor" />
+          {canReviewPreparation ? (
+            <Panel title="Pemeriksaan persiapan" icon={ClipboardCheck}>
+              {prep.reportApproval !== 'Diajukan' ? (
+                <div className="stage0-status-message" role="status">
+                  {prep.reportApproval === 'Draft' ? 'Belum ada pengajuan Penyedia.' : `Status terakhir: ${prep.reportApproval}.`}
                 </div>
-              </div>
-              <div className="wf-kpi">
-                <div className="wf-kpi-label">Status</div>
-                <div className="wf-kpi-value" style={{ fontSize: 13 }}>
-                  {prep.reportApproval}
+              ) : (
+                <div className="stage0-review-summary">
+                  <strong>Pengajuan siap diperiksa</strong>
+                  <span>{complete}/{allItems.length} butir persiapan tercatat</span>
                 </div>
+              )}
+              {prep.reportApproval === 'Diajukan' && (
+                <Field label="Hasil pemeriksaan" full>
+                  <textarea
+                    data-testid="input-prep-review-note"
+                    value={draft.reviewerNote ?? prep.reviewerNote}
+                    onChange={(e) => saveText('reviewerNote', e.target.value)}
+                    placeholder="Catatan keputusan atau alasan perbaikan"
+                  />
+                </Field>
+              )}
+              {prep.reportApproval !== 'Diajukan' && prep.reviewerNote && (
+                <div className="review-note"><strong>Hasil terakhir</strong><p>{prep.reviewerNote}</p></div>
+              )}
+              <div className="wf-toolbar stage0-review-actions">
+                {prep.reportApproval === 'Diajukan' && (
+                  <Button id="button-prep-save-note" onClick={() => setPreparation(p => ({...p, reviewerNote: draft.reviewerNote ?? p.reviewerNote}), 'Simpan catatan persiapan', state.project.id, 'Catatan tersimpan tanpa mengubah keputusan.')}>Simpan Catatan</Button>
+                )}
+                <Button id="button-prep-revise" kind="danger" disabled={prep.reportApproval !== 'Diajukan'} onClick={() => approve('Perlu Revisi')}>Minta Perbaikan</Button>
+                <Button id="button-prep-approve" disabled={complete !== allItems.length || prep.reportApproval !== 'Diajukan'} onClick={() => approve('Disetujui')}><Check size={13} /> Setujui Persiapan</Button>
               </div>
+            </Panel>
+          ) : state.role === 'Direktorat / Pusat' ? (
+            <section className="stage0-monitor" aria-label="Pemantauan persiapan">
+              <h3>Hasil persiapan</h3>
+              <dl>
+                <div><dt>Paket</dt><dd>{state.project.packageName}</dd></div>
+                <div><dt>Hasil Balai</dt><dd>{prep.reportApproval}</dd></div>
+                <div><dt>Checklist tercatat</dt><dd>{complete}/{allItems.length}</dd></div>
+              </dl>
+              {prep.reviewerNote && <p className="stage0-review-result"><strong>Catatan Balai</strong> {prep.reviewerNote}</p>}
+            </section>
+          ) : (
+            <section className="stage0-monitor" aria-label="Administrasi persiapan">
+              <h3>Administrasi paket</h3>
+              <dl>
+                <div><dt>Paket</dt><dd>{state.project.packageName}</dd></div>
+                <div><dt>Balai</dt><dd>{state.project.balai || 'Belum tercatat'}</dd></div>
+                <div><dt>SPMK</dt><dd>{state.project.spmkDate || 'Belum tercatat'}</dd></div>
+                <div><dt>Status persiapan</dt><dd>{prep.reportApproval}</dd></div>
+              </dl>
+            </section>
+          )}
+          {canReviewPreparation || state.role === 'Direktorat / Pusat' ? (
+            <section id="stage0-attachments" className="stage0-section-anchor">
+              <h3>Bukti persiapan</h3>
+              {state.serverPreparation?<ServerStage0Documents state={state} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} editable={false}/>:<DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={false}/>}
+            </section>
+          ) : null}
+          <details className="stage0-readonly-checklists">
+            <summary>Rincian persiapan ({complete}/{allItems.length})</summary>
+            <div className="stage0-review-groups" aria-label="Rincian isian Penyedia">
+              {([
+                ['Telaah data awal', PREPARATION_SOURCE_REVIEWS, prep.sourceReviews],
+                ['Rencana survei lapangan', PREPARATION_FIELD_PLAN, prep.fieldPlan],
+                ['Koordinasi dan uji kesiapan', PREPARATION_COORDINATION, prep.coordination],
+                ['Dokumen pendahuluan', PREPARATION_DOCUMENTS, prep.documents],
+              ] as const).map(([title, items, answers]) => (
+                <section key={title} className="stage0-review-group">
+                  <details className="stage0-review-group-detail">
+                    <summary><span>{title}</span><span className="stage0-group-count">{items.filter((item) => answers[item]).length}/{items.length} terisi</span></summary>
+                    <ul className="v2-checklist-results stage0-compact-results">
+                      {items.map((item) => <li key={item}><span>{item}</span><strong className={answers[item] ? 'is-complete' : 'is-pending'}>{answers[item] ? 'Terisi' : 'Belum'}</strong></li>)}
+                    </ul>
+                  </details>
+                </section>
+              ))}
             </div>
-
-            {canReviewPreparation?<Field label="Catatan PIC Balai" full>
-              <textarea
-                data-testid="input-prep-review-note"
-                disabled={!canReviewPreparation}
-                value={draft.reviewerNote ?? prep.reviewerNote}
-                onChange={(e) => saveText("reviewerNote", e.target.value)}
-                placeholder="Tuliskan catatan, klarifikasi, atau alasan perbaikan."
-              />
-            </Field>:<p className="stage-readonly-note">Catatan Balai: {prep.reviewerNote||"Belum ada catatan"}. Peran Anda memantau hasil; keputusan dilakukan PIC Balai.</p>}
-
-            {prep.reviewerNote && (
-              <div className="review-note">
-                <small>CATATAN REVIEW</small>
-                <p>{prep.reviewerNote}</p>
-              </div>
-            )}
-
-            {canReviewPreparation&&<div className="wf-toolbar" style={{ marginTop: 12 }}>
-              <Button
-                id="button-prep-revise"
-                kind="danger"
-                disabled={prep.reportApproval !== "Diajukan"}
-                onClick={() => approve("Perlu Revisi")}
-              >
-                Minta Perbaikan
-              </Button>
-
-              <Button
-                id="button-prep-approve"
-                disabled={
-                  complete !== allItems.length ||
-                  prep.reportApproval !== "Diajukan"
-                }
-                onClick={() => approve("Disetujui")}
-              >
-                <Check size={13} />
-                Setujui Persiapan
-              </Button>
-            </div>}
-          </Panel>
-
-          <DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={canPrepareInput}/>
-
-          <div className="wf-grid equal">
-            {renderChecklist(
-              "Telaah data awal",
-              BookOpen,
-              PREPARATION_SOURCE_REVIEWS,
-              prep.sourceReviews,
-              () => {},
-              true,
-            )}
-
-            {renderChecklist(
-              "Rencana survei lapangan",
-              MapPinned,
-              PREPARATION_FIELD_PLAN,
-              prep.fieldPlan,
-              () => {},
-              true,
-            )}
-
-            {renderChecklist(
-              "Koordinasi & uji kesiapan",
-              Activity,
-              PREPARATION_COORDINATION,
-              prep.coordination,
-              () => {},
-              true,
-            )}
-
-            {renderChecklist(
-              "Dokumen pendahuluan",
-              FileCheck2,
-              PREPARATION_DOCUMENTS,
-              prep.documents,
-              () => {},
-              true,
-            )}
-          </div>
+          </details>
         </div>
       )}
+      <BalaiDecisionHistory state={state} stage="Tahap 0"/>
     </>
   );
 }

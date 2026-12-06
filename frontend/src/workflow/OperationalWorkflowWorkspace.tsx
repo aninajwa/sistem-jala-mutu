@@ -1,6 +1,10 @@
-import {StageActionContext} from './StageActionContext';
+import { PACKAGE_WORKFLOW_ITEMS } from "./roleNavigation";
+import { StageScene } from "../design/b/StageScene";
+import "./checkpoint09.css";
+import { StageActionContext } from "./StageActionContext";
 import type { ComponentType } from "react";
 import "./workflow.css";
+import "./stageHeaderHarmony.css";
 import type { WorkflowStageProps } from "./stages/stageSupport";
 import { Stage0PreparationWorkspace } from "./stages/Stage0PreparationWorkspace";
 import { Stage1CalibrationWorkspace } from "./stages/Stage1CalibrationWorkspace";
@@ -45,8 +49,10 @@ function DocumentsWorkspace(props: WorkflowStageProps) {
     props.state.project.surveyStartDate,
     props.state.project.surveyEndDate,
   );
+  if (!props.principal) return <p role="alert">Penugasan tidak tersedia.</p>;
   return (
     <WorkflowDocuments
+      principal={props.principal}
       state={props.state}
       period={activeStage3BPeriod}
       periodRange={stage3bPeriodRange}
@@ -64,8 +70,25 @@ export function OperationalWorkflowWorkspace(
   if (!Screen) return null;
   return (
     <div className="wf" data-testid="operational-workflow-workspace">
-      <StageActionContext state={props.state} selection={props.selection} onNavigate={props.onNavigate}/>
-      <Screen key={`${props.state.project.id}:${props.selection}`} {...props} />
+      <StageActionContext
+        state={props.state}
+        selection={props.selection}
+        onNavigate={props.onNavigate}
+      />
+      <StageScene
+        key={`${props.state.project.id}:${props.selection}`}
+        role={props.state.role}
+        stage={
+          PACKAGE_WORKFLOW_ITEMS.find(
+            (item) => item.selection === props.selection,
+          )?.code
+        }
+      >
+        <Screen
+          key={`${props.state.project.id}:${props.selection}`}
+          {...props}
+        />
+      </StageScene>
     </div>
   );
 }

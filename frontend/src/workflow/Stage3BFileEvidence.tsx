@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import {attachmentPlace} from './repository/serverAttachments';
 
 import {attachmentRepository,downloadLocalFile,type LocalFile as SavedFile} from './repository/attachmentRepository';
 
@@ -18,7 +19,7 @@ export function Stage3BFileEvidence({ packageId, evidenceId, label, editable,onC
     <strong>{label}</strong>
     <input ref={inputRef} type="file" hidden accept={photo?'image/*,.pdf':undefined} disabled={!editable} aria-label={`Unggah ${label}`} onChange={e=>{const f=e.target.files?.[0];if(f)void save(f);e.target.value='';}}/>
     {record?<div><strong style={{color:'#176747'}}>{record.name}</strong><div style={{display:'flex',gap:8,marginTop:6,flexWrap:'wrap'}}><button type="button" onClick={download}>Unduh berkas</button>{editable&&<><button type="button" onClick={()=>inputRef.current?.click()}>Ganti berkas</button><button type="button" onClick={()=>void remove()}>Hapus</button></>}</div></div>:editable?<button type="button" style={{padding:'10px 14px',border:'1px solid #92b6ce',background:'white',borderRadius:6,fontWeight:600,color:'#165b91',cursor:'pointer'}} onClick={()=>inputRef.current?.click()}>↑ {photo?'Unggah foto/gambar':'Unggah dokumen'}</button>:<span>Belum ada bukti</span>}
-    <small style={{color:'#7a6436'}}>Disimpan hanya di browser perangkat ini; belum diunggah ke server.</small>
+    <small style={{color:'#7a6436'}}>{attachmentPlace()==='server'?'Tersimpan di server.':'Disimpan hanya di browser perangkat ini; belum diunggah ke server.'}</small>
     {error&&<small role="alert" style={{color:'#b42318'}}>{error}</small>}
   </div>;
 }
