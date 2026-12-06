@@ -4,7 +4,7 @@
  *  - field count, and per survey type the fields R28 offers (fieldsFor),
  *  - every field filled and rendered with the official template (fillDocx) for every survey type it applies to;
  *    the IRI (or Survei Pendahuluan) file is kept as evidence,
- *  - a draft with every field saved on the backend (paket JM_BA_PAKET, default 14) by the BA's owner role and read back.
+ *  - a draft with every field saved on the backend (paket JM_BA_PAKET, default 31) by the BA's owner role and read back.
  * Writes docs/bukti/ba/.   node --import tsx scripts/uji/ba.ts
  */
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ const { SURVEY_TYPES } = await import('../../src/workflow/model');
 
 const OUT = path.resolve('..', 'docs', 'bukti', 'ba');
 fs.mkdirSync(OUT, { recursive: true });
-const PAKET = process.env.JM_BA_PAKET ?? '14';
+const PAKET = process.env.JM_BA_PAKET ?? '31'; // paket 31 UJI MULTI SURVEI · IRI + PCI
 const ROLE_KEY: Record<string, RoleKey> = { 'Penyedia Jasa / Ketua Tim': 'PROVIDER', 'PIC Balai / Pengguna Jasa': 'PIC', 'Direktorat / Pusat': 'DIREKTORAT' };
 const apis = new Map<RoleKey, Awaited<ReturnType<typeof apiAs>>>();
 const api = async (role: RoleKey) => { if (!apis.has(role)) apis.set(role, await apiAs(role)); return apis.get(role)!; };

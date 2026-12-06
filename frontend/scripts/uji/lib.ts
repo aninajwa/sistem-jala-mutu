@@ -103,8 +103,8 @@ export async function bukaPaket(page: Page, text: string) {
   await page.waitForLoadState('networkidle').catch(() => {});
 }
 
-/** The test package: always paket 13 (UJI ALUR R28) unless JM_UJI_PAKET_ID says otherwise. Never create more. */
-export const PAKET_UJI = process.env.JM_UJI_PAKET_ID ?? '13';
+/** The test package: paket 29 (UJI ALUR 1-6 · IRI) unless JM_UJI_PAKET_ID says otherwise. Koreksi: paket 30; two surveys: paket 31. */
+export const PAKET_UJI = process.env.JM_UJI_PAKET_ID ?? '29'; // paket 29 UJI ALUR 1-6 · IRI (2026-12-06)
 
 /** Open a stage tab of the package and wait for its server data. */
 export async function bukaTahap(page: Page, kode: string, tahap: string) {
