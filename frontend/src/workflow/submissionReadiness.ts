@@ -1,7 +1,6 @@
 import { fieldReadiness } from './flowRules';
 import { evaluateLrsGate, SUBMISSION_DOCUMENTS, type OperationalWorkflowState, type SurveyType } from './model';
-import { sourceInspectionStatus } from './repository/sourceChecklistRepository';
-import { stagedFallbackReviewReady, stagedSurveyReviewMode } from './stagedReviewPolicy';
+import { stagedReviewReady } from './stagedReviewPolicy';
 
 export const systemsByType: Record<SurveyType, string> = {
   IRI: "SMD Jalan",
@@ -24,10 +23,7 @@ export function evaluateSubmissionReadiness(state: OperationalWorkflowState) {
   const { project, submission } = state;
   const requiredTargets = SYSTEM_TARGET_ORDER.filter(system =>
     project.surveyTypes.some(type => systemsByType[type] === system));
-  const stagedReady = project.surveyTypes.length > 0 && project.surveyTypes.every(type =>
-    stagedSurveyReviewMode(type, state.productionTests.PCI.pciManual !== false) === 'source-form'
-      ? sourceInspectionStatus(project.id, type, 'staged', state.productionTests.PCI.pciManual !== false, project).complete
-      : stagedFallbackReviewReady(state, type));
+  const stagedReady = project.surveyTypes.length > 0 && project.surveyTypes.every(type => stagedReviewReady(state, type));
   const internalAudit = state.audits[0];
   const ready = stagedReady && requiredTargets.length > 0 &&
     SUBMISSION_DOCUMENTS.every(item => submission.requiredDocuments[item] === true) &&

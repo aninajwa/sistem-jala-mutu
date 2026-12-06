@@ -1102,13 +1102,11 @@ updateCurrent(
                   id={`button-save-case-evidence-${selectedCase.id}`}
                   kind="primary"
                   onClick={() => {
-                    updateCurrent(
-                      {
-                        proposedValue: draft[`proposed-${selectedCase.id}`] ?? selectedCase.proposedValue,
-                        evidence: draft[`evidence-${selectedCase.id}`] ?? selectedCase.evidence,
-                      },
-                      "Simpan draf rencana tindakan",
-                    );
+                    const proposedValue = draft[`proposed-${selectedCase.id}`] ?? selectedCase.proposedValue;
+                    const evidence = draft[`evidence-${selectedCase.id}`] ?? selectedCase.evidence;
+                    // An unchanged draft has nothing to save: just move on (saving it was refused as an unwired action).
+                    if (proposedValue !== selectedCase.proposedValue || evidence !== selectedCase.evidence)
+                      updateCurrent({ proposedValue, evidence }, "Simpan draf rencana tindakan");
                     setEditingDraft(false);
                     setView("approval");
                   }}

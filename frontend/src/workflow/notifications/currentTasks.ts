@@ -57,9 +57,12 @@ export function currentTasks(packages:Record<string,OperationalWorkflowState>,cf
      if(!status.complete)add(`staged:${survey}`,`Pemeriksaan V&V bertahap · ${survey}`,'Checklist belum lengkap',BALAI,'review',target);
      else {
       const decision=stagedDecisionProjection(s,survey);
-      // BA review is a separate task; a reviewed adverse conclusion is not completion.
-      if(decision&&['Temuan','Diterima dengan catatan','Diterima bersyarat','Ditolak sebagian'].includes(decision.status))
+      // Option A: the Balai "Hasil review" decides the survey; the BA review stays a separate task.
+      const review=s.submission.stagedReviews?.[survey]?.decision;
+      if(review==='Temuan')add(`staged:${survey}`,`Tindak lanjut V&V bertahap · ${survey}`,review,PROVIDER,'lead',target);
+      else if(decision&&['Temuan','Diterima dengan catatan','Diterima bersyarat','Ditolak sebagian'].includes(decision.status))
        add(`staged:${survey}`,`Tindak lanjut V&V bertahap · ${survey}`,decision.status,PROVIDER,'lead',target);
+      else if(review!=='Sesuai')add(`staged:${survey}`,`Tetapkan hasil review V&V bertahap · ${survey}`,'Menunggu hasil review',BALAI,'review',target);
       const identity:BaIdentity={packageId:pkg,kind:'bertahap',period:0,survey,auditLevel:1};
       const key=documentIdentityKey(identity),version=documents.find(d=>documentIdentityKey(d.identity)===key)?.versions.at(-1);
       // No inferred owner: only explicit document assignment. Rejected and submitted

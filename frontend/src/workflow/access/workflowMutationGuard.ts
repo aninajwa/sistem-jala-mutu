@@ -3,7 +3,7 @@ import {auditSampleIntegrity} from '../auditSampleIntegrity';
 import {scopedEvidenceMutationError} from '../ba/scopedEvidence';
 import {clarificationMutation,CLARIFICATION_RESPONSE_ACTION} from '../auditClarification';
 import {applySubmissionEdit} from "../submissionEdit";
-import {stagedSurveyReviewMode} from "../stagedReviewPolicy";
+import {stagedReviewDecisionError} from "../stagedReviewPolicy";
 import {isAuditRejectionCascade} from "./auditRejectionCascade";
 import { submittedPeriodicRecords } from '../periodicRecords';
 import { PERIOD_SUBMISSION_ACTION, submitPeriodicResults } from '../periodicSubmission';
@@ -115,7 +115,7 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
    const changed = keys.filter(type => differs(old[type], next[type]));
    if (changed.length !== 1) return forbidden;
    const type = changed[0], review = next[type], previous = old[type];
-   if (!before.project.surveyTypes.includes(type) || stagedSurveyReviewMode(type, before.productionTests.PCI.pciManual !== false) !== 'generic-review' ||
+   if (!before.project.surveyTypes.includes(type) ||
        !review || !['Belum Diperiksa','Sesuai','Temuan'].includes(review.decision) || typeof review.note !== 'string' ||
        Object.keys(review).some(key => !['decision','note','reviewedAt'].includes(key)) ||
        (review.decision === 'Temuan' && !review.note.trim()) || typeof review.reviewedAt !== 'string') return forbidden;
@@ -123,6 +123,11 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
    const reviewDate = previous?.decision === review.decision ? previous.reviewedAt :
      review.decision === 'Belum Diperiksa' ? '' : before.simulationDate;
    if (review.reviewedAt !== reviewDate) return forbidden;
+   // Option A: same prerequisites for source-form and generic surveys (complete form, no open concern for Sesuai).
+   if (previous?.decision !== review.decision) {
+     const decisionError = stagedReviewDecisionError(before, type, review.decision, review.note);
+     if (decisionError) return decisionError;
+   }
    const expected = applySubmissionEdit(before, {stagedReviews: next});
    return matchesJournaledTransition(before, expected, after, [`Review V&V bertahap ${type}`, `Catatan V&V bertahap ${type}`], before.project.packageName)
      ? undefined : forbidden;
