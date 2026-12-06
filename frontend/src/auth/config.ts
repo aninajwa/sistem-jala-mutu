@@ -11,13 +11,15 @@ export function authConfigurationIssue(url: string | undefined, key: string | un
   return '';
 }
 
-/** API: /api (proxy Vite ke :5000) atau backend lokal port 5000. */
+/** API: /api (proxy Vite ke :5000), backend lokal port 5000, atau backend deploy https di path /api. */
 export function apiConfigurationIssue(value: string | undefined) {
   if (!value || value === '/api') return '';
   let parsed: URL;
-  try { parsed = new URL(value); } catch { return 'API frontend harus menggunakan /api atau backend lokal port 5000.'; }
-  if (parsed.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(parsed.hostname) || parsed.port !== '5000' || parsed.pathname !== '/api' || parsed.username || parsed.password || parsed.search || parsed.hash) {
-    return 'API frontend hanya boleh mengarah ke backend lokal port 5000.';
+  try { parsed = new URL(value); } catch { return 'API frontend harus menggunakan /api, backend lokal port 5000, atau https://<host>/api.'; }
+  const local = parsed.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(parsed.hostname) && parsed.port === '5000';
+  const deployed = parsed.protocol === 'https:';
+  if ((!local && !deployed) || parsed.pathname !== '/api' || parsed.username || parsed.password || parsed.search || parsed.hash) {
+    return 'API frontend hanya boleh mengarah ke backend lokal port 5000 atau https://<host>/api.';
   }
   return '';
 }
