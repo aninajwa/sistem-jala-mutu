@@ -142,7 +142,7 @@ npm run test:auth
 # test:browser, test:journey, test:login, dll. = skrip Playwright (butuh app berjalan)
 ```
 
-Hasil terakhir (2026-11-30): kedua typecheck lulus, test backend 309/309, `test:domain` frontend 304/304, `test:permissions` 9/9. CI (`.github/workflows/ci.yml`) menjalankan semuanya di setiap push dan PR.
+Hasil terakhir (2026-12-06): typecheck frontend lulus, test backend 361/361 + unit 43/43, `test:domain` 734/734, `test:server` 111/111, build lulus. Typecheck backend masih menemukan error tipe `req.params` lama di `stage1-r28.ts`/`stage2-r28.ts` (build tetap jalan). Rincian dan bukti uji nyata: `docs/bukti/uji-akhir.md`, serah terima: `docs/SERAH-TERIMA.md`. CI (`.github/workflows/ci.yml`) menjalankan semuanya di setiap push dan PR.
 
 ## Aturan penting
 

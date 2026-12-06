@@ -178,3 +178,13 @@ function runStageActions(packageId: string, actions: ServerActions, request?: Ap
   const hold = actions.hold ? runVervalActions(packageId, actions.hold, request) : Promise.resolve();
   return hold.then(() => runDailyActions(packageId, actions.actions, request));
 }
+
+/**
+ * Pages that sum up every package in scope (dashboard queue, review lists, cases, analysis, reports, documents,
+ * notifications) need each package's stages, not only the summary of the package list; without them they show
+ * blank stages as missing work. The package pages read only the package on screen.
+ */
+const ALL_PACKAGE_ROUTES = ['/notifications', '/reports', '/compliance', '/verification', '/actions', '/documents'];
+export function readsEveryPackage(location: string) {
+  return location === '/' || ALL_PACKAGE_ROUTES.some(route => location === route || location.startsWith(route + '/') || location.startsWith(route + '?'));
+}

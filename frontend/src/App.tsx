@@ -59,6 +59,7 @@ import type { PageProps } from "./types";
 
 import type { WorkflowRole } from "./workflow/model";
 import { derivePackageStage } from "./workflow/packageStore";
+import { readsEveryPackage } from "./pages/serverWorkflow";
 import { buildRoleNavigation } from "./workflow/roleNavigation";
 import { ROLE_ROUTE_ACCESS, canAccessRoute } from "./workflow/workflowConfig";
 
@@ -128,9 +129,10 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
   // Local notification scheduler reads demo stores; off in server mode.
   useEffect(() => (authenticatedRole ? undefined : startNotificationScheduler()), [authenticatedRole]);
   const [location, setLocation] = useLocation();
-  // Notifikasi lists tasks of every package: read their stages when the page opens.
+  // Pages that sum up every package (dashboard, reviews, cases, analysis, reports, documents, notifications) read
+  // the stages of every package in scope when they open.
   useEffect(() => {
-    if (authenticatedRole && location.startsWith("/notifications")) loadAllServerPackages();
+    if (authenticatedRole && readsEveryPackage(location)) loadAllServerPackages();
   }, [authenticatedRole, location, loadAllServerPackages]);
 
   const [balai, setBalai] = useState("Semua Balai");

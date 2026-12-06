@@ -112,3 +112,9 @@ test('a new Tahap 3A daily record is saved as Tahap 3A, not as Tahap 3B or Tahap
   assert.equal(result?.stage, 'daily');
   assert.equal(result?.actions.length, 1);
 });
+
+test('pages that sum up every package read every package, a package page only its own', async () => {
+  const { readsEveryPackage } = await import('./serverWorkflow');
+  for (const path of ['/', '/notifications', '/reports', '/compliance', '/verification', '/actions', '/documents']) assert.equal(readsEveryPackage(path), true, path);
+  for (const path of ['/packages', '/audit', '/data-master', '/entry']) assert.equal(readsEveryPackage(path), false, path);
+});
