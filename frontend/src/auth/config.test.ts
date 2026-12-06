@@ -16,11 +16,15 @@ test('login accepts only the Jala-Mutu project with a publishable key', () => {
   assert.ok(authConfigurationIssue(JALA_MUTU_SUPABASE_URL, ''));
 });
 
-test('API base accepts same-origin /api or local backend port 5000 only', () => {
+test('API base accepts /api, local backend port 5000, or an https backend at /api', () => {
   assert.equal(apiConfigurationIssue(undefined), '');
   assert.equal(apiConfigurationIssue('/api'), '');
   assert.equal(apiConfigurationIssue('http://127.0.0.1:5000/api'), '');
   assert.equal(apiConfigurationIssue('http://localhost:5000/api'), '');
   assert.ok(apiConfigurationIssue('http://localhost:5001/api'));
-  assert.ok(apiConfigurationIssue('https://api.example.test/api'));
+  assert.equal(apiConfigurationIssue('https://jalamutu-api.onrender.com/api'), '');
+  assert.ok(apiConfigurationIssue('http://jalamutu-api.onrender.com/api'));
+  assert.ok(apiConfigurationIssue('https://jalamutu-api.onrender.com/'));
+  assert.ok(apiConfigurationIssue('https://user:pw@jalamutu-api.onrender.com/api'));
+  assert.ok(apiConfigurationIssue('https://jalamutu-api.onrender.com/api?x=1'));
 });

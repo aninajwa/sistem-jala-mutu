@@ -1,0 +1,64 @@
+# Render Blueprint: backend Express JALA MUTU (paket gratis).
+# Frontend di-deploy ke Vercel (lihat docs/DEPLOY.md).
+# Nilai bertanda sync: false diisi di dashboard Render, jangan ditulis di file ini.
+services:
+  - type: web
+    name: jalamutu-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    branch: integrasi-backend
+    # --include=dev: esbuild ada di devDependencies, sedangkan NODE_ENV=production membuat npm ci melewatinya.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      # Gate fitur (fail-closed: hanya aktif kalau bernilai "true"). Sama dengan backend/.env lokal.
+      - { key: STAGE1_IRI_CHECKLIST_ENABLED, value: "true" }
+      - { key: STAGE1_IRI_PROJECT_DRAFT_ACCEPTED, value: "true" }
+      - { key: STAGE1_IRI_AUTHORIZATION_CONTRACT_INSTALLED, value: "true" }
+      - { key: STAGE1_PIC_CONFIRMATION_ENABLED, value: "true" }
+      - { key: STAGE1_PIC_CONFIRMATION_APPROVED, value: "true" }
+      - { key: STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED, value: "true" }
+      - { key: PACKAGE_ROAD_ASSIGNMENT_ENABLED, value: "true" }
+      - { key: PACKAGE_ROAD_ASSIGNMENT_APPROVED, value: "true" }
+      - { key: PACKAGE_ROAD_ASSIGNMENT_AUTHORIZATION_INSTALLED, value: "true" }
+      - { key: PACKAGE_SCOPE_AMENDMENT_RPCS, value: "true" }
+      - { key: STAGE3B_PRODUCTION_RPCS, value: "true" }
+      - { key: STAGE4_LRS_RPCS, value: "true" }
+      - { key: STAGE4_WORKFLOW_RPCS, value: "true" }
+      - { key: AUDIT_ACCEPTANCE_RPCS, value: "true" }
+      - { key: CORRECTION_PRODUCTION_RPCS, value: "true" }
+      - { key: REVIEW_QUEUE_RPC, value: "true" }
+      - { key: DAILY_EQUIPMENT_CHECK_RPCS, value: "true" }
+      - { key: VOLUME_READ_RPC, value: "true" }
+      - { key: COMPLIANCE_RPC, value: "true" }
+      - { key: SCHEDULE_RPC, value: "true" }
+      - { key: CATATAN_KONTEKS_RPC, value: "true" }
+      - { key: ADMIN_MASTER_READ_RPC, value: "true" }
+      - { key: ADMIN_SECURITY_READ_RPC, value: "true" }
+      - { key: STAGE1_R28_ASSIGNMENT_RPC, value: "true" }
+      - { key: STAGE1_R28_REVIEW_RPC, value: "true" }
+      - { key: STAGE2_R28_PRODUKSI_RPC, value: "true" }
+      - { key: STAGE3A_R28_HARIAN_RPC, value: "true" }
+      - { key: STAGE3B_R28_VERVAL_RPC, value: "true" }
+      - { key: STAGE4_R28_PENYERAHAN_RPC, value: "true" }
+      - { key: STAGE5_R28_AUDIT_RPC, value: "true" }
+      - { key: STAGE6_R28_PENERIMAAN_RPC, value: "true" }
+      - { key: KOREKSI_R28_RPC, value: "true" }
+      - { key: LAMPIRAN_R28_RPC, value: "true" }
+      - { key: BA_R28_RPC, value: "true" }
+      - { key: NOTIFIKASI_R28_RPC, value: "true" }
