@@ -335,7 +335,7 @@ export function Select({
       {!options.includes(value)&&<option value={value} disabled>{options.length?'Nilai tersimpan perlu ditinjau':'Belum ada pilihan tersedia'}</option>}
       {options.map((o) => (
         <option key={o} value={o} disabled={!!disabledOptions[o]}>
-          {o==='' && placeholder ? placeholder : o==='Sinkronisasi sistem sumber'?'Data lokal tersimpan (API belum tersambung)':o==='Input manual fallback'?'Pencatatan manual':o}{disabledOptions[o]?` · ${disabledOptions[o]}`:''}
+          {o==='' && placeholder ? placeholder : o==='Sinkronisasi sistem sumber'?'Data lokal tersimpan':o==='Input manual fallback'?'Pencatatan manual':o}{disabledOptions[o]?` · ${disabledOptions[o]}`:''}
         </option>
       ))}
     </select>

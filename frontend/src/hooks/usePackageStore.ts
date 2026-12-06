@@ -11,6 +11,7 @@ import { caseDraftActions, isCaseDraftEdit, keepTypedCases, loadOpenCorrections,
 import { PREPARATION_CHANGED } from "../pages/serverPreparation";
 import { loadServerWorkflowParts, runServerActions, savedParts, serverActions } from "../pages/serverWorkflow";
 import { runSubmissionActions, stagedFormActions } from "../pages/serverStage4Submission";
+import { runVervalActions, vervalFormActions } from "../pages/serverStage3Periodic";
 import { auditFormActions, runAuditActions } from "../pages/serverStage5Audit";
 import { SOURCE_FORM_CHANGED } from "../workflow/repository/workflowReconciliation";
 
@@ -265,9 +266,11 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
             .finally(finishSave);
           return;
         }
-        if (!staged && !audit) return;
+        let verval: ReturnType<typeof vervalFormActions> = null;
+        if (!staged && !audit && !cases) { try { verval = vervalFormActions(current); } catch { verval = null; } }
+        if (!staged && !audit && !verval) return;
         saving.current = true;
-        (staged ? runSubmissionActions(id, staged) : runAuditActions(id, audit!))
+        (staged ? runSubmissionActions(id, staged) : audit ? runAuditActions(id, audit) : runVervalActions(id, verval!))
           .catch(error => setMutationError("Form checklist tidak tersimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.")))
           .then(() => loadServerWorkflowParts(shown))
           .then(({ state: next }) => setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } })))

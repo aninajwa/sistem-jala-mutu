@@ -4,7 +4,7 @@
  *   $env:JM_HEADLESS='1'; node --import tsx scripts/uji/semua.ts
  */
 import type { Page } from 'playwright';
-import { APP, alerts, bukaPaket, bukaTahap, cek, closeAll, openAs, paketInfo, PAKET_UJI, ringkasan, tugas, type RoleKey } from './lib';
+import { APP, alerts, apiAs, bukaPaket, bukaTahap, cek, closeAll, openAs, paketInfo, PAKET_UJI, ringkasan, tugas, type RoleKey } from './lib';
 
 const { kode: KODE, nama: NAMA } = await paketInfo(PAKET_UJI);
 const T1 = 'Tahap 1 · Kalibrasi & personel';
@@ -55,8 +55,10 @@ async function bukaMenu(page: Page, label: RegExp) {
 console.log(`\n1. Tindakan Perbaikan (Tahap 1, paket ${PAKET_UJI})`);
 await cek('DATA: PIC melihat penugasan alat Tahap 1', async () => { const s = await bukaT1(pic); if (/TIDAK/.test(s)) throw new Error(s); return s; });
 
-// A case from an earlier run is still open: reuse it instead of opening another.
-const kasusAda = await bagian('Dokumen pendukung').getByText(/Tindakan Perbaikan · KOR/).count() > 0;
+// A case from an earlier run is still open: reuse it instead of opening another. A closed case does not count:
+// then "Sesuai" may be saved and no task is due, so a new case is opened.
+const kasusR28 = await (await apiAs('PIC'))<{ data?: { data?: { source?: string; status?: string } }[] }>(`/paket/${PAKET_UJI}/koreksi-r28`);
+const kasusAda = (kasusR28.body?.data ?? []).some(k => k.data?.source === 'Pemeriksaan kalibrasi' && k.data?.status !== 'Ditutup');
 if (kasusAda) console.log('  (kasus Tindakan Perbaikan sudah terbuka dari run sebelumnya: pembuatan kasus dilewati)');
 if (!kasusAda) {
 await cek('BERHASIL: PIC mencatat "Ada ketidaksesuaian" + bukti pada Dokumen pendukung', async () => {
@@ -96,7 +98,9 @@ console.log('\n2. Pemeriksaan Balai Tahap 1');
 await bukaT1(pic);
 for (const subject of SUBJECTS.slice(0, 3)) {
   await cek(`BERHASIL: PIC menyatakan "${subject}" Sesuai`, async () => {
-    await periksa(subject, 'Sesuai', `${subject} sesuai (uji).`);
+    // An earlier run already saved the same review: the app refuses a no-change save, which is right.
+    try { await periksa(subject, 'Sesuai', `${subject} sesuai (uji).`); }
+    catch (e) { if (!/Tidak ada perubahan/.test((e as Error).message)) throw e; return 'sudah Sesuai dari run sebelumnya'; }
     return flat(await bagian(subject).innerText()).slice(0, 50);
   });
 }

@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {createDemoWorkflow} from './demoScenario';
 import {calibrationSourceSignature,calibrationReviewIsSuitable,calibrationReviewBlockedReason,CALIBRATION_REVIEW_SUBJECTS} from './calibrationReview';
-import {calibrationFindingCreationError,pendingCalibrationFinding} from './calibrationCorrectionBridge';
+import {calibrationFindingCreationError,pendingCalibrationFinding,shownCalibrationCase} from './calibrationCorrectionBridge';
 import {correctionMutationError} from './checkpoint09Corrections';
 import {defaultCase} from './correctionDefaults';
 import type {CorrectionCase, CalibrationReviewEntry} from './model';
@@ -15,6 +15,12 @@ function fixture(){
  return {state,item,subject};
 }
 describe('Tautan pemeriksaan kalibrasi → Tindakan Perbaikan',()=>{
+ it('menampilkan kasus yang masih terbuka, bukan kasus lama yang sudah ditutup',()=>{
+  const {state,item,subject}=fixture();
+  const closed={...item,id:'KOR-KAL-LAMA',status:'Ditutup' as const};
+  expect(shownCalibrationCase({...state,corrections:[closed,item]},'IRI',subject)?.id).toBe(item.id);
+  expect(shownCalibrationCase({...state,corrections:[closed]},'IRI',subject)?.id).toBe('KOR-KAL-LAMA');
+ });
  it('hanya Balai bisa membuat kasus dari ketidaksesuaian berbukti dan tidak duplikat',()=>{
   const {state,item,subject}=fixture();
   expect(calibrationFindingCreationError(state,item)).toBeUndefined();

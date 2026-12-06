@@ -80,6 +80,25 @@ export function applyServerVerval(state: OperationalWorkflowState, data: ServerV
   };
 }
 
+/** The period's answers to send: the server's, with this role's own forms taken from this browser. */
+function ownAnswers(state: OperationalWorkflowState, period: number, ownPhases: string[], stored: Answers | undefined): Answers {
+  const jawaban: Answers = { ...stored };
+  for (const type of state.project.surveyTypes) for (const phase of PHASES) {
+    if (!ownPhases.includes(phase)) continue;
+    const form = formKey(state, period, type, phase);
+    if (!form) continue;
+    const values = readLocal<Record<string, string>>(form.key, form.derived ? readLocal(form.derived, {}) : {});
+    if (Object.keys(values).length) jawaban[`${type}:${phase}`] = values; else delete jawaban[`${type}:${phase}`];
+  }
+  return jawaban;
+}
+
+/** Form drafts typed without a commit (e.g. V&V Internal): saved shortly after typing stops; null when nothing differs. */
+export function vervalFormActions(state: OperationalWorkflowState): VervalAction[] | null {
+  if (!state.serverVerval) return null;
+  return vervalActions(state, { ...state, cycle: { ...state.cycle } });
+}
+
 const cyclesOf = (state: OperationalWorkflowState) => ({ ...state.cycleHistory, [String(state.activeCyclePeriod ?? 1)]: state.cycle });
 
 /** R28 Tahap 3B commits as server calls; null when nothing of Tahap 3B changed. */
@@ -103,8 +122,9 @@ export function vervalActions(prev: OperationalWorkflowState, next: OperationalW
   const before = cyclesOf(prev), after = cyclesOf(next), blank = blankCycle(next.project.surveyTypes);
   const ownPhases = prev.role === 'PIC Balai / Pengguna Jasa' ? ['periodic14'] : ['consistency', 'internal'];
   for (const [key, cycle] of Object.entries(after)) {
-    if (same(before[key], cycle)) continue;
     const period = Number(key);
+    // A form-only edit (answers in this browser differ from the server) is sent too, so drafts reach the server.
+    if (same(before[key], cycle) && same(ownAnswers(next, period, ownPhases, meta.answers[period]), meta.answers[period] ?? {})) continue;
     const storedCycle = new Set(meta.fields[period] ?? []);
     const submitting = cycle.periodCompleted && (!before[key]?.periodCompleted || meta.statuses[period] === 'PERLU_PERBAIKAN');
     // Send what the server already holds, what differs from a blank period, and the scope of a submitted period:
@@ -113,14 +133,7 @@ export function vervalActions(prev: OperationalWorkflowState, next: OperationalW
     const siklus = Object.fromEntries(Object.entries(plain).filter(([name, value]) =>
       storedCycle.has(name) || !same(value, blank[name as keyof VervalCycle]) ||
       (cycle.periodCompleted && (name === 'selectedTypes' || name === 'periodCompleted')) || (submitting && name === 'userReview'))) as Partial<VervalCycle>;
-    const jawaban: Answers = { ...meta.answers[period] };
-    for (const type of next.project.surveyTypes) for (const phase of PHASES) {
-      if (!ownPhases.includes(phase)) continue;
-      const form = formKey(next, period, type, phase);
-      if (!form) continue;
-      const values = readLocal<Record<string, string>>(form.key, form.derived ? readLocal(form.derived, {}) : {});
-      if (Object.keys(values).length) jawaban[`${type}:${phase}`] = values; else delete jawaban[`${type}:${phase}`];
-    }
+    const jawaban = ownAnswers(next, period, ownPhases, meta.answers[period]);
     actions.push({ kind: 'period', periode: period, expected_version: meta.versions[period] ?? 0, siklus, jawaban });
   }
   return actions.length ? actions : null;

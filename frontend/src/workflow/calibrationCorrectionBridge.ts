@@ -7,6 +7,10 @@ export function calibrationFindingCases(state: OperationalWorkflowState, type: S
 export function pendingCalibrationFinding(state: OperationalWorkflowState, type: SurveyType, subject: CalibrationReviewSubject): CorrectionCase | undefined {
   return calibrationFindingCases(state, type, subject).find(c => c.status !== 'Ditutup');
 }
+/** The case shown under a review section: the open one, else the oldest closed one. */
+export function shownCalibrationCase(state: OperationalWorkflowState, type: SurveyType, subject: CalibrationReviewSubject): CorrectionCase | undefined {
+  return pendingCalibrationFinding(state, type, subject) ?? calibrationFindingCases(state, type, subject)[0];
+}
 /** Only a Balai-confirmed, current, evidenced mismatch can initiate a formal case. */
 export function calibrationFindingCreationError(state: OperationalWorkflowState, c: CorrectionCase): string | undefined {
   const link=c.calibrationFinding;
