@@ -7,10 +7,13 @@ export function StageNavigator({
   selection,
   process,
   onNavigate,
+  surveyProgress,
 }: {
   selection?: string;
   process: string;
   onNavigate?: (selection: string) => void;
+  /** Surveys that finished Tahap 1 (done) of the package scope (total). */
+  surveyProgress?: { done: number; total: number };
 }) {
   const compact = useCompact(),
     [open, setOpen] = useState(!compact);
@@ -35,15 +38,18 @@ export function StageNavigator({
       </summary>
       <nav className="jm-stage-stepper" aria-label="Tahapan paket">
         {PACKAGE_WORKFLOW_ITEMS.map((item) => {
-          const progress = stageProgress(process, item.code);
-          const label = item.selection.split(":")[1];
+          const progress = stageProgress(process, item.code, surveyProgress);
+          const label =
+            progress === "partial" && surveyProgress
+              ? `${surveyProgress.done}/${surveyProgress.total} survei`
+              : item.selection.split(":")[1];
           return (
             <button
               type="button"
               key={item.code}
               className={progress ? `is-${progress}` : undefined}
               aria-current={item.selection === selection ? "step" : undefined}
-              aria-label={`${item.code} · ${label}${progress === "done" ? " · selesai" : progress === "running" ? " · sedang berjalan" : ""}`}
+              aria-label={`${item.code} · ${label}${progress === "done" ? " · selesai" : progress === "running" ? " · sedang berjalan" : progress === "partial" ? " · sebagian survei selesai" : ""}`}
               title={item.actorHint}
               onClick={() => onNavigate?.(item.selection)}
               data-testid={`stage-nav-${item.code.replace("Tahap ", "")}`}

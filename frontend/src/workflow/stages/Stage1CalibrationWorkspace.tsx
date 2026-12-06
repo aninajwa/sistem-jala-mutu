@@ -17,6 +17,7 @@ import {defaultCase} from '../correctionDefaults';
 import {localPersistence} from '../repository/localPersistence';
 import {pendingCalibrationFinding,calibrationFindingCases,shownCalibrationCase} from '../calibrationCorrectionBridge';
 import {calibrationSourceSignature, calibrationReviewIsCurrent, calibrationReviewEntries, CALIBRATION_REVIEW_SUBJECTS, calibrationSubjectEvidenceReady, canRespondToCalibrationReview, calibrationReviewUnchanged} from '../calibrationReview';
+import {surveyCalibrationDone} from '../productionReadiness';
 import { SourceAlignmentChecklist } from "../SourceAlignmentChecklist";
 import { sourceDocument, sourceDocumentKey } from "../sourceDocumentModel";
 import { validateSourceDocument } from "../sourceFormValidation";
@@ -436,7 +437,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
           <Badge tone={allSurveyReady ? "good" : "warn"}>{allSurveyReady ? "Lengkap" : "Belum lengkap"}</Badge>
         </div>
         <div className="stage1-survey-picker" role="group" aria-label="Pilih jenis survei">
-          {scopedSurveyTypes.map((type) => <button type="button" key={type} className={`wf-button ${activeSurvey === type ? "primary" : ""}`} onClick={() => changeSurvey(type)} aria-pressed={activeSurvey === type}>{type}</button>)}
+          {scopedSurveyTypes.map((type) => <button type="button" key={type} className={`wf-button ${activeSurvey === type ? "primary" : ""}`} onClick={() => changeSurvey(type)} aria-pressed={activeSurvey === type}>{type}{surveyCalibrationDone(state, type) && " ✓"}</button>)}
         </div>
         <div className="stage1-summary-line">
           <h3>Alat dan personel · {activeSurvey}</h3>
@@ -497,7 +498,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                   isSurveyReady(type) ? "ready" : ""
                 }`}
               >
-                {isSurveyReady(type) ? "Lengkap" : "Belum lengkap"}
+                {surveyCalibrationDone(state, type) ? "Selesai ✓" : isSurveyReady(type) ? "Lengkap" : "Belum lengkap"}
               </span>
             </button>
           ))}

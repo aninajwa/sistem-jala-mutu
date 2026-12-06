@@ -1142,7 +1142,7 @@
   border-color: var(--b-teal);
   box-shadow: 0 0 0 4px #e0f3ee;
 }
-/* Stage progress: green = passed, yellow = Verval 14 hari in its period. */
+/* Stage progress: green = passed, yellow = Verval 14 hari in its period or Tahap 1 done for some surveys. */
 .b-shell .jm-stage-stepper button.is-done > span {
   background: #2c7758;
   color: #fff;
@@ -1151,7 +1151,8 @@
 .b-shell .jm-stage-stepper button.is-done:not(:last-child):after {
   background: #2c7758;
 }
-.b-shell .jm-stage-stepper button.is-running > span {
+.b-shell .jm-stage-stepper button.is-running > span,
+.b-shell .jm-stage-stepper button.is-partial > span {
   background: #f2b632;
   color: #4a3500;
   border-color: #d99a12;
@@ -1159,7 +1160,8 @@
 .b-shell .jm-stage-stepper button[aria-current].is-done > span {
   box-shadow: 0 0 0 4px #dcefe4;
 }
-.b-shell .jm-stage-stepper button[aria-current].is-running > span {
+.b-shell .jm-stage-stepper button[aria-current].is-running > span,
+.b-shell .jm-stage-stepper button[aria-current].is-partial > span {
   box-shadow: 0 0 0 4px #fbecc6;
 }
 .b-shell .jm-stage-stepper button strong {

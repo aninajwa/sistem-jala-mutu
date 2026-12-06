@@ -3,6 +3,7 @@ import {BalaiDecisionHistory} from '../BalaiDecisionHistory';
 import { readLocal, writeLocal } from '../repository/localPersistence';
 import { Stage2RoleOverview } from '../Stage2RoleOverview';
 import {effectiveProductionApproval, evaluateStageGate} from '../workflowGate';
+import {surveyCalibrationDone} from '../productionReadiness';
 import {productionReviewBlockers} from '../reviewReadiness';
 import {dataOrigin} from '../dataOrigin';
 import {DocumentAttachments} from '../DocumentAttachments';
@@ -225,6 +226,8 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
     setDraft((old) => ({ ...old, [key]: value }));
 
   const canEnterProduction = state.role === "Penyedia Jasa / Ketua Tim";
+  // Tahap 2 form per survey: a survey whose Tahap 1 is not finished stays locked (submission stays per package).
+  const surveyLocked = !surveyCalibrationDone(state, prodType);
   const canReviewProduction = state.role === "PIC Balai / Pengguna Jasa";
   const hasOfficialSubmission = ['Diajukan', 'Perlu Revisi', 'Disetujui', 'Ditolak'].includes(state.productionApproval);
 
@@ -584,7 +587,7 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
               aria-current={prodType === type ? 'true' : undefined}
               onClick={() => setProdType(type)}
             >
-              <span>{type}</span>
+              <span>{type}{!surveyCalibrationDone(state, type) && <span aria-label={`Tahap 1 ${type} belum selesai`} title={`Tahap 1 ${type} belum selesai`}> 🔒</span>}</span>
               <span className={`stage2-survey-picker__indicator ${evaluateProductionTest(type, state.productionTests[type]).passed ? 'is-complete' : ''}`} aria-hidden="true" />
             </button>
           ))}
@@ -629,7 +632,8 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
           ) : <p className="stage2-review-data__empty">Belum ada pengajuan resmi dari Penyedia. Data uji akan tersedia setelah diajukan.</p>}
         </details>
       )}
-      {(canEnterProduction || hasOfficialSubmission) && <div className={`production-workspace-columns ${canEnterProduction ? 'stage2-provider-layout' : 'review-first'}`}>
+      {canEnterProduction && surveyLocked && <div className="wf-callout warn" role="status" data-testid="stage2-survey-locked"><strong>{`Tahap 1 ${prodType} belum selesai`}</strong><p>{`Form uji coba ${prodType} terbuka setelah kalibrasi ${prodType} lengkap dan keempat pemeriksaan PIC Balai berstatus Sesuai.${scopedTypes.some(type => type !== prodType && surveyCalibrationDone(state, type)) ? ' Survei lain yang sudah selesai Tahap 1 bisa diisi sekarang.' : ''}`}</p></div>}
+      {(canEnterProduction ? !surveyLocked : hasOfficialSubmission) && <div className={`production-workspace-columns ${canEnterProduction ? 'stage2-provider-layout' : 'review-first'}`}>
         {canEnterProduction && <div className="production-column stage2-data-column">
           <details className="stage2-test-form" open>
             <summary>Data Uji Coba {prodType}<span>Isi hasil pengukuran untuk survei ini</span></summary>
