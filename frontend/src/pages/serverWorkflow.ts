@@ -111,9 +111,10 @@ const STAGE_PART: Record<Exclude<ServerActions['stage'], 'corrections'>, Marker>
 export function savedParts(actions: ServerActions): Marker[] {
   const parts: Marker[] = actions.stage === 'corrections' ? [] : [STAGE_PART[actions.stage]];
   if (!actions.corrections) return parts;
-  // Closing a case makes the server reopen Tahap 3B–6 (trigger koreksi_r28_tutup_reset_tahap).
+  // Closing a case makes the server reopen Tahap 0, 2 and 3B–6 (trigger koreksi_r28_tutup_reset_tahap).
   const closes = actions.corrections.updates.some(u => u.data.status === 'Ditutup');
-  const reopened: Marker[] = closes ? ['serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance'] : [];
+  const reopened: Marker[] = closes
+    ? ['serverPreparation', 'serverStage2Production', 'serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance'] : [];
   return [...new Set<Marker>([...parts, 'serverCorrections', ...reopened])];
 }
 
