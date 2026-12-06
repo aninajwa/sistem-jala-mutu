@@ -5,8 +5,8 @@
  */
 export type DemoKey = 'A' | 'B';
 export const PAKET: Record<DemoKey, { id: string; kode: string; nama: string }> = {
-  A: { id: '33', kode: 'DEMO-A-JBT-2026', nama: 'DEMO A (LATIHAN) · Survei Kondisi Jembatan · SIMULASI' },
-  B: { id: '32', kode: 'DEMO-B-JBT-2026', nama: 'DEMO B (LIVE) · Survei Kondisi Jembatan · SIMULASI' },
+  A: { id: '33', kode: 'DEMO-A-JBT-2026', nama: 'UJI ALUR LENGKAP' },
+  B: { id: '32', kode: 'DEMO-B-JBT-2026', nama: 'UJI SURVEI JEMBATAN B' },
 };
 export const demoKey = (): DemoKey => (process.env.JM_DEMO === 'B' ? 'B' : 'A');
 
