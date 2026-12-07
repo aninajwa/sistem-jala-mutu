@@ -3,12 +3,14 @@
  * Every value here is DUMMY / SIMULASI. Only identities differ between A and B (contract, serial numbers, file names).
  * The demo scripts and the generated docs (Master Script, Excel catalog) read their values from this file.
  */
-export type DemoKey = 'A' | 'B';
+export type DemoKey = 'A' | 'B' | 'C';
 export const PAKET: Record<DemoKey, { id: string; kode: string; nama: string }> = {
   A: { id: '33', kode: 'DEMO-A-JBT-2026', nama: 'UJI ALUR LENGKAP' },
   B: { id: '32', kode: 'DEMO-B-JBT-2026', nama: 'UJI SURVEI JEMBATAN B' },
+  // C = package with an open Tindakan Perbaikan case left on purpose (stops after the case is opened).
+  C: { id: '34', kode: 'UJI-JBT-A-2026', nama: 'UJI SURVEI JEMBATAN A' },
 };
-export const demoKey = (): DemoKey => (process.env.JM_DEMO === 'B' ? 'B' : 'A');
+export const demoKey = (): DemoKey => (process.env.JM_DEMO === 'B' || process.env.JM_DEMO === 'C' ? process.env.JM_DEMO : 'A');
 
 /** Bridge object used in every stage (same object in A and B: it is the same simulated job). */
 export const JEMBATAN = {
