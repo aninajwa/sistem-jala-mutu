@@ -1,10 +1,12 @@
 import { Router, type RequestHandler } from 'express';
 import { ApiError, supabaseRequest } from '../services/supabase';
+import { denyAdminWorkflowWrites } from '../middleware/workflow-write';
 import { upload, storeAndRegister, readPdfBytes, type StoredPdf } from '../services/pdf-storage';
 import { paketIdSchema } from '../schemas/paket';
 import { qualificationEvidenceUploadSchema } from '../schemas/personel';
 import { visibleMember, providerOnly } from './personel';
 const router = Router();
+router.use(denyAdminWorkflowWrites);
 const BUCKET = 'dokumen-kualifikasi';
 const ROOT = '/paket/:id/tim/:timId/personel/:personelId/kualifikasi/:kualifikasiId/bukti';
 const columns = 'kualifikasi_id,personel_id,jenis,nomor,jenjang,berlaku_sd,dokumen_id,versi,updated_at';
@@ -43,7 +45,7 @@ router.post(ROOT,providerOnly,loadContext,upload,async(req,res) => {
   const parsed=qualificationEvidenceUploadSchema.safeParse(req.body);
   if (!parsed.success) {res.status(400).json({error:'Versi kualifikasi tidak valid',details:parsed.error.flatten()});return;}
   const c=res.locals.qualificationContext as Awaited<ReturnType<typeof context>>;
-  if (c.qualification.versi!==parsed.data.expected_version) throw new ApiError(409,'Rekod kualifikasi telah berubah. Baca semula');
+  if (c.qualification.versi!==parsed.data.expected_version) throw new ApiError(409,'Data kualifikasi telah berubah. Muat ulang');
   const data=await storeAndRegister(req,res.locals.identity.token,c.packageId,'/rest/v1/rpc/daftar_bukti_kualifikasi',{p_tim_id:c.teamId,p_personel_id:c.personId,p_kualifikasi_id:c.qualificationId,p_expected_version:parsed.data.expected_version},BUCKET,`${c.personId}/${c.qualificationId}`);
   res.status(201).json({data});
 });

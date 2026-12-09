@@ -1,0 +1,69 @@
+import {useEffect,useState} from 'react';
+import {NOTIFICATION_SAVE_FAILED} from '../workflow/notifications/serverNotifications';
+import type {OperationalWorkflowState} from '../workflow/model';
+import type {Principal} from '../workflow/repository/contracts';
+import type {NotificationConfig,EscalationRule,Appointment} from '../workflow/notifications/notificationEvents';
+import {emptyConfig,operationalPackage} from '../workflow/notifications/notificationEvents';
+import {readConfig,saveConfig} from '../workflow/notifications/notificationRepository';
+import {reconcileNotifications} from '../workflow/notifications/notificationService';
+import {escalationMember} from '../workflow/notifications/escalationPolicy';
+import {sourceObligations} from '../workflow/notifications/notificationSchedule';
+import {appointmentOptions,appointmentMembers,appointmentTargetKey} from '../workflow/notifications/appointmentPolicy';
+type Props={principal:Principal;packages:Record<string,OperationalWorkflowState>;onSaved:(message:string)=>void};
+export default function AdminNotificationSettings({principal,packages,onSaved}:Props){
+ const [config,setConfig]=useState<NotificationConfig>(()=>{try{return readConfig().config;}catch{return emptyConfig();}});
+ const [revision,setRevision]=useState(()=>{try{return readConfig().revision;}catch{return 0;}});
+ const [message,setMessage]=useState('');
+ const [savedAppointments,setSavedAppointments]=useState<string[]>(()=>{try{return (readConfig().config.appointments??[]).map(a=>a.id);}catch{return [];}});
+ const obligations=Object.values(packages).flatMap(sourceObligations);
+ function update(next:NotificationConfig){setConfig(next);setMessage('Perubahan belum disimpan.');}
+ function editRule(id:string,patch:Partial<EscalationRule>){update({...config,escalations:config.escalations.map(r=>r.id===id?{...r,...patch}:r)});}
+ function addRule(){const s=Object.values(packages).find(operationalPackage);if(!s)return;update({...config,escalations:[...config.escalations,{id:crypto.randomUUID(),enabled:true,packageId:s.project.id,obligationKind:'cycle14',afterDays:NaN,level:1,recipientId:'',reference:''}]});}
+ function editAppointment(id:string,patch:Partial<Appointment>){update({...config,appointments:(config.appointments??[]).map(a=>a.id===id?{...a,...patch}:a)});}
+ function addAppointment(){const s=Object.values(packages).find(operationalPackage);if(!s)return;const option=appointmentOptions(s)[0];if(!option)return;update({...config,appointments:[...(config.appointments??[]),{...option,id:crypto.randomUUID(),packageId:s.project.id,date:'',reference:'',recipientId:''}]});}
+ function reload(){try{const c=readConfig();setConfig(c.config);setRevision(c.revision);setSavedAppointments((c.config.appointments??[]).map(a=>a.id));setMessage('Pengaturan dimuat ulang.');}catch(e){setMessage(String(e));}}
+ // Logged in: a save the server rejects (e.g. another Admin saved first) is reported here; the server copy is read again.
+ useEffect(()=>{const failed=(e:Event)=>setMessage(`Gagal disimpan ke server: ${(e as CustomEvent<{message:string}>).detail?.message}. Klik Muat ulang.`);window.addEventListener(NOTIFICATION_SAVE_FAILED,failed);return()=>window.removeEventListener(NOTIFICATION_SAVE_FAILED,failed);},[]);
+ function save(){try{saveConfig(config,principal,packages,revision);const c=readConfig();setRevision(c.revision);setConfig(c.config);setSavedAppointments((c.config.appointments??[]).map(a=>a.id));reconcileNotifications();setMessage('Pengaturan berhasil disimpan.');onSaved('Pengaturan notifikasi disimpan.');}catch(e){setMessage(e instanceof Error?e.message:String(e));}}
+ return <section className="notif-settings" aria-label="Pengaturan Notifikasi">
+  <header className="notif-settings-head"><div><span className="notif-section-kicker">ADMINISTRASI</span><h2>Pengaturan penerima & jadwal</h2><p>Konfirmasi jadwal dan atur eskalasi.</p></div><button className="notif-outline-btn" onClick={reload}>Muat ulang</button></header>
+  {message&&<p role="status" className="notif-settings-message">{message}</p>}
+  <div className="notif-settings-block"><div className="notif-settings-block-head"><h3>1. Penerima notifikasi</h3><span>{config.members.filter(m=>m.active).length} aktif</span></div><p className="notif-muted">Identitas dan penugasan mengikuti data akses yang tersedia. Usulan akun belum menjadi penerima aktif.</p>
+   {!config.members.length&&<p className="notif-muted">Belum ada penerima yang tersedia.</p>}
+   {config.members.map(m=><div className="notif-settings-member" key={m.id}><div className="notif-settings-member-head"><div><strong>{m.name}</strong><small>{m.id} · {m.role}</small></div><span>{m.active?'Aktif':'Nonaktif'}</span></div>
+    <div className="notif-settings-assign">{m.assignments.map(a=><span key={a.packageId} className="notif-settings-chip">{packages[a.packageId]?.project.packageName??a.packageId}</span>)}</div>
+   </div>)}
+  </div>
+  <div className="notif-settings-block"><div className="notif-settings-block-head"><h3>2. Jadwal pengingat</h3><span>{Object.keys(config.confirmedDates).length} dikonfirmasi</span></div><p className="notif-muted">Konfirmasi tanggal berdasarkan dokumen resmi.</p>
+   {Object.entries(config.confirmedDates).filter(([id])=>!obligations.some(o=>o.id===id)).map(([id])=><div className="notif-settings-date" key={id}><div><strong>Jadwal tidak lagi tersedia</strong><small>{id}</small></div><button className="notif-outline-btn" onClick={()=>{const dates={...config.confirmedDates};delete dates[id];update({...config,confirmedDates:dates});}}>Hapus konfirmasi</button></div>)}
+   {!obligations.length&&<p className="notif-muted">Belum ada jadwal yang dapat dikonfirmasi.</p>}
+   {obligations.map(o=>{const saved=config.confirmedDates[o.id];const confirmed=saved?.date===o.dueDate?saved:undefined;return <div className="notif-settings-date" key={o.id}><div><strong>{o.title}</strong><small>{packages[o.packageId]?.project.packageName??o.packageId} · {o.dueDate}</small></div><label><input type="checkbox" checked={!!confirmed} onChange={e=>{const dates={...config.confirmedDates};if(e.target.checked)dates[o.id]={date:o.dueDate,reference:''};else delete dates[o.id];update({...config,confirmedDates:dates});}}/> Dikonfirmasi</label>{saved&&!confirmed&&<div><small>Jadwal berubah. Konfirmasi ulang tanggal baru.</small><button className="notif-outline-btn" onClick={()=>{const dates={...config.confirmedDates};delete dates[o.id];update({...config,confirmedDates:dates});}}>Hapus konfirmasi lama</button></div>}{confirmed&&<div className="notif-settings-date-fields"><label>Referensi<input value={confirmed.reference} onChange={e=>update({...config,confirmedDates:{...config.confirmedDates,[o.id]:{...confirmed,reference:e.target.value}}})}/></label><label>Tanggal mulai berlaku (bila tercantum)<input type="date" value={confirmed.effectiveFrom??''} onChange={e=>{const next={...confirmed};if(e.target.value)next.effectiveFrom=e.target.value;else delete next.effectiveFrom;update({...config,confirmedDates:{...config.confirmedDates,[o.id]:next}});}}/></label></div>}</div>;})}
+   <div className="notif-settings-block-head" style={{marginTop:16}}><h3>Agenda pemeriksaan</h3><button className="notif-outline-btn" disabled={!Object.values(packages).some(operationalPackage)} onClick={addAppointment}>Tambah agenda</button></div>
+   <p className="notif-muted">Catat jadwal pemeriksaan yang sudah disepakati beserta penerima dan referensinya.</p>
+   {!(config.appointments??[]).length&&<p className="notif-muted">Belum ada agenda pemeriksaan.</p>}
+   {(config.appointments??[]).map(a=>{const persisted=savedAppointments.includes(a.id),locked=!!a.completed||!!a.cancelled,source=packages[a.packageId],options=source?appointmentOptions(source):[],targetKey=appointmentTargetKey(a.target);return <div key={a.id} className="notif-settings-member" aria-label={`Agenda ${a.title}`}>
+    <div className="notif-settings-member-head"><div><strong>{a.title}</strong><small>{source?.project.packageName??a.packageId} · {a.completed?'Selesai':a.cancelled?'Dibatalkan':'Terjadwal'}</small></div>{!persisted?<button className="notif-outline-btn" onClick={()=>update({...config,appointments:(config.appointments??[]).filter(x=>x.id!==a.id)})}>Hapus agenda baru</button>:!locked&&<button className="notif-outline-btn" onClick={()=>editAppointment(a.id,{cancelled:true})}>Batalkan agenda</button>}</div>
+    <div className="notif-settings-date-fields">
+      <label>Paket agenda<select aria-label="Paket agenda" disabled={persisted||locked} value={a.packageId} onChange={e=>{const s=packages[e.target.value],o=s&&appointmentOptions(s)[0];if(o)editAppointment(a.id,{...o,packageId:s.project.id,recipientId:''});}}>{!source&&<option value={a.packageId}>{a.packageId}</option>}{Object.values(packages).filter(operationalPackage).map(s=><option key={s.project.id} value={s.project.id}>{s.project.packageName}</option>)}</select></label>
+      <label>Jenis pemeriksaan<select aria-label="Jenis pemeriksaan agenda" disabled={persisted||locked} value={targetKey} onChange={e=>{const o=options.find(x=>appointmentTargetKey(x.target)===e.target.value);if(o)editAppointment(a.id,{...o,recipientId:''});}}>{!options.some(o=>appointmentTargetKey(o.target)===targetKey)&&<option value={targetKey}>{a.title}</option>}{options.map(o=><option key={appointmentTargetKey(o.target)} value={appointmentTargetKey(o.target)}>{o.title}</option>)}</select></label>
+      <label>Penerima agenda<select aria-label="Penerima agenda" disabled={locked} value={a.recipientId??''} onChange={e=>editAppointment(a.id,{recipientId:e.target.value})}><option value="">{persisted&&a.recipientId===undefined?'Penugasan berdasarkan role (lama)':'Pilih penerima'}</option>{a.recipientId&&!appointmentMembers(a,source,config).some(m=>m.id===a.recipientId)&&<option value={a.recipientId} disabled>Penerima tidak lagi tersedia</option>}{appointmentMembers(a,source,config).map(m=><option key={m.id} value={m.id}>{m.name} · {m.role}</option>)}</select></label>
+      <label>Tanggal pemeriksaan<input aria-label="Tanggal pemeriksaan agenda" type="date" disabled={locked} value={a.date} onChange={e=>editAppointment(a.id,{date:e.target.value})}/></label>
+      <label>Tanggal mulai berlaku (bila tercantum)<input aria-label="Tanggal mulai agenda" type="date" disabled={locked} value={a.effectiveFrom??''} onChange={e=>editAppointment(a.id,{effectiveFrom:e.target.value||undefined})}/></label>
+      <label>Referensi jadwal<input aria-label="Referensi jadwal agenda" disabled={!!a.completed} value={a.reference} onChange={e=>editAppointment(a.id,{reference:e.target.value})}/></label>
+    </div>{a.cancelled&&!a.completed&&<p className="notif-muted">Agenda dibatalkan; pembatalan tersimpan setelah pengaturan disimpan.</p>}
+   </div>;})}
+  </div>
+  <div className="notif-settings-block"><div className="notif-settings-block-head"><h3>3. Eskalasi</h3><button className="notif-outline-btn" disabled={!Object.values(packages).some(operationalPackage)} onClick={addRule}>Tambah aturan</button></div><p className="notif-muted">Tetapkan penerima sesuai penugasan dan waktu pemberitahuan berdasarkan referensi resmi. Tingkat Atasan memerlukan dasar penugasan sebagai atasan.</p>
+   {!config.escalations.length&&<p className="notif-muted">Belum ada aturan eskalasi.</p>}
+   {config.escalations.map(r=><div className="notif-settings-member" key={r.id}><div className="notif-settings-member-head"><label><input type="checkbox" checked={r.enabled} onChange={e=>editRule(r.id,{enabled:e.target.checked})}/> Aktif</label><button className="notif-outline-btn" onClick={()=>update({...config,escalations:config.escalations.filter(x=>x.id!==r.id)})}>Hapus</button></div><div className="notif-settings-date-fields">
+    <label>Paket<select value={r.packageId} onChange={e=>editRule(r.id,{packageId:e.target.value,recipientId:''})}>{Object.values(packages).filter(operationalPackage).map(s=><option key={s.project.id} value={s.project.id}>{s.project.packageName}</option>)}</select></label>
+    <label>Kewajiban<select value={r.obligationKind} onChange={e=>editRule(r.id,{obligationKind:e.target.value as EscalationRule['obligationKind']})}>{([['cycle14','Siklus verval'],['long-term','Termin'],['correction','Tindakan perbaikan'],['calibration','Kalibrasi'],['appointment','Agenda']] as const).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
+    <label>Tingkat<select value={r.level??''} onChange={e=>editRule(r.id,{level:Number(e.target.value) as 1|2|3,recipientId:''})}><option value="" disabled>Pilih tingkat</option><option value={1}>PIC Balai</option><option value={2}>Atasan</option><option value={3}>Pusat</option></select></label>
+    <label>Waktu (hari relatif terhadap tenggat)<input aria-label="Waktu (hari relatif terhadap tenggat)" type="number" step={1} value={Number.isFinite(r.afterDays)?r.afterDays:""} onChange={e=>editRule(r.id,{afterDays:e.target.value===''?NaN:Number(e.target.value)})}/><small>H-30, H-7, H+0 atau hari setelah tenggat sesuai referensi.</small></label>
+    <label>Penerima<select aria-label="Penerima" value={r.recipientId} onChange={e=>editRule(r.id,{recipientId:e.target.value})}><option value="">Pilih penerima</option>{config.members.filter(m=>{const s=packages[r.packageId];return !!s&&escalationMember({...r,enabled:true,afterDays:0,reference:'filter',recipientId:m.id},s,config);}).map(m=><option key={m.id} value={m.id}>{m.name} · {m.role}</option>)}</select></label>
+    <label>Referensi penugasan dan waktu<input value={r.reference} onChange={e=>editRule(r.id,{reference:e.target.value})}/></label>
+   </div></div>)}
+  </div>
+  <div className="notif-settings-footer"><button className="notif-primary-btn" onClick={save}>Simpan pengaturan</button><span>Periksa referensi dan tanggal sebelum menyimpan.</span></div>
+ </section>;
+}

@@ -1,15 +1,31 @@
+import type {Principal} from '../repository/contracts';
 import {useState} from 'react';
+import {availablePeriods,documentStageFor,documentTitles} from '../documents/documentCatalog';
+import '../documents/documents.css';
 import type {OperationalWorkflowState,SurveyType} from '../model';
 import {BA_TEMPLATES,type BaKind} from './docxEngine';
-import type {BaIdentity} from './documentRepository';
+import {documentRepository,type BaIdentity} from './documentRepository';
+import {baKey} from './documentIdentity';
+import {documentScopeChoices,documentScopeLabel} from '../documents/documentScopeChoices';
+import type {AcceptanceScope} from './documentIdentity';
+import type {BaSurveyScope} from './baTemplateModel';
 import {BaDocumentEditor} from './BaDocumentEditor';
 import {readLocal,localPersistence} from '../repository/localPersistence';
-export function BaGenerator({state,period=1,onNavigate}:{state:OperationalWorkflowState;period?:number;onNavigate?:(selection:string)=>void}){
- const navigation=readLocal<{packageId?:string;kind?:BaKind;period?:number}>('jala-ba-navigation-v2',{});
+export function BaGenerator({state,principal,period=1,onNavigate}:{state:OperationalWorkflowState;principal:Principal;period?:number;onNavigate?:(selection:string)=>void}){
+ const navigation=readLocal<{packageId?:string;kind?:BaKind;period?:number;survey?:BaSurveyScope;auditLevel?:1|2|3;acceptanceScope?:AcceptanceScope;activityRef?:string}>('jala-ba-navigation-v2',{});
  const requested=navigation.packageId===state.project.id?navigation:{};
- const [kind,setKind]=useState<BaKind>(BA_TEMPLATES.some(t=>t.id===requested.kind)?requested.kind!:'kalibrasi'),[survey,setSurvey]=useState<SurveyType>(state.project.surveyTypes[0]??'IRI'),[activePeriod,setPeriod]=useState(requested.period||period),[auditLevel,setLevel]=useState<1|2|3>(1);
+ const [kind,setKind]=useState<BaKind>(BA_TEMPLATES.some(t=>t.id===requested.kind)?requested.kind!:'kalibrasi'),[survey,setSurvey]=useState<BaSurveyScope>(requested.survey??state.project.surveyTypes[0]??'IRI'),[activePeriod,setPeriod]=useState(requested.period||period),[auditLevel,setLevel]=useState<1|2|3>(requested.auditLevel&&[1,2,3].includes(requested.auditLevel)?requested.auditLevel:1);
+ const periods=[...new Set([...availablePeriods(state),activePeriod])].sort((a,b)=>a-b);
  const periodic=['konsistensi','internal','duaMingguan'].includes(kind);
- const identity:BaIdentity={packageId:state.project.id,kind,period:periodic?activePeriod:0,survey,auditLevel:kind==='audit'?auditLevel:1};
+ const selectedSurvey=survey==='Survei Pendahuluan'&&kind!=='penerimaan'?(state.project.surveyTypes[0]??'IRI'):survey;
+ const sameContext=kind===requested.kind&&selectedSurvey===requested.survey;
+ const base:BaIdentity={packageId:state.project.id,kind,period:periodic?activePeriod:0,survey:selectedSurvey,auditLevel:kind==='audit'?auditLevel:1};
+ const initialIdentity:BaIdentity|undefined=sameContext?{...base,...(requested.acceptanceScope?{acceptanceScope:requested.acceptanceScope}:{}),...(requested.activityRef?{activityRef:requested.activityRef}:{})}:undefined;
+ const [scope,setScope]=useState('');
+ const storedBase=documentRepository.read(base);
+ const options=documentScopeChoices(state,base,!!(storedBase.versions.length||Object.keys(storedBase.draft).length),initialIdentity);
+ const identity=options.find(id=>baKey(id)===(scope||(initialIdentity?baKey(initialIdentity):'')))??options[0];
+ const stage=documentStageFor(identity);
  const back=localPersistence.getItem('jala-ba-return-to')||'/packages:Ringkasan Paket';
- return <div className="ba-workspace"><div className="wf-head"><div><div className="wf-eyebrow">DOKUMEN MUTU</div><h1 className="wf-title">Berita acara dan dokumen pemeriksaan</h1><p className="wf-subtitle">Paket, jenis survei dan periode menentukan sumber data dokumen.</p></div></div><section className="wf-panel"><div className="wf-body wf-fields"><div className="wf-field"><label>Format sumber</label><select aria-label="Format BA" value={kind} onChange={e=>setKind(e.target.value as BaKind)}>{BA_TEMPLATES.map(t=><option value={t.id} key={t.id}>{t.title}</option>)}</select></div><div className="wf-field"><label>Jenis survei</label><select aria-label="Jenis survei BA" value={survey} onChange={e=>setSurvey(e.target.value as SurveyType)}>{state.project.surveyTypes.map(type=><option key={type}>{type}</option>)}</select></div>{periodic&&<div className="wf-field"><label>Periode dokumen</label><input aria-label="Periode BA" type="number" min={1} value={activePeriod} onChange={e=>setPeriod(Math.max(1,Number(e.target.value)||1))}/></div>}{kind==='audit'&&<div className="wf-field"><label>Tingkat audit</label><select aria-label="Tingkat audit BA" value={auditLevel} onChange={e=>setLevel(Number(e.target.value) as 1|2|3)}>{[1,2,3].map(i=><option key={i} value={i}>Audit tingkat {i}</option>)}</select></div>}</div></section><BaDocumentEditor key={JSON.stringify(identity)} state={state} identity={identity} onBack={()=>onNavigate?.(back)}/></div>;
+ return <div className="ba-workspace"><div className="wf-head"><div><div className="wf-eyebrow">DOKUMEN MUTU</div><h1 className="wf-title">Berita acara dan dokumen pemeriksaan</h1><p className="wf-subtitle">Pilih dokumen sesuai kegiatan paket.</p></div></div><div className="wf-toolbar"><button type="button" className="wf-button" onClick={()=>onNavigate?.(back.startsWith('/documents:')?back:'/documents:Semua')}>Daftar Dokumen Mutu</button><button type="button" className="wf-button" onClick={()=>onNavigate?.(stage.selection)}>Buka {stage.label}</button><span className="wf-note">{state.project.packageName}</span></div><details className="wf-panel"><summary className="wf-panel-head">Ganti konteks dokumen</summary><div className="wf-body wf-fields"><div className="wf-field"><label>Format sumber</label><select aria-label="Format BA" value={kind} onChange={e=>{setKind(e.target.value as BaKind);setScope('');}}>{BA_TEMPLATES.map(t=><option value={t.id} key={t.id}>{documentTitles[t.id]}</option>)}</select></div><div className="wf-field"><label>Jenis survei</label><select aria-label="Jenis survei BA" value={selectedSurvey} onChange={e=>{setSurvey(e.target.value as BaSurveyScope);setScope('');}}>{[...new Set([...state.project.surveyTypes,selectedSurvey,...(kind==='penerimaan'?['Survei Pendahuluan']:[])])].map(type=><option key={type}>{type}</option>)}</select></div>{options.some(id=>id.activityRef||id.acceptanceScope)&&<div className="wf-field"><label>Cakupan kegiatan</label><select aria-label="Cakupan BA" value={baKey(identity)} onChange={e=>setScope(e.target.value)}>{options.map(id=><option key={baKey(id)} value={baKey(id)}>{documentScopeLabel(id)}</option>)}</select></div>}{periodic&&<div className="wf-field"><label>Periode dokumen</label><select aria-label="Periode BA" value={activePeriod} onChange={e=>setPeriod(Number(e.target.value))}>{periods.map(n=><option key={n} value={n}>Periode {n}{n===(state.activeCyclePeriod??1)?" · aktif":""}</option>)}</select></div>}{kind==='audit'&&<div className="wf-field"><label>Tingkat audit</label><select aria-label="Tingkat audit BA" value={auditLevel} onChange={e=>setLevel(Number(e.target.value) as 1|2|3)}>{[1,2,3].map(i=><option key={i} value={i}>Audit tingkat {i}</option>)}</select></div>}</div></details><BaDocumentEditor key={JSON.stringify(identity)} state={state} principal={principal} identity={identity} onBack={()=>onNavigate?.(back)}/></div>;
 }

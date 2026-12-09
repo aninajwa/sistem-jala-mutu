@@ -1,138 +1,161 @@
-import {useWorkflowReconciliation} from '../hooks/useWorkflowReconciliation';
-import {workflowFormIssues} from './repository/workflowReconciliation';
+import { packageMasterLinks } from '../admin/masterOperational';
+import { MASTER_REGISTRY_KEY, parseRegistry, registryRows } from '../admin/masterRegistry';
+import { balais, surveiTypes, loadDemoStore } from '../lib/demoData';
+import { localPersistence } from './repository/localPersistence';
+import { StageNavigator } from "../design/b/StageNavigator";
+import "./checkpoint09.css";
+import { useWorkflowReconciliation } from "../hooks/useWorkflowReconciliation";
+import { workflowFormIssues } from "./repository/workflowReconciliation";
 
 import {
   ArrowLeft,
   ArrowRight,
   Building2,
-  CheckCircle2,
-  ClipboardList,
-  FileText,
   MapPinned,
   MessageSquareText,
-  ShieldCheck,
-} from 'lucide-react';
+} from "lucide-react";
 
-import type {
-  OperationalWorkflowState,
-  WorkflowRole,
-} from './model';
+import type { OperationalWorkflowState, WorkflowRole } from "./model";
 
 import {
   derivePackageStage,
   packageStatus,
   packageWaitingFor,
-} from './packageStore';
+} from "./packageStore";
 
-import {
-  PACKAGE_WORKFLOW_ITEMS,
-  packageMenuLabel,
-} from './roleNavigation';
+import { PACKAGE_WORKFLOW_ITEMS, packageMenuLabel } from "./roleNavigation";
+import { surveyCalibrationDone } from "./productionReadiness";
 
-import {
-  getStageDisplayStatus,
-  getStageDisplayLabel,
-} from './stagePresentation';
-
-export { packageMenuLabel } from './roleNavigation';
+export { packageMenuLabel } from "./roleNavigation";
 
 /* =====================================================
    INFORMASI TINDAKAN BERIKUTNYA
    ===================================================== */
 
 function nextAction(state: OperationalWorkflowState) {
-  const pendingCorrections=state.corrections.filter(item=>item.status!=='Ditutup');
-  if(state.role==='Penyedia Jasa / Ketua Tim'&&pendingCorrections.length){return {label:`${pendingCorrections.length} temuan perlu tindak lanjut`,detail:'Buka daftar temuan, lengkapi tindakan dan bukti, lalu ajukan pemeriksaan ulang. Data survei sumber tidak diubah di sini.',button:'Tindak lanjuti temuan',selection:'/actions:Koreksi berbukti',passive:false};}
-  const issues=workflowFormIssues(state);if(issues.length){const target=PACKAGE_WORKFLOW_ITEMS.find(item=>item.code===issues[0].stage);const canEdit=state.role==='Penyedia Jasa / Ketua Tim';return {label:canEdit?'Lengkapi formulir yang tertahan':'Formulir belum lengkap',detail:canEdit?issues[0].message:'Persyaratan yang belum dilengkapi dapat dipantau di tahap terkait. Isian milik petugas lain tidak dapat Anda ubah.',button:canEdit?'Buka pekerjaan':'Lihat status',selection:target?.selection??'/packages:Ringkasan Paket',passive:!canEdit};}
+  const pendingCorrections = state.corrections.filter(
+    (item) => item.status !== "Ditutup",
+  );
+  if (state.role === "Penyedia Jasa / Ketua Tim" && pendingCorrections.length) {
+    return {
+      label: `${pendingCorrections.length} temuan perlu tindak lanjut`,
+      detail:
+        "Buka daftar temuan, lengkapi tindakan dan bukti, lalu ajukan pemeriksaan ulang. Data survei sumber tidak diubah di sini.",
+      button: "Tindak lanjuti temuan",
+      selection: "/actions:Koreksi berbukti",
+      passive: false,
+    };
+  }
+  const issues = workflowFormIssues(state);
+  if (issues.length) {
+    const target = PACKAGE_WORKFLOW_ITEMS.find(
+      (item) => item.code === issues[0].stage,
+    );
+    const issue = issues[0];
+    const level = issue.message.match(/Audit Tingkat ([123])/i)?.[1];
+    const actor = level
+      ? [
+          "Penyedia Jasa / Ketua Tim",
+          "PIC Balai / Pengguna Jasa",
+          "Direktorat / Pusat",
+        ][Number(level) - 1]
+      : issue.stage === "Tahap 6" ||
+          /V&V Bersama|bertahap Balai/.test(issue.message)
+        ? "PIC Balai / Pengguna Jasa"
+        : "Penyedia Jasa / Ketua Tim";
+    const canEdit = state.role === actor;
+    return {
+      label: canEdit
+        ? "Lengkapi formulir yang tertahan"
+        : "Formulir belum lengkap",
+      detail: canEdit
+        ? issues[0].message
+        : "Persyaratan yang belum dilengkapi dapat dipantau di tahap terkait. Isian milik petugas lain tidak dapat Anda ubah.",
+      button: canEdit ? "Buka pekerjaan" : "Lihat status",
+      selection: target?.selection ?? "/packages:Ringkasan Paket",
+      passive: !canEdit,
+    };
+  }
 
   const stage = derivePackageStage(state);
   const role = state.role;
   const waiting = packageWaitingFor(state);
 
   const stageItem =
-    PACKAGE_WORKFLOW_ITEMS.find(
-      item => item.code === stage,
-    ) ?? PACKAGE_WORKFLOW_ITEMS[
-      PACKAGE_WORKFLOW_ITEMS.length - 1
-    ];
+    PACKAGE_WORKFLOW_ITEMS.find((item) => item.code === stage) ??
+    PACKAGE_WORKFLOW_ITEMS[PACKAGE_WORKFLOW_ITEMS.length - 1];
 
-  if (stage === 'Selesai') {
+  if (stage === "Selesai") {
     return {
-      label: 'Paket telah selesai',
-      detail:
-        'Seluruh rangkaian QA/QC dan penerimaan telah diselesaikan.',
-      button: 'Lihat Ringkasan',
-      selection: '/packages:Ringkasan Paket',
+      label: "Paket telah selesai",
+      detail: "Seluruh rangkaian QA/QC dan penerimaan telah diselesaikan.",
+      button: "Lihat Ringkasan",
+      selection: "/packages:Ringkasan Paket",
       passive: true,
     };
   }
 
-  if (waiting === 'PIC Balai') {
-    if (role === 'PIC Balai / Pengguna Jasa') {
+  if (waiting === "PIC Balai") {
+    if (role === "PIC Balai / Pengguna Jasa") {
       return {
-        label: 'Pengajuan menunggu review Anda',
-        detail:
-          `${stageItem.label} telah diajukan dan siap diperiksa.`,
-        button: 'Buka Review',
+        label: "Pengajuan menunggu review Anda",
+        detail: `${stageItem.label} telah diajukan dan siap diperiksa.`,
+        button: "Buka Review",
         selection: stageItem.selection,
         passive: false,
       };
     }
 
     return {
-      label: 'Menunggu Review PIC Balai',
+      label: "Menunggu Review PIC Balai",
       detail:
-        'Pengajuan telah dikirim. Data dapat dilihat sambil menunggu hasil review.',
-      button: 'Lihat Pengajuan',
+        "Pengajuan telah dikirim. Data dapat dilihat sambil menunggu hasil review.",
+      button: "Lihat Pengajuan",
       selection: stageItem.selection,
       passive: true,
     };
   }
 
-  if (waiting === 'Direktorat') {
+  if (waiting === "Direktorat") {
     const selection =
-      PACKAGE_WORKFLOW_ITEMS.find(
-        item => item.code === 'Tahap 5',
-      )?.selection ?? '/packages:Ringkasan Paket';
+      PACKAGE_WORKFLOW_ITEMS.find((item) => item.code === "Tahap 5")
+        ?.selection ?? "/packages:Ringkasan Paket";
 
-    if (role === 'Direktorat / Pusat') {
+    if (role === "Direktorat / Pusat") {
       return {
-        label: 'Audit memerlukan pemeriksaan Direktorat',
-        detail:
-          'Paket memerlukan tindakan sesuai kewenangan Direktorat.',
-        button: 'Buka Audit',
+        label: "Audit memerlukan pemeriksaan Direktorat",
+        detail: "Paket memerlukan tindakan sesuai kewenangan Direktorat.",
+        button: "Buka Audit",
         selection,
         passive: false,
       };
     }
 
     return {
-      label: 'Menunggu Pemeriksaan Direktorat',
-      detail:
-        'Paket sedang menunggu pemeriksaan tingkat pusat.',
-      button: 'Lihat Status',
+      label: "Menunggu Pemeriksaan Direktorat",
+      detail: "Paket sedang menunggu pemeriksaan tingkat pusat.",
+      button: "Lihat Status",
       selection,
       passive: true,
     };
   }
 
-  if (waiting === 'Penyedia') {
-    if (role === 'Penyedia Jasa / Ketua Tim') {
+  if (waiting === "Penyedia") {
+    if (role === "Penyedia Jasa / Ketua Tim") {
       return {
         label: `Lanjutkan ${stageItem.shortLabel}`,
         detail:
-          'Lengkapi pekerjaan, data, dan bukti yang menjadi tanggung jawab Penyedia.',
-        button: 'Lanjutkan Pekerjaan',
+          "Lengkapi pekerjaan, data, dan bukti yang menjadi tanggung jawab Penyedia.",
+        button: "Lanjutkan Pekerjaan",
         selection: stageItem.selection,
         passive: false,
       };
     }
 
     return {
-      label: 'Menunggu Penyedia',
-      detail:
-        'Paket menunggu kelengkapan atau tindak lanjut dari Penyedia.',
-      button: 'Lihat Status',
+      label: "Menunggu Penyedia",
+      detail: "Paket menunggu kelengkapan atau tindak lanjut dari Penyedia.",
+      button: "Lihat Status",
       selection: stageItem.selection,
       passive: true,
     };
@@ -141,7 +164,7 @@ function nextAction(state: OperationalWorkflowState) {
   return {
     label: stageItem.label,
     detail: stageItem.actorHint,
-    button: 'Buka',
+    button: "Buka",
     selection: stageItem.selection,
     passive: false,
   };
@@ -166,29 +189,25 @@ export function PackagesPage({
     <div className="package-page">
       <div className="package-page-head">
         <div>
-          <div className="eyebrow">
-            PAKET KONTRAK QA/QC
-          </div>
+          <div className="eyebrow">PAKET KONTRAK QA/QC</div>
 
           <h2>{packageMenuLabel(role)}</h2>
 
           <p>
-            Pilih paket untuk melihat proses QA/QC
-            dari persiapan sampai penerimaan data.
+            Pilih paket untuk melihat proses QA/QC dari persiapan sampai
+            penerimaan data.
           </p>
         </div>
 
-        <span className="package-count">
-          {rows.length} paket
-        </span>
+        <span className="package-count">{rows.length} paket</span>
       </div>
 
       <div className="package-list">
-        {rows.map(state => {
+        {rows.map((state) => {
           const stage = derivePackageStage(state);
 
           const findings = state.corrections.filter(
-            item => item.status !== 'Ditutup',
+            (item) => item.status !== "Ditutup",
           ).length;
 
           return (
@@ -198,9 +217,7 @@ export function PackagesPage({
               data-testid={`package-card-${state.project.id}`}
             >
               <div className="package-card-main">
-                <div className="package-id">
-                  {state.project.id}
-                </div>
+                <div className="package-id">{state.project.id}</div>
 
                 <h3>{state.project.packageName}</h3>
 
@@ -212,12 +229,12 @@ export function PackagesPage({
 
                   <span>
                     <MapPinned size={13} />
-                    {state.project.routes.join(', ')}
+                    {state.project.routes.join(", ")}
                   </span>
                 </div>
 
                 <div className="package-scope">
-                  {state.project.surveyTypes.map(type => (
+                  {state.project.surveyTypes.map((type) => (
                     <span key={type}>{type}</span>
                   ))}
                 </div>
@@ -231,7 +248,11 @@ export function PackagesPage({
 
                 <div>
                   <small>Status</small>
-                  <strong>{workflowFormIssues(state).length?'Perlu pemeriksaan formulir':packageStatus(state)}</strong>
+                  <strong>
+                    {workflowFormIssues(state).length
+                      ? "Perlu pemeriksaan formulir"
+                      : packageStatus(state)}
+                  </strong>
                 </div>
 
                 <div>
@@ -265,34 +286,133 @@ export function PackagesPage({
    HEADER DETAIL PAKET
    ===================================================== */
 
-export function PackageContextHeader({state,selection,onBack,onNavigate}:{state:OperationalWorkflowState;selection?:string;onBack:()=>void;onNavigate:(selection:string)=>void}){
- const stage=derivePackageStage(state);const formIssues=useWorkflowReconciliation(state);
- return <section className="package-context compact-context">
- <div className="package-context-top"><button className="wf-button" onClick={onBack}><ArrowLeft size={14}/> Daftar paket</button><span className="wf-status info">{formIssues.length?'Perlu pemeriksaan formulir':packageStatus(state)}</span><span className="wf-note">{formIssues.length?'Kelengkapan formulir perlu ditinjau':`Menunggu ${packageWaitingFor(state)}`}</span></div>
- {formIssues.length>0&&<details className="wf-note"><summary>{formIssues.length} kelengkapan formulir perlu ditinjau · keputusan lama tetap diarsipkan</summary><ul>{formIssues.map((issue,index)=><li key={index}>{issue.stage} · {issue.message}</li>)}</ul></details>}
- <div className="package-identity"><div><div className="eyebrow">{state.project.contractNumber||state.project.id}</div><h1>{state.project.packageName}</h1><p>{state.project.balai} · {state.project.semester} · {state.project.surveyStartDate||'Jadwal belum diisi'} — {state.project.surveyEndDate||'Belum diisi'}</p></div><div className="package-context-actions"><button className="wf-button" onClick={()=>onNavigate('/packages:Ringkasan Paket')}>Ringkasan</button><button className="wf-button" onClick={()=>onNavigate('/documents:BA & dokumen workflow')}><FileText size={14}/> Dokumen & BA</button><button className="wf-button" onClick={()=>onNavigate('/actions:Koreksi berbukti')}><ShieldCheck size={14}/> Tindak lanjut</button></div></div>
- <details className="package-identity-detail"><summary>Identitas kontrak dan lingkup</summary><div className="package-context-grid">{[['Penyedia',state.project.contractor],['Satker',state.project.satker],['PPK',state.project.ppk],['Ruas',state.project.routes.join(', ')],['Jenis survei',state.project.surveyTypes.join(', ')]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value||'Belum diisi'}</strong></div>)}</div></details>
- <label className="package-stage-picker">Tahap yang dibuka<select aria-label="Tahap paket yang dibuka" value={PACKAGE_WORKFLOW_ITEMS.some(item=>item.selection===selection)?selection:''} onChange={event=>{if(event.target.value)onNavigate(event.target.value);}}><option value="">{selection==='/packages:Ringkasan Paket'?'Ringkasan paket':'Dokumen dan kegiatan pendukung'}</option>{PACKAGE_WORKFLOW_ITEMS.map(item=><option key={item.code} value={item.selection}>{item.code} · {item.shortLabel} · {(formIssues.some(issue=>issue.stage===item.code)||item.code==='Tahap 6'&&formIssues.length>0)?'Perlu pemeriksaan formulir':getStageDisplayStatus(state,item.code)==='completed'?'Selesai':stage===item.code?'Dalam proses':'Lihat tahap'}</option>)}</select></label>
- </section>;
+export function PackageContextHeader({
+  state,
+  selection,
+  onBack,
+  onNavigate,
+}: {
+  state: OperationalWorkflowState;
+  selection?: string;
+  onBack: () => void;
+  onNavigate?: (selection: string) => void;
+  onCorrections?: () => void;
+}) {
+  const issues = useWorkflowReconciliation(state);
+  const current = PACKAGE_WORKFLOW_ITEMS.find(
+    (item) => item.selection === selection,
+  );
+  const process = derivePackageStage(state);
+  const identity: Array<[string, string]> = [
+    ["Balai", state.project.balai],
+    ["Penyedia", state.project.contractor],
+    ["Satker", state.project.satker],
+    ["PPK", state.project.ppk],
+    ["Ruas", state.project.routes.join(", ")],
+    ["Jenis survei", state.project.surveyTypes.join(", ")],
+    [
+      "Jadwal",
+      `${state.project.surveyStartDate || "Belum diisi"} — ${state.project.surveyEndDate || "Belum diisi"}`,
+    ],
+  ];
+  return (
+    <header
+      className="package-context ui09-package-header"
+      aria-label="Konteks paket aktif"
+    >
+      <div className="ui09-package-title">
+        <button type="button" className="wf-button" onClick={onBack}>
+          <ArrowLeft size={15} /> Daftar paket
+        </button>
+        <div>
+          <span className="ui09-meta">
+            {state.project.contractNumber || state.project.id}
+          </span>
+          <h1>{state.project.packageName}</h1>
+        </div>
+        <span className="wf-status info">
+          {issues.length ? "Perlu pemeriksaan" : packageStatus(state)}
+        </span>
+      </div>
+      <StageNavigator
+        selection={selection}
+        process={process}
+        onNavigate={onNavigate}
+        surveyProgress={{
+          done: state.project.surveyTypes.filter((type) => surveyCalibrationDone(state, type)).length,
+          total: state.project.surveyTypes.length,
+        }}
+      />
+      <div className="ui09-package-compact">
+        <span className="ui09-package-position">
+          {current
+            ? `${current.code} · ${current.shortLabel}`
+            : selection === "/packages:Ringkasan Paket"
+              ? `Ringkasan · Posisi ${process}`
+              : `Posisi ${process}`}
+        </span>
+        <details className="ui09-package-info">
+          <summary>Informasi paket</summary>
+          <div className="package-context-grid">
+            {identity.map(([label, value]) => (
+              <div key={label}>
+                <small>{label}</small>
+                <strong>{value || "Belum diisi"}</strong>
+              </div>
+            ))}
+          </div>
+          {issues.length > 0 && (
+            <details className="ui09-source-issues">
+              <summary>{issues.length} kelengkapan perlu ditinjau</summary>
+              <ul>
+                {issues.map((issue, index) => (
+                  <li key={index}>
+                    {issue.stage} · {issue.message}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </details>
+      </div>
+    </header>
+  );
 }
 
 /* =====================================================
    RINGKASAN PAKET
    ===================================================== */
 
+function PackageMasterReferences({state}:{state:OperationalWorkflowState}) {
+  let entries:ReturnType<typeof parseRegistry>=[];
+  try { entries=parseRegistry(localPersistence.getItem(MASTER_REGISTRY_KEY)); } catch { /* reference unavailable on this device */ }
+  const links=packageMasterLinks(state,registryRows(balais,surveiTypes,loadDemoStore().docs,entries));
+  return <details className="wf-panel" aria-label="Referensi paket">
+    <summary className="wf-panel-head" style={{cursor:"pointer"}}>Referensi Data Master</summary>
+    <div className="wf-body">
+      <p>{state.project.balai} · {links.balai.status}</p>
+      <p className="wf-note">Penyedia: {state.project.contractor}. Referensi aktif digunakan saat memilih penugasan baru; data kontrak dan riwayat tidak berubah.</p>
+      <ul>{links.surveys.map(row=><li key={row.survey}>{row.survey} · {row.reference.status} · {row.tools} alat, {row.people} personel tersedia</li>)}</ul>
+      {links.assignments.length>0&&<details><summary>Referensi alat dan personel yang ditugaskan</summary><ul>{links.assignments.map(row=><li key={row.id}>{row.survey} · {row.equipment}: {row.toolRef.status}; {row.person}: {row.personRef.status}</li>)}</ul></details>}
+    </div>
+  </details>;
+}
+
 export function PackageOverview({
   state,
   onNavigate,
+  onCorrections,
 }: {
   state: OperationalWorkflowState;
   onNavigate: (selection: string) => void;
+  onCorrections: () => void;
 }) {
   const stage = derivePackageStage(state);
-  const sourceIssues=useWorkflowReconciliation(state);
+  const sourceIssues = useWorkflowReconciliation(state);
   const action = nextAction(state);
 
   const openFindings = state.corrections.filter(
-    item => item.status !== 'Ditutup',
+    (item) => item.status !== "Ditutup",
   );
 
   return (
@@ -303,19 +423,19 @@ export function PackageOverview({
         </div>
 
         <div className="package-next-copy">
-          <small>
-            YANG PERLU DILAKUKAN SEKARANG
-          </small>
+          <small>YANG PERLU DILAKUKAN SEKARANG</small>
           <strong>{action.label}</strong>
           <span>{action.detail}</span>
         </div>
 
         <button
           type="button"
-          className={`wf-button ${
-            action.passive ? '' : 'primary'
-          }`}
-          onClick={() => onNavigate(action.selection)}
+          className={`wf-button ${action.passive ? "" : "primary"}`}
+          onClick={() =>
+            action.selection === "/actions:Koreksi berbukti"
+              ? onCorrections()
+              : onNavigate(action.selection)
+          }
         >
           {action.button}
           <ArrowRight size={13} />
@@ -324,149 +444,48 @@ export function PackageOverview({
 
       <div className="wf-kpis">
         <div className="wf-kpi">
-          <div className="wf-kpi-label">
-            Posisi saat ini
-          </div>
-          <div className="wf-kpi-value">
-            {stage}
+          <div className="wf-kpi-label">Posisi saat ini</div>
+          <div className="wf-kpi-value">{stage}</div>
+        </div>
+
+        <div className="wf-kpi">
+          <div className="wf-kpi-label">Status paket</div>
+          <div className="wf-kpi-value" style={{ fontSize: 14 }}>
+            {workflowFormIssues(state).length
+              ? "Perlu pemeriksaan formulir"
+              : packageStatus(state)}
           </div>
         </div>
 
         <div className="wf-kpi">
-          <div className="wf-kpi-label">
-            Status paket
-          </div>
-          <div
-            className="wf-kpi-value"
-            style={{ fontSize: 14 }}
-          >
-            {workflowFormIssues(state).length?'Perlu pemeriksaan formulir':packageStatus(state)}
-          </div>
-        </div>
-
-        <div className="wf-kpi">
-          <div className="wf-kpi-label">
-            Menunggu
-          </div>
-          <div
-            className="wf-kpi-value"
-            style={{ fontSize: 14 }}
-          >
+          <div className="wf-kpi-label">Menunggu</div>
+          <div className="wf-kpi-value" style={{ fontSize: 14 }}>
             {packageWaitingFor(state)}
           </div>
         </div>
 
         <div className="wf-kpi">
-          <div className="wf-kpi-label">
-            Temuan aktif
-          </div>
-          <div className="wf-kpi-value">
-            {openFindings.length}
-          </div>
+          <div className="wf-kpi-label">Temuan aktif</div>
+          <div className="wf-kpi-value">{openFindings.length}</div>
         </div>
       </div>
 
-      <section className="wf-panel">
-        <div className="wf-panel-head">
-          <h3>
-            <ClipboardList size={14} />
-            Progres QA/QC Paket
-          </h3>
-        </div>
-
-        <div className="wf-body">
-          <div className="package-flow-list">
-            {PACKAGE_WORKFLOW_ITEMS.map(item => {
-              const displayStatus =
-                getStageDisplayStatus(
-                  state,
-                  item.code,
-                );
-
-              const held=sourceIssues.some(issue=>issue.stage===item.code)||item.code==='Tahap 6'&&sourceIssues.length>0;
-              const current =
-                displayStatus === 'current';
-
-              const done =
-                displayStatus === 'completed'&&!held;
-
-              const upcoming =
-                displayStatus === 'upcoming';
-
-              return (
-                <button
-                  key={item.code}
-                  type="button"
-                  aria-label={`${item.label}. ${held?'Perlu pemeriksaan formulir':getStageDisplayLabel(displayStatus)}`}
-                  className={[
-                    'package-flow-row',
-                    current ? 'current' : '',
-                    done ? 'done' : '',
-                    upcoming ? 'upcoming' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onClick={() =>
-                    onNavigate(item.selection)
-                  }
-                >
-                  <div className="package-flow-icon">
-                    {done ? (
-                      <CheckCircle2 size={16} />
-                    ) : (
-                      <span>
-                        {item.code.replace('Tahap ', '')}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="package-flow-copy">
-                    <small>{item.code}</small>
-                    <strong>{item.label}</strong>
-
-                    <span>
-                      {held?'Perlu pemeriksaan formulir':current
-                        ? 'Posisi proses saat ini'
-                        : getStageDisplayLabel(
-                            displayStatus,
-                          )}
-                    </span>
-                  </div>
-
-                  <div className="package-flow-status">
-                    {held?'Perlu pemeriksaan':current
-                      ? 'Sedang berjalan'
-                      : done
-                        ? 'Tahap sebelumnya'
-                        : 'Belum aktif'}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {state.role === 'Admin' && <PackageMasterReferences state={state} />}
 
       {openFindings.length > 0 && (
         <section className="wf-panel">
           <div className="wf-panel-head">
             <h3>
               <MessageSquareText size={14} />
-              Catatan & Temuan yang Perlu
-              Ditindaklanjuti
+              Catatan & Temuan yang Perlu Ditindaklanjuti
             </h3>
           </div>
 
           <div className="wf-body">
-            {openFindings.map(item => (
-              <div
-                className="package-finding-card"
-                key={item.id}
-              >
+            {openFindings.map((item) => (
+              <div className="package-finding-card" key={item.id}>
                 <div>
-                  <small>
-                    PERLU TINDAK LANJUT
-                  </small>
+                  <small>PERLU TINDAK LANJUT</small>
 
                   <strong>
                     {item.id} · {item.surveyType}
@@ -476,19 +495,13 @@ export function PackageOverview({
                     {item.road} · {item.stationing}
                   </span>
 
-                  {item.rejectionReason && (
-                    <p>{item.rejectionReason}</p>
-                  )}
+                  {item.rejectionReason && <p>{item.rejectionReason}</p>}
                 </div>
 
                 <button
                   type="button"
                   className="wf-button"
-                  onClick={() =>
-                    onNavigate(
-                      '/actions:Koreksi berbukti',
-                    )
-                  }
+                  onClick={onCorrections}
                 >
                   Buka Tindakan Perbaikan
                 </button>

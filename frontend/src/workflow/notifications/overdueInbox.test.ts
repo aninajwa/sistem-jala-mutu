@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type {Principal} from '../repository/contracts';
+import {seedOverduePage,overduePageCases,advanceOverduePage} from './overduePageAdapter';
+import {overdueInbox,markOverdueInboxRead} from './overdueInbox';
+import {DEMO_PACKAGE} from './demoOverdueScenario';
+const now=new Date('2026-12-01T01:00:00Z');
+const p:Principal={id:'p',role:'Penyedia Jasa / Ketua Tim',source:'local-test',packageIds:[DEMO_PACKAGE],balaiIds:[]};
+const b:Principal={...p,id:'b',role:'PIC Balai / Pengguna Jasa'};
+test('inbox follows actual history, separates read state and rejects inaccessible recipients',async()=>{const m=new Map([['operational','unchanged']]);const storage={getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};await seedOverduePage(storage,p,true,now);const cases=()=>overduePageCases(storage,p,true,now);const inbox=(who:Principal)=>overdueInbox(storage,who,true,cases());const id=cases()[0].id;const first=inbox(p)[0];markOverdueInboxRead(storage,p,true,[first.id,'forged'],now);assert.equal(inbox(p)[0].read,true);assert.equal(inbox(b)[0].read,false);advanceOverduePage(storage,p,true,id,'submit','Usulan',now);assert.equal(inbox(p).length,1);assert.equal(inbox(b).length,2);advanceOverduePage(storage,b,true,id,'approve','Setuju',now);assert.equal(inbox(p).length,2);assert.equal(inbox(b).length,2);assert.deepEqual(inbox({...p,packageIds:[]}),[]);assert.deepEqual(inbox({...p,source:'server'}),[]);assert.deepEqual(overdueInbox(storage,p,false,cases()),[]);assert.equal(m.get('operational'),'unchanged');assert.equal(new Set(inbox(p).map(n=>n.id)).size,inbox(p).length);});
