@@ -96,11 +96,11 @@ export function filterRegistry(rows:readonly MasterRow[],category:MasterCategory
  const q=lower(query);
  return rows.filter(r=>r.category===category&&(!q||[r.code,r.name,...Object.values(r.fields)].some(s=>lower(String(s)).includes(q))));
 }
-export function masterRegistryCsv(rows:readonly MasterRow[],surveyNames:ReadonlyMap<string,string>){
+export function masterRegistryCsv(rows:readonly MasterRow[],surveyNames:ReadonlyMap<string,string>,server=false){
  const escape=(s:string)=>'"'+String(s).replace(/^[\s\uFEFF]*[=+@-]/u,v=>"'"+v).replace(/"/g,'""')+'"';
  const fields=[...new Set(rows.flatMap(r=>Object.keys(r.fields)))].sort();
  const header=['Kode Referensi','Nama','Kategori','Asal','Status referensi',...fields];
- return [header.map(escape).join(','),...rows.map(r=>[r.code,r.name,r.category,r.recordState==='Referensi bawaan'?'Bawaan sistem':r.recordState==='Referensi lokal'?'Ditambahkan':r.recordState==='Referensi server'?'Data server':'Data sebelumnya',r.status,...fields.map(f=>f==='surveyId'?surveyNames.get(r.fields[f]??'')??r.fields[f]??'':r.fields[f]??'')].map(escape).join(','))].join('\r\n')+'\r\n';
+ return [header.map(escape).join(','),...rows.map(r=>[r.code,r.name,r.category,server&&r.category==='Jenis survei'?'Data server':r.recordState==='Referensi bawaan'?'Bawaan sistem':r.recordState==='Referensi lokal'?'Ditambahkan':r.recordState==='Referensi server'?'Data server':'Data sebelumnya',server&&['Alat survei','Personel'].includes(r.category)?(r.fields.statusMaster||'Belum tersedia'):r.status,...fields.map(f=>f==='surveyId'?surveyNames.get(r.fields[f]??'')??r.fields[f]??'':r.fields[f]??'')].map(escape).join(','))].join('\r\n')+'\r\n';
 }
 export function parseRegistry(raw:string|null):MasterEntry[]{
  try{

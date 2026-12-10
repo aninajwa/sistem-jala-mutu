@@ -60,7 +60,7 @@ router.get('/paket/declared-survey-scope', async (req, res) => {
 router.get('/paket', async (req, res) => {
   const page = Number(req.query.page ?? 1);
   if (!Number.isSafeInteger(page) || page < 1 || page > 1000000) throw new ApiError(400, 'page tidak valid');
-  const data = await supabaseRequest(`/rest/v1/paket_kontrak?select=paket_id,nama_paket,nomor_kontrak,tahun_anggaran,balai_id,status,created_by,created_at&order=paket_id.desc&limit=50&offset=${(page - 1) * 50}`, res.locals.identity.token);
+  const data = await supabaseRequest(`/rest/v1/paket_kontrak?select=paket_id,nama_paket,nomor_kontrak,tahun_anggaran,balai_id,nama_ppk,tgl_spmk,tgl_selesai,status,created_by,created_at&order=paket_id.desc&limit=50&offset=${(page - 1) * 50}`, res.locals.identity.token);
   res.json({ data, page, page_size: 50 });
 });
 router.post('/paket', async (req, res) => {
@@ -95,12 +95,14 @@ router.get('/paket/:id/declared-survey-scope', async (req, res) => {
 router.get('/paket/:id', async (req, res) => {
   const id = paketIdSchema.safeParse(req.params.id);
   if (!id.success) throw new ApiError(400, 'ID paket tidak valid');
+  const contractEnabled = process.env.P1_CONTRACT_DETAILS_ENABLED === 'true';
   const rows = await supabaseRequest<unknown[]>(
-    `/rest/v1/paket_kontrak?select=paket_id,nama_paket,nomor_kontrak,tahun_anggaran,balai_id,penyedia_id,nama_ppk,tgl_spmk,tgl_selesai,nilai_kontrak,batas_lap_pendahuluan,status,created_by,created_at&paket_id=eq.${id.data}&limit=1`,
+    `/rest/v1/paket_kontrak?select=paket_id,nama_paket,nomor_kontrak,tahun_anggaran,balai_id,penyedia_id,nama_ppk,tgl_spmk,tgl_selesai,nilai_kontrak,batas_lap_pendahuluan,status,created_by,created_at${contractEnabled ? ",durasi_hari_kalender" : ""}&paket_id=eq.${id.data}&limit=1`,
     res.locals.identity.token,
   );
   if (!rows.length) throw new ApiError(404, 'Paket tidak ditemukan atau tidak boleh diakses');
-  res.json({ data: rows[0] });
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.json({ data: rows[0], capabilities: { contract_details: contractEnabled } });
 });
 router.patch('/paket/:id', async (req, res) => {
   const { identity } = res.locals;
@@ -109,6 +111,7 @@ router.patch('/paket/:id', async (req, res) => {
   if (!id.success) throw new ApiError(400, 'ID paket tidak valid');
   const result = paketPatchSchema.safeParse(req.body);
   if (!result.success) { res.status(400).json({ error: 'Perubahan paket tidak valid', details: result.error.flatten() }); return; }
+  if (process.env.P1_CONTRACT_DETAILS_ENABLED !== 'true' && ['tgl_selesai','durasi_hari_kalender','expected_contract'].some(key => Object.hasOwn(result.data, key))) throw new ApiError(503, 'Penyimpanan informasi kontrak belum diaktifkan');
   const data = await supabaseRequest('/rest/v1/rpc/ubah_paket_draft', identity.token, {
     method: 'POST', body: JSON.stringify({ p_paket_id: id.data, p_patch: result.data }),
   });

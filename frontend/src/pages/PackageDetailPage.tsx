@@ -132,6 +132,7 @@ export default function PackageDetailPage({
       )}
       {showOverview ? (
         <PackageOverview
+          serverMode={principal.source === "server"}
           state={workflow}
           onNavigate={onNavigate}
           onCorrections={onReturnToCorrections}

@@ -65,6 +65,9 @@ export type CalibrationRecord = {
   /** Optional local reference; operational names and serial remain historical snapshots. */
   equipmentMasterRef?: string;
   personnelMasterRef?: string;
+  /** Explicit server IDs on a proposed assignment; hydrated IDs live in serverCalibration.identities. */
+  serverEquipmentId?: number;
+  serverPersonId?: number;
   surveyType?: SurveyType;
 };
 
@@ -125,6 +128,9 @@ export type ProductionTest = {
 
 export type DailySurveyRecord = {
   id: string;
+  /** Server-only stable work context, not an official asset code. */
+  locationId?: number;
+  objectId?: number;
   date: string;
   time: string;
   surveyType: SurveyType;
@@ -403,7 +409,7 @@ export type OperationalWorkflowState = {
   /** itemIds key: "<group>:<label>" (one label can sit in two groups). */
   serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[]; evidence: Record<string, { itemId: number; documentId: number | null }> };
   /** Server mode only: kalibrasi_alat versi and status per CalibrationRecord id ("KAL-<kalibrasi_id>"). */
-  serverCalibration?: { versions: Record<string, number>; statuses: Record<string, string> };
+  serverCalibration?: { versions: Record<string, number>; statuses: Record<string, string>; identities?: Record<string, { alatId?: number; personelId?: number }> };
   /** Server mode only: Tahap 1 checklist/review versions and the derived package confirmation (opens Tahap 2). */
   serverStage1Review?: {
     surveyVersions: Record<string, number>; reviewVersions: Record<string, number>;
@@ -413,6 +419,7 @@ export type OperationalWorkflowState = {
   serverStage2Production?: { versions: Record<string, number>; submissionVersion: number; status: string; efektif: boolean };
   /** Server mode only: package road label (project.routes) to ruas_id. */
   serverRoutes?: Record<string, number>;
+  serverWorkObjects?: import('../pages/serverWorkObjects').WorkObjectsSnapshot;
   /** Server mode only: R28 daily-record versions per record id ("SESI-<sesi_id>"; 0 = legacy session without R28 fields). */
   serverDaily?: { versions: Record<string, number> };
   /** Tahap 3B R28 server state per period (versions, status, stored fields and form answers). */
@@ -440,6 +447,8 @@ productionApprovalNote: string;
     id: string;
     packageName: string;
     spmkDate: string;
+    contractEndDate?: string;
+    contractDurationDays?: number;
     surveyStartDate?: string;
     surveyEndDate?: string;
     contractNumber?: string;

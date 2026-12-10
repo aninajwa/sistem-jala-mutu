@@ -10,7 +10,7 @@ const row = (patch: Partial<ServerDailyRow> = {}): ServerDailyRow => ({
   data: { date: '2026-12-03', time: '08:30', lengthKm: 2.5, lane: 'L1', operator: 'Budi', rawValue: 'IRI-RAW-01', poi: 'Jembatan A',
     dailyToolCheck: { GPS: true }, technicalData: { iriClass: 'Kelas 1' }, state: 'Tercatat' }, ...patch,
 });
-const routed = () => applyServerRoutes({ ...blankPackageState(), project: { ...blankPackageState().project, id: '14', surveyTypes: ['IRI'] } },
+const routed = () => applyServerRoutes({ ...blankPackageState(), serverWorkObjects: {enabled:false,data:null}, project: { ...blankPackageState().project, id: '14', surveyTypes: ['IRI'] } },
   [{ ruas_id: 7, nomor_ruas: '001', nama_ruas: 'Jalan Uji' }]);
 
 test('package roads come from the server and keep their ids', () => {
@@ -57,3 +57,5 @@ test('removing a record, editing a legacy session or an unknown road is refused'
   const fresh: DailySurveyRecord = { ...prev.dailyRecords[0], id: 'HARIAN-2', road: 'Ruas lain' };
   assert.throws(() => dailyActions(prev, { ...prev, dailyRecords: [...prev.dailyRecords, fresh] }), /Ruas/);
 });
+
+test('daily adapter rejects write if the object capability failed to load',()=>{const prev=applyServerDaily(routed(),[row()]);const next={...prev,serverWorkObjects:undefined,dailyRecords:[{...prev.dailyRecords[0],lengthKm:3}]};assert.throws(()=>dailyActions(prev,next),/belum termuat/);});

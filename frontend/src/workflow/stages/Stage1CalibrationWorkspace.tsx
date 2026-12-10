@@ -10,6 +10,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { apiRequest } from '../../auth/client';
+import { completeMasterTool, masterAssignmentError, masterStatusLabel, parseMasterAssignmentOptions, positiveMasterId, selectMasterPerson, selectMasterTool, toolsForSurvey, type MasterAssignmentOptions } from '../../pages/serverAssignmentMaster';
+import { surveyKode } from '../../pages/serverCalibration';
 
 import { EvidenceAttachment } from "../EvidenceAttachment";
 import { CalibrationRecord, CalibrationReview, CalibrationReviewSubject, CalibrationReviewEntry, daysBetween, SurveyType } from "../model";
@@ -40,8 +43,12 @@ import '../stage1Workspace.css';
 export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   const { selection, state, onUpdate, setNotice, onNavigate } = props;
   const { baAccess, commit, heading } = useWorkflowStage(props);
+  const serverMode=props.principal?.source==='server'||!!state.serverCalibration;
+  const referenceScope=`${props.principal?.id??props.principalId??'unresolved'}:${state.project.id}:${state.role}`;
+  const [masterLookup,setMasterLookup]=useState<{scope:string;options?:MasterAssignmentOptions;error?:string}>({scope:''});
+  const [masterReload,setMasterReload]=useState(0);
   const [draft,setDraft]=usePersistedDraft<Record<string,string>>(`jala-ui-draft:${state.project.id}:${state.role}:Stage1CalibrationWorkspace`,{});
-  const [newCalibration, setNewCalibration] = usePersistedDraft<Partial<CalibrationRecord>>(`jala-ui-draft:${state.project.id}:${state.role}:newCalibration`,{});
+  const [newCalibration, setNewCalibration] = usePersistedDraft<Partial<CalibrationRecord>>(`jala-ui-draft:${serverMode?`server:${referenceScope}`:`${state.project.id}:${state.role}`}:newCalibration`,{});
   const [calEditId, setCalEditId] = useState("");
   const [calibrationSurvey, setCalibrationSurvey] = useState<SurveyType>(
     state.project.surveyTypes[0] || "IRI",
@@ -87,7 +94,25 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     try { entries = parseRegistry(localPersistence.getItem(MASTER_REGISTRY_KEY)); } catch { /* manual entry remains available */ }
     return packageAssignmentOptions(registryRows(balais, surveiTypes, loadDemoStore().docs, entries), state.project, newCalibration.surveyType || activeSurvey);
   };
-  const assignmentOptions = readAssignmentOptions();
+  const assignmentOptions = serverMode ? {tools:[],people:[]} : readAssignmentOptions();
+  const currentLookup=masterLookup.scope===referenceScope?masterLookup:undefined;
+  const masterOptions=currentLookup?.options;
+  const masterEnabled=masterOptions?.enabled===true?masterOptions:undefined;
+  const legacyServerEntry=masterOptions?.enabled===false;
+  const masterTools=masterEnabled?toolsForSurvey(masterEnabled,surveyKode(newCalibration.surveyType||activeSurvey)):[];
+  const lookupPending=serverMode&&!currentLookup?.options&&!currentLookup?.error;
+  const existingCalibration=state.calibrations.find(r=>r.id===calEditId);
+  const existingIdentity=calEditId?state.serverCalibration?.identities?.[calEditId]:undefined;
+  // A failed/unknown response never falls back to browser master records.
+  useEffect(()=>{
+    if(!serverMode||!canEditCalibration||!calFormOpen)return;
+    const controller=new AbortController();
+    setMasterLookup({scope:referenceScope});
+    apiRequest<unknown>(`/paket/${state.project.id}/kalibrasi-r28/opsi-master`,{signal:controller.signal})
+      .then(response=>{if(!controller.signal.aborted)setMasterLookup({scope:referenceScope,options:parseMasterAssignmentOptions(response,Number(state.project.id))});})
+      .catch(error=>{if(!controller.signal.aborted)setMasterLookup({scope:referenceScope,error:error instanceof Error?error.message:'Referensi penugasan tidak dapat dimuat.'});});
+    return ()=>controller.abort();
+  },[serverMode,canEditCalibration,calFormOpen,referenceScope,state.project.id,masterReload]);
 
   const surveyRecords = state.calibrations.filter(
     (record) => record.surveyType === activeSurvey,
@@ -283,17 +308,19 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
 
     const id = idNow("CAL");
 
+    if(serverMode&&!state.serverCalibration){setNotice("Data penugasan server belum termuat.","error");return;}
+    setMasterLookup({scope:referenceScope});
     setCalEditId("");
     setCalFormRecordId(id);
 
     setNewCalibration({
       id,
       surveyType: activeSurvey,
-      equipment: equipmentForSurvey[0] || "",
-      condition: "Baik",
+      equipment: serverMode ? "" : equipmentForSurvey[0] || "",
+      condition: serverMode ? "" : "Baik",
       calibrationKind: "Referensi tahunan",
-      lastCalibrated: state.simulationDate,
-      dueDate: state.simulationDate,
+      lastCalibrated: serverMode ? "" : state.simulationDate,
+      dueDate: serverMode ? "" : state.simulationDate,
       qualificationValid: false,
       trainingVerified: false,
     });
@@ -304,12 +331,16 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   const beginEditCalibration = (record: CalibrationRecord) => {
     if (!canEditCalibration) return;
 
+    if(serverMode&&(!state.serverCalibration||state.serverCalibration.statuses[record.id]!=="DRAFT")){setNotice("Hanya penugasan DRAFT yang dapat diubah.","error");return;}
+    setMasterLookup({scope:referenceScope});
     setCalibrationSurvey(record.surveyType || activeSurvey);
 
     setCalEditId(record.id);
     setCalFormRecordId(record.id);
+    const identity=state.serverCalibration?.identities?.[record.id];
     setNewCalibration({
       ...record,
+      ...(serverMode?{equipmentMasterRef:undefined,personnelMasterRef:undefined,serverEquipmentId:identity?.alatId,serverPersonId:identity?.personelId}:{}),
     });
 
     setCalFormOpen(true);
@@ -331,6 +362,8 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     }
 
     const surveyType = newCalibration.surveyType || activeSurvey;
+    if(serverMode&&(!state.serverCalibration||!masterOptions)){setNotice("Referensi penugasan server belum tersedia. Muat ulang sebelum menyimpan.","error");return;}
+    if(serverMode&&(!Number.isInteger(newCalibration.year)||Number(newCalibration.year)<1900||Number(newCalibration.year)>2100)){setNotice("Tahun perolehan alat yang valid wajib dicatat.","error");return;}
 
     if (
       !newCalibration.equipment?.trim() ||
@@ -347,7 +380,9 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     }
 
     if (!scopedSurveyTypes.includes(surveyType)) { setNotice("Jenis survei tidak berada dalam lingkup paket."); return; }
-    const referenceError = assignmentReferenceError({...newCalibration,surveyType},state.calibrations.find(r=>r.id===calEditId),readAssignmentOptions());
+    const referenceError = serverMode
+      ? masterEnabled ? masterAssignmentError({...newCalibration,surveyType},surveyKode(surveyType),masterEnabled,existingCalibration,existingIdentity) : undefined
+      : assignmentReferenceError({...newCalibration,surveyType},existingCalibration,readAssignmentOptions());
     if(referenceError){setNotice(referenceError);return;}
     if(newCalibration.equipmentMasterRef && (!Number.isInteger(newCalibration.year)||Number(newCalibration.year)<=0)){setNotice("Tahun alat wajib dicatat.");return;}
     if (!newCalibration.standardReference?.trim()) {
@@ -386,8 +421,9 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
       standardReference: newCalibration.standardReference || "",
       certificateReference: newCalibration.certificateReference || "",
       surveyType,
-      ...(newCalibration.equipmentMasterRef?{equipmentMasterRef:newCalibration.equipmentMasterRef}:{}),
-      ...(newCalibration.personnelMasterRef?{personnelMasterRef:newCalibration.personnelMasterRef}:{}),
+      ...(!serverMode&&newCalibration.equipmentMasterRef?{equipmentMasterRef:newCalibration.equipmentMasterRef}:{}),
+      ...(!serverMode&&newCalibration.personnelMasterRef?{personnelMasterRef:newCalibration.personnelMasterRef}:{}),
+      ...(masterEnabled?{serverEquipmentId:newCalibration.serverEquipmentId,serverPersonId:newCalibration.serverPersonId}:{}),
     };
 
     commit(
@@ -405,7 +441,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
           ? s.calibrations.map((item) => (item.id === calEditId ? rec : item))
           : [...s.calibrations, rec],
       }),
-      calEditId
+      serverMode ? undefined : calEditId
         ? "Penugasan alat/personel diperbarui."
         : "Penugasan alat/personel ditambahkan.",
     );
@@ -520,6 +556,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             <Button
               id="button-open-calibration-form"
               kind="primary"
+              disabled={serverMode&&!state.serverCalibration}
               onClick={beginAddCalibration}
             >
               <Plus size={13} />
@@ -626,6 +663,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                       <div className="wf-toolbar">
                         <Button
                           id={`button-edit-calibration-${record.id}`}
+                          disabled={serverMode&&state.serverCalibration?.statuses[record.id]!=="DRAFT"}
                           onClick={() => beginEditCalibration(record)}
                         >
                           Edit penugasan
@@ -647,11 +685,16 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
 
       {canEditCalibration && calFormOpen && (
         <section className="stage1-edit-form" aria-label="Form penugasan kalibrasi"><h3>{calEditId ? "Edit penugasan" : "Tambah penugasan"}</h3>
+          {serverMode&&<div className="wf-callout" role="status">
+            {lookupPending?'Memuat referensi alat dan personel dari server…':currentLookup?.error?currentLookup.error:legacyServerEntry?'Pemilihan berdasarkan ID master belum diaktifkan pada server. Mode input manual lama tetap tersedia.':masterEnabled?'Pilih alat dan personel dari organisasi dan lingkup paket. Status referensi bukan keputusan mutu.':''}
+            <button type="button" className="wf-button" disabled={lookupPending} onClick={()=>setMasterReload(n=>n+1)}>Muat ulang referensi</button>
+          </div>}
 
           <div className="wf-fields">
             <Field label="Jenis survei">
               <select
                 value={newCalibration.surveyType || activeSurvey}
+                disabled={serverMode&&!!calEditId}
                 onChange={(e) => {
                   const type = e.target.value as SurveyType;
 
@@ -664,9 +707,10 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                     year: undefined,
                     condition: "",
                     surveyType: type,
-                    equipment: dailyEquipment[type]?.[0] || "",
+                    equipment: serverMode ? "" : dailyEquipment[type]?.[0] || "",
                     equipmentMasterRef: undefined,
                     personnelMasterRef: undefined,
+                    serverEquipmentId:undefined,serverPersonId:undefined,personInCharge:serverMode?"":previous.personInCharge,
                     serialNumber: '',
                     standardReference: '',
                     certificateReference: '',
@@ -684,13 +728,26 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
               </select>
             </Field>
 
-            <Field label="Alat">
+            {masterEnabled ? <Field label="Alat dari Data Master">
+              <select value={newCalibration.serverEquipmentId??""} disabled={!!calEditId} onChange={e=>{
+                const item=masterTools.find(t=>t.id===Number(e.target.value));
+                if(item&&completeMasterTool(item))setNewCalibration(old=>selectMasterTool(old,item));
+                else setNewCalibration(old=>({...changeAssignmentEquipment(old,"",""),serverEquipmentId:undefined}));
+              }}>
+                <option value="">Pilih alat</option>
+                {positiveMasterId(newCalibration.serverEquipmentId)&&!masterTools.some(t=>t.id===newCalibration.serverEquipmentId)&&<option value={newCalibration.serverEquipmentId} disabled>{newCalibration.equipment} [#{newCalibration.serverEquipmentId}] · Referensi terdahulu</option>}
+                {masterTools.map(t=><option key={t.id} value={t.id} disabled={!completeMasterTool(t)}>{t.nama} · {t.nomor_seri||"Nomor seri belum ada"} [#{t.id}] · {masterStatusLabel(t.aktif)}{!completeMasterTool(t)?" · Metadata belum lengkap":""}</option>)}
+              </select>
+              {!calEditId&&!masterTools.some(completeMasterTool)&&<small>Belum ada alat yang lengkap untuk survei ini. Lengkapi Data Master melalui Admin.</small>}
+            </Field> : <Field label="Alat">
               <select
+                disabled={serverMode&&!legacyServerEntry}
                 value={newCalibration.equipment || ""}
                 onChange={(e) =>
                   setNewCalibration((previous) => changeAssignmentEquipment(previous,e.target.value,""))
                 }
               >
+                {serverMode&&<option value="">Pilih jenis alat</option>}
                 {(
                   [...new Set([...(dailyEquipment[
                     (newCalibration.surveyType || activeSurvey) as SurveyType
@@ -701,9 +758,9 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                   </option>
                 ))}
               </select>
-            </Field>
+            </Field>}
 
-            {assignmentOptions.tools.length > 0 && <Field label="Pilih alat dari Data Master">
+            {!serverMode&&assignmentOptions.tools.length > 0 && <Field label="Pilih alat dari Data Master">
               <select value="" onChange={e=>{const row=readAssignmentOptions().tools.find(r=>r.id===e.target.value);if(row)setNewCalibration(previous=>({...previous,...assignmentToolSnapshot(row)}));}}>
                 <option value="">Pilih alat</option>{assignmentOptions.tools.map(r=><option key={r.id} value={r.id}>{r.name} · {r.fields.nomorSeri}</option>)}
               </select>
@@ -711,6 +768,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             <Field label="Nomor seri">
               <input
                 value={newCalibration.serialNumber || ""}
+                readOnly={serverMode&&!legacyServerEntry}
                 onChange={(e) =>
                   setNewCalibration((previous) => changeAssignmentEquipment(previous,previous.equipment??"",e.target.value))
                 }
@@ -721,6 +779,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
               <input
                 type="number"
                 value={newCalibration.year || ""}
+                readOnly={serverMode&&!legacyServerEntry}
                 onChange={(e) =>
                   setNewCalibration((previous) => ({
                     ...previous,
@@ -731,7 +790,8 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             </Field>
 
             <Field label="Kondisi">
-              <select
+              {masterEnabled?<input value={newCalibration.condition??""} readOnly/>:<select
+                disabled={serverMode&&!legacyServerEntry}
                 value={newCalibration.condition ?? "Baik"}
                 onChange={(e) =>
                   setNewCalibration((previous) => ({
@@ -744,7 +804,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                 <option>Baik</option>
                 <option>Perlu servis</option>
                 <option>Tidak layak</option>
-              </select>
+              </select>}
             </Field>
 
             <Field label="Jenis kalibrasi">
@@ -763,8 +823,20 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
               </select>
             </Field>
 
-            <Field label="PIC / personel">
+            {masterEnabled?<Field label="PIC / personel dari Data Master">
+              <select value={newCalibration.serverPersonId??""} onChange={e=>{
+                const person=masterEnabled.people.find(p=>p.id===Number(e.target.value));
+                if(person)setNewCalibration(old=>selectMasterPerson(old,person));
+                else setNewCalibration(old=>({...old,serverPersonId:undefined,personInCharge:"",qualificationValid:false,trainingVerified:false}));
+              }}>
+                <option value="">Pilih personel</option>
+                {positiveMasterId(newCalibration.serverPersonId)&&!masterEnabled.people.some(p=>p.id===newCalibration.serverPersonId)&&<option value={newCalibration.serverPersonId} disabled>{newCalibration.personInCharge} [#{newCalibration.serverPersonId}] · Referensi terdahulu</option>}
+                {masterEnabled.people.map(p=><option key={p.id} value={p.id}>{p.nama} [#{p.id}] · {masterStatusLabel(p.aktif)}</option>)}
+              </select>
+              {!masterEnabled.people.length&&<small>Belum ada referensi personel yang tersedia untuk organisasi paket.</small>}
+            </Field>:<Field label="PIC / personel">
               <input
+                readOnly={serverMode&&!legacyServerEntry}
                 value={newCalibration.personInCharge || ""}
                 placeholder="Nama personel"
                 onChange={(e) =>
@@ -777,9 +849,9 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                   }))
                 }
               />
-            </Field>
+            </Field>}
 
-            {assignmentOptions.people.length > 0 && <Field label="Pilih personel dari Data Master">
+            {!serverMode&&assignmentOptions.people.length > 0 && <Field label="Pilih personel dari Data Master">
               <select value="" onChange={e=>{const row=readAssignmentOptions().people.find(r=>r.id===e.target.value);if(row)setNewCalibration(previous=>({...previous,...assignmentPersonSnapshot(row)}));}}>
                 <option value="">Pilih personel</option>{assignmentOptions.people.map(r=><option key={r.id} value={r.id}>{r.name} · {r.code}</option>)}
               </select>
@@ -787,7 +859,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             <Field label="Kalibrasi terakhir">
               <input
                 type="date"
-                value={newCalibration.lastCalibrated ?? state.simulationDate}
+                value={newCalibration.lastCalibrated ?? (serverMode?"":state.simulationDate)}
                 onChange={(e) =>
                   setNewCalibration((previous) => ({
                     ...previous,
@@ -800,7 +872,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             <Field label="Berlaku sampai">
               <input
                 type="date"
-                value={newCalibration.dueDate ?? state.simulationDate}
+                value={newCalibration.dueDate ?? (serverMode?"":state.simulationDate)}
                 onChange={(e) =>
                   setNewCalibration((previous) => ({
                     ...previous,
@@ -898,6 +970,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             <Button
               id="button-save-calibration"
               kind="primary"
+              disabled={serverMode&&(!state.serverCalibration||!masterOptions)}
               onClick={addCalibration}
             >
               {calEditId ? "Simpan Perubahan" : "Simpan Penugasan"}

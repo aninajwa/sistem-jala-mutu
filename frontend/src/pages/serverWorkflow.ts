@@ -11,7 +11,7 @@ import { blankSubmission, loadServerSubmission, runSubmissionActions, submission
 import { auditActions, blankAudits, loadServerAudit, runAuditActions, type AuditAction } from './serverStage5Audit';
 import { acceptanceActions, blankAcceptance, loadServerAcceptance, runAcceptanceActions, type AcceptanceAction } from './serverStage6Acceptance';
 import { blankCycle, loadServerVerval, runVervalActions, vervalActions, type VervalAction } from './serverStage3Periodic';
-import { dailyActions, loadServerDaily, loadServerRoutes, runDailyActions, type DailyAction } from './serverStage3Daily';
+import { dailyActions, loadServerDaily, loadServerRoutes, loadServerWorkObjects, runDailyActions, type DailyAction } from './serverStage3Daily';
 import { correctionActions, loadServerCorrections, runCorrectionActions, type CorrectionActions } from './serverCorrections';
 import { applyServerStage2Production, loadServerStage2Production, runStage2ProductionActions, stage2ProductionActions, type Stage2ProductionAction } from './serverStage2Production';
 
@@ -29,7 +29,7 @@ export type ServerActions = (
   | { stage: 'corrections'; actions: [] }
 ) & { corrections?: CorrectionActions };
 
-type Marker = 'serverPreparation' | 'serverCalibration' | 'serverStage1Review' | 'serverStage2Production' | 'serverRoutes' | 'serverDaily' | 'serverVerval' | 'serverSubmission' | 'serverAudit' | 'serverAcceptance' | 'serverCorrections';
+type Marker = 'serverPreparation' | 'serverCalibration' | 'serverStage1Review' | 'serverStage2Production' | 'serverRoutes' | 'serverWorkObjects' | 'serverDaily' | 'serverVerval' | 'serverSubmission' | 'serverAudit' | 'serverAcceptance' | 'serverCorrections';
 type Part = {
   label: string;
   load: (state: OperationalWorkflowState, signal: AbortSignal | undefined, request: ApiRequest | undefined, answers: AnswerStore) => Promise<OperationalWorkflowState>;
@@ -41,6 +41,7 @@ type Part = {
 const PARTS: Part[] = [
   { label: 'Lingkup survei', load: (s, signal, request) => loadServerScope(s, signal, request) },
   { label: 'Ruas paket', load: (s, signal, request) => loadServerRoutes(s, signal, request), marker: 'serverRoutes', empty: s => ({ ...s, project: { ...s.project, routes: [] } }) },
+  { label: 'Objek pekerjaan', load: (s, signal, request) => loadServerWorkObjects(s, signal, request), marker: 'serverWorkObjects' },
   { label: 'Persiapan (Tahap 0)', load: (s, signal, request) => loadServerPreparation(s, signal, request), marker: 'serverPreparation' },
   { label: 'Penugasan kalibrasi (Tahap 1)', load: (s, signal, request) => loadServerCalibration(s, signal, request), marker: 'serverCalibration' },
   { label: 'Pemeriksaan kalibrasi (Tahap 1)', load: loadServerStage1Review, marker: 'serverStage1Review' },
@@ -111,7 +112,7 @@ const STAGE_PART: Record<Exclude<ServerActions['stage'], 'corrections'>, Marker>
 export function savedParts(actions: ServerActions): Marker[] {
   const parts: Marker[] = actions.stage === 'corrections' ? [] : [STAGE_PART[actions.stage]];
   // A daily save makes the server mark Tahap 3B–6 for re-review (trigger harian_r28_tandai_review).
-  if (actions.stage === 'daily') parts.push('serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance');
+  if (actions.stage === 'daily') parts.push('serverWorkObjects', 'serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance');
   if (!actions.corrections) return parts;
   // Closing a case makes the server reopen Tahap 0, 2 and 3B–6 (trigger koreksi_r28_tutup_reset_tahap).
   const closes = actions.corrections.updates.some(u => u.data.status === 'Ditutup');

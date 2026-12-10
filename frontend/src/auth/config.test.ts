@@ -28,3 +28,15 @@ test('API base accepts /api, local backend port 5000, or an https backend at /ap
   assert.ok(apiConfigurationIssue('https://user:pw@jalamutu-api.onrender.com/api'));
   assert.ok(apiConfigurationIssue('https://jalamutu-api.onrender.com/api?x=1'));
 });
+
+test('local P1 preview accepts only loopback Supabase and local API proxy',()=>{
+  const key='sb_publishable_test-key';
+  assert.equal(authConfigurationIssue('http://127.0.0.1:54321',key,true),'');
+  assert.ok(authConfigurationIssue(JALA_MUTU_SUPABASE_URL,key,true));
+  assert.ok(authConfigurationIssue('http://127.0.0.1:54321','sb_secret_test',true));
+  const jwt=(role:string)=>`header.${Buffer.from(JSON.stringify({role})).toString('base64url')}.signature`;
+  assert.equal(authConfigurationIssue('http://127.0.0.1:54321',jwt('anon'),true),'');
+  assert.ok(authConfigurationIssue('http://127.0.0.1:54321',jwt('service_role'),true));
+  assert.equal(apiConfigurationIssue('/api',true),'');
+  assert.ok(apiConfigurationIssue('https://production.example/api',true));
+});

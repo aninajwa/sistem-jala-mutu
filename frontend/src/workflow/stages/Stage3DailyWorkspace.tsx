@@ -1,3 +1,4 @@
+import { dailyWorkContextError, eligibleWorkLocations, selectableWorkObjects, selectedObjectTechnicalData, workObjectRule, workLocationLabel, workObjectLabel } from '../../pages/serverWorkObjects';
 import { dailyAssignedPeople } from '../dailyAssignedPeople';
 import { effectiveProductionApproval } from '../productionReadiness';
 import { useState } from 'react';
@@ -54,7 +55,14 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
   const methodError = dailyProductionMethodError(daily, state.productionTests);
   const technicalErrors = sourceReadOnly ? [] : [...evaluateDailySurvey({ ...daily, dailyToolCheck: dailyTool }, state.dailyRecords.filter(r => r.id !== editingId)), ...(methodError ? [methodError] : [])];
   const essentialComplete = !!daily.road && !!daily.operator.trim() && !!daily.rawValue.trim() && !!daily.date && !!daily.time && !!daily.lane.trim() && daily.date <= state.simulationDate && Number.isFinite(daily.lengthKm) && daily.lengthKm >= 0;
-  const canSave = canWrite && stageReady && !sourceReadOnly && essentialComplete && (technicalErrors.length === 0 || (daily.state === 'Survei Ulang' && !!daily.eventNotes.trim()));
+  const workSnapshot = state.serverWorkObjects;
+  const workData = workSnapshot?.enabled ? workSnapshot.data : undefined;
+  const workLocations = workData ? eligibleWorkLocations(workData,daily.surveyType,state.serverRoutes?.[daily.road]) : [];
+  const workObjects = workData ? selectableWorkObjects(workData,daily.locationId,state.dailyRecords.find(r=>r.id===editingId)?.objectId) : [];
+  const selectedWork = workObjects.find(o=>o.objek_id===daily.objectId);
+  const selectedRule = workObjectRule(workLocations.find(l=>l.lokasi_id===daily.locationId)?.kode_survei);
+  const contextError = state.serverDaily ? dailyWorkContextError(workSnapshot,state.serverRoutes?.[daily.road],daily,state.dailyRecords.find(r=>r.id===editingId)) : undefined;
+  const canSave = !contextError && canWrite && stageReady && !sourceReadOnly && essentialComplete && (technicalErrors.length === 0 || (daily.state === 'Survei Ulang' && !!daily.eventNotes.trim()));
   const scopedRecords = state.dailyRecords.filter(r => state.project.routes.includes(r.road) && state.project.surveyTypes.includes(r.surveyType));
   const recorded = scopedRecords.filter(r => r.state === 'Tercatat').length;
   const held = scopedRecords.filter(r => r.state === 'Ditahan').length;
@@ -64,7 +72,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
     setDaily(d => ({ ...d, [key]: value }));
   };
   const changeSurvey = (type: SurveyType) => {
-    setDaily(d => ({ ...d, surveyType: type, tool: dailyEquipment[type][0], technicalData: {}, surfaceDry: true, glareFree: true, speedAndLaneCompliant: true }));
+    setDaily(d => ({ ...d, surveyType: type, locationId: undefined, objectId: undefined, tool: dailyEquipment[type][0], technicalData: {}, surfaceDry: true, glareFree: true, speedAndLaneCompliant: true }));
     setDailyTool({});
   };
   const changeTechnical = (key: string, value: string) => {
@@ -87,6 +95,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
   };
   const saveRecord = () => {
     if (!canWrite || sourceReadOnly) return;
+    if (contextError) { setNotice(contextError, 'error'); return; }
     if (!essentialComplete) { setNotice('Lengkapi tanggal, waktu, ruas, lajur, operator, hasil, dan panjang kegiatan.', 'error'); return; }
     if (!state.project.routes.includes(daily.road) || !state.project.surveyTypes.includes(daily.surveyType)) {
       setNotice('Ruas dan jenis survei harus sesuai paket.', 'error'); return;
@@ -169,7 +178,12 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
             <Field label="Tanggal kegiatan"><input type="date" data-testid="input-daily-date" max={state.simulationDate} value={daily.date} onChange={e => setValue('date', e.target.value)} /></Field>
             <Field label="Waktu"><input type="time" data-testid="input-daily-time" value={daily.time} onChange={e => setValue('time', e.target.value)} /></Field>
             <Field label="Jenis survei"><Select id="select-daily-survey" value={daily.surveyType} options={[...state.project.surveyTypes]} onChange={v => changeSurvey(v as SurveyType)} /></Field>
-            <Field label="Ruas"><Select id="select-daily-road" value={daily.road} options={[...state.project.routes]} onChange={v => setValue('road', v)} /></Field>
+            <Field label="Ruas"><Select id="select-daily-road" value={daily.road} options={[...state.project.routes]} onChange={v => setDaily(d=>({...d,road:v,locationId:undefined,objectId:undefined}))} /></Field>
+            {workData && <>
+              <Field label="Lokasi pekerjaan"><select value={daily.locationId??''} onChange={e=>setDaily(d=>({...d,locationId:e.target.value?Number(e.target.value):undefined,objectId:undefined}))}><option value="">Pilih lokasi</option>{workLocations.map(l=><option key={l.lokasi_id} value={l.lokasi_id}>{workLocationLabel(l)}</option>)}</select></Field>
+              <Field label="Objek pekerjaan"><select value={daily.objectId??''} onChange={e=>{const obj=workObjects.find(o=>o.objek_id===Number(e.target.value));setDaily(d=>({...d,objectId:obj?.objek_id,technicalData:obj&&selectedRule?selectedObjectTechnicalData(obj,selectedRule,d.technicalData):d.technicalData,...(obj?.varian==='Kelas 3'?{tool:'IRI Tipe Respon'}:obj?.varian==='Kelas 1'?{tool:'Profilometer Laser'}:obj?.varian==='LWD'?{tool:'LWD'}:obj?.varian==='FWD'?{tool:'FWD Dynatest'}:{})}));setDailyTool({});}}><option value="">Pilih objek</option>{workObjects.map(o=><option key={o.objek_id} value={o.objek_id}>{workObjectLabel(o)}</option>)}</select></Field>
+            </>}
+            {contextError&&<p role="alert" className="wf-note">{contextError}</p>}
             <Field label="Panjang kegiatan (km)"><input type="number" step="any" min="0" data-testid="input-daily-length" value={daily.lengthKm} onChange={e => setValue('lengthKm', Number(e.target.value))} /></Field>
             {daily.surveyType === 'Lalu Lintas' && <Field label="Durasi pengamatan (menit)"><input type="number" min="0" data-testid="input-daily-traffic-duration" value={daily.trafficDurationMinutes} onChange={e => setValue('trafficDurationMinutes', Number(e.target.value))} /></Field>}
             <Field label="Lajur / posisi"><input data-testid="input-daily-lane" value={daily.lane} onChange={e => setValue('lane', e.target.value)} /></Field>
@@ -194,7 +208,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
               {daily.surveyType === 'PCI' && <CheckRow id="daily-glare-free" label="Pencahayaan citra memadai" checked={daily.glareFree} onChange={v => setValue('glareFree', v)} />}
               {legacyRoutineFields(daily).map(field => <Field key={field.key} label={field.label}><textarea readOnly value={daily.technicalData?.[field.key] ?? ''} /></Field>)}
               {dailyFields(daily).map(field => <Field key={field.key} label={field.label.replace(' (simulasi)', '').replace(' (acuan teknis belum dilampirkan)', '')}>
-                {field.options ? <select data-testid={`input-daily-technical-${field.key}`} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)}>
+                {selectedWork && (field.key==='assetId'||field.key===selectedRule?.variantKey) ? <input readOnly value={daily.technicalData?.[field.key]??''}/> : field.options ? <select data-testid={`input-daily-technical-${field.key}`} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)}>
                   <option value="">Pilih</option>{field.options.map(value => <option key={value} value={value}>{value}</option>)}
                 </select> : field.multiline ? <textarea data-testid={`input-daily-technical-${field.key}`} rows={3} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)} /> : <input data-testid={`input-daily-technical-${field.key}`} type={field.numeric ? 'number' : 'text'} step={field.numeric ? 'any' : undefined} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)} />}
               </Field>)}

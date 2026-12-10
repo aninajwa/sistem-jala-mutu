@@ -2,6 +2,8 @@ import { apiRequest } from '../auth/client';
 import type { OperationalWorkflowState, WorkflowRole } from '../workflow/model';
 import type { Principal } from '../workflow/repository/contracts';
 import { blankPackageState } from '../workflow/packageStore';
+import { validContractDate } from './serverContractDetails';
+import { loadPagedPackageRows } from './serverPackageList';
 
 export type ServerPackageRow = {
   paket_id: number;
@@ -10,6 +12,9 @@ export type ServerPackageRow = {
   tahun_anggaran?: number | null;
   balai_id?: number | null;
   status?: string;
+  nama_ppk?: string | null;
+  tgl_spmk?: string | null;
+  tgl_selesai?: string | null;
 };
 export type ServerBalai = { balai_id: number; nama: string };
 export type ServerStageRow = { paket_id: number; tahap: string; keterangan: string; koreksi_terbuka?: number };
@@ -42,6 +47,9 @@ export function serverPackagesToWorkflows(
       id,
       packageName: row.nama_paket,
       contractNumber: row.nomor_kontrak ?? '',
+      ppk: row.nama_ppk ?? '',
+      spmkDate: validContractDate(row.tgl_spmk) ? row.tgl_spmk : '',
+      contractEndDate: validContractDate(row.tgl_selesai) ? row.tgl_selesai : undefined,
       balai: (row.balai_id != null && balaiName.get(row.balai_id)) || 'Belum ditentukan',
     };
     if (stages !== undefined) {
@@ -59,16 +67,8 @@ export function serverPrincipal(role: WorkflowRole, packageIds: string[]): Princ
   return { id: `server:${role}`, role, packageIds, balaiIds: [], source: 'server' };
 }
 
-const MAX_PAGES = 20; // 1000 packages; /paket pages are 50 rows.
-
 export async function loadServerPackages(role: WorkflowRole, signal: AbortSignal) {
-  const rows: ServerPackageRow[] = [];
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const result = await apiRequest<{ data: ServerPackageRow[]; page_size: number }>(`/paket?page=${page}`, { signal });
-    if (!Array.isArray(result.data)) throw new Error('Respons daftar paket dari server tidak sesuai kontrak.');
-    rows.push(...result.data);
-    if (result.data.length < result.page_size) break;
-  }
+  const rows = await loadPagedPackageRows<ServerPackageRow>(page => apiRequest<{ data: ServerPackageRow[]; page_size: number }>(`/paket?page=${page}`, { signal }));
   const [balai, stages] = await Promise.all([
     apiRequest<{ data: ServerBalai[] }>('/balai', { signal }),
     // Stage list is optional: if it fails (e.g. gate off), packages still show, labelled "Tahap belum tersedia".

@@ -80,3 +80,15 @@ SCHEDULE_RPC=true
 # --- Admin: penugasan peran. Biarkan false kecuali memang menguji fitur admin. ---
 ADMIN_ROLE_READS_ENABLED=false
 ADMIN_ROLE_MANAGEMENT_ENABLED=false
+
+# Candidate contract fields: enable only in isolated QA after candidate SQL review/install.
+P1_CONTRACT_DETAILS_ENABLED=false
+
+# Candidate manual master management, requires candidate SQL reviewed/installed in isolated QA.
+P1_MASTER_MANUAL_ENABLED=false
+
+# P1 master-ID assignment: requires p1-assignment-master-ids-candidate.sql in reviewed QA DB.
+P1_ASSIGNMENT_MASTER_IDS_ENABLED=false
+
+# P1 work context: enable only after SQL candidate + compatible FE/BE are tested in local QA.
+P1_WORK_OBJECTS_ENABLED=false

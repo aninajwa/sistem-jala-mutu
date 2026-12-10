@@ -11,8 +11,10 @@ const r28Fields = z.object({
   kondisi: text, jenis: z.enum(['REFERENSI','RELATIF']), standar: text, tgl_kalibrasi: date, berlaku_sd: date,
   referensi_sertifikat: z.string().trim().max(255).nullable().optional(), penanggung_jawab: text,
   kualifikasi_valid: z.boolean(), pelatihan_terverifikasi: z.boolean(),
+  alat_id: z.number().int().positive().max(2147483647).optional(),
+  personel_id: z.number().int().positive().max(2147483647).optional(),
 });
 const r28Dates = (d: { tgl_kalibrasi: string; berlaku_sd: string }) => d.berlaku_sd >= d.tgl_kalibrasi;
 /** One R28 "penugasan alat & personel" row (Tahap 1), saved whole by simpan_penugasan_kalibrasi_r28. */
-export const r28AssignmentCreateSchema = r28Fields.strict().refine(r28Dates, 'Masa berlaku tidak boleh lebih awal dari tanggal kalibrasi');
-export const r28AssignmentUpdateSchema = r28Fields.extend({ expected_version: z.number().int().min(1).max(2147483646) }).strict().refine(r28Dates, 'Masa berlaku tidak boleh lebih awal dari tanggal kalibrasi');
+export const r28AssignmentCreateSchema = r28Fields.strict().refine(r28Dates, 'Masa berlaku tidak boleh lebih awal dari tanggal kalibrasi').refine(d => (d.alat_id === undefined) === (d.personel_id === undefined), 'ID alat dan personel harus dikirim bersama');
+export const r28AssignmentUpdateSchema = r28Fields.extend({ expected_version: z.number().int().min(1).max(2147483646) }).strict().refine(r28Dates, 'Masa berlaku tidak boleh lebih awal dari tanggal kalibrasi').refine(d => (d.alat_id === undefined) === (d.personel_id === undefined), 'ID alat dan personel harus dikirim bersama');

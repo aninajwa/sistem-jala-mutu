@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const sql=read('proposals/p1-work-objects-candidate.sql');const hash=read('proposals/p1-stage1-fingerprint-compatibility-candidate.sql');
+const route=read('src/routes/ruas-jalan.ts');const daily=read('src/routes/stage3a-r28.ts');
+test('registry explicitly RLS protected; no direct authenticated table grants',()=>{assert.match(sql,/alter table public\.p1_objek_pekerjaan enable row level security/i);assert.match(sql,/revoke all on public\.p1_objek_pekerjaan from public,anon,authenticated/i);assert.doesNotMatch(sql,/grant\s+.*on\s+(table\s+)?public\.p1_objek_pekerjaan\s+to/i);});
+test('location and object pair FK; historical nulls allowed',()=>{assert.match(sql,/foreign key\(objek_id,lokasi_id\)/i);assert.match(sql,/\(lokasi_id is null\)=\(objek_id is null\)/);assert.match(sql,/not \(data \? 'locationId'\)/);});
+test('authoritative scope and version checks exist in SQL',()=>{assert.match(sql,/assert_pic_package_road_scope\(actor,p_paket_id,pkg\.balai_id\)/);assert.match(sql,/p_scope_version is distinct from v_scope/);assert.match(sql,/o\.versi is distinct from p_expected_version/);assert.match(sql,/l\.paket_id=p_paket_id and l\.lokasi_id=p_lokasi_id/);assert.match(sql,/s\.jenis_survei_id=l\.jenis_survei_id/);});
+test('linked location and object edits guarded',()=>{assert.match(sql,/p1_linked_location_guard/);assert.match(sql,/Objek sudah digunakan/);assert.match(sql,/not v_obj\.aktif and v_object_id is distinct from v_old_object/);});
+test('daily write preserves old approval and version checks',()=>{assert.match(sql,/daily save definition drift/);assert.match(sql,/p1_assignment_actor\(p_paket_id\)/);assert.match(sql,/Validasi produksi \(Tahap 2\) belum disetujui/);assert.match(sql,/v_row\.versi <> p_expected_version/);assert.match(sql,/p1_resolve_work_location\(p_paket_id,v_location_id,v_jenis,p_ruas_id\)/);});
+test('fingerprint patch exact definition guard and no historical rewrite',()=>{assert.match(hash,/hash_stage1_r28\(integer,integer\)/);assert.match(hash,/snapshot_stage1_calibration\(integer\)/);assert.match(hash,/master_origin','master_active','master_version/);assert.match(hash,/differs from reviewed baseline/);assert.doesNotMatch(hash,/update\s+public\./i);});
+test('API disabled response, write guard, paired identity validation',()=>{assert.match(route,/enabled: false, data: null/);assert.match(route,/requireScopedPic\(identity, packageId\.data, balai\)/);assert.match(daily,/hasLocation !== hasObject/);assert.match(daily,/workObjectsEnabled\(\) && sesiId === null && !hasLocation/);});

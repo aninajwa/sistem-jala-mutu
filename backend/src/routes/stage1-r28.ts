@@ -24,6 +24,7 @@ function params(req: Parameters<RequestHandler>[0]) {
   const id = paketIdSchema.safeParse(req.params.id);
   if (!id.success) throw new ApiError(400, 'ID paket tidak valid');
   const kode = req.params.kode;
+  if (kode !== undefined && typeof kode !== 'string') throw new ApiError(400, 'Kode jenis survei tidak valid');
   if (kode !== undefined && !/^[A-Z][A-Z_]{1,49}$/.test(kode)) throw new ApiError(400, 'Kode jenis survei tidak valid');
   return { packageId: id.data, kode };
 }

@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const sql=read('../proposals/p1-assignment-master-ids-candidate.sql'), route=read('../src/routes/kalibrasi.ts'), schema=read('../src/schemas/kalibrasi.ts'), api=read('../openapi.yaml');
+test('static: owner, provider role, package and Balai scope',()=>{for(const token of ['p.created_by=actor','scope_paket_id','scope_balai_id',"r.nama='admin'",'auth.uid()'])assert.ok(sql.includes(token),token);});
+test('static: options scoped to organization and contract',()=>{for(const token of ['a.penyedia_id=org','p.penyedia_id=org','paket_survei_kontrak','master_active is distinct from false'])assert.ok(sql.includes(token));});
+test('static: explicit IDs are paired and validated at both boundaries',()=>{assert.match(schema,/d\.alat_id === undefined.*d\.personel_id === undefined/);assert.match(sql,/p_data \? 'alat_id'.*p_data \? 'personel_id'/);assert.match(sql,/alat_id=v_alat_id and penyedia_id=org/);assert.match(sql,/personel_id=v_personel_id and penyedia_id=org/);});
+test('static: no arbitrary legacy name match',()=>{assert.match(sql,/v_matches>1/);assert.match(sql,/Nama personel tidak unik/);assert.match(sql,/penanggung_jawab_anggota_id/);});
+test('static: update conflict and immutable linked tool',()=>{assert.match(sql,/k\.versi <> p_expected_version/);assert.match(sql,/v_alat_id is distinct from tool\.alat_id/);assert.match(sql,/master_origin='manual'/);});
+test('static: opt-in API and documented route',()=>{assert.match(route,/P1_ASSIGNMENT_MASTER_IDS_ENABLED/);assert.match(route,/\/paket\/:id\/kalibrasi-r28\/opsi-master/);assert.match(api,/\/paket\/\{id\}\/kalibrasi-r28\/opsi-master:/);});
+test('static: RPC privileges explicit, no table grants',()=>{assert.match(sql,/revoke all on function public\.p1_assignment_options\(integer\) from public,anon/);assert.doesNotMatch(sql,/grant\s+(insert|update|delete|all)\s+on\s+(table\s+)?public\./i);});

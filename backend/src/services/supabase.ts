@@ -47,6 +47,7 @@ export async function supabaseFetch(path: string, token: string, init: RequestIn
     if (failure?.code === 'P0002' && /koreksi/.test(path)) throw new ApiError(404, failure.message ?? 'Kasus koreksi tidak ditemukan');
     if (failure?.code === 'P0002' && path.endsWith('/baca_sesi_survei')) throw new ApiError(404, failure.message ?? 'Sesi survei tidak ditemukan atau tidak boleh diakses');
     if (failure?.code === 'P0002' && path.includes('data_segmen')) throw new ApiError(404, failure.message ?? 'Sesi atau data segmen tidak ditemukan');
+    if (failure?.code === 'P0002' && path.endsWith('/p1_admin_manual_master_save')) throw new ApiError(404, 'Referensi manual tidak ditemukan');
     if (failure?.code === 'P0002') throw new ApiError(404, 'Paket tidak ditemukan');
     if (failure?.code === '40001' && /checklist_kalibrasi_iri/.test(path)) throw new ApiError(409, 'Versi draf checklist IRI berubah. Muat ulang sebelum menggabungkan; perubahan lokal tidak disimpan.');
     if (failure?.code === '40001' && /konfirmasi_kalibrasi_tahap1/.test(path)) throw new ApiError(409, failure.message ?? 'Versi konfirmasi kalibrasi berubah. Muat ulang sebelum melanjutkan.');
@@ -55,6 +56,9 @@ export async function supabaseFetch(path: string, token: string, init: RequestIn
     if (failure?.code === '40001' && /validasi_lrs/.test(path)) throw new ApiError(409, failure.message ?? 'Workflow validasi LRS telah berubah. Muat ulang sebelum melanjutkan.');
     if (failure?.code === '40001' && /koreksi/.test(path)) throw new ApiError(409, failure.message ?? 'Kasus koreksi telah berubah. Muat ulang');
     if (failure?.code === '40001' && /simpan_uji_konsistensi_verval/.test(path)) throw new ApiError(409, 'Versi siklus berubah. Muat ulang siklus sebelum menyimpan.');
+    if (failure?.code === '40001' && path.endsWith('/p1_admin_manual_master_save')) throw new ApiError(409, 'Referensi telah berubah. Muat ulang.');
+    if (failure?.code === '40001' && path.endsWith('/ubah_paket_draft')) throw new ApiError(409, failure.message ?? 'Informasi kontrak berubah. Muat ulang.');
+    if (failure?.code === '40001' && /tambah_lokasi_ruas_paket/.test(path)) throw new ApiError(409, failure.message ?? 'Lingkup kontrak berubah. Muat ulang.');
     if (failure?.code === '40001' && /scope_survei_kontrak/.test(path)) throw new ApiError(409, failure.message ?? 'Scope survei telah berubah. Muat ulang sebelum menyimpan; pilihan lokal dipertahankan.');
     if (failure?.code === '40001' && /(ajukan_verval|review_verval|buat_siklus_verval)/.test(path)) throw new ApiError(409, failure.message ?? 'Siklus Verval telah berubah. Muat ulang sebelum melanjutkan.');
     if (failure?.code === '40001' && /(audit|penerimaan|upload_sistem)/.test(path)) throw new ApiError(409, failure.message ?? 'Data audit atau penerimaan telah berubah. Muat ulang sebelum melanjutkan.');

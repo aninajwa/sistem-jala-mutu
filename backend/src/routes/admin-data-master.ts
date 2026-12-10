@@ -21,4 +21,19 @@ router.get('/admin/data-master', masterGate, requireAuth, async (_req, res) => {
   res.json({ data });
 });
 
+router.get('/admin/data-master/infrastructure', masterGate, requireAuth, async (req, res) => {
+  const { identity } = res.locals;
+  if (!identity.roles.some(role => role.nama === 'admin')) throw new ApiError(403, 'Hanya Admin boleh melihat Data Master');
+  const kind = req.query.kind;
+  const page = Number(req.query.page ?? 1);
+  const q = req.query.q ?? '';
+  if (typeof kind !== 'string' || !['ruas','jembatan','lereng','titik'].includes(kind) ||
+      !Number.isSafeInteger(page) || page < 1 || page > 100000 || typeof q !== 'string' || q.length > 100)
+    throw new ApiError(400, 'Filter referensi tidak valid');
+  const data = await supabaseRequest('/rest/v1/rpc/p1_admin_infrastructure_catalog', identity.token, {
+    method: 'POST', body: JSON.stringify({p_kind:kind,p_page:page,p_query:q}),
+  });
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.json({ data });
+});
 export default router;

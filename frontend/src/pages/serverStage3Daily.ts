@@ -7,6 +7,8 @@ import { apiRequest } from '../auth/client';
 import { SURVEY_TYPES, type DailySurveyRecord, type OperationalWorkflowState, type SurveyType } from '../workflow/model';
 import { surveyKode } from './serverCalibration';
 import type { ApiRequest } from './serverPreparation';
+import { roadIdentityIndex, requireKnownSurveyCode } from './serverPackageLocations';
+import { dailyWorkContextError, parseWorkObjects, workId } from './serverWorkObjects';
 
 export type ServerRoad = { ruas_id: number; nomor_ruas: string | null; nama_ruas: string | null };
 export type ServerDailyRow = {
@@ -20,12 +22,11 @@ export type DailyAction = {
 };
 
 const TYPE_BY_KODE = Object.fromEntries(SURVEY_TYPES.map(type => [surveyKode(type), type])) as Record<string, SurveyType>;
-const roadLabel = (road: ServerRoad) => [road.nomor_ruas, road.nama_ruas].filter(Boolean).join(' ').trim() || `Ruas #${road.ruas_id}`;
 const recordId = (sesiId: number) => `SESI-${sesiId}`;
 const sesiIdOf = (id: string) => { const match = /^SESI-(\d+)$/.exec(id); return match ? Number(match[1]) : null; };
 
 export function applyServerRoutes(state: OperationalWorkflowState, roads: ServerRoad[]): OperationalWorkflowState {
-  const serverRoutes = Object.fromEntries(roads.map(road => [roadLabel(road), road.ruas_id]));
+  const serverRoutes = roadIdentityIndex(roads);
   return { ...state, project: { ...state.project, routes: Object.keys(serverRoutes) }, serverRoutes };
 }
 
@@ -35,7 +36,7 @@ export function applyServerDaily(state: OperationalWorkflowState, rows: ServerDa
   const dailyRecords = rows.map((row): DailySurveyRecord => {
     const id = recordId(row.sesi_id);
     versions[id] = row.versi;
-    const surveyType = TYPE_BY_KODE[row.jenis_kode ?? ''] ?? 'IRI';
+    const surveyType = requireKnownSurveyCode(TYPE_BY_KODE, row.jenis_kode, row.sesi_id);
     // Columns of sesi_survei first (legacy sessions have nothing else); R28 fields on top.
     const base: DailySurveyRecord = {
       id, date: row.tanggal ?? '', time: (row.jam_mulai ?? '').slice(0, 5), surveyType,
@@ -45,6 +46,8 @@ export function applyServerDaily(state: OperationalWorkflowState, rows: ServerDa
       glareFree: true, speedAndLaneCompliant: true, tool: '', operator: '', driver: '', poi: '', disturbances: '', eventNotes: '',
       dailyToolCheck: {}, rawValue: '', cleanedValue: '', cleaningReason: '', state: row.status ?? 'Tercatat', technicalData: {},
     };
+    if (row.data && ((row.data.locationId === undefined) !== (row.data.objectId === undefined) ||
+        (row.data.locationId !== undefined && (!workId(row.data.locationId) || !workId(row.data.objectId))))) throw new Error(`Identitas konteks sesi #${row.sesi_id} tidak valid.`);
     return row.data ? { ...base, ...row.data, id, surveyType, road: base.road, state: row.status ?? base.state } : base;
   });
   return { ...state, dailyRecords, serverDaily: { versions } };
@@ -66,6 +69,9 @@ export function dailyActions(prev: OperationalWorkflowState, next: OperationalWo
     if (old && (!sesiId || !expected_version)) throw new Error('Sesi lama tanpa isian R28 belum bisa diubah dari layar ini.');
     const ruas_id = next.serverRoutes?.[record.road];
     if (!ruas_id) throw new Error(`Ruas "${record.road}" tidak ada dalam lokasi pekerjaan paket.`);
+    // No write on a failed object lookup; only explicit disabled capability permits legacy mode.
+    const error = dailyWorkContextError(next.serverWorkObjects, ruas_id, record, old);
+    if (error) throw new Error(error);
     const { id: _id, ...fields } = record;
     actions.push({ sesiId, expected_version, jenis_survei_kode: surveyKode(record.surveyType), ruas_id, data: JSON.parse(JSON.stringify(fields)) });
   }
@@ -78,6 +84,11 @@ export async function loadServerRoutes(state: OperationalWorkflowState, signal?:
   const result = await request<{ data: ServerRoad[] }>(`/paket/${state.project.id}/ruas-jalan`, { signal });
   if (!Array.isArray(result.data)) throw new Error('Respons ruas paket dari server tidak sesuai kontrak.');
   return applyServerRoutes(state, result.data);
+}
+
+export async function loadServerWorkObjects(state: OperationalWorkflowState, signal?: AbortSignal, request: ApiRequest = browserRequest) {
+  const result = await request<unknown>(`/paket/${state.project.id}/objek-pekerjaan`, { signal });
+  return { ...state, serverWorkObjects: parseWorkObjects(result, Number(state.project.id)) };
 }
 
 export async function loadServerDaily(state: OperationalWorkflowState, signal?: AbortSignal, request: ApiRequest = browserRequest) {

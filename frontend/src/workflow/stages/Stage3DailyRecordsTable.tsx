@@ -55,7 +55,7 @@ export function Stage3DailyRecordsTable({ state, onEdit }: Props) {
                 </div>
                 {selected && <div className="stage3a-record-detail" id={`stage3a-detail-${record.id}`}>
                   <div><strong>Pelaksanaan</strong><dl>
-                    <dt>Ruas</dt><dd>{record.road}</dd><dt>Alat</dt><dd>{record.tool || '—'}</dd>
+                    <dt>Ruas</dt><dd>{record.road}</dd>{state.serverDaily && <><dt>Lokasi pekerjaan</dt><dd>{record.locationId ? `#${record.locationId}` : 'Belum ditautkan (riwayat)'}</dd><dt>Objek pekerjaan</dt><dd>{record.objectId ? `${record.technicalData?.assetId || 'Objek'} · #${record.objectId}` : 'Belum ditautkan (riwayat)'}</dd></>}<dt>Alat</dt><dd>{record.tool || '—'}</dd>
                     <dt>Panjang</dt><dd>{record.lengthKm} km</dd>
                     {!isAdmin && <><dt>Operator</dt><dd>{record.operator || '—'}</dd><dt>Cuaca</dt><dd>{record.weather}</dd></>}
                   </dl></div>

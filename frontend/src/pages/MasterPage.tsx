@@ -1,3 +1,5 @@
+import { InfrastructureMaster, infrastructureTabs, type InfrastructureTab } from "./InfrastructureMaster";
+import { ManualMasterPanel } from "./ManualMasterPanel";
 import { FilterPanel } from "../design/b/FilterPanel";
 import { useDialogFocus } from "../design/b/useDialogFocus";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -72,18 +74,24 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
   const server = Boolean(p.server);
   const [serverRows, setServerRows] = useState<MasterRow[] | null>(null);
   const [serverError, setServerError] = useState("");
+  const [reloadMaster, setReloadMaster] = useState(0);
+  const [manualEdit, setManualEdit] = useState<{ id: string; request: number } | null>(null);
+  const canManageLocal = !server && p.workflow.role === "Admin";
   useEffect(() => {
     if (!server) return;
+    setServerRows(null);
+    setServerError("");
     let live = true;
     loadServerMaster().then(
-      data => { if (live) setServerRows(serverMasterRows(data)); },
+      data => { if (live) { try { setServerRows(serverMasterRows(data)); } catch { setServerError("Respons Data Master tidak dapat dibaca."); } } },
       cause => { if (live) setServerError(cause instanceof Error ? cause.message : "Data Master gagal dimuat."); },
     );
     return () => { live = false; };
-  }, [server]);
+  }, [server, reloadMaster]);
   const area = areaFor(p.activeTab);
   const [sub, setSub] = useState<MasterCategory>("Jenis survei");
   const [query, setQuery] = useState("");
+  const [infraTab,setInfraTab]=useState<InfrastructureTab>("balai");
   const [selected, setSelected] = useState<MasterRow | null>(null);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -95,6 +103,8 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
   const [notice, setLocalNotice] = useState("");
   useEffect(() => {
     setQuery("");
+    setManualEdit(null);
+    setInfraTab("balai");
     setSelected(null);
     setCreating(false);
     setEditingId(null);
@@ -150,6 +160,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
   const changeCategory = (next: MasterCategory) => {
     setSub(next);
     setQuery("");
+    setManualEdit(null);
     setSelected(null);
     setCreating(false);
     setEditingId(null);
@@ -239,7 +250,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
     } catch { setLocalNotice("Status referensi tidak dapat disimpan."); setSelected(null); }
   };
   const exportCsv = () => {
-    const blob = new Blob(["\uFEFF" + masterRegistryCsv(shown, surveyNames)], {
+    const blob = new Blob(["\uFEFF" + masterRegistryCsv(shown, surveyNames, server)], {
       type: "text/csv;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
@@ -256,7 +267,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
   };
   const areaTitle =
     area === "balai"
-      ? "Balai & Wilayah"
+      ? (server ? "Referensi Infrastruktur" : "Balai & Wilayah")
       : area === "survei"
         ? "Referensi Survei"
         : "Alat & Personel";
@@ -276,6 +287,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
         : origin === "Referensi lama"
           ? "Data sebelumnya"
           : origin;
+  const rowOrigin = (row: MasterRow) => server && row.fields.asalData === "Input manual" ? "Manual" : server && row.category === "Jenis survei" ? "Data server" : originLabel(row.recordState);
   const emptyTitle = server && !serverRows ? (serverError || "Memuat Data Master dari server…") : `Belum ada ${labels[category].toLowerCase()} yang tercatat.`;
   return (
     <div className="b-master-workspace">
@@ -283,14 +295,14 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
         label={areaTitle}
         detail={
           area === "balai"
-            ? "Daftar Balai dan wilayah kerja"
+            ? "Wilayah dan objek survei"
             : area === "survei"
               ? "Jenis survei dan parameter uji"
               : "Daftar alat dan personel survei"
         }
         action={
           <div className="toolbar">
-            {inCategory.length > 0 && (
+            {inCategory.length > 0 && !(server && area === "balai" && infraTab !== "balai") && (
               <button
                 className="btn"
                 type="button"
@@ -301,7 +313,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                 Ekspor CSV
               </button>
             )}
-            {inCategory.length > 0 && (
+            {canManageLocal && inCategory.length > 0 && (
               <button
                 className="btn primary"
                 type="button"
@@ -315,21 +327,21 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
           </div>
         }
       />
-      <div
+      {!server && <div
         className="kpi-grid"
         style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }}
       >
         <KPI
           icon={Building2}
           label="Balai tercatat"
-          value={String(totals.balai)}
+          value={server && !serverRows ? "—" : String(totals.balai)}
           note=""
           testId="kpi-master-balai"
         />
         <KPI
           icon={FileCheck2}
           label="Jenis survei"
-          value={String(totals.survey)}
+          value={server && !serverRows ? "—" : String(totals.survey)}
           note=""
           tone="green"
           testId="kpi-master-types"
@@ -337,7 +349,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
         <KPI
           icon={Wrench}
           label="Alat terdaftar"
-          value={String(totals.tools)}
+          value={server && !serverRows ? "—" : String(totals.tools)}
           note=""
           tone="blue"
           testId="kpi-master-tools"
@@ -345,13 +357,14 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
         <KPI
           icon={Users}
           label="Personel terdaftar"
-          value={String(totals.people)}
+          value={server && !serverRows ? "—" : String(totals.people)}
           note=""
           tone="green"
           testId="kpi-master-staff"
         />
-      </div>
-      <Section title={labels[category]} icon={Database}>
+      </div>}
+      {server && area === "balai" && <div className="tabs" aria-label="Referensi infrastruktur" style={{flexWrap:"wrap",marginBottom:12}}>{infrastructureTabs.map(t=><button key={t.key} className={`tab ${infraTab===t.key?"active":""}`} type="button" aria-pressed={infraTab===t.key} onClick={()=>setInfraTab(t.key)}>{t.label}</button>)}</div>}
+      {server && area === "balai" && infraTab !== "balai" ? <InfrastructureMaster key={infraTab} kind={infraTab}/> : <Section title={labels[category]} icon={Database}>
         {area !== "balai" && (
           <div
             className="tabs"
@@ -374,6 +387,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
             ))}
           </div>
         )}
+        {server && area === "sumber" && p.workflow.role === "Admin" && <ManualMasterPanel key={category} kind={category === "Personel" ? "personel" : "alat"} editRequest={manualEdit} onChanged={()=>setReloadMaster(v=>v+1)} />}
         <div className="panel-body">
           {inCategory.length > 0 && (
             <FilterPanel
@@ -424,7 +438,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
               <table data-testid="table-master">
                 <thead>
                   <tr>
-                    <th>Kode Referensi</th>
+                    <th>{server && category === "Balai & wilayah" ? "Kode Balai" : server ? "Kode / ID referensi" : "Kode Referensi"}</th>
                     <th>Nama</th>
                     {category === "Alat survei" && <th>Nomor seri</th>}
                     {category === "Parameter mutu" && <th>Jenis survei</th>}
@@ -438,7 +452,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                 <tbody>
                   {shown.map((r) => (
                     <tr key={r.id}>
-                      <td>{r.code}</td>
+                      <td>{r.code}{server && r.category !== "Parameter mutu" && !r.fields.kodeResmi && <small style={{ display: "block" }}>ID internal</small>}</td>
                       <td>
                         <strong>{r.name}</strong>
                       </td>
@@ -454,8 +468,8 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                       {category === "Balai & wilayah" && (
                         <td>{r.fields.provinsi || "—"}</td>
                       )}
-                      <td>{originLabel(r.recordState)}</td>
-                      <td>{r.status}</td>
+                      <td>{rowOrigin(r)}</td>
+                      <td>{server && (r.category === "Alat survei" || r.category === "Personel") ? (r.fields.statusMaster || "Belum tersedia") : r.status}</td>
                       <td>
                         <button
                           className="btn sm"
@@ -466,6 +480,9 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                           <Eye size={12} />
                           Detail
                         </button>
+                        {server && area === "sumber" && p.workflow.role === "Admin" && r.fields.asalData === "Input manual" && (
+                          <button className="btn sm" type="button" onClick={() => setManualEdit(prev => ({ id: r.id.replace(/^server-(alat|personel)-/, ""), request: (prev?.request ?? 0) + 1 }))} aria-label={`Ubah ${r.name}`}>Ubah</button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -488,7 +505,9 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                 >
                   Hapus pencarian
                 </button>
-              ) : (
+              ) : serverError && server ? (
+                <button className="btn" type="button" onClick={() => setReloadMaster(v => v + 1)}>Coba lagi</button>
+              ) : canManageLocal ? (
                 <button
                   className="btn primary"
                   type="button"
@@ -498,11 +517,11 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                   <Plus size={13} />
                   {actionFor(category)}
                 </button>
-              )}
+              ) : null}
             </div>
           )}
         </div>
-      </Section>
+      </Section>}
       {creating && (
         <div
           className="overlay"
@@ -660,7 +679,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                   {selected.name}
                 </strong>
                 <span className="subtle">
-                  {selected.code} · {originLabel(selected.recordState)}
+                  {selected.code} · {rowOrigin(selected)}{selected.fields.asalKode === "ID internal" ? " · ID internal" : ""}
                 </span>
               </div>
               {detailGroups.map((group) => (
@@ -698,7 +717,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                 </h3>
                 <div className="quality-check">
                   <span>Status referensi</span>
-                  <strong>{selected.status}</strong>
+                  <strong>{server && (selected.category === "Alat survei" || selected.category === "Personel") ? (selected.fields.statusMaster || "Belum tersedia") : selected.status}</strong>
                 </div>
                 {currentEntry?.createdAt &&
                   Number.isFinite(Date.parse(currentEntry.createdAt)) && (

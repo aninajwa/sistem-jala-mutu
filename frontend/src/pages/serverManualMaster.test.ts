@@ -1,0 +1,14 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {blankManualForm,manualPayload,parseManualCatalog,verifyManualReceipt,sameManualValues,manualForm} from './serverManualMaster';
+const catalog=parseManualCatalog({data:{penyedia:[{id:1,nama:'QA'}],survei:[{id:2,nama:'IRI'}],alat:[],personel:[]}});
+const form={...blankManualForm(),penyedia_id:'1',jenis_survei_id:'2',nama:'Alat QA',nomor_seri:'A1',kondisi:'Baik',milik_djbm:'false'};
+const data=manualPayload('alat',form,catalog,null).data;
+const record={id:3,version:1,linked:false,data};
+test('explicit scope and manual fields',()=>{assert.equal(data.penyedia_id,1);assert.equal('jenis_survei_id' in data&&data.jenis_survei_id,2);assert.equal(data.aktif,true);});
+test('invalid organisation, unknown survey or missing serial',()=>{for(const patch of [{penyedia_id:'9'},{jenis_survei_id:'9'},{nomor_seri:''}])assert.throws(()=>manualPayload('alat',{...form,...patch},catalog,null));});
+test('linked master cannot edit',()=>assert.throws(()=>manualPayload('alat',form,catalog,{...record,linked:true})));
+test('update preserves id, version and scope',()=>{const payload=manualPayload('alat',manualForm(record),catalog,record);assert.equal(payload.id,3);assert.equal(payload.expected_version,1);assert.equal(sameManualValues(payload.data,record.data),true);});
+test('personnel validates integer experience',()=>{assert.throws(()=>manualPayload('personel',{...form,pengalaman_tahun:'1.5'},catalog,null));assert.equal(manualPayload('personel',{...form,pengalaman_tahun:'0'},catalog,null).data.nama,'Alat QA');});
+test('reject duplicate catalog IDs',()=>assert.throws(()=>parseManualCatalog({data:{...catalog,penyedia:[...catalog.penyedia,...catalog.penyedia]}})));
+test('receipt must match update identity/version',()=>{assert.deepEqual(verifyManualReceipt({data:{kind:'alat',id:3,version:2}},'alat',record),{id:3,version:2});assert.throws(()=>verifyManualReceipt({data:{kind:'alat',id:4,version:2}},'alat',record));assert.throws(()=>verifyManualReceipt({data:{kind:'alat',id:3,version:1}},'alat',record));});

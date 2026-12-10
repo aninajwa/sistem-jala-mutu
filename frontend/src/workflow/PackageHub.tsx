@@ -1,3 +1,6 @@
+import { PackageWorkObjectsPanel } from '../pages/PackageWorkObjectsPanel';
+import { PackageContractPanel } from "../pages/PackageContractPanel";
+import { PackageLocationPanel } from "../pages/PackageLocationPanel";
 import { packageMasterLinks } from '../admin/masterOperational';
 import { MASTER_REGISTRY_KEY, parseRegistry, registryRows } from '../admin/masterRegistry';
 import { balais, surveiTypes, loadDemoStore } from '../lib/demoData';
@@ -400,12 +403,14 @@ function PackageMasterReferences({state}:{state:OperationalWorkflowState}) {
 
 export function PackageOverview({
   state,
+  serverMode = false,
   onNavigate,
   onCorrections,
 }: {
   state: OperationalWorkflowState;
   onNavigate: (selection: string) => void;
   onCorrections: () => void;
+  serverMode?: boolean;
 }) {
   const stage = derivePackageStage(state);
   const sourceIssues = useWorkflowReconciliation(state);
@@ -470,7 +475,10 @@ export function PackageOverview({
         </div>
       </div>
 
-      {state.role === 'Admin' && <PackageMasterReferences state={state} />}
+      {serverMode && <PackageContractPanel key={`contract:${state.project.id}:${state.role}`} packageId={state.project.id} canEdit={state.role === 'Penyedia Jasa / Ketua Tim' && !!state.serverPreparation && ['Draft','Perlu Revisi'].includes(state.project.preparation.reportApproval)} />}
+      {serverMode && <PackageWorkObjectsPanel key={`objects:${state.project.id}:${state.role}`} packageId={state.project.id} canAssign={state.role === 'PIC Balai / Pengguna Jasa'} />}
+      {serverMode && <PackageLocationPanel key={`${state.project.id}:${state.role}`} packageId={state.project.id} canAssign={state.role === 'PIC Balai / Pengguna Jasa'} />}
+      {state.role === 'Admin' && !serverMode && <PackageMasterReferences state={state} />}
 
       {openFindings.length > 0 && (
         <section className="wf-panel">

@@ -1,4 +1,5 @@
 import { apiRequest } from '../auth/client';
+import { parseContractDetails } from './serverContractDetails';
 import {
   PREPARATION_COORDINATION, PREPARATION_DOCUMENTS, PREPARATION_FIELD_PLAN, PREPARATION_SOURCE_REVIEWS,
   type ApprovalState, type OperationalWorkflowState, type PreparationState,
@@ -132,14 +133,16 @@ const browserRequest: ApiRequest = (path, init) => apiRequest(path, init);
 
 export async function loadServerPreparation(state: OperationalWorkflowState, signal?: AbortSignal, request: ApiRequest = browserRequest) {
   const id = state.project.id;
-  const [checklist, submission] = await Promise.all([
+  const [checklist, submission, detail] = await Promise.all([
     request<{ data: ServerChecklist }>(`/paket/${id}/checklist-persiapan`, { signal }),
     request<{ data: ServerPreparationSubmission }>(`/paket/${id}/pengajuan-persiapan`, { signal }),
+    request<unknown>(`/paket/${id}`, { signal }).then(value => parseContractDetails(value, Number(id))).catch(error => { if (signal?.aborted) throw error; return null; }),
   ]);
   if (!checklist.data?.pengisian || !Array.isArray(checklist.data.items) || !submission.data?.status) {
     throw new Error('Respons persiapan dari server tidak sesuai kontrak.');
   }
-  return applyServerPreparation(state, checklist.data, submission.data);
+  const prepared = applyServerPreparation(state, checklist.data, submission.data);
+  return { ...prepared, project: { ...prepared.project, spmkDate: detail?.tgl_spmk ?? '', ppk: detail?.nama_ppk ?? '', contractEndDate: detail?.tgl_selesai ?? undefined, contractDurationDays: detail?.durasi_hari_kalender ?? undefined } };
 }
 
 /** Runs the calls in order. Each call bumps the server version, so later ones use the version it returns. */

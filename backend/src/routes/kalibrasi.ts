@@ -61,9 +61,23 @@ router.post('/paket/:id/kalibrasi-alat/:kalibrasiId/sertifikat',providerOnly,upl
 /** R28 Tahap 1 "penugasan alat & personel": alat, PIC alat and calibration saved in one RPC transaction. */
 const r28AssignmentEnabled=()=>process.env.STAGE1_R28_ASSIGNMENT_RPC === 'true';
 const r28AssignmentGate:RequestHandler=(_req,_res,next)=>{if(!r28AssignmentEnabled())throw new ApiError(503,'Penugasan alat & personel R28 belum diaktifkan');next();};
+const masterIdsEnabled=()=>process.env.P1_ASSIGNMENT_MASTER_IDS_ENABLED === 'true';
+function checkMasterIds(data:{alat_id?:number;personel_id?:number}) {
+  if (!masterIdsEnabled() && (data.alat_id!==undefined || data.personel_id!==undefined)) throw new ApiError(503,'Penugasan berdasarkan ID master belum diaktifkan');
+  if (masterIdsEnabled() && (data.alat_id===undefined || data.personel_id===undefined)) throw new ApiError(400,'Pilih alat dan personel berdasarkan ID master');
+}
+router.get('/paket/:id/kalibrasi-r28/opsi-master',r28AssignmentGate,providerOnly,async(req,res)=>{
+  if(res.locals.identity.roles.some(r=>r.nama==='admin'))throw new ApiError(403,'Admin hanya boleh membaca workflow');
+  const packageId=id(req.params.id),token=res.locals.identity.token;
+  await visiblePackage(packageId,token);
+  if(!masterIdsEnabled()){res.json({enabled:false,data:null});return;}
+  const data=await supabaseRequest('/rest/v1/rpc/p1_assignment_options',token,{method:'POST',body:JSON.stringify({p_paket_id:packageId})});
+  res.json({enabled:true,data});
+});
 router.post('/paket/:id/kalibrasi-r28',r28AssignmentGate,providerOnly,async(req,res)=>{
   const packageId=id(req.params.id);const parsed=r28AssignmentCreateSchema.safeParse(req.body);
   if(!parsed.success){res.status(400).json({error:'Data penugasan tidak valid',details:parsed.error.flatten()});return;}
+  checkMasterIds(parsed.data);
   const data=await supabaseRequest('/rest/v1/rpc/simpan_penugasan_kalibrasi_r28',res.locals.identity.token,{method:'POST',body:JSON.stringify({p_paket_id:packageId,p_kalibrasi_id:null,p_expected_version:null,p_data:parsed.data})});
   res.status(201).json({data});
 });
@@ -71,6 +85,7 @@ router.patch('/paket/:id/kalibrasi-r28/:kalibrasiId',r28AssignmentGate,providerO
   const packageId=id(req.params.id);const calibrationId=id(req.params.kalibrasiId);const parsed=r28AssignmentUpdateSchema.safeParse(req.body);
   if(!parsed.success){res.status(400).json({error:'Perubahan penugasan tidak valid',details:parsed.error.flatten()});return;}
   const {expected_version,...data}=parsed.data;
+  checkMasterIds(data);
   res.json({data:await supabaseRequest('/rest/v1/rpc/simpan_penugasan_kalibrasi_r28',res.locals.identity.token,{method:'POST',body:JSON.stringify({p_paket_id:packageId,p_kalibrasi_id:calibrationId,p_expected_version:expected_version,p_data:data})})});
 });
 const download:RequestHandler=async(req,res)=>{

@@ -1,0 +1,29 @@
+﻿PASS: Publishable key dan koneksi HTTPS
+PASS: Login dan identitas admin
+PASS: Login dan identitas penyedia
+PASS: Login dan identitas balai
+PASS: Login dan identitas direktorat
+PASS: Katalog ruas
+PASS: Katalog jembatan
+PASS: Katalog lereng
+PASS: Katalog titik
+PASS: Katalog menolak penyedia
+PASS: Katalog menolak balai
+PASS: Katalog menolak direktorat
+PASS: Personel tambah, nonaktif, aktif kembali dan readback
+PASS: Alat tambah, nonaktif, aktif kembali dan readback
+PASS: Mutasi master menolak penyedia
+PASS: Mutasi master menolak balai
+PASS: Mutasi master menolak direktorat
+PASS: Draft paket 1 dan organisasi
+PASS: Informasi kontrak dan readback
+PASS: Mutasi kontrak menolak admin
+PASS: Mutasi kontrak menolak balai
+PASS: Mutasi kontrak menolak direktorat
+PASS: Pilihan alat/personel berdasarkan organisasi dan ID
+PASS: Penetapan ruas dan lokasi oleh PIC Balai
+PASS: Objek internal dibuat PIC dan terbaca Penyedia
+PASS: Mutasi objek menolak admin
+PASS: Mutasi objek menolak penyedia
+PASS: Mutasi objek menolak direktorat
+PASS: Katalog membaca ruas yang benar-benar tersimpan
