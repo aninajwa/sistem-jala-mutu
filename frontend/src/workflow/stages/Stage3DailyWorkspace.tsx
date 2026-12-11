@@ -3,7 +3,8 @@ import { dailyAssignedPeople } from '../dailyAssignedPeople';
 import { effectiveProductionApproval } from '../productionReadiness';
 import { useState } from 'react';
 import { Archive, ClipboardCheck, FileText, MapPinned, Plus, Save } from 'lucide-react';
-import { DocumentAttachments } from '../DocumentAttachments';
+import { dailyNoteKey, dailyCheckNote, unconfirmedDailyChecks, resetDailyObservations, dailyCheckEvidence } from '../p3DailyEvidence';
+import { DailyBridgeElements } from '../DailyBridgeElements';
 import { usePersistedDraft } from '../../hooks/usePersistedDraft';
 import { recordDailyChange } from '../workflowRevisions';
 import { BackupSnapshot, DailySurveyRecord, daysBetween, SurveyType } from '../model';
@@ -24,7 +25,7 @@ const SECTIONS: { key: Section; title: string }[] = [
 const BACKUP_MEDIA = ['Perangkat kerja', 'Media eksternal', 'Penyimpanan jaringan'];
 // A new entry must not inherit sample staff identities from demo fixtures.
 const emptyDaily = (date: string, road: string, survey: SurveyType) => ({
-  ...defaultDaily(date, road, survey), operator: '', driver: '',
+  ...defaultDaily(date, road, survey), ...unconfirmedDailyChecks, operator: '', driver: '',
 });
 
 export function Stage3DailyWorkspace(props: WorkflowStageProps) {
@@ -38,7 +39,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
   );
   const [dailyTool, setDailyTool] = usePersistedDraft<Record<string, boolean>>(`jala-ui-draft:${state.project.id}:${state.role}:dailyTool`, {});
   const [dailySource, setDailySource] = useState<(typeof VALIDATION_SOURCE_OPTIONS)[number]>('Pencatatan manual');
-  const [backupMedia, setBackupMedia] = useState<string[]>(['Perangkat kerja']);
+  const [backupMedia, setBackupMedia] = useState<string[]>([]);
   const canWrite = state.role === 'Penyedia Jasa / Ketua Tim';
   const sourceReadOnly = STAGE3_SOURCE_MODE_PRESENTATION[dailySource].sourceReadOnly;
 
@@ -72,7 +73,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
     setDaily(d => ({ ...d, [key]: value }));
   };
   const changeSurvey = (type: SurveyType) => {
-    setDaily(d => ({ ...d, surveyType: type, locationId: undefined, objectId: undefined, tool: dailyEquipment[type][0], technicalData: {}, surfaceDry: true, glareFree: true, speedAndLaneCompliant: true }));
+    setDaily(d => ({ ...d, surveyType: type, locationId: undefined, objectId: undefined, tool: dailyEquipment[type][0], technicalData: {}, ...unconfirmedDailyChecks }));
     setDailyTool({});
   };
   const changeTechnical = (key: string, value: string) => {
@@ -149,7 +150,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
           <span><strong>{held}</strong> tertahan</span>
           <span><strong>{resurvey}</strong> survei ulang</span>
         </div>
-        {canWrite && <button type="button" className="wf-button primary" onClick={() => { setOpen(value => !value); setEditingId(null); setSection('identitas'); }}>
+        {canWrite && <button type="button" className="wf-button primary" onClick={() => { setOpen(value => !value); if(editingId){setDaily(emptyDaily(state.simulationDate,state.project.routes[0]||'',state.project.surveyTypes[0]||'IRI'));setDailyTool({});} setEditingId(null); setSection('identitas'); }}>
           <Plus size={16} aria-hidden="true" /> {open ? 'Tutup formulir' : 'Catat kegiatan'}
         </button>}
       </div>
@@ -173,25 +174,25 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
         </details>}
 
         {section === 'identitas' && <div className="stage3a-section">
-          <h4><MapPinned size={17} aria-hidden="true" /> Kegiatan dan lokasi</h4>
+          <h4><MapPinned size={17} aria-hidden="true" /> Kegiatan dan lokasi</h4>{editingId&&<p className="wf-note">Identitas kegiatan yang sudah tercatat dipertahankan agar bukti tidak berpindah ke tanggal atau objek lain.</p>}
           <div className="stage3a-fields">
-            <Field label="Tanggal kegiatan"><input type="date" data-testid="input-daily-date" max={state.simulationDate} value={daily.date} onChange={e => setValue('date', e.target.value)} /></Field>
-            <Field label="Waktu"><input type="time" data-testid="input-daily-time" value={daily.time} onChange={e => setValue('time', e.target.value)} /></Field>
-            <Field label="Jenis survei"><Select id="select-daily-survey" value={daily.surveyType} options={[...state.project.surveyTypes]} onChange={v => changeSurvey(v as SurveyType)} /></Field>
-            <Field label="Ruas"><Select id="select-daily-road" value={daily.road} options={[...state.project.routes]} onChange={v => setDaily(d=>({...d,road:v,locationId:undefined,objectId:undefined}))} /></Field>
+            <Field label="Tanggal kegiatan"><input type="date" data-testid="input-daily-date" max={state.simulationDate} disabled={!!editingId} value={daily.date} onChange={e => setValue('date', e.target.value)} /></Field>
+            <Field label="Waktu"><input type="time" data-testid="input-daily-time" disabled={!!editingId} value={daily.time} onChange={e => setValue('time', e.target.value)} /></Field>
+            <Field label="Jenis survei"><Select id="select-daily-survey" disabled={!!editingId} value={daily.surveyType} options={[...state.project.surveyTypes]} onChange={v => changeSurvey(v as SurveyType)} /></Field>
+            <Field label="Ruas"><Select id="select-daily-road" disabled={!!editingId} value={daily.road} options={[...state.project.routes]} onChange={v => {setDaily(d=>({...d,road:v,locationId:undefined,objectId:undefined,...(!editingId?{...unconfirmedDailyChecks,technicalData:resetDailyObservations(d.technicalData)}:{})}));setDailyTool({});}} /></Field>
             {workData && <>
-              <Field label="Lokasi pekerjaan"><select value={daily.locationId??''} onChange={e=>setDaily(d=>({...d,locationId:e.target.value?Number(e.target.value):undefined,objectId:undefined}))}><option value="">Pilih lokasi</option>{workLocations.map(l=><option key={l.lokasi_id} value={l.lokasi_id}>{workLocationLabel(l)}</option>)}</select></Field>
-              <Field label="Objek pekerjaan"><select value={daily.objectId??''} onChange={e=>{const obj=workObjects.find(o=>o.objek_id===Number(e.target.value));setDaily(d=>({...d,objectId:obj?.objek_id,technicalData:obj&&selectedRule?selectedObjectTechnicalData(obj,selectedRule,d.technicalData):d.technicalData,...(obj?.varian==='Kelas 3'?{tool:'IRI Tipe Respon'}:obj?.varian==='Kelas 1'?{tool:'Profilometer Laser'}:obj?.varian==='LWD'?{tool:'LWD'}:obj?.varian==='FWD'?{tool:'FWD Dynatest'}:{})}));setDailyTool({});}}><option value="">Pilih objek</option>{workObjects.map(o=><option key={o.objek_id} value={o.objek_id}>{workObjectLabel(o)}</option>)}</select></Field>
+              <Field label="Lokasi pekerjaan"><select disabled={!!editingId} value={daily.locationId??''} onChange={e=>setDaily(d=>({...d,locationId:e.target.value?Number(e.target.value):undefined,objectId:undefined}))}><option value="">Pilih lokasi</option>{workLocations.map(l=><option key={l.lokasi_id} value={l.lokasi_id}>{workLocationLabel(l)}</option>)}</select></Field>
+              <Field label="Objek pekerjaan"><select disabled={!!editingId} value={daily.objectId??''} onChange={e=>{const obj=workObjects.find(o=>o.objek_id===Number(e.target.value));setDaily(d=>({...d,objectId:obj?.objek_id,technicalData:obj&&selectedRule?selectedObjectTechnicalData(obj,selectedRule,editingId?d.technicalData:resetDailyObservations(d.technicalData)):d.technicalData,...(!editingId?unconfirmedDailyChecks:{}),...(obj?.varian==='Kelas 3'?{tool:'IRI Tipe Respon'}:obj?.varian==='Kelas 1'?{tool:'Profilometer Laser'}:obj?.varian==='LWD'?{tool:'LWD'}:obj?.varian==='FWD'?{tool:'FWD Dynatest'}:{})}));setDailyTool({});}}><option value="">Pilih objek</option>{workObjects.map(o=><option key={o.objek_id} value={o.objek_id}>{workObjectLabel(o)}</option>)}</select></Field>
             </>}
             {contextError&&<p role="alert" className="wf-note">{contextError}</p>}
-            <Field label="Panjang kegiatan (km)"><input type="number" step="any" min="0" data-testid="input-daily-length" value={daily.lengthKm} onChange={e => setValue('lengthKm', Number(e.target.value))} /></Field>
+            <Field label={daily.surveyType==='Jembatan'||daily.surveyType==='Lereng'||daily.surveyType==='Drainase'||daily.surveyType==='Lalu Lintas'?'Panjang kegiatan (km, jika ada)':'Panjang kegiatan (km)'}><input type="number" step="any" min="0" data-testid="input-daily-length" value={daily.lengthKm} onChange={e => setValue('lengthKm', Number(e.target.value))} /></Field>
             {daily.surveyType === 'Lalu Lintas' && <Field label="Durasi pengamatan (menit)"><input type="number" min="0" data-testid="input-daily-traffic-duration" value={daily.trafficDurationMinutes} onChange={e => setValue('trafficDurationMinutes', Number(e.target.value))} /></Field>}
-            <Field label="Lajur / posisi"><input data-testid="input-daily-lane" value={daily.lane} onChange={e => setValue('lane', e.target.value)} /></Field>
+            <Field label={daily.surveyType==='Jembatan'||daily.surveyType==='Lereng'||daily.surveyType==='Drainase'?'Posisi pemeriksaan':'Lajur / posisi'}><input data-testid="input-daily-lane" value={daily.lane} onChange={e => setValue('lane', e.target.value)} /></Field>
             <Field label="Arah"><Select id="select-daily-direction" value={daily.direction} options={['Normal', 'Opposite']} onChange={v => setValue('direction', v as DailySurveyRecord['direction'])} /></Field>
             <Field label="Cuaca"><Select id="select-daily-weather" value={daily.weather} options={['Cerah', 'Berawan', 'Hujan']} onChange={v => setValue('weather', v as DailySurveyRecord['weather'])} /></Field>
             <Field label="Alat"><Select id="select-daily-tool" value={daily.tool} options={dailyEquipment[daily.surveyType]} onChange={v => { setValue('tool', v); setDailyTool({}); }} /></Field>
             <Field label="Operator"><input data-testid="input-daily-operator" list="daily-assigned-people" value={daily.operator} onChange={e => setValue('operator', e.target.value)} /><datalist id="daily-assigned-people">{assignedPeople.map(name => <option key={name} value={name} />)}</datalist></Field>
-            <Field label="Pengemudi"><input data-testid="input-daily-driver" value={daily.driver} onChange={e => setValue('driver', e.target.value)} /></Field>
+            {(daily.surveyType==='IRI'||daily.driver.trim()||!['Jembatan','Lereng','Drainase','Lalu Lintas'].includes(daily.surveyType))&&<Field label={daily.surveyType==='IRI'?'Pengemudi':'Pengemudi (jika ada)'}><input data-testid="input-daily-driver" value={daily.driver} onChange={e => setValue('driver', e.target.value)} /></Field>}
             <Field label="Lokasi penting (POI)"><input data-testid="input-daily-poi" value={daily.poi} onChange={e => setValue('poi', e.target.value)} /></Field>
           </div>
           <div className="stage3a-actions"><button className="wf-button primary" type="button" onClick={() => setSection('hasil')}>Lanjut ke data survei</button></div>
@@ -205,7 +206,7 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
               {daily.surveyType === 'Lereng' && <Field label="Jenis keruntuhan lereng"><input data-testid="input-daily-slope-failure" value={daily.slopeFailureType || ''} onChange={e => setValue('slopeFailureType', e.target.value)} /></Field>}
               {daily.surveyType === 'IRI' && <CheckRow id="daily-speed-lane" label="Kecepatan dan jejak roda sesuai" checked={daily.speedAndLaneCompliant} onChange={v => setValue('speedAndLaneCompliant', v)} />}
               {(daily.surveyType === 'IRI' || daily.surveyType === 'PCI') && <CheckRow id="daily-surface-dry" label="Permukaan kering" checked={daily.surfaceDry} onChange={v => setValue('surfaceDry', v)} />}
-              {daily.surveyType === 'PCI' && <CheckRow id="daily-glare-free" label="Pencahayaan citra memadai" checked={daily.glareFree} onChange={v => setValue('glareFree', v)} />}
+              {daily.surveyType === 'PCI' && daily.technicalData?.pciMethod === 'AI' && <CheckRow id="daily-glare-free" label="Pencahayaan citra memadai" checked={daily.glareFree} onChange={v => setValue('glareFree', v)} />}
               {legacyRoutineFields(daily).map(field => <Field key={field.key} label={field.label}><textarea readOnly value={daily.technicalData?.[field.key] ?? ''} /></Field>)}
               {dailyFields(daily).map(field => <Field key={field.key} label={field.label.replace(' (simulasi)', '').replace(' (acuan teknis belum dilampirkan)', '')}>
                 {selectedWork && (field.key==='assetId'||field.key===selectedRule?.variantKey) ? <input readOnly value={daily.technicalData?.[field.key]??''}/> : field.options ? <select data-testid={`input-daily-technical-${field.key}`} value={daily.technicalData?.[field.key] ?? ''} onChange={e => changeTechnical(field.key, e.target.value)}>
@@ -223,16 +224,13 @@ export function Stage3DailyWorkspace(props: WorkflowStageProps) {
         {section === 'pemeriksaan' && <div className="stage3a-section">
           <h4><ClipboardCheck size={17} aria-hidden="true" /> Pemeriksaan harian</h4>
           <div className="stage3a-checks">
-            {checks.map(key => <CheckRow key={key} id={`daily-tool-${testId(key)}`} label={key} checked={!!dailyTool[key]} disabled={sourceReadOnly}
-              onChange={value => setDailyTool(prev => ({ ...prev, [key]: value }))} />)}
+            {checks.map(key => <div className="stage3a-check-note" key={key}><CheckRow id={`daily-tool-${testId(key)}`} label={key} checked={!!dailyTool[key]} disabled={sourceReadOnly}
+              onChange={value => setDailyTool(prev => ({ ...prev, [key]: value }))} /><textarea rows={1} maxLength={1000} aria-label={`Catatan ${key}`} placeholder="Tulis catatan..." disabled={sourceReadOnly} value={dailyCheckNote(daily,key)} onChange={e=>changeTechnical(dailyNoteKey(key),e.target.value)}/>{dailyCheckEvidence(daily,key)&&<small className="stage3a-check-note-text">Lampiran: {dailyCheckEvidence(daily,key)?.label} (setelah disimpan)</small>}</div>)}
           </div>
+          {daily.surveyType==='Jembatan'&&!sourceReadOnly&&<DailyBridgeElements data={daily.technicalData} onChange={changeTechnical} editing={!!editingId}/>}
+          <p className="wf-note">Tambahkan foto dan dokumen pada detail kegiatan setelah kegiatan tersimpan.</p>
           <div className="stage3a-subsection">
-            <h4>Bukti kegiatan</h4>
-            <DocumentAttachments scope={`${state.project.id}:stage3a-${daily.surveyType}`}
-              categories={[`Bukti kegiatan ${daily.surveyType}`, 'Checklist / catatan pemeriksaan harian', 'Pengamanan data harian']} editable={canWrite} />
-          </div>
-          <div className="stage3a-subsection">
-            <h4>Pengamanan data</h4>
+            <h4>Pengamanan data</h4><p className="wf-note">Pilih media yang benar-benar telah digunakan untuk menyimpan data mentah dan hasil olahan.</p>
             <div className="stage3a-media">{BACKUP_MEDIA.map(media => <label key={media}><input type="checkbox" data-testid={`check-backup-media-${testId(media)}`}
               checked={backupMedia.includes(media)} onChange={e => setBackupMedia(prev => e.target.checked ? [...prev, media] : prev.filter(item => item !== media))} />{media}</label>)}</div>
             <div className="stage3a-actions"><Button id="button-create-daily-backup" disabled={!scopedRecords.length} onClick={makeBackup}><Archive size={15} /> Catat pengamanan</Button><span className="wf-note">{state.backups.length} catatan</span></div>

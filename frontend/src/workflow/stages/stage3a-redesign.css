@@ -62,3 +62,19 @@
 .stage3a-title{display:grid;gap:4px;margin:0}.stage3a-title>span{font-size:11px;color:#64748b}.stage3a-title h1{margin:0;font-size:21px;color:#12334c;line-height:1.25}.stage3a-errors summary{cursor:pointer;font-weight:650;padding:10px 12px}.stage3a-errors ul{margin:0 0 10px;padding-left:26px}
 
 .stage3a-note-toolbar{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}.stage3a-note-toolbar:empty{display:none}.stage3a-note-toolbar .v2-note-entry{margin:0}
+
+.stage3a-check-note{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,0.7fr);gap:8px;align-items:start}.stage3a-check-note textarea{min-width:0;min-height:34px;resize:vertical;font:inherit;padding:6px 8px;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:transparent;color:inherit}.stage3a-check-note-text{display:block;margin:2px 0 6px}.stage3a-element,.stage3a-evidence{display:grid;gap:8px;margin:8px 0}.stage3a-element{padding:8px 0;border-bottom:1px solid var(--border,#cbd5e1)}.stage3a-legacy-evidence{margin-top:12px}.stage3a-legacy-evidence summary{cursor:pointer}@media(max-width:700px){.stage3a-check-note{grid-template-columns:1fr}}
+
+/* Dedicated detail view: list filters and other activities stay out of the way. */
+.stage3a-detail-nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.stage3a-detail-nav h3{margin:0;font-size:16px}
+.stage3a-record-selected .stage3a-record-detail{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.stage3a-record-selected .stage3a-record-detail>div{min-width:0;padding:12px;border:1px solid var(--border,#dce4eb);border-radius:8px}
+.stage3a-record-selected .stage3a-record-detail>div:nth-child(3),.stage3a-technical-detail{grid-column:1/-1}
+.stage3a-record-selected .stage3a-technical-detail{padding:12px;border:1px solid var(--border,#dce4eb);border-radius:8px}
+.stage3a-technical-detail dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}
+.stage3a-record-selected .stage3a-technical-detail .stage3a-datum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--border,#dce4eb)}
+.stage3a-record-selected .stage3a-evidence{display:grid;gap:8px}
+.stage3a-record-selected .stage3a-evidence>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.p3-note-readonly{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;font-size:12px;padding:5px 0}
+@media(max-width:720px){.stage3a-record-selected .stage3a-record-detail,.stage3a-technical-detail dl{grid-template-columns:minmax(0,1fr)} }

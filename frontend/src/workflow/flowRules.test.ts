@@ -72,7 +72,8 @@ test('IRI harian memeriksa personel, pemanasan, kecepatan dan kelas alat',()=>{
   assert.deepEqual(evaluateDailySurvey(r),[]);
   assert.ok(evaluateDailySurvey({...r,technicalData:{...r.technicalData,actualSpeed:'53'}}).length);
   assert.ok(evaluateDailySurvey({...r,weather:'Hujan'}).length);
-  assert.deepEqual(evaluateDailySurvey({...r,weather:'Hujan',technicalData:{...r.technicalData,longWarmup:'Ya',warmup:'15'}}),[]);
+  assert.ok(evaluateDailySurvey({...r,weather:'Hujan',technicalData:{...r.technicalData,longWarmup:'Ya',warmup:'15'}}).some(e=>e.includes('Profilometer optik')));
+  assert.ok(evaluateDailySurvey({...r,surfaceDry:false}).some(e=>e.includes('Profilometer optik')));
   assert.equal(dailyChecks({...r,technicalData:{iriClass:'Kelas 3'}}).includes('Bounce test'),false);
 });
 test('lalu lintas memisahkan data hilang dari volume nol, hujan bukan blok umum',()=>{
@@ -113,6 +114,7 @@ test('PCI harian manual tidak memakai larangan silau umum, tetapi nilai PCI diba
   r.dailyToolCheck=Object.fromEntries(dailyChecks(r).map(k=>[k,true]));
   assert.deepEqual(evaluateDailySurvey(r),[]);
   assert.ok(evaluateDailySurvey({...r,technicalData:{...r.technicalData,pci:'101'}}).length);
+  assert.ok(evaluateDailySurvey({...r,surfaceDry:false}).some(e=>e.includes('permukaan kering')));
 });
 test('laporan jembatan dan LRS drainase adalah gerbang nyata',()=>{
   const s=fresh();assert.equal(evaluateProductionTest('Jembatan',{...s.productionTests.Jembatan,bridgeTrialReportComplete:false}).passed,false);

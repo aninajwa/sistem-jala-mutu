@@ -142,11 +142,13 @@ export function evaluateDailySurvey(record: Omit<DailySurveyRecord,'id'>, existi
   if (record.surveyType === 'Lendutan' && (data.method === 'LWD' ? !/^LWD(?:\b|$)/i.test((record.tool??'').trim()) : data.method !== 'FWD' || !/^FWD(?:\b|$)/i.test((record.tool??'').trim()))) errors.push('Metode lendutan harus sesuai alat yang digunakan.');
   if (!Number.isFinite(record.lengthKm) || record.lengthKm < 0 || !['Jembatan','Lereng','Lendutan','Lalu Lintas'].includes(record.surveyType) && record.lengthKm <= 0) errors.push('Panjang tidak valid; survei linier memerlukan panjang >0.');
   if (record.surveyType === 'IRI') {
+    if(data.iriClass==='Kelas 1'&&(record.weather==='Hujan'||!record.surfaceDry)) errors.push('Profilometer optik tidak boleh digunakan saat hujan atau permukaan basah. Catat lokasi dan jadwalkan survei ulang.');
     if (!Number.isInteger(value('crew')) || value('crew') < 3 || !record.driver.trim()) errors.push('IRI memerlukan minimal 3 personel: pengemudi, operator dan pencatat.');
     if (value('targetSpeed') <= 0 || Math.abs(value('actualSpeed') - value('targetSpeed')) > value('targetSpeed') * .05 || !record.speedAndLaneCompliant) errors.push('IRI: kecepatan konstan dalam ±5% target dan jejak roda harus sesuai.');
     if (value('warmup') < (data.longWarmup === 'Ya' ? 15 : 5)) errors.push('Pemanasan IRI minimal 5 menit; kondisi IRI >8/dingin/basah minimal 15 menit.');
     if ((record.weather === 'Hujan' || !record.surfaceDry) && data.longWarmup !== 'Ya') errors.push('Kondisi basah memerlukan kategori pemanasan lebih lama.');
   }
+  if (record.surveyType === 'PCI' && (record.weather==='Hujan'||!record.surfaceDry)) errors.push('Survei PCI memerlukan cuaca mendukung dan permukaan kering.');
   if (record.surveyType === 'PCI' && (value('pci') < 0 || value('pci') > 100)) errors.push('PCI harus 0–100.');
   if (record.surveyType === 'PCI' && data.pciMethod === 'AI' && (!record.surfaceDry || !record.glareFree)) errors.push('Citra PCI AI memerlukan kondisi permukaan/pencahayaan sesuai protokol kamera.');
   if (record.surveyType === 'Lendutan') {

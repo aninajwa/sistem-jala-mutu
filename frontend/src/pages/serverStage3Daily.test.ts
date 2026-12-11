@@ -59,3 +59,6 @@ test('removing a record, editing a legacy session or an unknown road is refused'
 });
 
 test('daily adapter rejects write if the object capability failed to load',()=>{const prev=applyServerDaily(routed(),[row()]);const next={...prev,serverWorkObjects:undefined,dailyRecords:[{...prev.dailyRecords[0],lengthKm:3}]};assert.throws(()=>dailyActions(prev,next),/belum termuat/);});
+
+test('P3 legacy missing observations are not marked compliant',()=>{const state=applyServerDaily(routed(),[row({data:null,kondisi_permukaan:null})]);const record=state.dailyRecords[0];assert.equal(record.surfaceDry,false);assert.equal(record.glareFree,false);assert.equal(record.speedAndLaneCompliant,false);});
+test('P3 notes and element details survive adapter roundtrip without changing checklist flags',()=>{const prev=applyServerDaily(routed(),[row()]);const technicalData={...prev.dailyRecords[0].technicalData,'p3-note:GPS':'Pemeriksaan dilakukan',p3BridgeElements:'[]'};const next={...prev,dailyRecords:[{...prev.dailyRecords[0],technicalData}]};const action=dailyActions(prev,next)![0];assert.deepEqual(action.data.technicalData,technicalData);assert.deepEqual(action.data.dailyToolCheck,{GPS:true});});

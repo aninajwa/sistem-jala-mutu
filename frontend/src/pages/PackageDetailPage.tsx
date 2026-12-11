@@ -123,7 +123,7 @@ export default function PackageDetailPage({
       {selection === "/documents:Kalibrasi & personel" && (
         <ContextNotes key={`${packageId}:stage1`} context="stage1" state={workflow} principal={principal} recipient={notesRecipient} />
       )}
-      {selection === "/entry:Survei harian" && (
+      {selection === "/entry:Survei harian" && principal.role !== "Admin" && (
         <div className="stage3a-note-toolbar">
           {/* R28 user decision 2026-12-05: every role of the package sees both 3A notes; only the writer role writes. */}
           <ContextNotes key={`${packageId}:stage3a`} context="stage3a" state={workflow} principal={principal} recipient={notesRecipient} />

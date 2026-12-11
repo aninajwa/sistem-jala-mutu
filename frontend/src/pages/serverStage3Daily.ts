@@ -42,8 +42,8 @@ export function applyServerDaily(state: OperationalWorkflowState, rows: ServerDa
       id, date: row.tanggal ?? '', time: (row.jam_mulai ?? '').slice(0, 5), surveyType,
       road: row.ruas_id != null ? labels[row.ruas_id] ?? `Ruas #${row.ruas_id}` : '', lengthKm: Number(row.panjang_km ?? 0),
       trafficDurationMinutes: 0, lane: row.lajur ?? '', direction: row.arah === 'Opposite' ? 'Opposite' : 'Normal',
-      weather: row.cuaca === 'Hujan' || row.cuaca === 'Berawan' ? row.cuaca : 'Cerah', surfaceDry: row.kondisi_permukaan !== 'Basah',
-      glareFree: true, speedAndLaneCompliant: true, tool: '', operator: '', driver: '', poi: '', disturbances: '', eventNotes: '',
+      weather: row.cuaca === 'Hujan' || row.cuaca === 'Berawan' ? row.cuaca : 'Cerah', surfaceDry: row.kondisi_permukaan === 'Kering',
+      glareFree: false, speedAndLaneCompliant: false, tool: '', operator: '', driver: '', poi: '', disturbances: '', eventNotes: '',
       dailyToolCheck: {}, rawValue: '', cleanedValue: '', cleaningReason: '', state: row.status ?? 'Tercatat', technicalData: {},
     };
     if (row.data && ((row.data.locationId === undefined) !== (row.data.objectId === undefined) ||

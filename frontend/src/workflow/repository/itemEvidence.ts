@@ -45,3 +45,10 @@ export async function saveItemEvidence(scope:string,target:ItemEvidenceTarget,fi
  }
  return key;
 }
+
+/** Includes pending and detached identities for auditing; callers decide whether a link is active. */
+export function itemEvidenceLinkFor(scope:string,key:string):EvidenceLink|undefined{
+ const prefix=`${scope}:documents:item:`;if(!key.startsWith(prefix))return undefined;
+ const suffix=key.slice(prefix.length);const match=/^(.+):[0-9a-f-]{36}$/i.exec(suffix);
+ return match?readEvidenceLinks(itemEvidenceScope(scope,match[1]))[key]:undefined;
+}
