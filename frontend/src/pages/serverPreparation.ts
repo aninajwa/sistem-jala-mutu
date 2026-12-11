@@ -12,6 +12,7 @@ export type ServerChecklistItem = {
   uraian?: string;
   jawaban: 'Ya' | 'Tidak' | null;
   bukti_dokumen_id?: number | null;
+  keterangan?: string | null;
 };
 export type ServerChecklist = { paket_id: number; pengisian: { status: string; versi: number }; items: ServerChecklistItem[] };
 export type ServerPreparationSubmission = {
@@ -47,6 +48,7 @@ export function applyServerPreparation(
 ): OperationalWorkflowState {
   const itemIds: Record<string, number> = {};
   const gaps: string[] = [];
+  const answers: NonNullable<NonNullable<OperationalWorkflowState["serverPreparation"]>["answers"]> = {};
   const preparation: PreparationState = { ...state.project.preparation };
   for (const group of GROUPS) {
     const values: Record<string, boolean> = {};
@@ -60,7 +62,8 @@ export function applyServerPreparation(
         return;
       }
       itemIds[`${group.key}:${label}`] = item.item_id;
-      values[label] = item.jawaban === 'Ya';
+      answers[`${group.key}:${label}`] = { answer: item.jawaban, note: item.keterangan ?? "" };
+      values[label] = item.jawaban === 'Ya' && (!Object.values(SERVER_DOCUMENTS).some(target => target.kode === code) || !!item.bukti_dokumen_id);
     });
     preparation[group.key] = values;
   }
@@ -74,12 +77,12 @@ export function applyServerPreparation(
   return {
     ...state,
     project: { ...state.project, preparation },
-    serverPreparation: { version: checklist.pengisian.versi, itemIds, gaps, evidence },
+    serverPreparation: { version: checklist.pengisian.versi, itemIds, gaps, answers, evidence },
   };
 }
 
 export type PreparationAction =
-  | { kind: 'checklist'; expected_version: number; jawaban: Array<{ item_id: number; jawaban: 'Ya' | null }> }
+  | { kind: 'checklist'; expected_version: number; jawaban: Array<{ item_id: number; jawaban: 'Ya' | 'Tidak' | null; keterangan?: string }> }
   | { kind: 'submit'; expected_version: number }
   | { kind: 'review'; expected_version: number; keputusan: 'PERLU_REVISI' | 'DISETUJUI'; catatan: string };
 
@@ -94,7 +97,7 @@ export function preparationActions(prev: OperationalWorkflowState, next: Operati
   const after = next.project.preparation;
   const expected_version = meta.version;
 
-  const jawaban: Array<{ item_id: number; jawaban: 'Ya' | null }> = [];
+  const jawaban: Array<{ item_id: number; jawaban: 'Ya' | 'Tidak' | null; keterangan?: string }> = [];
   for (const group of GROUPS) {
     for (const label of group.labels) {
       const was = Boolean(before[group.key][label]);
@@ -188,10 +191,25 @@ export async function uploadPreparationDocument(state: OperationalWorkflowState,
   const uploaded = await request<{ data: { dokumen?: { dokumen_id?: number } } }>(`/paket/${state.project.id}/dokumen`, { method: 'POST', body: form });
   const documentId = uploaded.data?.dokumen?.dokumen_id;
   if (typeof documentId !== 'number' || !Number.isSafeInteger(documentId)) throw new Error('Respons upload dari server tidak sesuai kontrak.');
-  await request(`/paket/${state.project.id}/checklist-persiapan/bukti`, {
+  const linked = await request<{ data: ServerChecklist }>(`/paket/${state.project.id}/checklist-persiapan/bukti`, {
     method: 'PATCH',
     body: JSON.stringify({ expected_version: meta.version, item_id: slot.itemId, bukti_dokumen_id: documentId }),
   });
+  const version = linked.data?.pengisian?.versi;
+  if (!Number.isSafeInteger(version) || !linked.data?.items?.some(item => item.item_id === slot.itemId && item.bukti_dokumen_id === documentId)) throw new Error("Tautan bukti belum terkonfirmasi. Muat ulang sebelum mencoba kembali.");
+  const saved = await request<{data: ServerChecklist}>(`/paket/${state.project.id}/checklist-persiapan`, { method: "PATCH", body: JSON.stringify({ expected_version: version, jawaban: [{ item_id: slot.itemId, jawaban: "Ya" }] }) });
+  if (!saved.data?.items?.some(item => item.item_id === slot.itemId && item.jawaban === "Ya" && item.bukti_dokumen_id === documentId)) throw new Error("Bukti tertaut, tetapi centang belum terkonfirmasi. Muat ulang checklist.");
+}
+
+/** Save a note using the existing versioned checklist API, preserving the raw answer. */
+export async function savePreparationItemNote(state: OperationalWorkflowState, key: string, note: string, request: ApiRequest = browserRequest) {
+  const meta = state.serverPreparation;
+  const item = meta?.answers?.[key];
+  const id = meta?.itemIds[key];
+  if (!meta || !item || !id) throw new Error('Butir persiapan belum tersedia.');
+  if (note.length > 2000) throw new Error('Catatan maksimal 2000 karakter.');
+  const saved = await request<{data: ServerChecklist}>(`/paket/${state.project.id}/checklist-persiapan`, {method: "PATCH", body: JSON.stringify({expected_version: meta.version, jawaban: [{item_id:id, jawaban:item.answer, keterangan:note.trim()}]})});
+  if (!saved.data?.items?.some(row => row.item_id === id && (row.keterangan ?? "") === note.trim() && row.jawaban === item.answer)) throw new Error("Catatan belum terkonfirmasi. Muat ulang checklist.");
 }
 
 /** Asks usePackageStore to re-read Tahap 0 of the package on screen. */

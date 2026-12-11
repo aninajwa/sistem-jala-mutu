@@ -1,3 +1,4 @@
+import {pciProductionMethodMatches,submittedPciMethod} from './pciCalibrationMethod';
 import { evaluateProductionTest, type OperationalWorkflowState, type CorrectionCase, type SurveyType } from './model';
 import { calibrationReviewIsSuitable } from './calibrationReview';
 import { isAdministrativeReminder } from './correctionSourcePolicy';
@@ -9,7 +10,7 @@ export function pendingQualityCases(state: OperationalWorkflowState): Correction
 
 /** Provider data of one survey: checklist done and at least one valid, calibrated equipment record. */
 function surveyCalibrationDataReady(state: OperationalWorkflowState, type: SurveyType): boolean {
-  return state.calibrationChecklist[type] === true && state.calibrations.some(
+  return (!state.serverCalibration||!!state.serverStage1Review) && (type!=='PCI'||!state.serverStage1Review||!!submittedPciMethod(state.serverStage1Review.submittedAnswers?.PCI)) && state.calibrationChecklist[type] === true && state.calibrations.some(
     record =>
       record.surveyType === type &&
       record.condition === 'Baik' &&
@@ -39,12 +40,13 @@ export function surveyCalibrationDone(state: OperationalWorkflowState, type: Sur
 /** A recorded decision remains in history but must not unlock dependent work
  * when its prerequisites are no longer fulfilled. */
 export function effectiveProductionApproval(state: OperationalWorkflowState): boolean {
+  if (state.serverStage2Production && !state.serverStage2Production.efektif) return false;
   if (state.productionApproval !== 'Disetujui' || !state.productionApprovalBa.trim()) return false;
   if (state.project.preparation.reportApproval !== 'Disetujui' || !calibrationReady(state)) return false;
   if (pendingQualityCases(state).some(c => ['Persiapan', 'Persiapan & SPMK'].includes(c.blockedStage))) return false;
   if (!state.project.surveyTypes.length) return false;
   if (state.project.surveyTypes.some(type =>
-    !calibrationReviewIsSuitable(state, type) ||
+    !calibrationReviewIsSuitable(state, type) || (type==='PCI'&&!pciProductionMethodMatches(state)) ||
     !evaluateProductionTest(type, state.productionTests[type]).passed
   )) return false;
   return !pendingQualityCases(state).some(item =>

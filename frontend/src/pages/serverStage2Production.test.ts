@@ -73,3 +73,14 @@ test('a survey outside the package scope cannot be saved', () => {
   const next = { ...prev, productionTests: { ...prev.productionTests, Lendutan: { ...prev.productionTests.Lendutan, trialKm: 3 } } };
   assert.throws(() => stage2ProductionActions(prev, next), /di luar lingkup/);
 });
+
+import {PCI_CALIBRATION_METHOD_KEY} from '../workflow/pciCalibrationMethod';
+test('P2 production refuses PCI save and approval for an unconfirmed or mismatched calibration method',()=>{
+ const prev=applyServerStage2Production(scoped(),data({},[{kode:'PCI',hasil:{pciManual:true},tanggal_uji:null,kegagalan:{},versi:1}]));
+ prev.serverStage1Review={surveyVersions:{PCI:1},reviewVersions:{},submittedAnswers:{PCI:{[PCI_CALIBRATION_METHOD_KEY]:'ai'}},konfirmasi:{status:'DRAFT',versi:1,catatan:null,snapshot_sesuai:false,stage2_allowed:false}};
+ const mismatch={...prev,productionTests:{...prev.productionTests,PCI:{...prev.productionTests.PCI,trialKm:6}}};
+ assert.throws(()=>stage2ProductionActions(prev,mismatch),/Metode PCI/);
+ assert.throws(()=>stage2ProductionActions(prev,{...prev,productionApproval:'Diajukan'}),/Metode PCI/);
+ const aligned={...prev,productionTests:{...prev.productionTests,PCI:{...prev.productionTests.PCI,pciManual:false}}};
+ assert.equal(stage2ProductionActions(prev,aligned)?.[0].kind,'save');
+});

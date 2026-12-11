@@ -6,11 +6,11 @@ import {readLocal} from './localPersistence';
 import {sourceDocument,documentQuestions,sourceDocumentKey} from '../sourceDocumentModel';
 import {validateSourceDocument,sourcePolicy} from '../sourceFormValidation';
 import type {ChecklistProjectInfo} from '../checklistProjectValues';
-export function sourceInspectionStatus(packageScope:string,survey:string,phase:string,pciManual=true,projectInfo?:ChecklistProjectInfo){
+export function sourceInspectionStatus(packageScope:string,survey:string,phase:string,pciManual=true,projectInfo?:ChecklistProjectInfo,submittedAnswers?:Record<string,string>){
  if(survey==='Lendutan'&&['internal','periodic14'].includes(phase))return lendutanPeriodStatus(packageScope,phase);
  const document=sourceDocument(survey,phase,pciManual,Number(packageScope.match(/::audit-(\d+)/)?.[1]??1));
  if(!document)return {complete:false,concerns:[],reason:`Form sumber ${survey} belum tersedia.`,sourceHash:''};
- const answers=readLocal<Record<string,string>>(sourceDocumentKey(packageScope,document.id),document.derivedFrom?readLocal(sourceDocumentKey(packageScope,document.derivedFrom),{}):{}),questions=documentQuestions(document);
+ const answers=submittedAnswers??readLocal<Record<string,string>>(sourceDocumentKey(packageScope,document.id),document.derivedFrom?readLocal(sourceDocumentKey(packageScope,document.derivedFrom),{}):{}),questions=documentQuestions(document);
  const validation=validateSourceDocument(document,answers,projectInfo),active=new Set(validation.rules.map(rule=>rule.id));
  const polarity=sourcePolicy(document)?.concernValues??{};
  const concerns=questions.filter(question=>sourceQuestionConcern(question,answers[question.id]??'',active.has(question.id),polarity[question.id])).map(question=>`${question.number} ${question.label}`);

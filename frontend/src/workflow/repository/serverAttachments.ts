@@ -112,12 +112,13 @@ export const serverAttachments = {
     return (id && packages.get(id)?.links[scope]) || {};
   },
   /** Shows the change at once and saves it; on failure the package is read again so the screen shows the server. */
-  async writeLinks(scope: string, data: Record<string, EvidenceLink>): Promise<void> {
+  async writeLinks(scope: string, data: Record<string, EvidenceLink>, optimistic = true): Promise<void> {
     const id = packageFor(scope);
     const cache = packages.get(id);
-    if (cache) cache.links[scope] = data;
+    if (cache && optimistic) cache.links[scope] = data;
     try {
       await required().json(`/paket/${id}/lampiran-tautan`, { method: 'PUT', body: JSON.stringify({ lingkup: scope, data }) });
+      if (!optimistic) { const current=packages.get(id); if(current)current.links[scope]=data; }
     } catch (error) {
       packages.delete(id);
       void ensureServerPackage(id).catch(() => undefined);

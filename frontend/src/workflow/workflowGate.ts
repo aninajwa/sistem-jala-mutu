@@ -1,6 +1,6 @@
 import { finalAcceptanceBlockers } from './acceptanceReadiness';
 import { addDays, days, validDate } from './operationalCalendar';
-import { calibrationReady, effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
+import { calibrationReady, surveyCalibrationDone, effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
 export { effectiveProductionApproval } from './productionReadiness';
 
 import type {
@@ -71,7 +71,7 @@ export function evaluateStageGate(
   const preparationApproved =
     state.project.preparation.reportApproval === 'Disetujui' && !preparationFinding;
 
-  const calibrationApproved = calibrationReady(state) && !calibrationFinding;
+  const calibrationApproved = calibrationReady(state) && !calibrationFinding && (!state.serverStage1Review || state.project.surveyTypes.every(type=>surveyCalibrationDone(state,type)));
 
   const productionApproved = preparationApproved && calibrationApproved && effectiveProductionApproval(state);
 
@@ -136,8 +136,8 @@ export function evaluateStageGate(
       break;
 
     case 'Tahap 1':
-      canWork = isProvider(role);
-      waitingFor = calibrationApproved ? '-' : PROVIDER;
+      canWork = isProvider(role) || isBalai(role);
+      waitingFor = calibrationApproved ? '-' : calibrationReady(state) ? BALAI : PROVIDER;
       readyToComplete = calibrationApproved;
 
       if (!calibrationApproved) {

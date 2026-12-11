@@ -1,3 +1,4 @@
+import {submittedCalibrationAnswers,submittedPciMethod} from '../pciCalibrationMethod';
 import {activeStagedFindingCases} from './scopedCorrectionLink';
 import {acceptanceScopeErrors} from './acceptanceDocumentScope';
 import {BA_TEMPLATES,fieldsFor,type BaSurveyScope} from './baTemplateModel';
@@ -82,6 +83,7 @@ export function documentActionErrors(state:OperationalWorkflowState,identity:BaI
   if(missing)errors.push('Masih ada isian template yang belum dilengkapi.');
   return errors;
  }
+ if((action==='submit'||action==='approve')&&identity.kind==='kalibrasi'&&(state.serverStage1Review||state.serverCalibration)&&!submittedCalibrationAnswers(state,identity.survey as SurveyType))return ['Rincian kalibrasi yang tersimpan belum tersedia atau metode PCI belum dikonfirmasi.'];
  if(action==='submit'){
   if(identity.kind==='penerimaan'&&identity.survey!=='Survei Pendahuluan'){
    const readiness=baDecisionErrors(documentReviewContext(state,identity),'penerimaan',identity.auditLevel as 1|2|3);
@@ -95,11 +97,14 @@ export function documentActionErrors(state:OperationalWorkflowState,identity:BaI
  if((action==='revise'||action==='reject')&&!note.trim())return ['Catatan perbaikan atau alasan penolakan wajib diisi.'];
  if(action==='approve'){
   const phase=({kalibrasi:'calibration',konsistensi:'consistency',internal:'internal',duaMingguan:'periodic14',bertahap:'staged',audit:'audit',penerimaan:'acceptance'} as const)[identity.kind];
-  const source=sourceDocument(identity.survey,phase,state.productionTests.PCI.pciManual!==false,identity.auditLevel);
+  const officialCalibration=phase==='calibration'&&!!(state.serverStage1Review||state.serverCalibration);
+  const method=officialCalibration&&identity.survey==='PCI'?submittedPciMethod(state.serverStage1Review?.submittedAnswers?.PCI):undefined;
+  const pciManual=method?method==='manual':state.productionTests.PCI.pciManual!==false;
+  const source=sourceDocument(identity.survey,phase,pciManual,identity.auditLevel);
   const sourceScope=identity.kind==='audit'?`${identity.packageId}::audit-${identity.auditLevel}`:identity.period>1?`${identity.packageId}::period-${identity.period}`:identity.packageId;
   const range=identity.period?periodRange(state.project.id,identity.period,state.project.surveyStartDate,state.project.surveyEndDate):undefined;
   const sourceInfo=range?{...state.project,periodStart:range.start,periodEnd:range.end}:state.project;
-  const sourceStatus=source||identity.survey==='Lendutan'&&['internal','periodic14'].includes(phase)?sourceInspectionStatus(sourceScope,identity.survey,phase,state.productionTests.PCI.pciManual!==false,sourceInfo):undefined;
+  const sourceStatus=source||identity.survey==='Lendutan'&&['internal','periodic14'].includes(phase)?sourceInspectionStatus(sourceScope,identity.survey,phase,pciManual,sourceInfo,officialCalibration?submittedCalibrationAnswers(state,identity.survey as SurveyType)??{}:undefined):undefined;
   // A staged BA records an inspection outcome, including adverse findings. It is
   // not a stage-completion action, formal signature, or source-system validation.
   const staged=identity.kind==='bertahap';

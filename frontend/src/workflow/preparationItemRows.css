@@ -1,0 +1,21 @@
+.stage0-item-table { width:100%; }
+.stage0-item-head,.stage0-item-row { display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid rgba(100,116,139,.22); }
+.stage0-item-head { font-weight:600;font-size:.85rem; }
+.stage0-item-check { display:flex;gap:8px;align-items:flex-start; }
+.stage0-item-check input { flex:none;margin-top:4px; }
+.stage0-item-note textarea { width:100%;min-width:0;resize:vertical; }
+.stage0-item-note button { margin-top:6px; }
+.stage0-item-muted { opacity:.65; }
+.stage0-inline-document .document-upload-flow { padding:0;margin:0; }
+.stage0-inline-document .document-file { overflow-wrap:anywhere; }
+@media(max-width:760px){.stage0-item-head{display:none}.stage0-item-row{grid-template-columns:1fr}.stage0-item-row>div{padding-left:22px}}
+
+.stage0-supporting-evidence { margin-top:8px; overflow-wrap:anywhere; }
+.stage0-supporting-evidence>strong { display:block; font-size:.85rem; margin-bottom:4px; }
+
+/* Compact preparation layout; preserve full multiline notes and file names. */
+.stage0-item-head,.stage0-item-row{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.65fr);gap:10px;padding:8px 0;align-items:start}
+.stage0-item-note textarea{min-height:34px;height:36px;padding:7px 9px;line-height:1.45;box-sizing:border-box;resize:vertical;field-sizing:content;max-height:180px}
+.stage0-item-note button{margin-top:3px;min-height:28px;padding:4px 9px}
+.stage0-item-check{padding-top:6px;line-height:1.5}.stage0-supporting-evidence{margin-top:0}.stage0-supporting-evidence+.stage0-supporting-evidence{margin-top:6px}.stage0-item-row .inline-item-evidence{margin-top:0}
+@media(max-width:760px){.stage0-item-row{grid-template-columns:1fr;gap:5px;padding:9px 0}.stage0-item-row>div{padding-left:22px}.stage0-item-note textarea{max-height:180px}}

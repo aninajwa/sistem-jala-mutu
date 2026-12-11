@@ -1,3 +1,4 @@
+import {submittedPciMethod} from '../workflow/pciCalibrationMethod';
 /**
  * Server adapter for R28 Tahap 2 "Validasi produksi": production test per survey (values, test date, failed attempts),
  * the package submission, the PIC decision with BA reference and the PIC note. The server only stores and guards
@@ -45,7 +46,11 @@ export function applyServerStage2Production(state: OperationalWorkflowState, dat
   const productionFailures: Record<string, Failure[]> = {};
   const productionTests = Object.fromEntries(SURVEY_TYPES.map(type => {
     const row = rows.get(type);
-    if (!row) return [type, blankTest(state.productionTests[type])];
+    if (!row) {
+      const blank=blankTest(state.productionTests[type]);
+      const method=type==='PCI'?submittedPciMethod(state.serverStage1Review?.submittedAnswers?.PCI):undefined;
+      return [type, method?{...blank,pciManual:method==='manual'}:blank];
+    }
     versions[type] = row.versi;
     if (row.tanggal_uji) productionTestDates[type] = row.tanggal_uji;
     for (const [key, list] of Object.entries(row.kegagalan)) if (failureKeyOf(key, type)) productionFailures[key] = list;
@@ -77,6 +82,7 @@ export function stage2ProductionActions(prev: OperationalWorkflowState, next: Op
     if (prev.productionTests[type] === next.productionTests[type]
       && prev.productionTestDates?.[type] === next.productionTestDates?.[type]
       && sameJson(failuresOf(prev, type), failures)) continue;
+    if(type==='PCI' && prev.serverStage1Review){const method=submittedPciMethod(prev.serverStage1Review.submittedAnswers?.PCI);if(!method||(method==='manual')!==(next.productionTests.PCI.pciManual!==false))throw new Error('Metode PCI harus sesuai hasil kalibrasi yang tercatat.');}
     if (!next.project.surveyTypes.includes(type)) throw new Error(`Survei ${type} di luar lingkup paket.`);
     actions.push({ kind: 'save', kode: surveyKode(type), expected_version: meta.versions[type] ?? 0,
       hasil: JSON.parse(JSON.stringify(next.productionTests[type])), tanggal_uji: next.productionTestDates?.[type] || null, kegagalan: failures });
@@ -85,6 +91,7 @@ export function stage2ProductionActions(prev: OperationalWorkflowState, next: Op
   if (actions.length) return actions;
   const expected_version = meta.submissionVersion;
   if (prev.productionApproval !== next.productionApproval) {
+    if ((next.productionApproval==='Diajukan'||next.productionApproval==='Disetujui')&&next.project.surveyTypes.includes('PCI')&&prev.serverStage1Review){const method=submittedPciMethod(prev.serverStage1Review.submittedAnswers?.PCI);if(!method||(method==='manual')!==(next.productionTests.PCI.pciManual!==false))throw new Error('Metode PCI belum sesuai dengan kalibrasi.');}
     if (next.productionApproval === 'Diajukan') return [{ kind: 'submit', expected_version, catatan: (next.productionSubmissionNote ?? '').trim() }];
     if (next.productionApproval === 'Disetujui' || next.productionApproval === 'Perlu Revisi') {
       return [{ kind: 'review', expected_version, keputusan: next.productionApproval === 'Disetujui' ? 'DISETUJUI' : 'PERLU_REVISI',

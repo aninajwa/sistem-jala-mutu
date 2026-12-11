@@ -3,6 +3,7 @@
  * PIC review per survey x subject and the provider's response. The package confirmation that opens Tahap 2
  * on the server is derived by the RPCs; it is read back into state.serverStage1Review.konfirmasi.
  */
+import { calibrationMethod, pciCalibrationFormKey, submittedPciMethod, PCI_CALIBRATION_METHOD_KEY } from '../workflow/pciCalibrationMethod';
 import { apiRequest } from '../auth/client';
 import { CALIBRATION_REVIEW_SUBJECTS, calibrationReviewEntries } from '../workflow/calibrationReview';
 import {
@@ -40,7 +41,7 @@ export type AnswerStore = {
 };
 export function memoryAnswerStore(): AnswerStore {
   const data = new Map<string, { answers: Record<string, string>; version: number }>();
-  const key = (state: OperationalWorkflowState, type: SurveyType) => `${state.project.id}:${type}`;
+  const key = (state: OperationalWorkflowState, type: SurveyType) => `${state.project.id}:${type}:${type==='PCI'?calibrationMethod(state)??'unknown':''}`;
   return {
     read: (state, type) => ({ ...data.get(key(state, type))?.answers }),
     write: (state, type, answers, version) => {
@@ -50,8 +51,10 @@ export function memoryAnswerStore(): AnswerStore {
   };
 }
 const formKey = (state: OperationalWorkflowState, type: SurveyType) => {
-  const document = sourceDocument(type, 'calibration', state.productionTests.PCI.pciManual !== false);
-  return document ? { key: sourceDocumentKey(state.project.id, document.id), derived: document.derivedFrom ? sourceDocumentKey(state.project.id, document.derivedFrom) : undefined } : null;
+  const method = type === 'PCI' ? calibrationMethod(state) : undefined;
+  if (type === 'PCI' && !method) return null;
+  const document = sourceDocument(type, 'calibration', type === 'PCI' ? method === 'manual' : state.productionTests.PCI.pciManual !== false);
+  return document ? { key: type==='PCI'?pciCalibrationFormKey(state.project.id,document.id):sourceDocumentKey(state.project.id, document.id), derived: type !== 'PCI' && document.derivedFrom ? sourceDocumentKey(state.project.id, document.derivedFrom) : undefined } : null;
 };
 /** Same keys the R28 form (SourceDocumentChecklist) and calibrationSourceSignature read. */
 export const browserAnswerStore: AnswerStore = {
@@ -75,19 +78,28 @@ const reviewKey = (type: SurveyType, subject: CalibrationReviewSubject) => `${ty
 
 export function applyServerStage1Review(state: OperationalWorkflowState, data: ServerStage1Review, answers: AnswerStore): OperationalWorkflowState {
   const surveyVersions: Record<string, number> = {}, reviewVersions: Record<string, number> = {};
+  const reviewCurrent: Record<string,boolean> = {};
+  const submittedAnswers: Partial<Record<SurveyType, Record<string, string>>> = {};
   const calibrationChecklist = Object.fromEntries(SURVEY_TYPES.map(type => [type, false])) as Record<SurveyType, boolean>;
   for (const row of data.survei) {
     const type = TYPE_BY_KODE[row.kode];
     if (!type) continue;
-    calibrationChecklist[type] = row.checklist_selesai;
+    const method = type === 'PCI' ? submittedPciMethod(row.jawaban_form) : undefined;
+    calibrationChecklist[type] = row.checklist_selesai && (type !== 'PCI' || !!method);
     surveyVersions[type] = row.versi;
-    answers.write(state, type, row.jawaban_form, row.versi);
+    submittedAnswers[type] = { ...row.jawaban_form };
+    if (type !== 'PCI') answers.write(state, type, row.jawaban_form, row.versi);
+    else if (method) {
+      const target = { ...state, calibrationChecklist: { ...state.calibrationChecklist, PCI: true }, serverStage1Review: { surveyVersions, reviewVersions, submittedAnswers, konfirmasi: data.konfirmasi } };
+      answers.write(target, type, row.jawaban_form, row.versi);
+    }
   }
   const calibrationReviews: Partial<Record<SurveyType, CalibrationReview>> = {};
   for (const row of [...data.review].sort((a, b) => a.diperiksa_pada.localeCompare(b.diperiksa_pada))) {
     const type = TYPE_BY_KODE[row.kode];
     if (!type) continue;
     reviewVersions[reviewKey(type, row.subjek)] = row.versi;
+    reviewCurrent[reviewKey(type,row.subjek)] = row.terkini;
     const entry: CalibrationReviewEntry = {
       result: row.hasil, note: row.catatan, evidenceReference: row.referensi_bukti, reviewedAt: row.diperiksa_pada,
       reviewer: 'PIC Balai / Pengguna Jasa', sourceSignature: row.tanda_sumber,
@@ -101,7 +113,10 @@ export function applyServerStage1Review(state: OperationalWorkflowState, data: S
     const { history: _history, response: _response, ...latest } = entry;
     calibrationReviews[type] = { ...latest, subject: row.subjek, sections };
   }
-  return { ...state, calibrationChecklist, calibrationReviews, serverStage1Review: { surveyVersions, reviewVersions, konfirmasi: data.konfirmasi } };
+  const savedMethod=submittedPciMethod(submittedAnswers.PCI);
+  const productionTests=savedMethod&&state.serverStage2Production?.versions.PCI===undefined
+    ? {...state.productionTests, PCI:{...state.productionTests.PCI,pciManual:savedMethod==='manual'}} : state.productionTests;
+  return { ...state, productionTests, calibrationChecklist, calibrationReviews, serverStage1Review: { surveyVersions, reviewVersions, reviewCurrent, submittedAnswers, konfirmasi: data.konfirmasi } };
 }
 
 const sameDecision = (a: CalibrationReviewEntry | undefined, b: CalibrationReviewEntry) => !!a && a.result === b.result
@@ -115,7 +130,13 @@ export function stage1ReviewActions(prev: OperationalWorkflowState, next: Operat
   for (const type of SURVEY_TYPES) {
     const kode = surveyKode(type);
     if (!!prev.calibrationChecklist[type] !== !!next.calibrationChecklist[type]) {
-      actions.push({ kind: 'checklist', kode, expected_version: meta.surveyVersions[type] ?? 0, jawaban: answers.read(next, type), selesai: !!next.calibrationChecklist[type] });
+      const jawaban = type === 'PCI' && !next.calibrationChecklist.PCI ? {...(meta.submittedAnswers?.PCI ?? {})} : answers.read(type === 'PCI' ? prev : next, type);
+      if (type === 'PCI') {
+        const method = calibrationMethod(prev);
+        if (!method) throw new Error('Pilih metode PCI sebelum menyimpan hasil pemeriksaan.');
+        jawaban[PCI_CALIBRATION_METHOD_KEY] = method;
+      }
+      actions.push({ kind: 'checklist', kode, expected_version: meta.surveyVersions[type] ?? 0, jawaban, selesai: !!next.calibrationChecklist[type] });
     }
     if (prev.calibrationReviews?.[type] === next.calibrationReviews?.[type]) continue;
     const before = calibrationReviewEntries(prev, type), after = calibrationReviewEntries(next, type);

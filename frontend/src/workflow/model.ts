@@ -407,12 +407,14 @@ export type OperationalWorkflowState = {
   serverStage?: { tahap: string; keterangan: string; openCorrections: number };
   /** Set after Tahap 0 is read from the server: checklist version, R28 label to item_id, unmatched items. */
   /** itemIds key: "<group>:<label>" (one label can sit in two groups). */
-  serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[]; evidence: Record<string, { itemId: number; documentId: number | null }> };
+  serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[]; answers?: Record<string, { answer: "Ya" | "Tidak" | null; note: string }>; evidence: Record<string, { itemId: number; documentId: number | null }> };
   /** Server mode only: kalibrasi_alat versi and status per CalibrationRecord id ("KAL-<kalibrasi_id>"). */
   serverCalibration?: { versions: Record<string, number>; statuses: Record<string, string>; identities?: Record<string, { alatId?: number; personelId?: number }> };
   /** Server mode only: Tahap 1 checklist/review versions and the derived package confirmation (opens Tahap 2). */
   serverStage1Review?: {
     surveyVersions: Record<string, number>; reviewVersions: Record<string, number>;
+    submittedAnswers?: Partial<Record<SurveyType, Record<string, string>>>;
+    reviewCurrent?: Record<string,boolean>;
     konfirmasi: { status: string; versi: number; catatan: string | null; snapshot_sesuai: boolean; stage2_allowed: boolean };
   };
   /** Server mode only: Tahap 2 test versions per survey and the submission version/status (efektif = approval still current). */
@@ -1062,7 +1064,7 @@ export function evaluateProductionTest(type: SurveyType, test: ProductionTest) {
 
     const sample1Ready =
       !!text('bridgeSample1Id') &&
-      numberValue('bridgeSample1Spans') >= 2 &&
+      Number.isInteger(numberValue('bridgeSample1Spans')) && numberValue('bridgeSample1Spans') >= 2 &&
       numberValue('bridgeSample1SpanLength') > 6 &&
       !!text('bridgeSample1Reference');
 
@@ -1099,6 +1101,8 @@ export function evaluateProductionTest(type: SurveyType, test: ProductionTest) {
         : 'Belum lengkap',
       sample3Ready,
     );
+
+    add('Tiga objek jembatan berbeda', 'Identitas sampel', [1,2,3].every(n=>!!text(`bridgeSample${n}Id`)) && new Set([1,2,3].map(n=>text(`bridgeSample${n}Id`).toLowerCase())).size===3);
 
     const reportReady =
       !!text('bridgeReportIntro') &&
@@ -1443,7 +1447,7 @@ export function evaluateProductionTest(type: SurveyType, test: ProductionTest) {
           );
 
         return (
-          Number.isFinite(value) &&
+          (typeof detail[key]==='number'||typeof detail[key]==='string'&&String(detail[key]).trim()!=='') && Number.isInteger(value) &&
           value >= 0
         );
       });

@@ -44,7 +44,7 @@ const PARTS: Part[] = [
   { label: 'Objek pekerjaan', load: (s, signal, request) => loadServerWorkObjects(s, signal, request), marker: 'serverWorkObjects' },
   { label: 'Persiapan (Tahap 0)', load: (s, signal, request) => loadServerPreparation(s, signal, request), marker: 'serverPreparation' },
   { label: 'Penugasan kalibrasi (Tahap 1)', load: (s, signal, request) => loadServerCalibration(s, signal, request), marker: 'serverCalibration' },
-  { label: 'Pemeriksaan kalibrasi (Tahap 1)', load: loadServerStage1Review, marker: 'serverStage1Review' },
+  { label: 'Pemeriksaan kalibrasi (Tahap 1)', load: loadServerStage1Review, marker: 'serverStage1Review', empty: s => ({...s,calibrationChecklist:{IRI:false,PCI:false,Lendutan:false,Jembatan:false,Lereng:false,Drainase:false,'Lalu Lintas':false,RNI:false},calibrationReviews:{}}) },
   { label: 'Validasi produksi (Tahap 2)', load: (s, signal, request) => loadServerStage2Production(s, signal, request), marker: 'serverStage2Production',
     empty: s => applyServerStage2Production(s, { paket_id: 0, produksi: [], pengajuan: { status: 'DRAFT', versi: 0, catatan_penyedia: '', catatan_pic: '', nomor_ba: '', diajukan_pada: null, direview_pada: null, efektif: false } }) },
   { label: 'Survei harian (Tahap 3A)', load: (s, signal, request) => loadServerDaily(s, signal, request), marker: 'serverDaily', empty: s => ({ ...s, dailyRecords: [] }) },

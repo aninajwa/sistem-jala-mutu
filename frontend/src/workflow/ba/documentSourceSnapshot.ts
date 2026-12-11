@@ -1,3 +1,5 @@
+import {submittedPciMethod,submittedCalibrationAnswers} from '../pciCalibrationMethod';
+import type {SurveyType} from '../model';
 import {scopedEvidenceFor} from './scopedEvidence';
 import {readEvidenceLinks} from '../repository/evidenceLinks';
 import {baAttachmentScope} from './documentIdentity';
@@ -19,14 +21,17 @@ export function documentSourceSnapshot(state:OperationalWorkflowState,identity:B
  }
  const preliminary=identity.kind==='penerimaan'&&identity.survey==='Survei Pendahuluan';
  const phase=identity.kind==='audit'?'audit':identity.kind==='bertahap'?'staged':identity.kind==='kalibrasi'?'calibration':identity.kind==='duaMingguan'?'periodic14':identity.kind==='internal'?'internal':identity.kind==='konsistensi'?'consistency':identity.kind==='penerimaan'?'acceptance':undefined;
- const document=phase?sourceDocument(identity.survey,phase,state.productionTests.PCI.pciManual!==false,identity.auditLevel):undefined;
+ const officialCalibration=phase==='calibration'&&!!(state.serverStage1Review||state.serverCalibration);
+ const method=officialCalibration&&identity.survey==='PCI'?submittedPciMethod(state.serverStage1Review?.submittedAnswers?.PCI):undefined;
+ const unknownMethod=officialCalibration&&identity.survey==='PCI'&&!method;
+ const document=phase&&!unknownMethod?sourceDocument(identity.survey,phase,method?method==='manual':state.productionTests.PCI.pciManual!==false,identity.auditLevel):undefined;
  const scope=identity.kind==='audit'?`${identity.packageId}::audit-${identity.auditLevel}`:identity.packageId;
  const periodScope=identity.period===1?identity.packageId:`${identity.packageId}::period-${identity.period}`;
  const phase3b=identity.kind==='duaMingguan'?'periodic14':identity.kind==='internal'?'internal':'consistency';
  const template=STAGE3B_DOCX_CANDIDATES.find(item=>item.survey===(identity.survey==='PCI'?(state.productionTests.PCI.pciManual!==false?'PCI Manual':'PCI AI'):identity.survey)&&item.phase===phase3b);
  const periodAnswers=identity.period>0?readLocal<Record<string,string>>(`jala-mutu-stage3b-docx-${periodScope}-v1`,{}):{};
  const documentScope=['periodic14','internal','consistency'].includes(phase??'')?periodScope:scope;
- const answers=document?readLocal(sourceDocumentKey(documentScope,document.id),document.derivedFrom?readLocal(sourceDocumentKey(documentScope,document.derivedFrom),{}):{}):Object.fromEntries(Object.entries(periodAnswers).filter(([key])=>template&&key.includes(`::${template.id}::`)));
+ const answers=officialCalibration?submittedCalibrationAnswers(state,identity.survey as SurveyType)??{}:document?readLocal(sourceDocumentKey(documentScope,document.id),document.derivedFrom?readLocal(sourceDocumentKey(documentScope,document.derivedFrom),{}):{}):Object.fromEntries(Object.entries(periodAnswers).filter(([key])=>template&&key.includes(`::${template.id}::`)));
  const stagePrefix=preliminary?'stage0':identity.kind==='kalibrasi'?'stage1-':identity.kind==='bertahap'?'stage4-':identity.kind==='audit'?'stage5-':identity.kind==='penerimaan'?'stage6-':'stage3b-';
  const attachmentLinks={form:preliminary?readEvidenceLinks(`${identity.packageId}:stage0`):document?readEvidenceLinks(`${documentScope}:form-${document.id}`):{},lendutan:identity.survey==='Lendutan'?readEvidenceLinks(`${periodScope}:lendutan-${phase}`):{},ba:readEvidenceLinks(`${baAttachmentScope(identity)}`)};
  const referencedAttachments=Object.fromEntries(Object.values(attachmentLinks).flatMap(value=>Object.values(value as Record<string,{fileKey?:string;detached?:boolean}>)).filter(link=>!!link.fileKey&&!link.detached).map(link=>[link.fileKey!,attachmentRepository.metadata()[link.fileKey!]??null]));

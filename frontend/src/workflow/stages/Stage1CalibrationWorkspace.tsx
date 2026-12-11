@@ -1,3 +1,8 @@
+import {calibrationMethod, pciCalibrationFormKey, pciCalibrationDraftKey, submittedCalibrationAnswers} from '../pciCalibrationMethod';
+import {writeLocal} from '../repository/localPersistence';
+import {PersonnelQualificationCheck} from '../PersonnelQualificationCheck';
+import {PersonnelQualificationGuide} from '../PersonnelQualificationGuide';
+import { CalibrationEvidenceReview } from '../CalibrationEvidenceReview';
 import { packageAssignmentOptions, assignmentToolSnapshot, assignmentPersonSnapshot, assignmentReferenceError, changeAssignmentEquipment } from "../../admin/masterOperational";
 import { MASTER_REGISTRY_KEY, parseRegistry, registryRows } from "../../admin/masterRegistry";
 import { balais, surveiTypes, loadDemoStore } from "../../lib/demoData";
@@ -19,7 +24,7 @@ import { CalibrationRecord, CalibrationReview, CalibrationReviewSubject, Calibra
 import {defaultCase} from '../correctionDefaults';
 import {localPersistence} from '../repository/localPersistence';
 import {pendingCalibrationFinding,calibrationFindingCases,shownCalibrationCase} from '../calibrationCorrectionBridge';
-import {calibrationSourceSignature, calibrationReviewIsCurrent, calibrationReviewEntries, CALIBRATION_REVIEW_SUBJECTS, calibrationSubjectEvidenceReady, canRespondToCalibrationReview, calibrationReviewUnchanged} from '../calibrationReview';
+import {calibrationSourceSignature, calibrationEntryIsCurrent, calibrationReviewIsCurrent, calibrationReviewEntries, CALIBRATION_REVIEW_SUBJECTS, calibrationSubjectEvidenceReady, canRespondToCalibrationReview, calibrationReviewUnchanged} from '../calibrationReview';
 import {surveyCalibrationDone} from '../productionReadiness';
 import { SourceAlignmentChecklist } from "../SourceAlignmentChecklist";
 import { sourceDocument, sourceDocumentKey } from "../sourceDocumentModel";
@@ -139,11 +144,13 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   // checklist flag alone. The flag records a submission; form validity is separate.
   const isDetailedFormComplete = (type: SurveyType) => {
     void sourceRevision;
-    const document = sourceDocument(type, "calibration", state.productionTests.PCI.pciManual !== false);
+    const method=type==='PCI'?calibrationMethod(state):undefined;
+    if(type==='PCI'&&!method)return false;
+    const document = sourceDocument(type, "calibration", type==='PCI'?method==='manual':state.productionTests.PCI.pciManual !== false);
     if (!document) return false;
     const answers = readLocal<Record<string, string>>(
-      sourceDocumentKey(state.project.id, document.id),
-      document.derivedFrom
+      serverMode&&type==='PCI'?pciCalibrationFormKey(state.project.id,document.id):sourceDocumentKey(state.project.id, document.id),
+      type!=='PCI' && document.derivedFrom
         ? readLocal<Record<string, string>>(sourceDocumentKey(state.project.id, document.derivedFrom), {})
         : {},
     );
@@ -151,11 +158,10 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   };
   const activeReview=state.calibrationReviews?.[activeSurvey];
   const activeEntries=calibrationReviewEntries(state,activeSurvey);
-  const activeSignature=calibrationSourceSignature(state,activeSurvey);
   const activeReviewCurrent=calibrationReviewIsCurrent(state,activeSurvey);
   const currentSection=activeEntries[reviewSubject];
   const openReview=(subject:CalibrationReviewSubject = 'Alat dan personel')=>{
-    const current=activeEntries[subject]?.sourceSignature===activeSignature?activeEntries[subject]:undefined;
+    const current=calibrationEntryIsCurrent(state,activeSurvey,subject)?activeEntries[subject]:undefined;
     setReviewSubject(subject);
     setReviewResult(current?.result ?? 'Sesuai');
     setReviewNote(current?.note ?? '');
@@ -177,7 +183,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     if(state.role==='PIC Balai / Pengguna Jasa')openReview(subject);
     else if(canEditCalibration){
       const entry=activeEntries[subject];
-      if(entry?.sourceSignature===activeSignature&&canRespondToCalibrationReview(entry)&&!entry.response&&!pendingCalibrationFinding(state,activeSurvey,subject)){
+      if(calibrationEntryIsCurrent(state,activeSurvey,subject)&&canRespondToCalibrationReview(entry)&&!entry?.response&&!pendingCalibrationFinding(state,activeSurvey,subject)){
         setResponseSubject(subject);setResponseNote('');setResponseReference('');setResponseError('');
       }
     }
@@ -205,7 +211,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   const saveResponse=()=>{
     if(!responseSubject||state.role!=='Penyedia Jasa / Ketua Tim')return;
     const record=activeEntries[responseSubject];
-    if(!canRespondToCalibrationReview(record)||record?.sourceSignature!==activeSignature){setResponseError('Hasil pemeriksaan perlu diperbarui oleh Balai.');return;}
+    if(!record||!canRespondToCalibrationReview(record)||!calibrationEntryIsCurrent(state,activeSurvey,responseSubject)){setResponseError('Hasil pemeriksaan perlu diperbarui oleh Balai.');return;}
     if(!responseNote.trim()){setResponseError('Isi penjelasan atau tindak lanjut terlebih dahulu.');return;}
     if(record.response){setResponseError('Tanggapan sudah dikirim. Menunggu pemeriksaan ulang Balai.');return;}
     const updated={...record,response:{note:responseNote.trim(),reference:responseReference.trim(),respondedAt:state.simulationDate}};
@@ -223,7 +229,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   const createCalibrationCase=()=>{
     if(!findingSubject || state.role!=='PIC Balai / Pengguna Jasa')return;
     const record=calibrationReviewEntries(state,activeSurvey)[findingSubject];
-    if(!record || record.result!=='Ada ketidaksesuaian' || record.sourceSignature!==calibrationSourceSignature(state,activeSurvey)){
+    if(!record || record.result!=='Ada ketidaksesuaian' || !calibrationEntryIsCurrent(state,activeSurvey,findingSubject)){
       setFindingError('Pemeriksaan sudah berubah. Periksa kembali hasil dan bukti sebelum membuka tindakan.');return;
     }
     if(!state.project.routes.includes(findingRoad)){
@@ -238,9 +244,9 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     setFindingSubject(null);setFindingError('');
   };
   const reviewSummary=(isBalai:boolean)=> <section className="stage1-review-panel" data-testid="calibration-review-panel">
-    <div className="stage1-summary-line"><h3>Hasil pemeriksaan Balai · {activeSurvey}</h3><Badge tone={activeReviewCurrent&&CALIBRATION_REVIEW_SUBJECTS.every(subject=>activeEntries[subject]?.result==='Sesuai')?'good':'warn'}>{CALIBRATION_REVIEW_SUBJECTS.filter(subject=>activeEntries[subject]?.sourceSignature===activeSignature).length} dari 4 diperiksa</Badge></div>
+    <div className="stage1-summary-line"><h3>Hasil pemeriksaan Balai · {activeSurvey}</h3><Badge tone={activeReviewCurrent&&CALIBRATION_REVIEW_SUBJECTS.every(subject=>activeEntries[subject]?.result==='Sesuai')?'good':'warn'}>{CALIBRATION_REVIEW_SUBJECTS.filter(subject=>calibrationEntryIsCurrent(state,activeSurvey,subject)).length} dari 4 diperiksa</Badge></div>
     <div className="stage1-review-sections">{CALIBRATION_REVIEW_SUBJECTS.map(subject=>{
-      const record=activeEntries[subject],current=record?.sourceSignature===activeSignature;
+      const record=activeEntries[subject],current=calibrationEntryIsCurrent(state,activeSurvey,subject);
       return <div className="stage1-review-section" key={subject} data-testid={`calibration-section-${CALIBRATION_REVIEW_SUBJECTS.indexOf(subject)}`}>
         <div className="stage1-summary-line"><strong>{subject}</strong><Badge tone={current&&record?.result==='Sesuai'?'good':'warn'}>{!record?'Belum diperiksa':!current?'Perlu diperiksa ulang':record.result}</Badge></div>
         {record&&<div className="stage1-review-record"><p>{record.note}</p>{record.evidenceReference&&<p className="stage1-mini-note">Bukti: {record.evidenceReference}</p>}
@@ -278,7 +284,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
       records.length > 0 &&
       records.every(isCalibrationRecordReady) &&
       !!state.calibrationChecklist[type] &&
-      isDetailedFormComplete(type)
+      (serverMode&&!canEditCalibration ? (()=>{const answers=submittedCalibrationAnswers(state,type);const method=calibrationMethod(state);const doc=sourceDocument(type,'calibration',type==='PCI'?method==='manual':state.productionTests.PCI.pciManual!==false);return !!answers&&!!doc&&validateSourceDocument(doc,answers,state.project).complete;})() : isDetailedFormComplete(type))
     );
   };
 
@@ -308,7 +314,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
 
     const id = idNow("CAL");
 
-    if(serverMode&&!state.serverCalibration){setNotice("Data penugasan server belum termuat.","error");return;}
+    if(serverMode&&!state.serverCalibration){setNotice("Data penugasan belum tersedia.","error");return;}
     setMasterLookup({scope:referenceScope});
     setCalEditId("");
     setCalFormRecordId(id);
@@ -331,7 +337,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   const beginEditCalibration = (record: CalibrationRecord) => {
     if (!canEditCalibration) return;
 
-    if(serverMode&&(!state.serverCalibration||state.serverCalibration.statuses[record.id]!=="DRAFT")){setNotice("Hanya penugasan DRAFT yang dapat diubah.","error");return;}
+    if(serverMode&&(!state.serverCalibration||state.serverCalibration.statuses[record.id]!=="DRAFT")){setNotice("Hanya penugasan yang masih berupa draf dapat diubah.","error");return;}
     setMasterLookup({scope:referenceScope});
     setCalibrationSurvey(record.surveyType || activeSurvey);
 
@@ -362,7 +368,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
     }
 
     const surveyType = newCalibration.surveyType || activeSurvey;
-    if(serverMode&&(!state.serverCalibration||!masterOptions)){setNotice("Referensi penugasan server belum tersedia. Muat ulang sebelum menyimpan.","error");return;}
+    if(serverMode&&(!state.serverCalibration||!masterOptions)){setNotice("Referensi penugasan belum tersedia. Muat ulang sebelum menyimpan.","error");return;}
     if(serverMode&&(!Number.isInteger(newCalibration.year)||Number(newCalibration.year)<1900||Number(newCalibration.year)>2100)){setNotice("Tahun perolehan alat yang valid wajib dicatat.","error");return;}
 
     if (
@@ -463,6 +469,9 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
   };
 
   if (!canEditCalibration) {
+    const submittedAnswers=submittedCalibrationAnswers(state,activeSurvey);
+    const method=calibrationMethod(state);
+    const evidenceDocument=activeSurvey==='PCI'&&!method?undefined:sourceDocument(activeSurvey,"calibration",activeSurvey==='PCI'?method==='manual':state.productionTests.PCI.pciManual!==false);
     const isBalai = state.role === "PIC Balai / Pengguna Jasa";
     const isDirectorate = state.role === "Direktorat / Pusat";
     return (
@@ -479,6 +488,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
           <h3>Alat dan personel · {activeSurvey}</h3>
           <Badge tone={isSurveyReady(activeSurvey) ? "good" : "warn"}>{isSurveyReady(activeSurvey) ? "Lengkap" : "Perlu dilengkapi"}</Badge>
         </div>
+        <PersonnelQualificationGuide survey={activeSurvey}/>
         {surveyRecords.length ? <div className="stage1-records">
           {surveyRecords.map((record) => <details className="stage1-record" key={record.id}>
             <summary><span><strong>{record.equipment}</strong><small>{record.serialNumber} · {record.personInCharge}</small></span><Badge tone={isCalibrationRecordReady(record) ? "good" : "warn"}>{isCalibrationRecordReady(record) ? "Siap" : "Perlu dilengkapi"}</Badge></summary>
@@ -500,10 +510,10 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
         </div> : <p className="stage1-empty">Belum ada penugasan alat atau personel untuk {activeSurvey}.</p>}
         <details className="stage1-inspection">
           <summary>Rincian checklist kalibrasi · {activeSurvey} <Badge tone={state.calibrationChecklist[activeSurvey] ? "good" : "warn"}>{state.calibrationChecklist[activeSurvey] ? "Tercatat" : "Belum lengkap"}</Badge></summary>
-          <SourceAlignmentChecklist pciManual={state.productionTests.PCI.pciManual !== false} projectInfo={state.project} packageId={state.project.id} phase="calibration" surveyTypes={[activeSurvey]} role={state.role} editableRoles={["Penyedia Jasa / Ketua Tim"]} title={`Checklist Kalibrasi & Validasi · ${activeSurvey}`} defaultSurvey={activeSurvey} hideSurveySelector />
+          {serverMode ? <>{submittedAnswers?<SourceAlignmentChecklist readOnlyAnswers={submittedAnswers} pciManual={activeSurvey==='PCI'?method==='manual':state.productionTests.PCI.pciManual!==false} projectInfo={state.project} packageId={state.project.id} phase="calibration" surveyTypes={[activeSurvey]} role={state.role} editableRoles={[]} defaultSurvey={activeSurvey} hideSurveySelector/>:<p className="wf-note">{activeSurvey==='PCI'?'Metode PCI pada rincian pemeriksaan perlu dikonfirmasi.':'Belum ada rincian pemeriksaan.'}</p>}{submittedAnswers&&evidenceDocument&&<CalibrationEvidenceReview packageId={state.project.id} document={evidenceDocument}/>}</> : <SourceAlignmentChecklist pciManual={state.productionTests.PCI.pciManual !== false} projectInfo={state.project} packageId={state.project.id} phase="calibration" surveyTypes={[activeSurvey]} role={state.role} editableRoles={["Penyedia Jasa / Ketua Tim"]} title={`Checklist Kalibrasi & Validasi · ${activeSurvey}`} defaultSurvey={activeSurvey} hideSurveySelector />}
         </details>
         {reviewSummary(isBalai)}
-        <div className="stage1-document-link">{baAccess("kalibrasi", "Lihat BA Kalibrasi & Validasi")}</div>
+        <div className="stage1-document-link">{baAccess("kalibrasi", "Lihat BA Kalibrasi & Validasi", 0, {survey:activeSurvey})}</div>
       </section>
     );
   }
@@ -686,7 +696,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
       {canEditCalibration && calFormOpen && (
         <section className="stage1-edit-form" aria-label="Form penugasan kalibrasi"><h3>{calEditId ? "Edit penugasan" : "Tambah penugasan"}</h3>
           {serverMode&&<div className="wf-callout" role="status">
-            {lookupPending?'Memuat referensi alat dan personel dari server…':currentLookup?.error?currentLookup.error:legacyServerEntry?'Pemilihan berdasarkan ID master belum diaktifkan pada server. Mode input manual lama tetap tersedia.':masterEnabled?'Pilih alat dan personel dari organisasi dan lingkup paket. Status referensi bukan keputusan mutu.':''}
+            {lookupPending?'Memuat referensi alat dan personel…':currentLookup?.error?currentLookup.error:legacyServerEntry?'Referensi alat dan personel belum tersedia. Gunakan pencatatan manual jika diperlukan.':masterEnabled?'Pilih alat dan personel sesuai lingkup paket.':''}
             <button type="button" className="wf-button" disabled={lookupPending} onClick={()=>setMasterReload(n=>n+1)}>Muat ulang referensi</button>
           </div>}
 
@@ -735,8 +745,8 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                 else setNewCalibration(old=>({...changeAssignmentEquipment(old,"",""),serverEquipmentId:undefined}));
               }}>
                 <option value="">Pilih alat</option>
-                {positiveMasterId(newCalibration.serverEquipmentId)&&!masterTools.some(t=>t.id===newCalibration.serverEquipmentId)&&<option value={newCalibration.serverEquipmentId} disabled>{newCalibration.equipment} [#{newCalibration.serverEquipmentId}] · Referensi terdahulu</option>}
-                {masterTools.map(t=><option key={t.id} value={t.id} disabled={!completeMasterTool(t)}>{t.nama} · {t.nomor_seri||"Nomor seri belum ada"} [#{t.id}] · {masterStatusLabel(t.aktif)}{!completeMasterTool(t)?" · Metadata belum lengkap":""}</option>)}
+                {positiveMasterId(newCalibration.serverEquipmentId)&&!masterTools.some(t=>t.id===newCalibration.serverEquipmentId)&&<option value={newCalibration.serverEquipmentId} disabled>{newCalibration.equipment} · Referensi terdahulu</option>}
+                {masterTools.map(t=><option key={t.id} value={t.id} disabled={!completeMasterTool(t)}>{t.nama} · {t.nomor_seri||"Nomor seri belum ada"} · {masterStatusLabel(t.aktif)}{!completeMasterTool(t)?" · Metadata belum lengkap":""}</option>)}
               </select>
               {!calEditId&&!masterTools.some(completeMasterTool)&&<small>Belum ada alat yang lengkap untuk survei ini. Lengkapi Data Master melalui Admin.</small>}
             </Field> : <Field label="Alat">
@@ -830,8 +840,8 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
                 else setNewCalibration(old=>({...old,serverPersonId:undefined,personInCharge:"",qualificationValid:false,trainingVerified:false}));
               }}>
                 <option value="">Pilih personel</option>
-                {positiveMasterId(newCalibration.serverPersonId)&&!masterEnabled.people.some(p=>p.id===newCalibration.serverPersonId)&&<option value={newCalibration.serverPersonId} disabled>{newCalibration.personInCharge} [#{newCalibration.serverPersonId}] · Referensi terdahulu</option>}
-                {masterEnabled.people.map(p=><option key={p.id} value={p.id}>{p.nama} [#{p.id}] · {masterStatusLabel(p.aktif)}</option>)}
+                {positiveMasterId(newCalibration.serverPersonId)&&!masterEnabled.people.some(p=>p.id===newCalibration.serverPersonId)&&<option value={newCalibration.serverPersonId} disabled>{newCalibration.personInCharge} · Referensi terdahulu</option>}
+                {masterEnabled.people.map(p=><option key={p.id} value={p.id}>{p.nama} · {masterStatusLabel(p.aktif)}</option>)}
               </select>
               {!masterEnabled.people.length&&<small>Belum ada referensi personel yang tersedia untuk organisasi paket.</small>}
             </Field>:<Field label="PIC / personel">
@@ -909,35 +919,7 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
             </Field>
           </div>
 
-          <div className="calibration-form-checks">
-            <label className="wf-pill">
-              <input
-                type="checkbox"
-                checked={!!newCalibration.qualificationValid}
-                onChange={(e) =>
-                  setNewCalibration((previous) => ({
-                    ...previous,
-                    qualificationValid: e.target.checked,
-                  }))
-                }
-              />
-              Kualifikasi personel tercatat
-            </label>
-
-            <label className="wf-pill">
-              <input
-                type="checkbox"
-                checked={!!newCalibration.trainingVerified}
-                onChange={(e) =>
-                  setNewCalibration((previous) => ({
-                    ...previous,
-                    trainingVerified: e.target.checked,
-                  }))
-                }
-              />
-              Pelatihan / kompetensi tercatat
-            </label>
-          </div>
+          <PersonnelQualificationCheck key={`${calFormRecordId}:${newCalibration.surveyType||activeSurvey}:${newCalibration.serverPersonId??newCalibration.personInCharge??''}`} survey={newCalibration.surveyType||activeSurvey} person={newCalibration.personInCharge??''} qualificationValid={!!newCalibration.qualificationValid} trainingVerified={!!newCalibration.trainingVerified} onApply={result=>setNewCalibration(previous=>({...previous,...result}))}/>
 
           <div className="calibration-form-evidence">
             <EvidenceAttachment
@@ -980,7 +962,9 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
       )}
 
 
-      <details className="stage1-inspection"><summary>Isi checklist kalibrasi · {activeSurvey} <span className="stage1-inspection-hint">Buka formulir</span></summary><SourceAlignmentChecklist pciManual={state.productionTests.PCI.pciManual!==false}
+      {serverMode&&!state.serverStage1Review&&<p className="wf-note">Rincian kalibrasi belum dapat dimuat. Muat ulang sebelum mengisi.</p>}
+      {serverMode&&state.serverStage1Review&&activeSurvey==='PCI'&&<div className="wf-toolbar"><Field label="Metode PCI"><select value={calibrationMethod(state)??''} disabled={!!state.calibrationChecklist.PCI} onChange={e=>{if(e.target.value==='manual'||e.target.value==='ai'){writeLocal(pciCalibrationDraftKey(state.project.id),e.target.value);setSourceRevision(v=>v+1);setSourceCompletion(old=>({...old,PCI:false}));}}}><option value="" disabled>Pilih metode</option><option value="manual">PCI Manual</option><option value="ai">PCI AI</option></select></Field>{state.calibrationChecklist.PCI&&<Button id="button-reset-pci-calibration" onClick={()=>{const method=calibrationMethod(state);if(method)writeLocal(pciCalibrationDraftKey(state.project.id),method);setTypeCheck('PCI',false);}}>Ubah metode / perbarui checklist</Button>}</div>}
+      {(!serverMode||state.serverStage1Review)&&(activeSurvey!=='PCI'||calibrationMethod(state))&&<details className="stage1-inspection"><summary>Isi checklist kalibrasi · {activeSurvey} <span className="stage1-inspection-hint">Buka formulir</span></summary><SourceAlignmentChecklist serverCalibrationDraft={serverMode} key={`${activeSurvey}-${calibrationMethod(state)??''}`} pciManual={activeSurvey==='PCI'&&serverMode?calibrationMethod(state)==='manual':state.productionTests.PCI.pciManual!==false}
         projectInfo={state.project}
         packageId={state.project.id}
         phase="calibration"
@@ -993,15 +977,15 @@ export function Stage1CalibrationWorkspace(props: WorkflowStageProps) {
         onCompletionChange={(survey,complete)=>setSourceCompletion(old=>old[survey]===complete?old:{...old,[survey]:complete})}
         onAnswersChanged={()=>{if(state.calibrationChecklist[activeSurvey])setTypeCheck(activeSurvey,false);}}
       />
-        {canEditCalibration && <div className="wf-toolbar"><button type="button" className="wf-button primary" data-testid="button-save-source-calibration" disabled={!sourceCompletion[activeSurvey]} onClick={() => { if (canEditCalibration && sourceCompletion[activeSurvey]) { setTypeCheck(activeSurvey, true); setNotice('Hasil checklist kalibrasi disimpan.'); } }}>Simpan hasil checklist {activeSurvey}</button></div>}
-      </details>
+        {canEditCalibration && <div className="wf-toolbar"><button type="button" className="wf-button primary" data-testid="button-save-source-calibration" disabled={!sourceCompletion[activeSurvey]} onClick={() => { if (canEditCalibration && sourceCompletion[activeSurvey]) { setTypeCheck(activeSurvey, true); setNotice(serverMode ? 'Penyimpanan hasil checklist sedang diproses.' : 'Hasil checklist tersimpan pada perangkat ini.'); } }}>Simpan hasil checklist {activeSurvey}</button></div>}
+      </details>}
 
       {reviewSummary(false)}
       <div className="stage1-next-row"><span>{allSurveyReady ? "Persiapan kalibrasi lengkap" : `Masih ada ${scopedSurveyTypes.length - readySurveyCount} jenis survei yang perlu dilengkapi atau divalidasi`}</span>
         <Button id="button-stage1-next" kind="primary" disabled={!allSurveyReady} onClick={() => onNavigate("/entry:Validasi produksi")}>Lanjut ke Tahap 2 <ArrowRight size={13}/></Button>
       </div>
 
-      <div className="stage1-document-link">{baAccess("kalibrasi", "Buka BA Kalibrasi & Validasi")}</div>
+      <div className="stage1-document-link">{baAccess("kalibrasi", "Buka BA Kalibrasi & Validasi", 0, {survey:activeSurvey})}</div>
     </section>
   );
 }

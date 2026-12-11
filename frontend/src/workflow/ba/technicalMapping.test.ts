@@ -1,9 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {technicalFields} from './technicalMapping';import {BA_TEMPLATES,automaticFields} from './baTemplateModel';import {createDemoWorkflow} from '../demoScenario';
-test('known IRI regression values populate source placeholders, never signature identities',()=>{
+test('IRI production regression values do not populate calibration BA or signature identities',()=>{
  const state=createDemoWorkflow('complete'),template=BA_TEMPLATES.find(t=>t.id==='kalibrasi')!;
  const mapped=technicalFields(template,state,'IRI',{start:'2027-01-01',end:'2027-01-14'});
- for(const field of template.fields.filter(f=>/5\.4/.test(f.section??'')))if(/Nilai A\s*\(/i.test(field.context))assert.equal(mapped[field.id],String(state.productionTests.IRI.coefficientA));
+ for(const field of template.fields.filter(f=>/5\.4/.test(f.section??'')))if(/Nilai A\s*\(/i.test(field.context))assert.equal(mapped[field.id],undefined);
  for(const field of template.fields.filter(f=>/nama|instansi|jabatan/i.test(f.label)))assert.equal(mapped[field.id],undefined);
  state.productionTests.IRI.evidenceReference='';const noEvidence=technicalFields(template,state,'IRI',{start:'',end:''});assert.ok(!template.fields.some(f=>/5\.4/.test(f.section??'')&&noEvidence[f.id]));
 });

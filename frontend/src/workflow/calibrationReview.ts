@@ -1,3 +1,4 @@
+import {calibrationMethod, submittedCalibrationAnswers, submittedPciMethod} from './pciCalibrationMethod';
 import type {OperationalWorkflowState, SurveyType, CalibrationReviewSubject, CalibrationReviewEntry, CalibrationReview} from './model';
 import {sourceDocument, sourceDocumentKey} from './sourceDocumentModel';
 import {readLocal} from './repository/localPersistence';
@@ -6,10 +7,12 @@ import {daysBetween} from './model';
 
 /** Fingerprint the actual calibration material, not merely its completion flag. */
 export function calibrationSourceSignature(state: OperationalWorkflowState,type: SurveyType):string {
- const doc=sourceDocument(type,'calibration',state.productionTests.PCI.pciManual!==false);
- const answers=doc ? readLocal<Record<string,string>>(sourceDocumentKey(state.project.id,doc.id),doc.derivedFrom?readLocal<Record<string,string>>(sourceDocumentKey(state.project.id,doc.derivedFrom),{}):{}) : {};
+ const method=type==='PCI'?(state.serverStage1Review?submittedPciMethod(state.serverStage1Review.submittedAnswers?.PCI):calibrationMethod(state)):undefined;
+ const doc=type==='PCI'&&!method?undefined:sourceDocument(type,'calibration',type==='PCI'?method==='manual':state.productionTests.PCI.pciManual!==false);
+ const answers=state.serverStage1Review ? submittedCalibrationAnswers(state,type)??{} : doc ? readLocal<Record<string,string>>(sourceDocumentKey(state.project.id,doc.id),doc.derivedFrom?readLocal<Record<string,string>>(sourceDocumentKey(state.project.id,doc.derivedFrom),{}):{}) : {};
  const records=state.calibrations.filter(record=>record.surveyType===type);
- const raw=JSON.stringify({records,checklist:!!state.calibrationChecklist[type],answers});
+ const stableAnswers=state.serverStage1Review?Object.fromEntries(Object.entries(answers).sort(([a],[b])=>a.localeCompare(b))):answers;
+ const raw=JSON.stringify({records,checklist:!!state.calibrationChecklist[type],answers:stableAnswers});
  let hash=2166136261;
  for(let i=0;i<raw.length;i++){hash^=raw.charCodeAt(i);hash=Math.imul(hash,16777619);}
  return (hash>>>0).toString(16);
@@ -25,26 +28,38 @@ export function calibrationReviewEntries(state:OperationalWorkflowState,type:Sur
 }
 /** Each section can be assessed independently, while a final approval still needs all four. */
 export function calibrationSubjectEvidenceReady(state:OperationalWorkflowState,type:SurveyType,subject:CalibrationReviewSubject):boolean{
+ if(type==='PCI'&&state.serverStage1Review&&!submittedCalibrationAnswers(state,type))return false;
  const records=state.calibrations.filter(item=>item.surveyType===type);
  if(subject==='Alat dan personel')return records.length>0 && records.every(item=>item.condition==='Baik' && daysBetween(state.simulationDate,item.dueDate)>=0 && item.qualificationValid && item.trainingVerified);
  if(subject==='Sertifikat kalibrasi')return records.length>0 && records.every(item=>!!item.certificateReference?.trim() && daysBetween(state.simulationDate,item.dueDate)>=0);
- const doc=sourceDocument(type,'calibration',state.productionTests.PCI.pciManual!==false);
+ const method=type==='PCI'?(state.serverStage1Review?submittedPciMethod(state.serverStage1Review.submittedAnswers?.PCI):calibrationMethod(state)):undefined;
+ const doc=type==='PCI'&&!method?undefined:sourceDocument(type,'calibration',type==='PCI'?method==='manual':state.productionTests.PCI.pciManual!==false);
  if(!doc)return false;
- const answers=readLocal<Record<string,string>>(sourceDocumentKey(state.project.id,doc.id),doc.derivedFrom?readLocal<Record<string,string>>(sourceDocumentKey(state.project.id,doc.derivedFrom),{}):{});
+ const answers=state.serverStage1Review?submittedCalibrationAnswers(state,type)??{}:readLocal<Record<string,string>>(sourceDocumentKey(state.project.id,doc.id),doc.derivedFrom?readLocal<Record<string,string>>(sourceDocumentKey(state.project.id,doc.derivedFrom),{}):{});
  const formComplete=!!state.calibrationChecklist[type] && validateSourceDocument(doc,answers,state.project).complete;
  if(subject==='Hasil kalibrasi')return formComplete;
  return formComplete && records.length>0 && records.every(item=>!!item.standardReference?.trim());
 }
+/** Backend currentness is tied to its versioned snapshot, not localStorage or a legacy client hash. */
+export function calibrationEntryIsCurrent(state:OperationalWorkflowState,type:SurveyType,subject:CalibrationReviewSubject):boolean{
+ const entry=calibrationReviewEntries(state,type)[subject];
+ if(!entry)return false;
+ const meta=state.serverStage1Review;
+ if(meta?.reviewCurrent){
+  if(type==='PCI'&&!submittedCalibrationAnswers(state,type))return false;
+  return meta.reviewCurrent[`${type}:${subject}`]===true;
+ }
+ return entry.sourceSignature===calibrationSourceSignature(state,type);
+}
 export function calibrationReviewIsCurrent(state:OperationalWorkflowState,type:SurveyType){
- const entries=calibrationReviewEntries(state,type),signature=calibrationSourceSignature(state,type);
- return CALIBRATION_REVIEW_SUBJECTS.every(subject=>entries[subject]?.sourceSignature===signature);
+ return CALIBRATION_REVIEW_SUBJECTS.every(subject=>calibrationEntryIsCurrent(state,type,subject));
 }
 export function calibrationReviewIsSuitable(state:OperationalWorkflowState,type:SurveyType){
- const entries=calibrationReviewEntries(state,type),signature=calibrationSourceSignature(state,type);
- return CALIBRATION_REVIEW_SUBJECTS.every(subject=>entries[subject]?.sourceSignature===signature && entries[subject]?.result==='Sesuai' && !state.corrections.some(c=>c.calibrationFinding?.surveyType===type&&c.calibrationFinding?.subject===subject&&c.status!=='Ditutup'));
+ const entries=calibrationReviewEntries(state,type);
+ return CALIBRATION_REVIEW_SUBJECTS.every(subject=>calibrationEntryIsCurrent(state,type,subject) && entries[subject]?.result==='Sesuai' && !state.corrections.some(c=>c.calibrationFinding?.surveyType===type&&c.calibrationFinding?.subject===subject&&c.status!=='Ditutup'));
 }
 export function calibrationReviewBlockedReason(state:OperationalWorkflowState,type:SurveyType):string|undefined{
- const entries=calibrationReviewEntries(state,type),signature=calibrationSourceSignature(state,type);
+ const entries=calibrationReviewEntries(state,type);
  // An active formal correction takes priority over incomplete sections: the
  // blocker must remain visible even when other calibration checks are pending.
  for(const subject of CALIBRATION_REVIEW_SUBJECTS){
@@ -54,7 +69,7 @@ export function calibrationReviewBlockedReason(state:OperationalWorkflowState,ty
  for(const subject of CALIBRATION_REVIEW_SUBJECTS){
   const r=entries[subject];
   if(!r)return `${subject}: belum diperiksa`;
-  if(r.sourceSignature!==signature)return `${subject}: hasil pemeriksaan perlu diperbarui setelah perubahan data`;
+  if(!calibrationEntryIsCurrent(state,type,subject))return `${subject}: hasil pemeriksaan perlu diperbarui setelah perubahan data`;
   if(r.result==='Perlu klarifikasi')return `${subject}: klarifikasi kalibrasi belum dituntaskan`;
   if(r.result==='Ada ketidaksesuaian')return `${subject}: ketidaksesuaian kalibrasi belum diselesaikan`;
  }
@@ -86,7 +101,7 @@ export function isOnlyCalibrationResponseUpdate(before:OperationalWorkflowState,
    if(JSON.stringify(beforeEntry)===JSON.stringify(afterEntry))continue;
    if(!beforeEntry||!canRespondToCalibrationReview(beforeEntry)||!afterEntry||!afterEntry.response?.note?.trim())return false;
    if(beforeEntry.response && JSON.stringify(beforeEntry.response)!==JSON.stringify(afterEntry.response))return false;
-   if(beforeEntry.sourceSignature!==calibrationSourceSignature(before,type as SurveyType))return false;
+   if(!calibrationEntryIsCurrent(before,type as SurveyType,subject))return false;
    if(JSON.stringify({...beforeEntry,response:undefined})!==JSON.stringify({...afterEntry,response:undefined}))return false;
    changed=true;
   }
