@@ -19,7 +19,7 @@ export type SubmissionAction = { expected_version: number; data: Partial<Submiss
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 /** Nothing prepared yet (never the demo values). */
 export const blankSubmission = (): SubmissionState => ({
-  routeChanged: false, routeLengthDeviation: 0, geometryFormat: '', topologyErrors: 0, stationingConsistent: false,
+  routeChanged: false,  geometryFormat: '',  stationingConsistent: false,
   rawSeparated: false, cleanedSeparated: false, rniValidatedDate: '', rawFileName: '', cleanedFileName: '', videoLink: '',
   requiredDocuments: {}, internalAudit: {}, internalAuditBa: '', targetSystems: [], validationStatus: 'Draft', validationMessage: '',
   localReadinessConfirmed: false, reviewHandoverReference: '', stagedReviews: {}, coordinatesBoundToLrs: false, formatGlossaryCompliant: false,
@@ -34,11 +34,12 @@ function stagedKey(state: OperationalWorkflowState, type: SurveyType) {
 
 export function applyServerSubmission(state: OperationalWorkflowState, data: ServerSubmission): OperationalWorkflowState {
   let changedForms = false;
-  for (const [entry, values] of Object.entries(data.jawaban)) {
-    const key = stagedKey(state, entry.split(':')[0] as SurveyType);
+  for (const type of state.project.surveyTypes) {
+    const values = data.jawaban[`${type}:staged`] ?? {};
+    const key = stagedKey(state, type);
     if (!key) continue;
     const marker = `${key}:server-versi`;
-    if (readLocal<number>(marker, 0) >= data.versi) continue; // keep this browser's newer draft
+    if (readLocal<number>(marker, -1) >= data.versi) continue; // keep this browser's newer draft
     writeLocal(key, values);
     writeLocal(marker, data.versi);
     changedForms = true;

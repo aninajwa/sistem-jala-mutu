@@ -1,3 +1,4 @@
+import { auditLevelPassed } from './auditCompletion';
 import { stagedReviewReady } from './stagedReviewPolicy';
 import { submissionInputChanged } from './submissionRevisions';
 import { markAuditsForReview } from './workflowRevisions';
@@ -97,10 +98,12 @@ export function applySubmissionEdit(s: OperationalWorkflowState, patch: Partial<
  */
 export function sourceResultError(before: OperationalWorkflowState, after: OperationalWorkflowState): string | undefined {
   const next = after.submission;
-  if (before.submission.validationStatus === next.validationStatus || next.validationStatus === 'Draft') return undefined;
+  if (next.validationStatus === 'Draft' || (before.submission.validationStatus === next.validationStatus && before.submission.validationMessage === next.validationMessage)) return undefined;
   if (before.role !== 'Penyedia Jasa / Ketua Tim') return 'Hasil sistem sumber dicatat oleh Penyedia.';
   if ((next.validationMessage ?? '').trim().length < 5) return 'Lengkapi bukti hasil unggah sistem sumber (nomor/tanggal unggah).';
-  if (next.validationStatus === 'VALID' && !after.project.surveyTypes.every(type => stagedReviewReady(before, type)))
+  if (next.validationStatus === 'VALID' && (!before.project.surveyTypes.length || !before.project.surveyTypes.every(type => stagedReviewReady(before, type))))
     return 'Status VALID sistem sumber dicatat setelah PIC Balai menyatakan V&V bertahap Sesuai untuk semua jenis survei.';
+  if (next.validationStatus === 'VALID' && !auditLevelPassed(before.audits, 1))
+    return 'Status VALID sistem sumber menunggu Audit Tingkat 1 yang lulus dan berlaku.';
   return undefined;
 }

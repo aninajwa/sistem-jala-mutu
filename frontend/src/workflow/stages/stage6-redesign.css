@@ -125,3 +125,11 @@
 .stage6-notes-history .stage6-note-stage { color:#087b72; font-weight:750; }
 .stage6-note-list .stage6-historical { background:#f7fbf9; border-left: 3px solid #20b9ac; padding: 10px; margin: 6px 0; }
 @media(max-width:600px) { .stage6-handover-form .stage6-form-grid {grid-template-columns:1fr;} }
+
+.stage6-output-row { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,8rem); align-items:start; cursor:default; }
+.stage6-output-row input[type=checkbox] { margin-top:2px; }
+.stage6-output-row strong { margin-left:0; text-align:right; overflow-wrap:anywhere; }
+.stage6-output-row > div { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:600px) {
+  .stage6-output-row { grid-template-columns:auto minmax(0,1fr) minmax(0,5rem); gap:6px; }
+}

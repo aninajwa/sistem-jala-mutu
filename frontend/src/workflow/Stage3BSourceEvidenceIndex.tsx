@@ -1,3 +1,4 @@
+import {AttachmentPreview} from './AttachmentPreview';
 import { useEffect, useMemo, useState } from 'react';
 import {attachmentPlace} from './repository/serverAttachments';
 import type { SurveyType } from './model';
@@ -44,12 +45,12 @@ export function Stage3BSourceEvidenceIndex({packageId, period, surveys, pciManua
   return <div className="stage-evidence-index" aria-label="Bukti formulir periode yang sudah tersimpan">
     {entries.map(entry => <div className="stage4-summary-row" key={`${entry.phase}:${entry.survey}:${entry.key}`}>
       <span><strong>{entry.survey}</strong> · {entry.phase==='consistency'?'Konsistensi':entry.phase==='internal'?'V&V Internal':'V&V Bersama'}<small>{entry.name}</small></span>
-      <button type="button" className="wf-button" onClick={() => {
+      <div className="wf-toolbar"><AttachmentPreview fileKey={entry.fileKey}/><button type="button" className="wf-button" onClick={() => {
         void attachmentRepository.get(entry.fileKey).then(record => {
           if (record) downloadLocalFile(record);
           else setNotice(`Berkas tidak tersedia di ${attachmentPlace()}.`);
         }).catch(() => setNotice('Berkas belum dapat dibuka.'));
-      }}>Unduh</button>
+      }}>Unduh</button></div>
     </div>)}
     {notice && <p role="status">{notice}</p>}
   </div>;

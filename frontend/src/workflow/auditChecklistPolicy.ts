@@ -24,3 +24,10 @@ export function auditChecksForScope(level: 1 | 2 | 3, surveyTypes: readonly Surv
 export function auditStatusForDisplay(audit: Pick<AuditLevel, 'status' | 'requiresReview'>): string {
   return audit.requiresReview ? 'Perlu Review Ulang' : audit.status;
 }
+
+/** Display only: preserve the original persisted key and existing audit history. */
+export function auditCheckLabel(key: string, surveyTypes: readonly SurveyType[]): string {
+  if (key === AUDIT_REVIEW_CHECKS[1][2] && !surveyTypes.includes('PCI'))
+    return 'Dokumentasi visual sesuai jenis survei memenuhi spesifikasi';
+  return key;
+}

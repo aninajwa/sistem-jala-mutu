@@ -1,3 +1,4 @@
+import {AttachmentPreview} from '../AttachmentPreview';
 import { scopedEvidenceFor } from './scopedEvidence';
 import { baAttachmentScope } from './documentIdentity';
 import { useState } from 'react';
@@ -37,14 +38,14 @@ export function DocumentSourceEvidence({ state, identity }: { state: Operational
         {!files.length && <p>Belum ada berkas pendukung.</p>}
         {files.map(([key, meta]) => <div className="wf-row" key={key}>
           <span>{meta!.name}<small>{key.includes(':form-') || linkedSourceKeys.includes(key) ? 'Bukti pemeriksaan' : 'Berkas tahap asal · cek kesesuaian survei'} · {Math.max(1, Math.ceil(meta!.size / 1024))} KB</small></span>
-          <button type="button" className="wf-button" onClick={async () => {
+          <div className="wf-toolbar"><AttachmentPreview fileKey={key}/><button type="button" className="wf-button" onClick={async () => {
             setNotice('');
             try {
               const file = await attachmentRepository.get(key);
               if (file) downloadLocalFile(file);
               else setNotice('Berkas belum tersedia untuk diunduh.');
             } catch { setNotice('Berkas tidak dapat dibuka.'); }
-          }}>Unduh</button>
+          }}>Unduh</button></div>
         </div>)}
       </>}
       {notice && <p role="status">{notice}</p>}

@@ -1,3 +1,4 @@
+import { auditsComplete, directorateVervalRecorded } from './auditCompletion';
 import { effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
 import {bridgePeriodValidationIssues} from './bridgePeriodSampling';
 export { pendingQualityCases } from './productionReadiness';
@@ -58,19 +59,28 @@ export function semesterTwoReadiness(state:OperationalWorkflowState):string[] {
 
 export function canMarkFinalReport(state:OperationalWorkflowState):boolean {
   return pendingQualityCases(state).length===0
-    &&state.acceptance.terms.filter(t=>t.id!=='T4').every(t=>t.complete)
-    &&state.audits.every(a=>a.status==='Lulus'&&!a.requiresReview)
+    &&['T1','T2','T3'].every(id=>state.acceptance.terms.some(t=>t.id===id&&t.complete))
+    &&auditsComplete(state.audits)
     &&!!state.acceptance.semesterTwoEvidence?.finalReportReference.trim();
 }
 
 export function termReadiness(state:OperationalWorkflowState,id:string):string[] {
   if(['T2','T3','T4'].includes(id)&&pendingQualityCases(state).length)return ['Kasus tindakan perbaikan masih terbuka; seluruh temuan terkait harus ditutup dan gate asal diperiksa ulang'];
   if(id==='T1'&&pendingQualityCases(state).some(c=>['Persiapan','Persiapan & SPMK','Kalibrasi','Validasi produksi'].includes(c.blockedStage)))return ['Temuan persiapan, kalibrasi atau validasi produksi masih terbuka'];
+  if(id==='T1'&&state.project.preparation.reportApproval!=='Disetujui')return ['Laporan pendahuluan belum disetujui Pengguna Jasa'];
   if(id==='T1')return effectiveProductionApproval(state)&&state.calibrations.length>0&&state.calibrations.every(c=>c.dueDate>=state.simulationDate&&c.condition==='Baik'&&c.qualificationValid&&c.trainingVerified)&&state.project.surveyTypes.every(t=>state.calibrationChecklist[t]&&evaluateProductionTest(t,state.productionTests[t]).passed)?[]:['Persiapan, kalibrasi, metode dan uji produksi belum disetujui'];
   if(id==='T2'&&(state.cycle.requiresReview||Object.values(state.cycleHistory??{}).some(c=>c.requiresReview)))return ['Pemeriksaan ulang periode belum selesai'];
   if(id==='T3'&&state.audits.some(a=>a.requiresReview))return ['Pemeriksaan ulang audit belum selesai'];
-  if(id==='T2')return state.dailyRecords.some(r=>r.state==='Tercatat')&&state.cycle.certificateId&&state.cycle.consistency==='Konsisten'&&!state.cycle.heldRecordIds.length?[]:['Rekaman lapangan dan BA verval konsisten wajib'];
-  if(id==='T3')return state.submission.validationStatus==='VALID'&&state.audits[1].status==='Lulus'&&state.audits[2].status==='Lulus'?[]:['Upload VALID dan BA audit Pengguna Jasa/Direktorat wajib'];
+  if(id==='T2')return [
+    !state.project.surveyTypes.length?'Lingkup survei paket belum ditetapkan':'',
+    ...state.project.surveyTypes.filter(type=>!state.dailyRecords.some(r=>r.surveyType===type&&r.state==='Tercatat'&&state.project.routes.includes(r.road))).map(type=>`Rekaman lapangan ${type} dalam lingkup ruas paket belum tersedia`),
+    !state.cycle.certificateId||state.cycle.consistency!=='Konsisten'||state.cycle.heldRecordIds.length?'BA verval konsisten wajib dan data tidak boleh ditahan':'',
+  ].filter(Boolean);
+  if(id==='T3')return [
+    state.submission.validationStatus!=='VALID'?'Upload Semester I belum VALID':'',
+    !auditsComplete(state.audits)?'Hasil audit yang dipersyaratkan belum berlaku':'',
+    !directorateVervalRecorded(state.audits)?'Referensi BA verifikasi dan validasi Direktorat belum tercatat':'',
+  ].filter(Boolean);
   return [...semesterTwoReadiness(state),...(semesterTwoApplies(state)&&!state.acceptance.semesterTwoRevalidation?['Persetujuan revalidasi Semester II wajib']:[]),...(!state.acceptance.finalReport?['Laporan akhir wajib']:[])];
 }
 
@@ -161,7 +171,7 @@ export function workflowDocumentReferences(state:OperationalWorkflowState):Array
     ...state.acceptance.partialReceipts.map(reference=>{
       const termId = /^BA penerimaan (T[1-4])$/.exec(reference)?.[1];
       const term = state.acceptance.terms.find(item=>item.id===termId);
-      return {name:'BA Penerimaan Parsial',reference,status:termId && !term?.complete?'Perlu pemeriksaan ulang':'Tercatat'};
+      return {name:termId?'Dokumen pendukung termin':'BA Penerimaan Parsial',reference:termId?`Termin ${termId}`:reference,status:termId && !term?.complete?'Perlu pemeriksaan ulang':'Tercatat'};
     }),
     {name:'BA Validasi IRI Semester II',reference:evidence.validationReference,status:state.acceptance.semesterTwoRevalidation?'Disetujui':'Draft'},
     {name:'Laporan Akhir',reference:evidence.finalReportReference,status:state.acceptance.finalReport?'Tersedia':'Draft'},

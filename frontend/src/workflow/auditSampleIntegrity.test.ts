@@ -1,6 +1,6 @@
 import { test } from 'node:test';import { strict as assert } from 'node:assert';
 import { auditSampleIntegrity } from './auditSampleIntegrity';import {buildAuditSamplePlan,buildDirectorateScopePlan} from './auditSamplePlan';import {samplingRule,type DailySurveyRecord} from './model';
-const record={id:'R1',surveyType:'IRI',road:'A',state:'Tercatat'} as DailySurveyRecord;
+const record={id:'R1',surveyType:'IRI',road:'A',state:'Tercatat',technicalData:{auditUnits:'[{"id":"R1::point:T1","key":"T1","type":"point"}]'}} as DailySurveyRecord;
 const base={audit:{level:2 as const,sampleIds:['R1']},records:[record],surveyTypes:['IRI'] as const,routes:['A']};
 test('legacy sampel valid tetap terbaca tanpa migrasi destruktif',()=>assert.deepEqual(auditSampleIntegrity(base),[]));
 test('rekaman hilang memblokir keputusan',()=>assert.ok(auditSampleIntegrity({...base,records:[]}).some(x=>x.includes('tidak ditemukan'))));
@@ -102,7 +102,7 @@ test('Catatan Direktorat: Admin dan Penyedia tidak dapat menulis, dan penerima d
 
 // Revisi Besar 2: requirements vary by audit level and survey scope,
 // without fabricating new checklists where the source provides one shared form.
-import { auditChecksForScope } from './auditChecklistPolicy';
+import { auditCheckLabel, auditChecksForScope } from './auditChecklistPolicy';
 import { sourceDocument } from './sourceDocumentModel';
 test('audit checklist keputusan membedakan kewenangan dan butir visual menurut lingkup survei',()=>{
  const internalIri=auditChecksForScope(1,['IRI']);
@@ -166,4 +166,52 @@ test('bridge sample identity cannot be counted twice or moved to another inspect
  const selected=plan.sampleUnits.map(unit=>({...unit,reviewStatus:'Valid' as const,evidenceReference:'BA'}));
  const audit={level:2 as const,sampleIds:plan.sampleIds,sampleUnits:[selected[0],selected[0]]};
  assert.ok(auditSampleIntegrity({audit,records,surveyTypes:['Jembatan'],routes:['A']}).some(issue=>issue.includes('Detail')));
+});
+
+import {buildAuditPopulation} from './auditSampleUnits';
+test('P4 V6: deleted or edited source unit cannot pass with an unchanged daily record ID',()=>{
+ const unit=buildAuditPopulation([record],['IRI'],['A']).units[0];
+ const audit={level:2 as const,sampleIds:['R1'],sampleUnits:[{...unit,reviewStatus:'Valid' as const,evidenceReference:'BA-1'}]};
+ assert.deepEqual(auditSampleIntegrity({...base,audit}),[]);
+ const changed={...record,technicalData:{auditUnits:'[{"id":"R1::point:T1","key":"T2","type":"point"}]'}};
+ assert.match(auditSampleIntegrity({...base,audit,records:[changed]}).join(' '),/sumber berubah/);
+ assert.match(auditSampleIntegrity({...base,audit:{...audit,sampleIds:['OTHER']}}).join(' '),/Referensi rekaman/);
+});
+test('P4 V6: internal audit must include newly added source units',()=>{
+ const unit=buildAuditPopulation([record],['IRI'],['A']).units[0];
+ const next={...record,id:'R2',technicalData:{segmentId:'S2'}};
+ const audit={level:1 as const,sampleIds:['R1'],sampleUnits:[unit]};
+ assert.deepEqual(auditSampleIntegrity({...base,audit}),[]);
+ assert.match(auditSampleIntegrity({...base,audit,records:[record,next]}).join(' '),/belum tercakup/);
+});
+
+test('Balai: sampel lalu lintas lama tidak mencakup hari baru',()=>{
+ const traffic=(id:string,date:string)=>({...record,id,date,time:'08:00',surveyType:'Lalu Lintas' as const,trafficDurationMinutes:30});
+ const records=[traffic('L1','2026-05-01')];
+ const plan=buildAuditSamplePlan({packageId:'P',auditLevel:2,surveyTypes:['Lalu Lintas'],routes:['A'],records});
+ const audit={level:2 as const,sampleIds:plan.sampleIds,sampleUnits:plan.sampleUnits.map(u=>({...u,reviewStatus:'Valid' as const,evidenceReference:'Bukti'}))};
+ assert.deepEqual(auditSampleIntegrity({audit,records,surveyTypes:['Lalu Lintas'],routes:['A']}),[]);
+ assert.match(auditSampleIntegrity({audit,records:[...records,traffic('L2','2026-05-02')],surveyTypes:['Lalu Lintas'],routes:['A']}).join(' '),/10 menit per hari/);
+});
+test('Balai: batas panjang 5% diperiksa ulang setelah populasi menyusut',()=>{
+ const records=Array.from({length:20},(_,i)=>({...record,id:`S${i}`,lengthKm:1,technicalData:{segmentId:`SEG${i}`}}));
+ const plan=buildAuditSamplePlan({packageId:'P',auditLevel:2,surveyTypes:['IRI'],routes:['A'],records});
+ assert.equal(plan.sampleUnits.length,1);
+ const audit={level:2 as const,sampleIds:plan.sampleIds,sampleUnits:plan.sampleUnits.map(u=>({...u,reviewStatus:'Valid' as const,evidenceReference:'Bukti'}))};
+ assert.deepEqual(auditSampleIntegrity({audit,records,surveyTypes:['IRI'],routes:['A']}),[]);
+ assert.match(auditSampleIntegrity({audit,records:records.filter(r=>audit.sampleIds.includes(r.id)),surveyTypes:['IRI'],routes:['A']}).join(' '),/maksimum 5%/);
+});
+test('Balai: populasi titik lendutan bertambah sehingga cakupan formulir harus diperiksa ulang',()=>{
+ const points=(n:number)=>({...record,surveyType:'Lendutan' as const,technicalData:{pointIds:Array.from({length:n},(_,i)=>`T${i}`).join(',')}});
+ const records=[points(20)];const plan=buildAuditSamplePlan({packageId:'P',auditLevel:2,surveyTypes:['Lendutan'],routes:['A'],records});
+ const audit={level:2 as const,sampleIds:plan.sampleIds,sampleUnits:plan.sampleUnits.map(u=>({...u,reviewStatus:'Valid' as const,evidenceReference:'Bukti'}))};
+ assert.deepEqual(auditSampleIntegrity({audit,records,surveyTypes:['Lendutan'],routes:['A']}),[]);
+ assert.match(auditSampleIntegrity({audit,records:[points(40)],surveyTypes:['Lendutan'],routes:['A']}).join(' '),/cakupan titik/);
+});
+
+test('visual audit label follows survey scope without changing stored key',()=>{
+ const key=auditChecksForScope(1,['Jembatan'])[2];
+ assert.ok(!auditCheckLabel(key,['Jembatan']).includes('PCI'));
+ assert.equal(auditCheckLabel(key,['PCI','Jembatan']),key);
+ assert.equal(auditChecksForScope(1,['Jembatan'])[2],key);
 });

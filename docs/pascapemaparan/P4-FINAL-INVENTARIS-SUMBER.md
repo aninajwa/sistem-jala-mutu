@@ -1,0 +1,179 @@
+# Inventaris sumber asli dan transkrip
+
+Path relatif terhadap ACUAN di master handover kecuali riwayat room. ID memetakan ekstraksi teks, bukan bukti validasi geometri atau setiap sel pada UI. DOCX yang identik di ZIP kecil dan Draft PP digabung.
+
+- **013** — `MASTER-AWAL/BUKTI/Pasted text(20261208-081401).txt`. 27576 karakter.
+- **014** — `MASTER-AWAL/BUKTI/revisi presentasi.txt`. 26807 karakter.
+- **015** — `MASTER-AWAL/BUKTI/revisi-pemaparan 2V0Wmybf.pdf`. 18750 karakter.
+- **016** — `MASTER-AWAL/BUKTI/revisi-pemaparan pzAgd4zI.pdf`. 8727 karakter.
+- **023** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx`. 6593 karakter.
+- **024** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST PENGUJIAN KONSISTENSI.docx`. 3820 karakter.
+- **025** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST AUDIT DATA.docx`. 7020 karakter.
+- **026** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx`. 10950 karakter.
+- **027** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx`. 8480 karakter.
+- **028** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey IRI/CHECKLIST KALIBRASI DAN VALIDASI.docx`. 5172 karakter.
+- **029** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST KONSISTENSI SURVEI PCI BERBASIS AI.docx`. 7074 karakter.
+- **030** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx`. 5129 karakter.
+- **031** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx`. 7109 karakter.
+- **032** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lereng/CHECKLIST KONSISTENSI SURVEI LERENG.docx`. 7738 karakter · BAGIAN 1: INFORMASI UMUM, BAGIAN 2: KONSISTENSI PERALATAN, BAGIAN 3: KONSISTENSI PENGUKURAN ANTAR OPERATOR.
+- **033** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey IRI/CHECKLIST AUDIT DATA.docx`. 7379 karakter.
+- **034** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey RNI/CHECKLIST KONSISTENSI SURVEY RNI.docx`. 9072 karakter.
+- **035** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST KALIBRASI DAN VALIDASI.docx`. 4354 karakter.
+- **036** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEY RNI.docx`. 16138 karakter.
+- **037** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx`. 9659 karakter.
+- **038** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx`. 8125 karakter.
+- **039** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Format Berita Acara/FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI BERTAHAP.docx`. 7737 karakter.
+- **040** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Draft Petunjuk Pelaksanaan Quality Control Quality Assurance.docx`. 50045 karakter.
+- **041** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx`. 7888 karakter.
+- **042** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST KALIBRASI DAN VALIDASI.docx`. 10622 karakter.
+- **043** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Jembatan/Checklist Audit Data untuk Survei Jembatan.docx`. 5446 karakter.
+- **044** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI 2 MINGGUAN SURVEI KONDISI DRAINASE.docx`. 6664 karakter.
+- **045** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx`. 11927 karakter.
+- **046** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx`. 23654 karakter.
+- **047** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST KONSISTENSI SURVEY LALU LINTAS.docx`. 8167 karakter.
+- **048** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Format Berita Acara/FORMAT BERITA ACARA KALIBRASI DAN VALIDASI.docx`. 3550 karakter.
+- **049** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx`. 7225 karakter.
+- **050** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx`. 6520 karakter.
+- **051** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Format Berita Acara/FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI 2.docx`. 6104 karakter.
+- **052** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST KONSISTENSI.docx`. 10060 karakter.
+- **053** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx`. 8543 karakter.
+- **054** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST KONSISTENSI CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN.docx`. 6621 karakter.
+- **055** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Drainase/KALIBRASI DAN VALIDASI SURVEI KONDISI DRAINASE.docx`. 6220 karakter.
+- **056** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Format Berita Acara/FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN.docx`. 11695 karakter.
+- **057** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI INTERNAL SURVEI KONDISI DRAINASE.docx`. 7646 karakter.
+- **058** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Format Berita Acara/FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI INTERNAL PENYEDIA JASA.docx`. 5601 karakter.
+- **059** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Format Berita Acara/FORMAT BERITA ACARA KONSISTENSI.docx`. 5282 karakter.
+- **060** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Drainase/AUDIT DATA SURVEI KONDISI DRAINASE.docx`. 7249 karakter.
+- **061** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN.docx`. 9224 karakter.
+- **062** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Drainase/KONSISTENSI SURVEI KONDISI DRAINASE.docx`. 6510 karakter.
+- **063** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lereng/CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN SURVEI LERENG.docx`. 6092 karakter · BAGIAN 1: INFORMASI UMUM, BAGIAN 2: KEMAJUAN PEKERJAAN, BAGIAN 3: VERIFIKASI PERSONIL DAN PERALATAN.
+- **064** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI BERTAHAP SURVEI KONDISI DRAINASE.docx`. 7725 karakter.
+- **065** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Format Berita Acara/BERITA ACARA PENERIMAAN DATA.docx`. 24783 karakter.
+- **066** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lereng/CHECKLIST VALIDASI BERTAHAP SURVEI LERENG.docx`. 9014 karakter · BAGIAN 1: INFORMASI UMUM, BAGIAN 2: STATUS KEMAJUAN PEKERJAAN, BAGIAN 3: VALIDASI KELENGKAPAN DOKUMEN DAN PERSONIL.
+- **067** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST KALIBRASI DAN VALIDASI SURVEY LALU LINTAS.docx`. 6747 karakter.
+- **068** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Update Survey Pendahuluan,KAK_Inspeksi_Kondisi_Jaringan_Jalan_TA_2025_Lumsum Rev2.docx`. 189933 karakter.
+- **069** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL SURVEI PCI BERBASIS AI.docx`. 10533 karakter.
+- **070** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lereng/CHECKLIST VALIDASI DAN VERIFIKASI INTERNAL SURVEI LERENG.docx`. 8877 karakter · BAGIAN 1: INFORMASI UMUM, BAGIAN 2: VALIDASI PERSIAPAN DAN PERENCANAAN, BAGIAN 3: VERIFIKASI PERALATAN.
+- **071** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST VALIDASI INTERNAL SURVEY LALU LINTAS.docx`. 10737 karakter.
+- **072** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST AUDIT SURVEI PCI BERBASIS AI.docx`. 9847 karakter.
+- **073** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEI PCI BERBASIS AI.docx`. 9527 karakter.
+- **074** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST KALIBRASI DAN VALIDASI SURVEI PCI BERBASIS AI.docx`. 7429 karakter.
+- **075** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey RNI/CHECKLIST KALIBRASI DAN VALIDASI SURVEY RNI.docx`. 9322 karakter.
+- **076** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Lereng/CHECKLIST KALIBRASI DAN VALIDASI SURVEY LERENG.docx`. 8548 karakter · BAGIAN 1: INFORMASI UMUM, BAGIAN 2: KALIBRASI PERALATAN, BAGIAN 3: VALIDASI METODE DAN PROSEDUR.
+- **077** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Lampiran Checklist/checklist Survey RNI/CHECKLIST AUDIT DATA.docx`. 7230 karakter.
+- **078** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/Sumber PP QA QQ.pdf`. 32 halaman OCR Inggris, judul/tabel sebagian perlu pembacaan visual.
+- **079** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/1. Draft PP-20261007T010135Z-1-001.zip / 1. Draft PP/DRAFT Form Verifikasi Validasi Audit Data SMD Jalan.docx`. 13411 karakter.
+- **080** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/ERD Data base Survey Kondisi Jalan.pdf`. 3958 karakter + OCR isi diagram, telaah visual 080 p9 dan 081 p12.
+- **081** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/Flowchart QAQC Survey Kondisi Jalan.pdf`. 4400 karakter + OCR isi diagram, telaah visual 080 p9 dan 081 p12.
+- **082** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/Laporan Beton.pdf`. 6403 karakter.
+- **083** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/Laporan Survey PCI - Per Seksi.pdf`. 3045 karakter.
+- **084** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/Update_KAK_2026_Rev_7552.docx`. 212846 karakter.
+- **085** — `SUMBER-ASLI/SEMUA SUMBER JALMUT/pembicaraan revisi.txt`. 22650 karakter.
+- **086** — `Riwayat room / Pasted text(1).txt`. 111591 karakter; alur keputusan dan log instalasi sampai akhir ditinjau.
+
+## Salinan identik berdasarkan SHA-256
+
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/DRAFT Form Verifikasi Validasi Audit Data SMD Jalan.docx` → 079
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Draft Petunjuk Pelaksanaan Quality Control Quality Assurance.docx` → 040
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST KALIBRASI DAN VALIDASI SURVEY LALU LINTAS.docx` → 067
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST KONSISTENSI CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN.docx` → 054
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST KONSISTENSI SURVEY LALU LINTAS.docx` → 047
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST VALIDASI INTERNAL SURVEY LALU LINTAS.docx` → 071
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx` → 027
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas.zip / checklist Lalu Lintas/CHECKLIST KALIBRASI DAN VALIDASI SURVEY LALU LINTAS.docx` → 067
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas.zip / checklist Lalu Lintas/CHECKLIST KONSISTENSI CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN.docx` → 054
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas.zip / checklist Lalu Lintas/CHECKLIST KONSISTENSI SURVEY LALU LINTAS.docx` → 047
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas.zip / checklist Lalu Lintas/CHECKLIST VALIDASI INTERNAL SURVEY LALU LINTAS.docx` → 071
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas.zip / checklist Lalu Lintas/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx` → 027
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng/CHECKLIST KALIBRASI DAN VALIDASI SURVEY LERENG.docx` → 076
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng/CHECKLIST KONSISTENSI SURVEI LERENG.docx` → 032
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng/CHECKLIST VALIDASI BERTAHAP SURVEI LERENG.docx` → 066
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng/CHECKLIST VALIDASI DAN VERIFIKASI INTERNAL SURVEI LERENG.docx` → 070
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng/CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN SURVEI LERENG.docx` → 063
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng.zip / checklist Lereng/CHECKLIST KALIBRASI DAN VALIDASI SURVEY LERENG.docx` → 076
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng.zip / checklist Lereng/CHECKLIST KONSISTENSI SURVEI LERENG.docx` → 032
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng.zip / checklist Lereng/CHECKLIST VALIDASI BERTAHAP SURVEI LERENG.docx` → 066
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng.zip / checklist Lereng/CHECKLIST VALIDASI DAN VERIFIKASI INTERNAL SURVEI LERENG.docx` → 070
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng.zip / checklist Lereng/CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN SURVEI LERENG.docx` → 063
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase/AUDIT DATA SURVEI KONDISI DRAINASE.docx` → 060
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase/KALIBRASI DAN VALIDASI SURVEI KONDISI DRAINASE.docx` → 055
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase/KONSISTENSI SURVEI KONDISI DRAINASE.docx` → 062
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI 2 MINGGUAN SURVEI KONDISI DRAINASE.docx` → 044
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI BERTAHAP SURVEI KONDISI DRAINASE.docx` → 064
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI INTERNAL SURVEI KONDISI DRAINASE.docx` → 057
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase.zip / checklist Survey Drainase/AUDIT DATA SURVEI KONDISI DRAINASE.docx` → 060
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase.zip / checklist Survey Drainase/KALIBRASI DAN VALIDASI SURVEI KONDISI DRAINASE.docx` → 055
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase.zip / checklist Survey Drainase/KONSISTENSI SURVEI KONDISI DRAINASE.docx` → 062
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase.zip / checklist Survey Drainase/VERIVIKASI DAN VALIDASI 2 MINGGUAN SURVEI KONDISI DRAINASE.docx` → 044
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase.zip / checklist Survey Drainase/VERIVIKASI DAN VALIDASI BERTAHAP SURVEI KONDISI DRAINASE.docx` → 064
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase.zip / checklist Survey Drainase/VERIVIKASI DAN VALIDASI INTERNAL SURVEI KONDISI DRAINASE.docx` → 057
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI/CHECKLIST AUDIT DATA.docx` → 033
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI/CHECKLIST KALIBRASI DAN VALIDASI.docx` → 028
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx` → 050
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx` → 049
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx` → 030
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI.zip / checklist Survey IRI/CHECKLIST AUDIT DATA.docx` → 033
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI.zip / checklist Survey IRI/CHECKLIST KALIBRASI DAN VALIDASI.docx` → 028
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI.zip / checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx` → 050
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI.zip / checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx` → 049
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI.zip / checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx` → 030
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST KALIBRASI DAN VALIDASI.docx` → 042
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST KONSISTENSI.docx` → 052
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx` → 038
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx` → 053
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx` → 037
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan/Checklist Audit Data untuk Survei Jembatan.docx` → 043
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan.zip / checklist Survey Jembatan/Checklist Audit Data untuk Survei Jembatan.docx` → 043
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan.zip / checklist Survey Jembatan/CHECKLIST KALIBRASI DAN VALIDASI.docx` → 042
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan.zip / checklist Survey Jembatan/CHECKLIST KONSISTENSI.docx` → 052
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan.zip / checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx` → 038
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan.zip / checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx` → 053
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan.zip / checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx` → 037
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx` → 046
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Lendutan.zip / checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx` → 046
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST AUDIT SURVEI PCI BERBASIS AI.docx` → 072
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST KALIBRASI DAN VALIDASI SURVEI PCI BERBASIS AI.docx` → 074
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST KONSISTENSI SURVEI PCI BERBASIS AI.docx` → 029
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN.docx` → 061
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEI PCI BERBASIS AI.docx` → 073
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL SURVEI PCI BERBASIS AI.docx` → 069
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI.zip / checklist Survey PCI AI/CHECKLIST AUDIT SURVEI PCI BERBASIS AI.docx` → 072
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI.zip / checklist Survey PCI AI/CHECKLIST KALIBRASI DAN VALIDASI SURVEI PCI BERBASIS AI.docx` → 074
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI.zip / checklist Survey PCI AI/CHECKLIST KONSISTENSI SURVEI PCI BERBASIS AI.docx` → 029
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI.zip / checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN.docx` → 061
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI.zip / checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEI PCI BERBASIS AI.docx` → 073
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI.zip / checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL SURVEI PCI BERBASIS AI.docx` → 069
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST AUDIT DATA.docx` → 025
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST KALIBRASI DAN VALIDASI.docx` → 035
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST PENGUJIAN KONSISTENSI.docx` → 024
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx` → 031
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx` → 041
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx` → 023
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual.zip / checklist Survey PCI Manual/CHECKLIST AUDIT DATA.docx` → 025
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual.zip / checklist Survey PCI Manual/CHECKLIST KALIBRASI DAN VALIDASI.docx` → 035
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual.zip / checklist Survey PCI Manual/CHECKLIST PENGUJIAN KONSISTENSI.docx` → 024
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual.zip / checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx` → 031
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual.zip / checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx` → 041
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual.zip / checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx` → 023
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI/CHECKLIST AUDIT DATA.docx` → 077
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI/CHECKLIST KALIBRASI DAN VALIDASI SURVEY RNI.docx` → 075
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI/CHECKLIST KONSISTENSI SURVEY RNI.docx` → 034
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx` → 045
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEY RNI.docx` → 036
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx` → 026
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI.zip / checklist Survey RNI/CHECKLIST AUDIT DATA.docx` → 077
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI.zip / checklist Survey RNI/CHECKLIST KALIBRASI DAN VALIDASI SURVEY RNI.docx` → 075
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI.zip / checklist Survey RNI/CHECKLIST KONSISTENSI SURVEY RNI.docx` → 034
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI.zip / checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx` → 045
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI.zip / checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEY RNI.docx` → 036
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI.zip / checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx` → 026
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/BERITA ACARA PENERIMAAN DATA.docx` → 065
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/FORMAT BERITA ACARA KALIBRASI DAN VALIDASI.docx` → 048
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/FORMAT BERITA ACARA KONSISTENSI.docx` → 059
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI 2.docx` → 051
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI BERTAHAP.docx` → 039
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI INTERNAL PENYEDIA JASA.docx` → 058
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN.docx` → 056
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Sumber PP QA QQ.pdf` → 078
+- `SUMBER-ASLI/SEMUA SUMBER JALMUT/Update Survey Pendahuluan,KAK_Inspeksi_Kondisi_Jaringan_Jalan_TA_2025_Lumsum Rev2.docx` → 068
+- `Sumber PP QA QQ(2).pdf` → 078

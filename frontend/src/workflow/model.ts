@@ -1,3 +1,4 @@
+import { validDate } from './operationalCalendar';
 import { KAK_PRODUCTION_LIMITS as limits } from './kakProductionLimits';
 import { isAdministrativeReminder } from './correctionSourcePolicy';
 import { localPersistence } from './repository/localPersistence';
@@ -210,9 +211,9 @@ export type VervalCycle = {
 
 export type SubmissionState = {
   routeChanged: boolean;
-  routeLengthDeviation: number;
+  routeLengthDeviation?: number;
   geometryFormat: 'SHP' | 'GeoJSON' | '';
-  topologyErrors: number;
+  topologyErrors?: number;
   stationingConsistent: boolean;
   rawSeparated: boolean;
   cleanedSeparated: boolean;
@@ -1715,16 +1716,16 @@ function dateOffset(date: string, days: number) {
 }
 
 export function evaluateLrsGate(state: SubmissionState, date: string) {
-  const daysSinceRni = daysBetween(state.rniValidatedDate, date);
+  const daysSinceRni = validDate(state.rniValidatedDate) && validDate(date) ? daysBetween(state.rniValidatedDate, date) : Number.NaN;
   const checks = [
     { label: 'Seluruh data berkoordinat dan terikat LRS', actual: state.coordinatesBoundToLrs ? 'Dikonfirmasi' : 'Belum dikonfirmasi', pass: state.coordinatesBoundToLrs === true },
     { label: 'Format Kode & Glossary DJBM dipenuhi', actual: state.formatGlossaryCompliant ? 'Dikonfirmasi' : 'Belum dikonfirmasi', pass: state.formatGlossaryCompliant === true },
-    { label: 'Deviasi panjang ≤30 m per ruas', actual: `${Math.abs(state.routeLengthDeviation)} m`, pass: Number.isFinite(state.routeLengthDeviation) && Math.abs(state.routeLengthDeviation) <= 30 },
+    { label: 'Deviasi panjang ≤30 m per ruas', actual: typeof state.routeLengthDeviation === 'number' && Number.isFinite(state.routeLengthDeviation) ? `${Math.abs(state.routeLengthDeviation)} m` : 'Belum diperiksa', pass: typeof state.routeLengthDeviation === 'number' && Number.isFinite(state.routeLengthDeviation) && Math.abs(state.routeLengthDeviation) <= 30 },
     { label: 'Format SHP/GeoJSON', actual: state.geometryFormat || 'Belum dipilih', pass: state.geometryFormat === 'SHP' || state.geometryFormat === 'GeoJSON' },
-    { label: 'Tidak ada kesalahan topologi', actual: `${state.topologyErrors} kesalahan`, pass: Number.isInteger(state.topologyErrors) && state.topologyErrors === 0 },
-    { label: 'STA konsisten pada semua survei', actual: state.stationingConsistent ? 'Konsisten' : 'Tidak konsisten', pass: state.stationingConsistent },
+    { label: 'Tidak ada kesalahan topologi', actual: typeof state.topologyErrors === 'number' && Number.isInteger(state.topologyErrors) ? `${state.topologyErrors} kesalahan` : 'Belum diperiksa', pass: Number.isInteger(state.topologyErrors) && state.topologyErrors === 0 },
+    { label: 'STA konsisten pada semua survei', actual: state.stationingConsistent === true ? 'Konsisten' : 'Belum dikonfirmasi', pass: state.stationingConsistent === true },
     { label: 'RNI valid ≥7 hari sebelum upload', actual: Number.isFinite(daysSinceRni) ? `${daysSinceRni} hari` : 'Belum divalidasi', pass: Number.isFinite(daysSinceRni) && daysSinceRni >= 7 },
-    { label: 'Raw dan cleaned disimpan terpisah', actual: state.rawSeparated && state.cleanedSeparated ? 'Terpisah' : 'Belum lengkap', pass: state.rawSeparated && state.cleanedSeparated },
+    { label: 'Raw dan cleaned disimpan terpisah', actual: state.rawSeparated === true && state.cleanedSeparated === true ? 'Terpisah' : 'Belum lengkap', pass: state.rawSeparated === true && state.cleanedSeparated === true },
   ];
   return { checks, passed: checks.every(check => check.pass) };
 }

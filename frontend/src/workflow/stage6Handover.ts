@@ -7,6 +7,7 @@ export type HandoverEvent = {
   actor: 'Penyedia' | 'Balai';
   action: 'Ajukan' | 'Kembalikan' | 'Periksa';
   note: string;
+  submissionVersion?: number;
 };
 export type HandoverRecord = {
   id: string;
@@ -20,13 +21,13 @@ export type HandoverRecord = {
   events: HandoverEvent[];
 };
 export const stage6HandoverKey = (packageId: string) => `jala-stage6-handover-v1:${encodeURIComponent(packageId)}`;
-export function submissionProblems(survey: SurveyType, scope: string, evidence: string, recordCount: number, auditsValid: boolean): string[] {
+export function submissionProblems(survey: SurveyType, scope: string, evidence: string, recordCount: number, internalAuditPassed: boolean): string[] {
   return [
     !survey ? 'Pilih jenis survei.' : '',
     !scope.trim() ? 'Tentukan ruas/segmen atau cakupan data yang diserahkan.' : '',
     !evidence.trim() ? 'Cantumkan referensi berkas dan dokumen QA/QC.' : '',
     recordCount < 1 ? 'Belum ada rekaman survei tercatat pada jenis ini.' : '',
-    !auditsValid ? 'Audit 1–3 belum lulus dan berlaku.' : '',
+    !internalAuditPassed ? 'Audit internal Penyedia (Tingkat 1) belum lulus dan berlaku.' : '',
   ].filter(Boolean);
 }
 export function canSubmitHandover(role: WorkflowRole, problems: string[], current?: HandoverRecord): boolean {
@@ -59,7 +60,9 @@ export function applyHandoverSubmission(input: {
   if (input.previous && (input.previous.packageId !== input.packageId || input.previous.survey !== input.survey)) {
     throw new Error('Riwayat pengajuan tidak cocok dengan paket dan jenis survei.');
   }
+  const version = (input.previous?.version ?? 0) + 1;
   const event: HandoverEvent = {
+    submissionVersion: version,
     id: input.eventId, at: input.at, actor: 'Penyedia', action: 'Ajukan',
     note: `Cakupan: ${input.scope.trim()}; bukti: ${input.evidence.trim()}`,
   };
@@ -71,7 +74,7 @@ export function applyHandoverSubmission(input: {
     evidence: input.evidence.trim(),
     submittedAt: input.at,
     status: 'Diajukan',
-    version: (input.previous?.version ?? 0) + 1,
+    version,
     events: [...(input.previous?.events ?? []), event],
   };
 }
@@ -92,7 +95,8 @@ export function applyHandoverReview(input: {
   }
   const event: HandoverEvent = {
     id: input.eventId, at: input.at, actor: 'Balai', action: input.action,
-    note: input.action === 'Kembalikan' ? input.reason.trim() :
+    submissionVersion: input.record.version,
+    note: input.reason.trim() ||
       'Bukti penyerahan ditinjau; keputusan penerimaan ditetapkan secara terpisah.',
   };
   return {
@@ -109,9 +113,14 @@ export function handoverLinkProblems(
   records: readonly HandoverRecord[],
 ): string[] {
   const messages: string[] = [];
+  if (!surveys.length) return ['Lingkup survei paket belum ditetapkan.'];
   for (const survey of surveys) {
     const matches = records.filter(record => record.packageId === packageId && record.survey === survey);
-    const latest = matches.at(-1);
+    if (matches.length > 1) {
+      messages.push(`Riwayat penyerahan ${survey} duplikat; perlu rekonsiliasi.`);
+      continue;
+    }
+    const latest = matches[0];
     if (!latest) {
       messages.push(`Belum ada penyerahan ${survey} yang tercatat.`);
       continue;
@@ -120,9 +129,10 @@ export function handoverLinkProblems(
       messages.push(`Penyerahan ${survey} masih ${latest.status.toLowerCase()}.`);
       continue;
     }
-    const lastSubmission = latest.events.findLastIndex(event => event.action === 'Ajukan');
+    const lastSubmission = latest.events.findLastIndex(event => event.actor === 'Penyedia' && event.action === 'Ajukan');
     const lastReview = latest.events.findLastIndex(event => event.actor === 'Balai' && event.action === 'Periksa');
-    if (lastSubmission < 0 || lastReview <= lastSubmission || !latest.scope.trim() || !latest.evidence.trim()) {
+    const versions = [latest.events[lastSubmission]?.submissionVersion, latest.events[lastReview]?.submissionVersion];
+    if (versions.some(version => version !== undefined && version !== latest.version) || lastSubmission < 0 || lastReview <= lastSubmission || lastReview !== latest.events.length - 1 || !latest.scope.trim() || !latest.evidence.trim()) {
       messages.push(`Riwayat pemeriksaan penyerahan ${survey} tidak lengkap.`);
     }
   }

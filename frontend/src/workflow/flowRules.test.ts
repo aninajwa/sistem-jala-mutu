@@ -1,3 +1,5 @@
+import { termOutputChecklist } from './termOutputChecklist';
+import { ACCEPTANCE_CRITERIA, finalAcceptanceBlockers } from './acceptanceReadiness';
 import { CALIBRATION_REVIEW_SUBJECTS, calibrationSourceSignature } from './calibrationReview';
 import { effectiveProductionApproval } from './productionReadiness';
 import { correctionVerificationMetadataFor } from "./correctionVerificationEvidence";
@@ -229,8 +231,8 @@ test('dokumen kasus selesai memisahkan bukti usulan, pelaksanaan dan pemeriksaan
  const s=fresh(); s.acceptance.partialReceipts=['BA penerimaan T1','BA penerimaan T2'];
  s.acceptance.terms=s.acceptance.terms.map(t=>({...t,complete:t.id==='T1'}));
  const rows=workflowDocumentReferences(s);
- assert.equal(rows.find(r=>r.reference==='BA penerimaan T1')?.status,'Tercatat');
- assert.equal(rows.find(r=>r.reference==='BA penerimaan T2')?.status,'Perlu pemeriksaan ulang');
+ assert.equal(rows.find(r=>r.name==='Dokumen pendukung termin'&&r.reference==='Termin T1')?.status,'Tercatat');
+ assert.equal(rows.find(r=>r.name==='Dokumen pendukung termin'&&r.reference==='Termin T2')?.status,'Perlu pemeriksaan ulang');
  });
 
 test('laporan validasi jembatan arsip mengikuti periode asal',()=>{
@@ -345,3 +347,37 @@ test('nomor ruas dan STA dapat dicatat tanpa menebak identitas atau menolak reka
 });
 
 test('drainase records actual source object and five-class condition without making poor condition a QA failure',()=>{const r={...record,surveyType:'Drainase' as const,technicalData:{assetId:'D-1',longitude:'98.6',latitude:'3.4',evidence:'RAW',drainageObject:'Gorong-gorong',drainageCondition:'Rusak berat',drainageForm:'INDRAIN'}};const ready={...r,dailyToolCheck:Object.fromEntries(dailyChecks(r).map(key=>[key,true]))};assert.deepEqual(evaluateDailySurvey(ready),[]);assert.ok(evaluateDailySurvey({...ready,technicalData:{...ready.technicalData,drainageCondition:'Tidak diketahui'}}).some(e=>e.includes('Kondisi drainase')));});
+
+test('P4 V4: old acceptance criteria need explicit review of reasonableness; historical decision is preserved',()=>{
+ const s=fresh();
+ s.acceptance.finalAcceptance=true;
+ s.acceptance.acceptanceDecision='Diterima';
+ s.acceptance.acceptanceCriteria=Object.fromEntries(ACCEPTANCE_CRITERIA.filter(c=>c!=='Kewajaran data memenuhi ketentuan').map(c=>[c,true]));
+ s.corrections=[{...correction,source:'Pengingat H+0 terlewat',status:'Terbuka'}];
+ const before=structuredClone(s.acceptance);
+ const blockers=finalAcceptanceBlockers(s);
+ assert.ok(blockers.includes('Kriteria penerimaan belum lengkap.'));
+ assert.ok(!blockers.includes('Temuan mutu masih terbuka.'));
+ assert.deepEqual(s.acceptance,before);
+ s.acceptance.acceptanceCriteria['Kewajaran data memenuhi ketentuan']=true;
+ s.corrections=[{...correction,status:'Terbuka'}];
+ const next=finalAcceptanceBlockers(s);
+ assert.ok(!next.includes('Kriteria penerimaan belum lengkap.'));
+ assert.ok(next.includes('Temuan mutu masih terbuka.'));
+});
+
+ test('T4 evidence remains visible before upload and objection closure; partial daily data does not certify output',()=>{
+  const s=fresh();s.simulationDate='2027-11-28';s.project.surveyTypes=['IRI'];
+  s.acceptance.semesterTwoEvidence={calibrationDate:'2027-07-01',calibrationReference:'CAL-II',validationDate:'2027-07-02',validationReference:'BA-II',uploadDate:'',uploadValid:false,objectionsClosed:false,finalReportReference:''};
+  s.calibrations[0].lastCalibrated='2027-07-01';s.productionTestDates={IRI:'2027-07-02'};
+  s.dailyRecords=[{...record,date:'2027-07-03'}];withApprovedCalibration(s);
+  const rows=termOutputChecklist(s,'T4');
+  assert.equal(rows.find(r=>r.id==='kalibrasi-ii')?.status,'Tercatat');
+  assert.equal(rows.find(r=>r.id==='ba-ii')?.status,'Tercatat');
+  assert.equal(rows.find(r=>r.id==='upload-ii')?.status,'Belum tercatat');
+  assert.equal(rows.find(r=>r.id==='kumpul-ii')?.status,'Perlu konfirmasi');
+  assert.match(rows.find(r=>r.id==='kumpul-ii')?.reference||'',/1 rekaman/);
+  assert.ok(semesterTwoReadiness(s).length);
+  s.productionTestDates.IRI='2027-06-10';
+  assert.equal(termOutputChecklist(s,'T4').find(r=>r.id==='ba-ii')?.status,'Belum tercatat');
+});

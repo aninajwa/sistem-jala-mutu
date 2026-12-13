@@ -1,3 +1,4 @@
+import { auditsComplete } from './auditCompletion';
 import { finalAcceptanceBlockers } from './acceptanceReadiness';
 import { addDays, days, validDate } from './operationalCalendar';
 import { calibrationReady, surveyCalibrationDone, effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
@@ -111,8 +112,7 @@ export function evaluateStageGate(
     state.submission.validationStatus === 'VALID';
 
   const auditsCompleted =
-    state.audits.length === 3 &&
-    state.audits.every(audit => audit.status === 'Lulus' && !audit.requiresReview);
+    auditsComplete(state.audits);
 
   let canWork = false;
   let waitingFor = 'Penyedia Jasa';

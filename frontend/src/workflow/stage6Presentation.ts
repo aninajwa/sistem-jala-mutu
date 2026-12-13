@@ -1,4 +1,4 @@
-import type { WorkflowRole } from './model';
+import type { AcceptanceTerm, WorkflowRole } from './model';
 
 /** UI routing only. No permissions or decision rules are granted by tabs. */
 export type Stage6Tab = 'overview' | 'surveys' | 'terms' | 'criteria' | 'decision' | 'documents';
@@ -37,3 +37,9 @@ export function stage6MonitorTabsForRole(role: WorkflowRole): Array<{id: Stage6M
 }
 
 /** Catatan koordinasi Tahap 6 tidak memberikan kewenangan keputusan Balai. */
+
+/** Recorded progress only; no inferred schedule or payment decision. */
+export function termProgressLabel(term: Pick<AcceptanceTerm, 'complete' | 'progress'>): string {
+  if (term.complete) return 'Selesai';
+  return typeof term.progress === 'number' && Number.isFinite(term.progress) && term.progress > 0 ? 'Berjalan' : 'Belum ada progres';
+}
