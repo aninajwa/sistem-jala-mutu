@@ -1,3 +1,4 @@
+import { usePackageDocumentsIndex } from "../workflow/ba/usePackageDocumentsIndex";
 import { FilterPanel } from "../design/b/FilterPanel";
 import { ensureServerPackage, serverAttachmentsOn } from "../workflow/repository/serverAttachments";
 import { WorkspaceHeading, StatePill, MetricTile } from "../design/b/Patterns";
@@ -6,7 +7,7 @@ import "../workflow/ui09.css";
 import { DocumentInsights09 } from "../workflow/documents/DocumentInsights09";
 import { SOURCE_FORM_CHANGED } from "../workflow/repository/workflowReconciliation";
 import { BA_DOCUMENT_CHANGED } from "../workflow/ba/documentRepository";
-import { BA_SERVER_LOADED, ensureServerBa, serverBaOn } from "../workflow/ba/serverBa";
+import { BA_SERVER_LOADED, serverBaOn, serverBaPackageLoaded } from "../workflow/ba/serverBa";
 import "../workflow/checkpoint09.css";
 import { useEffect, useMemo, useState } from "react";
 import { FileText, FolderOpen } from "lucide-react";
@@ -50,10 +51,8 @@ export default function DocumentsPage(p: PageProps) {
     for (const id of packageKey.split(",").filter(Boolean)) void ensureServerPackage(id).catch(() => undefined);
   }, [packageKey, view]);
   // Logged in: Berita Acara records come from the server, per package.
-  useEffect(() => {
-    if (!serverBaOn()) return;
-    for (const id of packageKey.split(",").filter(Boolean)) void ensureServerBa(id).catch(() => undefined);
-  }, [packageKey]);
+  const failedIndexes = usePackageDocumentsIndex(Object.keys(p.packages), serverBaOn());
+  const partialIndex = serverBaOn() && Object.keys(p.packages).some(id => !serverBaPackageLoaded(id));
   useEffect(() => {
     const update = () => refresh((x) => x + 1);
     window.addEventListener(SOURCE_FORM_CHANGED, update);
@@ -214,6 +213,7 @@ export default function DocumentsPage(p: PageProps) {
   const visibleCounts = isArchive ? [{label:"Dokumen berarsip",value:rows.length},{label:"Berkas tertaut",value:files.length},{label:"Catatan lama",value:!packageId&&!survey&&!status?legacyDocs.length:0}] : counts;
   return (
     <main className="documents-page dr-page">
+      {partialIndex && <p role="status" className="wf-note">{failedIndexes.size ? "Sebagian dokumen belum dapat dibaca." : "Memuat dokumen dari server."} Jumlah mencakup dokumen yang berhasil dimuat.</p>}
       <WorkspaceHeading
         eyebrow="DOKUMEN MUTU & BERITA ACARA"
         title={active.label}
@@ -236,7 +236,7 @@ export default function DocumentsPage(p: PageProps) {
             openPackageBA={p.openPackageBA}
             role={role}
           />
-          {all.some(r => r.authors.includes(role) && draft(r)) && <div className="dr-prepare-list"><h3>Draft dan revisi Anda</h3>{all.filter(r => r.authors.includes(role) && draft(r)).map(r => <article className="dr-record b-document-record" key={r.id}><div className="dr-record-main"><strong>{r.title}</strong><span>{r.packageName} · {r.identity.survey}{r.identity.activityRef ? ` · Kegiatan ${r.identity.activityRef}` : ""}{r.identity.acceptanceScope ? ` · ${r.identity.acceptanceScope}` : ""}</span><StatePill tone={revision(r) ? "amber" : "blue"}>{statusText(r)}</StatePill></div><button className="btn sm primary" type="button" onClick={() => open(r)}>{labelFor(r, role)}</button></article>)}</div>}
+          {filteredAll.some(r => r.authors.includes(role) && draft(r)) && <div className="dr-prepare-list"><h3>Draft dan revisi Anda</h3>{filteredAll.filter(r => r.authors.includes(role) && draft(r)).map(r => <article className="dr-record b-document-record" key={r.id}><div className="dr-record-main"><strong>{r.title}</strong><span>{r.packageName} · {r.identity.survey}{r.identity.activityRef ? ` · Kegiatan ${r.identity.activityRef}` : ""}{r.identity.acceptanceScope ? ` · ${r.identity.acceptanceScope}` : ""}</span><StatePill tone={revision(r) ? "amber" : "blue"}>{statusText(r)}</StatePill></div><button className="btn sm primary" type="button" onClick={() => open(r)}>{labelFor(r, role)}</button></article>)}</div>}
         </section>
       ) : (
         <>

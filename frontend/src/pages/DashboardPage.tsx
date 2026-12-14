@@ -37,6 +37,9 @@ import {
 import { BalaiOsmMap } from "../BalaiOsmMap";
 import { KPI, PageHeading, Section } from "../components/app/AppComponents";
 import type { PageProps } from "../types";
+import type { Principal } from "../workflow/repository/contracts";
+import type { Target } from "../workflow/notifications/notificationEvents";
+import { MonitoringP6a } from "./MonitoringP6a";
 import { ROLE_HOME_LABELS } from "../workflow/workflowConfig";
 import { aggregateDashboard } from "./dashboardMetrics";
 import { ReviewEvidenceLocalStatus } from "./ReviewEvidenceLocalStatus";
@@ -754,7 +757,7 @@ function AttentionList({
   );
 }
 
-export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packageId: string, correctionId: string) => void }) {
+export default function DashboardPage(p: PageProps & { principal?: Principal; onOpenTask?: (target: Target) => void; onOpenCorrection?: (packageId: string, correctionId: string) => void }) {
   const role = p.workflow.role,
     provider = role === "Penyedia Jasa / Ketua Tim",
     balai = role === "PIC Balai / Pengguna Jasa",
@@ -933,6 +936,13 @@ export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packa
           </Link>
         }
       />
+      {p.principal && p.onOpenTask && !["Kepatuhan", "Perlu perhatian", "Tren"].includes(currentTab) && <MonitoringP6a key={p.principal.id + p.principal.role} packages={p.packages} principal={p.principal} onOpenTask={p.onOpenTask} openPackage={p.openPackage} openPackageBA={p.openPackageBA} openPackageReview={p.openPackageReview} />}
+      {balai && currentTab === "Semua" && (
+        <WorkPanel title="Peta pengawasan Balai" className="bi-full-panel">
+          <DirectorateMap balais={allMetrics.byBalai} adapter={p.biGeography} selected={region}
+            onSelect={value => { setRegion(value); setPackageId("Semua paket"); }} />
+        </WorkPanel>
+      )}
       {!admin && (
         <div className="bi-filter-toolbar">
           <div className="b-filter-strip" aria-label="Filter ringkasan QA/QC">
@@ -1458,7 +1468,9 @@ export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packa
       )}
 
       {!admin && (currentTab === "Semua" || (provider && currentTab === "Kepatuhan")) && <VolumeProgressPanel rows={p.biVolumes ?? []} packages={Object.fromEntries(entries.map(s=>[s.project.id,s.project.packageName]))} survey={survey} onOpen={p.openPackage}/> }
-      {currentTab === "Semua" && <div className="b-grid bi-visuals">
+      {currentTab === "Semua" && <details className="p6-dashboard-charts" open={!p.principal}>
+        <summary>Grafik ringkasan</summary>
+        <div className="b-grid bi-visuals">
         {admin ? <>
           <WorkPanel title="Distribusi paket menurut Balai"><Columns rows={metrics.byBalai.map(x=>({name:x.name,value:x.packages}))} unit="paket" detail={name=>packageDetail(s=>s.project.balai===name)}/></WorkPanel>
           <WorkPanel title="Usulan penugasan per organisasi"><Bars rows={Array.from(new Set(drafts.map(d=>d.organization))).map(name=>({name,value:drafts.filter(d=>d.organization===name).reduce((n,d)=>n+d.assignments.length,0)}))} unit="penugasan"/></WorkPanel>
@@ -1477,7 +1489,7 @@ export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packa
           <WorkPanel title="Komposisi tindak lanjut"><Donut open={currentCases.filter(c=>c.status!=="Ditutup").length} closed={currentCases.filter(c=>c.status==="Ditutup").length} detail={status=>caseDetail(c=>status==="Ditutup"?c.status==="Ditutup":c.status!=="Ditutup")}/></WorkPanel>
           <WorkPanel title="Hasil pemeriksaan lintas Balai">{decisionPanel(decisionMatrix(true),r=>packages[r.packageId]?.project.balai||"Belum ditentukan")}</WorkPanel><WorkPanel title="Keputusan terkini menurut bulan">{decisionPanel(decisionMonths,r=>r.reviewedAt.slice(0,7))}</WorkPanel><WorkPanel title="Riwayat keputusan paket">{historyPanel}</WorkPanel><WorkPanel title="Keputusan pemeriksaan per jenis survei" className="bi-full-panel"><SurveyInspectionPanel surveyTypes={types} records={biSurveyRows.map(x=>({name:x.name,records:x.value}))} role={role} surveyFilter={survey} reviews={metrics.surveyReviews} onOpenReview={p.openPackageReview} allowedPackageIds={new Set(Object.keys(packages))}/></WorkPanel>
         </>}
-      </div>}
+      </div></details>}
       {provider && currentTab === "Semua" && <ProviderWorkHome {...p} packages={packages} embedded onOpenCorrection={p.onOpenCorrection ?? ((id) => p.openPackage(id))} />}
     </div>
   );

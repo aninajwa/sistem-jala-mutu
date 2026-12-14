@@ -43,3 +43,26 @@ test('marking read sends only new keys; saving settings sends null for the first
   ]);
   setServerNotificationTransport(null);
 });
+
+test('status baca sesi terdahulu tidak menggantikan data sesi aktif', async () => {
+  let resolveOld!: (value: unknown) => void;
+  const oldRead = new Promise(resolve => { resolveOld = resolve; });
+  setServerNotificationTransport({json: async <T>(path:string) =>
+    (path === '/notifikasi/dibaca' ? await oldRead : {data:null}) as T});
+  const old = ensureServerNotifications();
+  fake();
+  await ensureServerNotifications();
+  resolveOld({data:{old:'2026-12-05T00:00:00Z'}});
+  await old;
+  assert.deepEqual(serverReadAt(),{'n-1':'2026-12-05T01:00:00Z'});
+  setServerNotificationTransport(null);
+});
+
+test('server mode never reads or writes the demo delivery ledger', async () => {
+  const repository = await import('./notificationRepository');
+  fake();
+  const store = repository.readNotificationStore();
+  assert.deepEqual(store.records, []);
+  assert.doesNotThrow(() => repository.saveNotificationStore(store));
+  setServerNotificationTransport(null);
+});

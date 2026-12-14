@@ -1,3 +1,5 @@
+import { usePackageDocumentsIndex } from "../workflow/ba/usePackageDocumentsIndex";
+import { markServerRead, serverReadAt, NOTIFICATION_SAVE_FAILED } from "../workflow/notifications/serverNotifications";
 import {useLocation} from "wouter";
 import {useOverduePageCases} from "../workflow/notifications/useOverduePageCases";
 import {overdueInbox,markOverdueInboxRead,type OverdueInboxItem} from "../workflow/notifications/overdueInbox";
@@ -160,6 +162,23 @@ export default function NotificationsPage(p: Props) {
     isAdmin = role === "Admin",
     isProvider = role === "Penyedia Jasa / Ketua Tim",
     isCentre = role === "Direktorat / Pusat";
+  const serverTasks = p.principal.source === "server" && !isAdmin;
+  const failedDocuments = usePackageDocumentsIndex(
+    p.principal.packageIds.filter(id => packages[id]?.project.id === id), serverTasks);
+  useEffect(() => {
+    const onFailure = () => setError("Status baca atau pengaturan belum tersimpan. Coba kembali setelah layanan tersedia.");
+    window.addEventListener(NOTIFICATION_SAVE_FAILED, onFailure);
+    return () => window.removeEventListener(NOTIFICATION_SAVE_FAILED, onFailure);
+  }, []);
+  const receiptKey = (task: {id: string; status: string}) => JSON.stringify(["tugas", task.id, task.status]);
+  const receipt = (task: {id: string; status: string}) => {
+    const key = receiptKey(task);
+    return serverTasks && key.length <= 300 ? key : undefined;
+  };
+  const taskMeta = (task: {id: string; status: string}) => {
+    const key = receipt(task);
+    return key ? `${task.status} · ${serverReadAt()[key] ? "Sudah dibaca" : "Belum dibaca"}` : task.status;
+  };
   let storageError = "";
   let config;
   try {
@@ -295,6 +314,7 @@ export default function NotificationsPage(p: Props) {
           </p>
         </div>
       </div>
+      {failedDocuments.size > 0 && <p role="status" className="wf-note">Tugas sebagian dokumen belum dapat dimuat. Pekerjaan lain tetap ditampilkan.</p>}
       {(error || storageError || notificationError()) && (
         <div role="alert" className="notif-warning">
           Ada kendala saat memuat notifikasi.{" "}
@@ -648,13 +668,15 @@ export default function NotificationsPage(p: Props) {
               {visibleWorkflow.map((t) => (
                 <NotificationRow key={t.id} title={t.title}
                   subtitle={packages[t.packageId]?.project.packageName || t.packageId}
-                  meta={t.status} category={t.category} tone="action"
+                  meta={taskMeta(t)} category={t.category} tone="action"
                   onView={() => run(() => {
                     const fresh = readConfig().config;
                     const base = currentWorkflowTasks(packages, fresh, p.principal);
                     const current = [...base, ...obligationTasks(packages, fresh, p.principal, jakartaDay(), base)].find((x) => x.id === t.id);
                     if (!current) throw new Error("Pekerjaan tidak lagi tersedia untuk akun ini.");
                     p.onOpen(current.target);
+                    const key = receipt(current);
+                    if (key) markServerRead([key]);
                   })}
                   actionLabel={isProvider ? "Tindak" : "Periksa"}
                 />
@@ -662,11 +684,13 @@ export default function NotificationsPage(p: Props) {
               {visibleCorrections.map((t) => (
                 <NotificationRow key={t.id} title={t.title}
                   subtitle={packages[t.packageId]?.project.packageName || t.packageId}
-                  meta={t.status} category="Tindakan Perbaikan" tone="action"
+                  meta={taskMeta(t)} category="Tindakan Perbaikan" tone="action"
                   onView={() => run(() => {
                     const current = correctionTasks(packages, readConfig().config, p.principal).find((x) => x.id === t.id);
                     if (!current) throw new Error("Pekerjaan tidak lagi tersedia untuk akun ini.");
                     p.onOpen(current.target);
+                    const key = receipt(current);
+                    if (key) markServerRead([key]);
                   })}
                   actionLabel={isProvider ? "Tindak" : "Periksa"}
                 />

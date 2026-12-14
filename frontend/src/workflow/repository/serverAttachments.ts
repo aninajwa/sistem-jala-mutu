@@ -26,6 +26,7 @@ export function setServerAttachmentTransport(next: AttachmentTransport | null) {
   packages.clear(); loading.clear(); downloaded.clear();
 }
 export const serverAttachmentsOn = () => transport !== null;
+export const serverAttachmentIndexLoaded = (packageId: string) => packages.has(packageId);
 /** Where attachments live, for R28's notes: "server" when logged in, else "perangkat ini". */
 export const attachmentPlace = () => (transport ? 'server' : 'perangkat ini');
 

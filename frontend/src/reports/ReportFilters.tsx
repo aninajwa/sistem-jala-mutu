@@ -12,16 +12,18 @@ export default function ReportFilters({
   setKind,
   reset,
   error,
+  includeAnalysis = true,
 }: {
   filter: ReportFilter;
   kind: ReportKind;
   dashboard: boolean;
   packages: ReportSnapshot["packages"];
-  options: (name: "balai" | "survey" | "status") => string[];
+  options: (name: "balai" | "survey" | "status" | "stage") => string[];
   change: (name: keyof ReportFilter, value: string) => void;
   setKind: (kind: ReportKind) => void;
   reset: () => void;
   error: string;
+  includeAnalysis?: boolean;
 }) {
   const labels: Record<keyof ReportFilter, string> = {
     packageId: "Paket",
@@ -30,6 +32,7 @@ export default function ReportFilters({
     balai: "Balai",
     survey: "Jenis survei",
     status: "Status sumber",
+    stage: "Tahap",
   };
   const entries = Object.entries(filter).filter(([, v]) => v) as [
     keyof ReportFilter,
@@ -62,7 +65,7 @@ export default function ReportFilters({
                 value={kind}
                 onChange={(e) => setKind(e.target.value as ReportKind)}
               >
-                {Object.entries(REPORT_NAMES).map(([v, l]) => (
+                {Object.entries(REPORT_NAMES).filter(([key]) => includeAnalysis || !["criteria","history"].includes(key)).map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
                   </option>
@@ -108,12 +111,12 @@ export default function ReportFilters({
           <summary>
             Filter lainnya{" "}
             <span>
-              {[filter.balai, filter.survey, filter.status].filter(Boolean)
+              {[filter.balai, filter.survey, filter.status, filter.stage].filter(Boolean)
                 .length || ""}
             </span>
           </summary>
           <div className="rv-advanced-grid">
-            {(["balai", "survey", "status"] as const).map((name) => (
+            {(["balai", "survey", "status", "stage"] as const).map((name) => (
               <div className="field" key={name}>
                 <label htmlFor={`report-${name}`}>{labels[name]}</label>
                 <select
@@ -158,6 +161,8 @@ export default function ReportFilters({
                 ? "Periode berdasarkan tanggal kegiatan; status sumber bukan keputusan kelulusan."
                 : kind === "reviews"
                   ? "Periode berdasarkan tanggal keputusan terkini; bukan seluruh histori audit. Review lama yang menunggu ulang tidak memakai tanggal keputusan lama."
+                  : kind === "criteria" ? "Tanggal penilaian butir belum tercatat, jadi filter tanggal mengecualikan baris ini."
+                  : kind === "history" ? "Periode mengikuti tanggal peristiwa yang tercatat."
                   : kind === "stages" ? "Status tahapan terkini; tanggal hanya digunakan jika keputusan bertanggal tersedia. Filter tanggal mengeluarkan status tanpa tanggal." : "Periode berdasarkan tenggat tindakan, bukan tanggal pembukaan atau penutupan."}{" "}
             Batas tanggal inklusif; tanpa tanggal dikeluarkan saat filter
             tanggal aktif. Ekspor mengikuti filter dan pencarian.

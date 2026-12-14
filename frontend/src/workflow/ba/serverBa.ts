@@ -13,16 +13,19 @@ export type BaRecord<V> = { draft: Record<string, string>; versions: V[] };
 type Row = { kunci: string; data: BaRecord<unknown>; versi: number };
 type Entry = { data: BaRecord<unknown>; versi: number | null; sending: boolean; dirty: boolean };
 
+let session = 0;
 let transport: Pick<AttachmentTransport, 'json'> | null = null;
 const packages = new Map<string, Map<string, Entry>>();
 const loading = new Map<string, Promise<void>>();
 
 /** null = demo mode (BA stays in this browser). Clears everything read for the previous user. */
 export function setServerBaTransport(next: Pick<AttachmentTransport, 'json'> | null) {
+  session++;
   transport = next;
   packages.clear(); loading.clear();
 }
 export const serverBaOn = () => transport !== null;
+export const serverBaPackageLoaded = (id: string) => packages.has(id);
 
 const serverKey = (browserKey: string) => browserKey.startsWith(PREFIX) ? browserKey.slice(PREFIX.length) : null;
 const packageOf = (kunci: string) => /^([1-9]\d{0,9}):/.exec(kunci)?.[1] ?? null;
@@ -38,11 +41,18 @@ export function ensureServerBa(id: string): Promise<void> {
   if (packages.has(id)) return Promise.resolve();
   const pending = loading.get(id);
   if (pending) return pending;
+  const currentSession = session;
   const load = required().json<{ data: Row[] }>(`/paket/${id}/ba`).then(({ data }) => {
-    if (!Array.isArray(data)) throw new Error('Respons berita acara dari server tidak sesuai kontrak.');
+    if (currentSession !== session || loading.get(id) !== load) return;
+    if (!Array.isArray(data) || data.some(row => !row || typeof row.kunci !== 'string' || packageOf(row.kunci) !== id ||
+      !Number.isSafeInteger(row.versi) || row.versi < 1 || !row.data?.draft || Array.isArray(row.data.draft) ||
+      typeof row.data.draft !== 'object' || !Array.isArray(row.data.versions)) ||
+      new Set(data.map(row => row.kunci)).size !== data.length) {
+      throw new Error('Daftar berita acara paket belum dapat dibaca.');
+    }
     packages.set(id, new Map(data.map(r => [r.kunci, { data: r.data, versi: r.versi, sending: false, dirty: false }])));
     emit(BA_SERVER_LOADED, { packageId: id });
-  }).finally(() => loading.delete(id));
+  }).finally(() => { if (loading.get(id) === load) loading.delete(id); });
   loading.set(id, load);
   return load;
 }
@@ -76,16 +86,20 @@ export function writeServerBa<V>(browserKey: string, record: BaRecord<V>): void 
 }
 
 async function send(id: string, kunci: string, entry: Entry): Promise<void> {
+  const currentSession = session;
+  const api = required();
   entry.sending = true;
   try {
     do {
       entry.dirty = false;
-      const { data } = await required().json<{ data: { versi: number } }>(`/paket/${id}/ba`, {
+      const { data } = await api.json<{ data: { versi: number } }>(`/paket/${id}/ba`, {
         method: 'PUT', body: JSON.stringify({ kunci, data: entry.data, versi: entry.versi }),
       });
+      if (currentSession !== session || packages.get(id)?.get(kunci) !== entry) return;
       entry.versi = data.versi;
     } while (entry.dirty);
   } catch (error) {
+    if (currentSession !== session || packages.get(id)?.get(kunci) !== entry) return;
     packages.delete(id);
     emit(BA_SAVE_FAILED, { packageId: id, message: error instanceof Error ? error.message : 'Berita acara gagal disimpan ke server.' });
     void ensureServerBa(id).catch(() => undefined);

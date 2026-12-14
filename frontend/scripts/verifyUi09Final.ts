@@ -1111,6 +1111,58 @@ try {
     assert.equal(Object.values(saved.executionResult.evidenceDigests).length, 1);
     results.push({ result: "pass", check: "approved provider execution rejects missing evidence, uploads actual file and stores submitted evidence digest" });
   });
+  await group("monitoring-p6a", async () => {
+    for (const role of roles) {
+      const custom = structuredClone(fixture);
+      custom.project.surveyTypes = ["IRI", "Jembatan"];
+      const iri = sourceDocument("IRI", "staged")!;
+      const bridge = sourceDocument("Jembatan", "staged")!;
+      const { page, context } = await setup(role, custom, Object.fromEntries([iri, bridge].map(document => [
+        sourceDocumentKey(custom.project.id, document.id), JSON.stringify(sourceFormFixture(document)),
+      ])));
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await navigateReady(page, `${baseUrl}/?testRoles=1`);
+        const panel = page.locator(".p6-monitoring");
+        await panel.getByRole("heading", { name: "Monitoring paket dan pekerjaan" }).waitFor();
+        const select = panel.getByLabel("Paket monitoring");
+        const values = await select.locator("option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value).filter(Boolean));
+        assert.ok(values.length > 0, "Assigned package fixture missing");
+        await select.selectOption(values[0]);
+        assert.equal(await panel.locator("table").first().locator("tbody tr").count(), 1);
+        const analysis = panel.getByText("Kepatuhan dan tren mutu", { exact: true });
+        assert.equal(await analysis.count(), role === roles[1] || role === roles[2] ? 1 : 0);
+        if (await analysis.count()) {
+          await analysis.click();
+          await panel.getByText("Indikator butir checklist", {exact:true}).click();
+          await panel.getByText(/Sumber indikator/).waitFor();
+          await panel.getByLabel("Survei monitoring").selectOption("Jembatan");
+          assert.ok(await panel.getByText("Jembatan", {exact:true}).count());
+          await panel.getByLabel("Survei monitoring").selectOption("");
+        }
+        assert.equal(await panel.getByText("Lokasi dan objek survei", { exact: true }).count(), role === roles[3] ? 0 : 1);
+        if (role !== roles[3]) {
+          await panel.getByText("Laporan dalam cakupan", { exact: true }).click();
+          await panel.getByLabel("Jenis laporan monitoring").selectOption("stages");
+          const [download] = await Promise.all([
+            page.waitForEvent("download"),
+            panel.getByRole("button", { name: "Unduh CSV monitoring", exact: true }).click(),
+          ]);
+          const csv = fs.readFileSync((await download.path())!, "utf8");
+          assert.ok(csv.includes(values[0]) && csv.includes("Audit Tingkat"));
+          for (const id of values.slice(1)) assert.ok(!csv.includes(id));
+          if (role === roles[1] || role === roles[2]) {
+            await panel.getByLabel("Jenis laporan monitoring").selectOption("criteria");
+            const counts = panel.getByText(/entri tercatat dalam filter monitoring/);
+            assert.match(await counts.innerText(), /^[1-9]\d* entri/);
+          }
+        }
+        await noOverflow(page, `monitoring-${role}-${width}`);
+        results.push({ role, width, result: "pass", check: "monitoring role, filter, and responsive table" });
+      }
+      await context.close();
+    }
+  });
   await group("directorate-retest",async()=>{
   // Regression: Directorate can now retest its own audit-3 correction through the actual detail screen.
   for (const result of ["Lulus", "Gagal"]) {
