@@ -1,3 +1,4 @@
+import {possibleCorrectionDuplicates} from "../correctionDuplicate";
 import {STAGED_ACTIVITY_SOURCE,stagedFindingOptions} from '../ba/scopedCorrectionLink';
 import { correctionSourceStage, manualCorrectionSources } from "../correctionSourcePolicy";
 import { CorrectionSubmittedEvidence } from "../CorrectionSubmittedEvidencePanel";
@@ -285,6 +286,8 @@ if (
     if (newCase.blockedStage === "Verval 14 hari" && caseToOpen.cyclePeriod === undefined) { setNotice("Rekaman tidak berada dalam periode survei paket."); return; }
     const creationError = correctionCreationError(state, caseToOpen);
     if (creationError) { setNotice(creationError); return; }
+    const possible = possibleCorrectionDuplicates(caseToOpen, state.corrections);
+    if (possible.length && !window.confirm(`Ada ${possible.length} kasus aktif dengan konteks serupa (${possible.map(c => c.id).join(", ")}). Periksa kasus tersebut. Lanjut hanya jika temuan ini berbeda.`)) return;
     commit(
       "Buka kasus koreksi berbukti",
       newCase.id,
@@ -962,7 +965,7 @@ updateCurrent(
               </Field>
               <Field label="Rekaman lapangan">
                 <select disabled={!!selectedCase.stagedActivityFinding} data-testid="input-correction-linked-record" value={correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, selectedCase.linkedRecordId)?.id ?? ""}
-                  onChange={e => { saveText(`proposed-${selectedCase.id}`, ""); const linked = correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, e.target.value); updateCurrent({ linkedRecordId: linked?.id, originalValue: linked?.rawValue || "Belum ada nilai raw tertaut", ruleChecks: {}, ruleNumbers: {}, provinceUpdateBa: "", proposedValue: "" }, "Tautkan rekaman sumber"); }}>
+                  onChange={e => { const linked = correctionRecordLink(state.dailyRecords, selectedCase.road, selectedCase.surveyType, e.target.value); const possible = possibleCorrectionDuplicates({...selectedCase, linkedRecordId: linked?.id}, state.corrections); if (possible.length && !window.confirm(`Rekaman atau konteks serupa pada kasus aktif ${possible.map(c=>c.id).join(", ")}. Lanjut jika berbeda?`)) return; saveText(`proposed-${selectedCase.id}`, ""); updateCurrent({ linkedRecordId: linked?.id, originalValue: linked?.rawValue || "Belum ada nilai raw tertaut", ruleChecks: {}, ruleNumbers: {}, provinceUpdateBa: "", proposedValue: "" }, "Tautkan rekaman sumber"); }}>
                   <option value="" disabled={!!selectedCase.linkedRecordId && !!correctionWithSourceMethod(selectedCase,state.dailyRecords).originPciMethod}>Pilih rekaman pada ruas dan survei ini</option>
                   {eligibleCorrectionRecords(selectedCase,state.dailyRecords).filter(r => selectedCase.cyclePeriod === undefined || periodForDate(state,r.date) === selectedCase.cyclePeriod).map(r => <option key={r.id} value={r.id}>{r.id} · {r.date} · {r.rawValue}</option>)}
                 </select>

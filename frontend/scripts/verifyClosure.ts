@@ -188,7 +188,11 @@ try {
   );
   await page.reload();
   await selectPeriodicTask(page, "V&V Internal");
-  await area.getByText("lendutan-bukti.txt", { exact: true }).waitFor();
+  const restored = area.getByText("lendutan-bukti.txt", { exact: true });
+  await restored.waitFor({ state: "attached" });
+  const summary = restored.locator("xpath=ancestor::details[not(@open)][1]/summary");
+  if (await summary.count()) await summary.click();
+  await restored.waitFor({ state: "visible" });
   await area
     .getByRole("button", { name: "Unduh", exact: true })
     .waitFor({ state: "visible" });
@@ -236,15 +240,10 @@ try {
     await decision.locator('option[value="Sesuai"]').isDisabled(),
     false,
   );
-  await decision.selectOption("Sesuai");
   await selectPeriodicTask(page, "Pemeriksaan Bersama");
-  await page
-    .locator(".lendutan-period-review")
-    .screenshot({ path: output + "/lendutan-review-desktop.png" });
-  results.push(
-    "Zero sample blocks; recorded 4/100 sample unlocks explicit decision without an invented 5% minimum",
-  );
-  const jointArea = page.locator(".lendutan-period-review .documents-area");
+  const jointPanel = page.locator(".lendutan-period-review");
+  await jointPanel.getByText("Dokumen pendukung umum", { exact: true }).click();
+  const jointArea = jointPanel.locator(".documents-area");
   await jointArea
     .getByRole("button", { name: "Gunakan berkas tersimpan", exact: true })
     .click();
@@ -254,7 +253,11 @@ try {
   await jointArea.getByText("lendutan-bukti.txt", { exact: true }).waitFor();
   await page.reload();
   await selectPeriodicTask(page, "Pemeriksaan Bersama");
-  await jointArea.getByText("lendutan-bukti.txt", { exact: true }).waitFor();
+  const linkedEvidence = jointArea.getByText("lendutan-bukti.txt", { exact: true });
+  await linkedEvidence.waitFor({ state: "attached" });
+  const jointSummary = linkedEvidence.locator("xpath=ancestor::details[not(@open)][1]/summary");
+  if (await jointSummary.count()) await jointSummary.click();
+  await linkedEvidence.waitFor({ state: "visible" });
   assert.equal(
     await page
       .getByLabel("Lendutan Jumlah titik sampel", { exact: true })
@@ -263,6 +266,15 @@ try {
   );
   results.push(
     "One stored blob is linked to internal and joint activities and survives refresh",
+  );
+  await selectPeriodicTask(page, "Keputusan & Tindak Lanjut");
+  await decision.selectOption("Sesuai");
+  await selectPeriodicTask(page, "Pemeriksaan Bersama");
+  await page
+    .locator(".lendutan-period-review")
+    .screenshot({ path: output + "/lendutan-review-desktop.png" });
+  results.push(
+    "Zero sample blocks; recorded 4/100 sample unlocks explicit decision without an invented 5% minimum",
   );
   await page
     .getByLabel("Periode pemeriksaan", { exact: true })

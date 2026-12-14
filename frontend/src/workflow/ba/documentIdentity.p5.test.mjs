@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {baKey,parseBaKey,baAttachmentScope,baDownloadFilename,documentIdentityKey} from './documentIdentity.ts';
+const basic={packageId:'PK-01',period:1,survey:'IRI',auditLevel:1,kind:'internal'};
+test('seven original BA formats retain independent keys',()=>{const keys=new Set(['kalibrasi','konsistensi','internal','duaMingguan','bertahap','audit','penerimaan'].map(kind=>baKey({...basic,kind,period:['konsistensi','internal','duaMingguan'].includes(kind)?1:0})));assert.equal(keys.size,7);});
+test('multisurvey package has independent document and evidence scopes',()=>{const iri={...basic},pci={...basic,survey:'PCI'};assert.notEqual(baKey(iri),baKey(pci));assert.notEqual(baAttachmentScope(iri),baAttachmentScope(pci));assert.notEqual(documentIdentityKey(iri),documentIdentityKey(pci));});
+test('audit level and period disambiguate archival documents',()=>{const audit={...basic,kind:'audit',period:0};assert.notEqual(baKey(audit),baKey({...audit,auditLevel:3}));assert.notEqual(baKey(basic),baKey({...basic,period:2}));});
+test('activity and receipt references never share attachment scopes',()=>{const staged={...basic,kind:'bertahap',period:0,activityRef:'ACT01'};const receipt={...basic,kind:'penerimaan',period:0,acceptanceScope:'T1'};assert.notEqual(baAttachmentScope(staged),baAttachmentScope({...staged,activityRef:'ACT02'}));assert.notEqual(baAttachmentScope(receipt),baAttachmentScope({...receipt,acceptanceScope:'T2'}));assert.equal(parseBaKey(baKey(staged)).activityRef,'ACT01');assert.equal(parseBaKey(baKey(receipt)).acceptanceScope,'T1');});
+test('download names remain distinct and marked DRAFT',()=>{const x=baDownloadFilename({...basic,survey:'IRI'},2);const y=baDownloadFilename({...basic,survey:'PCI'},2);assert.notEqual(x,y);assert.match(x,/DRAFT\.docx$/);});

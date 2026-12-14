@@ -251,9 +251,12 @@ async function visitBaSections(page: import('playwright').Page, visit: () => Pro
 const baHistoryOnly = process.argv.includes("--ba-history-only") || process.env.JALA_UI09_BA_HISTORY_ONLY === "1";
 const sourceCoverageOnly = process.argv.includes("--source-coverage-only") || process.env.JALA_UI09_SOURCE_COVERAGE_ONLY === "1";
 assert.ok(!(sourceCoverageOnly && baHistoryOnly), "Choose only one scoped suite");
-const runScope = sourceCoverageOnly ? "source-coverage-only" : baHistoryOnly ? "ba-decision-history-only" : "full";
+const selectedGroups = process.argv.find(arg => arg.startsWith("--groups="))?.slice(9).split(",");
+assert.ok(!(selectedGroups && (sourceCoverageOnly || baHistoryOnly)), "Choose only one scoped suite");
+const runScope = selectedGroups ? selectedGroups.join(",") : sourceCoverageOnly ? "source-coverage-only" : baHistoryOnly ? "ba-decision-history-only" : "full";
 const executedGroups:string[]=[];
 async function group(scope:string,run:()=>Promise<void>){
+ if(selectedGroups && !selectedGroups.includes(scope))return;
  if(baHistoryOnly && scope!=="ba-decision-history")return;
  if(sourceCoverageOnly && !scope.startsWith("source-"))return;
  executedGroups.push(scope);
@@ -792,6 +795,59 @@ try {
     }
 
   });
+  await group("ba-attachment-persistence", async () => {
+    const { page } = await setup(roles[0]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await navigate(page, "/documents:BA & dokumen workflow");
+    async function openCalibration() {
+      await page.getByText("Ganti konteks dokumen", { exact: true }).click();
+      await page.getByLabel("Format BA", { exact: true }).selectOption("kalibrasi");
+      await page.getByRole("button", { name: "Lengkapi isian template", exact: true }).click();
+    }
+    await openCalibration();
+    const area = page.getByRole("region", { name: "Unggah lampiran di dekat isian BA" });
+    const surveyPicker = page.getByLabel("Survei", { exact: true });
+    const formatPicker = page.getByLabel("Format BA", { exact: true });
+    const category = area.getByLabel("Unggah untuk");
+    const firstCategory = await category.inputValue();
+    assert.ok(firstCategory);
+    const name = "p5-kalibrasi-bukti.txt";
+    const content = "Bukti terisolasi untuk uji BA kalibrasi P5";
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      area.getByRole("button", { name: "Unggah berkas", exact: true }).click(),
+    ]);
+    await chooser.setFiles({ name, mimeType: "text/plain", buffer: Buffer.from(content) });
+    await area.getByText(name, { exact: true }).waitFor();
+    await reloadReady(page);
+    await openCalibration();
+    await area.getByText(name, { exact: true }).waitFor();
+    await area.locator("summary").filter({ hasText: "Kebutuhan dokumen" }).click();
+    const requirement = area.locator(".document-requirements li").filter({ hasText: firstCategory });
+    assert.match(await requirement.first().innerText(), /Tersedia/);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      area.getByRole("button", { name: "Unduh", exact: true }).click(),
+    ]);
+    assert.equal(download.suggestedFilename(), name);
+    assert.equal(fs.readFileSync((await download.path())!, "utf8"), content);
+    await noOverflow(page, "BA inline attachment");
+    const editContext = page.getByText("Ganti konteks dokumen", { exact: true });
+    if (!(await formatPicker.isVisible())) await editContext.click();
+    if (await surveyPicker.isVisible()) {
+      const current = await surveyPicker.inputValue();
+      const surveys = await surveyPicker.locator("option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
+      const other = surveys.find(survey => survey && survey !== current);
+      if (other) {
+        await surveyPicker.selectOption(other);
+        await page.getByRole("button", { name: "Lengkapi isian template", exact: true }).click();
+        assert.equal(await area.getByText(name, { exact: true }).count(), 0);
+      }
+    }
+    await formatPicker.selectOption("internal");
+    assert.equal(await page.getByText(name, { exact: true }).count(), 0);
+    results.push({ result: "pass", check: "BA inline file picker, category, reload, original file bytes, scope and mobile layout" });
+  });
   await group("ba-decision-history",async()=>{
   // BA decision history follows real UI; empty source blocks approval even if legacy technical flags pass.
   {
@@ -1022,6 +1078,39 @@ try {
   }
 
   });
+  await group("correction-execution-evidence", async () => {
+    const custom = structuredClone(fixture);
+    const initial = createDemoWorkflow("verval-finding").corrections[0];
+    custom.corrections = [{
+      ...initial, id: "UI09-EXECUTION", status: "Disetujui", approval: "Disetujui",
+      surveyType: "IRI", blockedStage: "Audit tingkat 3", returnStage: "Audit tingkat 3",
+      source: "Penolakan audit tingkat 3", ruleScenario: undefined, actionType: "Survei ulang sebagian ruas",
+      verification: { surveyor: true, teamLeader: true, balai: true },
+    }];
+    const { page } = await setup(roles[0], custom);
+    await navigateReady(page, `${baseUrl}/actions?testRoles=1`);
+    await openCase(page, roles[0], "UI09-EXECUTION", "Tugas Saya");
+    const submit = page.getByRole("button", { name: "Kirim hasil pelaksanaan", exact: true });
+    await submit.waitFor();
+    const form = page.locator("section").filter({ has: page.getByRole("heading", { name: "Pelaksanaan perbaikan", exact: true }) }).last();
+    const fields = form.locator('input[id^="correction-action-"]:enabled, input[id^="execution-"]:enabled:not([type=date]), textarea[id^="execution-"]:enabled');
+    for (const field of await fields.all()) if (!(await field.inputValue())) await field.fill("IRI-001 / STA 1+000");
+    await form.getByLabel("Tanggal pelaksanaan *", { exact: true }).fill("2027-01-16");
+    await submit.click();
+    await form.getByText("Hasil belum dapat dikirim", { exact: true }).waitFor();
+    const name = "p5-bukti-pelaksanaan.pdf";
+    const content = "%PDF-1.4\nBukti terisolasi P5\n%%EOF";
+    await form.locator('input[type="file"]').setInputFiles({name,mimeType:"application/pdf",buffer:Buffer.from(content)});
+    await form.getByText(name, { exact: true }).waitFor();
+    await submit.click();
+    await page.waitForFunction(({key}) =>
+      JSON.parse(localStorage.getItem(key)!).packages["CP09-TEST"].corrections[0].status === "Dilaksanakan",
+      { key: PACKAGE_STORE_KEY });
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).packages["CP09-TEST"].corrections[0], PACKAGE_STORE_KEY);
+    assert.equal(saved.executionResult.evidenceKeys.length, 1);
+    assert.equal(Object.values(saved.executionResult.evidenceDigests).length, 1);
+    results.push({ result: "pass", check: "approved provider execution rejects missing evidence, uploads actual file and stores submitted evidence digest" });
+  });
   await group("directorate-retest",async()=>{
   // Regression: Directorate can now retest its own audit-3 correction through the actual detail screen.
   for (const result of ["Lulus", "Gagal"]) {
@@ -1100,6 +1189,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual(failures, []);
   assert.deepEqual(pending, [], "Unverified replacement coverage remains");
+  if(selectedGroups) assert.deepEqual([...executedGroups].sort(), [...selectedGroups].sort());
   if(baHistoryOnly){assert.deepEqual(executedGroups,["ba-decision-history"]);assert.ok(results.some(r=>r.check?.includes("immutable unsigned history")));}
   if(sourceCoverageOnly){assert.equal(executedGroups.length,56);assert.equal(results.filter(r=>r.sourceId).length,55);}
 } finally {

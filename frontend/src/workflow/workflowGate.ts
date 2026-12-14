@@ -63,6 +63,7 @@ export function evaluateStageGate(
   state: OperationalWorkflowState,
   stage: WorkflowStage,
   role: WorkflowRole = state.role,
+  periodScope?: number,
 ): StageGateResult {
   const blockers: string[] = [];
 
@@ -92,10 +93,11 @@ export function evaluateStageGate(
     correction =>
       (correction.blockedStage === 'Verval 14 hari' ||
        correction.source === 'Konsistensi gagal' ||
-       correction.source === 'Temuan proses verval'),
+       correction.source === 'Temuan proses verval') &&
+      (periodScope === undefined || correction.cyclePeriod === undefined || correction.cyclePeriod === periodScope),
   );
 
-  const unfinishedPeriods = unfinishedScheduledPeriods(state);
+  const unfinishedPeriods = unfinishedScheduledPeriods(state).filter(period => periodScope === undefined || period === periodScope);
   const periodicReviewed =
     unfinishedPeriods.length === 0 &&
     !state.cycle.requiresReview &&

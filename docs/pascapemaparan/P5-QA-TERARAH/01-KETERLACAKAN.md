@@ -1,0 +1,20 @@
+# Keterlacakan sumber dan keputusan P5
+
+Gunakan bersama register kandidat `docs/p5/01-MATRIKS-SUMBER-DAN-KEPATUHAN.md`, bukti ekstrak `docs/p5/04-BUKTI-EKSTRAK-SUMBER-ORISINAL.md`, inventaris dan matriks R01–R20 pada `docs/pascapemaparan`. Catatan konflik role dalam register kandidat didahului SQL pertama, lalu dikoreksi SQL R28 pukul 21.00. Kebijakan duplikasi dalam register lama digantikan oleh aturan di bawah.
+
+| Sumber dan locator | Ketentuan yang dipakai | Frontend | Kontrak dan bukti QA | Status |
+|---|---|---|---|---|
+| KAK 2026 Rev 7552 §11–12 dan Lampiran A–F; KAK 2025 Rev2, ketentuan objek, metode dan hasil survei | Ruas, objek, metode termasuk PCI Manual/AI, lokasi dan bukti asal memiliki makna berbeda menurut survei | `correctionCreation.ts`, `correctionRecordLink.ts`, `CorrectionCaseHeader.tsx` | GET koreksi R28, metadata paket dan rekaman; unit koreksi, permission dan domain | Keterlacakan frontend; ID butir permanen menunggu backend |
+| Flowchart QAQC halaman 14 diagram 04a; ERD asli halaman 10 diagram 06 | Usulan, evaluasi, pelaksanaan, pemeriksaan ulang, penutupan, dan riwayat terpisah | `checkpoint09Corrections.ts`, `CorrectionWorkspace.tsx`, `CorrectionExecutionForm.tsx`, `correctionRevisionHistory.ts` | Browser desktop/mobile proposal, retur Audit 3, berkas pelaksanaan, uji ulang Direktorat; domain lifecycle | Browser demo dan kontrak mock |
+| `revisi presentasi(1).txt` baris 63–87 dan 174–195; transkrip Whisper sekitar pembahasan penelusuran II | Lampiran dekat isian dan rujukan dapat ditelusuri dari temuan melalui objek serta paket | `BaDocumentEditor.tsx`, `DocumentRoleHome.tsx`, `correctionDuplicate.ts` | Lampiran R28 dan BA R28; browser pilihan kategori, reload, unduh byte asli, dan isolasi format | Browser demo lulus; autentikasi/Storage aktuil terbuka |
+| Draft PP QAQC dan checklist sumber; format BA V&V internal, konsistensi dan bersama | BA berkala menggunakan survei dan periode yang tercatat, dengan pemeriksaan/bukti tahap sumber | `ba/documentWorkflow.ts`, `ba/baRules.ts`, `workflowGate.ts` | Browser pengajuan, retur, revisi dan review dengan periode mendatang belum lengkap; gerbang tahap agregat tetap berlaku | Berjalan pada demo; tidak menerbitkan BA resmi |
+| Form V&V dan audit, tujuh DOCX di `public/ba-templates`; Master R11/R12 | Template, dokumen resmi, dan berkas pendukung tiap cakupan mempunyai fungsi terpisah | `ba/documentWorkflow.ts`, `ba/p5EditorPolicy.ts` | Tujuh preview browser; unduh sesuai kelengkapan; snapshot dan fingerprint | TTE/penerbitan resmi menunggu otoritas |
+| Master R01/R02/R04/R10; ERD diagram 06; SQL `20261205210000-koreksi-r28-pemeriksa-riwayat-applied.sql` baris 78–102 | PIC Balai memutus usulan. Aktor pemeriksa tingkat asal memeriksa ulang/menutup. Narasi dan rekaman bersama hanya indikasi kemiripan | `correctionDuplicate.ts` memberi peringatan, guard identitas dari tahap asal dan kalibrasi existing tetap aktif | PUT expected_version, baca riwayat; test Audit 1–3 dan fixture empat role | Deploy/RLS aktu­al perlu konfirmasi Anin |
+| `revisi presentasi(1).txt` baris 49–51, 142–158, 197–201; Whisper 28:27–29:38 dan 41:17–42:12 | Rekap per Balai, tren mutu, pemetaan master, akses Balai/Direktorat | Acuan P6, gunakan keputusan sumber, master paket dan akses server | Formula/bobot/peringkat dan data spasial otoritatif perlu konfirmasi | Jangan memasukkan fitur P6 ke commit P5 |
+
+## Konflik dan batas
+
+- KAK TA 2025/2026 mengatur kontrak tahun terkait. Flowchart dan ERD rancangan TA 2027 membantu penelusuran konsep dan kewenangan. Keduanya tidak menjadi bukti migrasi database aktif.
+- KAK menyebut SMD dan aplikasi inspeksi teknis menurut survei. Pemeriksaan di JALA MUTU dan status VALID dari sistem eksternal masing-masing perlu sumber otoritatif.
+- Koreksi terikat pada identitas asli yang tersedia. Kesamaan narasi, BA dan rekaman memunculkan peringatan. Urutan versi percobaan tetap terpisah dari identitas permanen temuan.
+- QA sebelumnya berhenti saat rangkaian luas berjalan. Status beberapa grup tetap terinterupsi. Uji Closure yang dicatat pengguna berasal dari Lendutan Tahap 3B.

@@ -108,7 +108,7 @@ export function documentActionErrors(state:OperationalWorkflowState,identity:BaI
   // A staged BA records an inspection outcome, including adverse findings. It is
   // not a stage-completion action, formal signature, or source-system validation.
   const staged=identity.kind==='bertahap';
-  const errors=staged||identity.kind==='penerimaan'&&identity.survey==='Survei Pendahuluan'?[]:baDecisionErrors(documentReviewContext(state,identity),identity.kind,identity.auditLevel as 1|2|3);
+  const errors=staged||identity.kind==='penerimaan'&&identity.survey==='Survei Pendahuluan'?[]:baDecisionErrors(documentReviewContext(state,identity),identity.kind,identity.auditLevel as 1|2|3,identity.period || undefined);
   if(staged){
    const narrative=latest.fields?.['word/document.xml:p356:m0'];
    if(!baValuePresent(narrative))errors.push('Kesimpulan status V&V pada BA wajib diisi.');
