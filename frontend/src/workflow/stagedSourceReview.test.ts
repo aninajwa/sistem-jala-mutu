@@ -74,7 +74,10 @@ test('form lengkap dan Sesuai: keputusan Balai diterima, VALID boleh dicatat Pen
   const after = decide(s, 'Jembatan', review('Sesuai'));
   assert.equal(workflowMutationError(s, after, B), undefined);
   assert.equal(stagedReviewReady(after, 'Jembatan'), true);
-  const provider = { ...after, role: P };
+  const unapproved = { ...after, role: P };
+  const published = (state: typeof unapproved) => ({...state,submission:{...state.submission,validationStatus:'VALID' as const,validationMessage:'SMD-1 2026-12-04'}});
+  assert.match(sourceResultError(unapproved,published(unapproved)) ?? '', /Audit Tingkat 1/);
+  const provider = {...unapproved,audits: unapproved.audits.map(item=>item.level===1?{...item,status:'Lulus' as const,requiresReview:false}:item) as typeof unapproved.audits};
   assert.equal(sourceResultError(provider, { ...provider, submission: { ...provider.submission, validationStatus: 'VALID', validationMessage: 'SMD-1 2026-12-04' } }), undefined);
 });
 

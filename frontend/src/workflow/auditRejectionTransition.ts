@@ -26,8 +26,15 @@ export function applyAuditRejection(state:OperationalWorkflowState,input:AuditRe
  for(let i=0;i<required.length;i++){
   const recordId=required[i],record=state.dailyRecords.find(r=>r.id===recordId&&r.surveyType===surveyType);
   if(recordId&&(!record||!state.project.routes.includes(record.road)))return {error:'Rekaman audit tidak berada dalam lingkup paket.'};
-  const sourceEvidence=(audit.sampleUnits??[]).filter(unit=>unit.sourceRecordId===recordId&&unit.reviewStatus==='Tidak Valid').map(unit=>unit.evidenceReference?.trim()).filter(Boolean).join(' · ');
-  cases.push({...defaultCase(state,caseIds[i]),source,blockedStage:stage,returnStage:stage,surveyType,road:record?.road??'',stationing:'',owner:'',dueDate:'',linkedRecordId:record?.id,originPciMethod:recordPciMethod(record),originalValue:record?.rawValue??'Belum ada nilai raw tertaut',rejectionReason:note,severity:level===3?'Kritis':'Mayor',originReference:sourceEvidence||input.baNumber?.trim()||audit.baNumber||undefined});
+  const units = (audit.sampleUnits ?? []).filter(unit=>unit.sourceRecordId===recordId&&unit.reviewStatus==='Tidak Valid');
+  const auditVersion = state.serverAudit?.versions[level];
+  const unitReferences = units.map(unit => [`Unit ${unit.unitKey} (${unit.id})`,unit.date,unit.evidenceReference?.trim(),unit.reviewNote?.trim()].filter(Boolean).join(' · '));
+  const sourceEvidence = [
+    ...(auditVersion === undefined ? [] : [`Audit tingkat ${level} · versi ${auditVersion}`]),
+    input.baNumber?.trim() || audit.baNumber,
+    ...unitReferences,
+  ].filter(Boolean).join(' | ');
+  cases.push({...defaultCase(state,caseIds[i]),source,blockedStage:stage,returnStage:stage,surveyType,road:record?.road??'',stationing:'',owner:'',dueDate:'',linkedRecordId:record?.id,originPciMethod:recordPciMethod(record),originalValue:record?.rawValue??'Belum ada nilai raw tertaut',rejectionReason:note,severity:level===3?'Kritis':'Mayor',originReference:sourceEvidence||undefined});
  }
  const invalidates=audit.status==='Lulus';
  const next:OperationalWorkflowState={...state,audits:state.audits.map(a=>a.level===level?{...a,status:'Ditolak' as const,decisionNote:note,baNumber:input.baNumber??a.baNumber}:invalidates&&a.level>level&&a.status!=='Belum Dimulai'?{...a,requiresReview:true,reviewReason:`Audit tingkat ${level} berubah; periksa kembali keterkaitan keputusan.`}:a) as OperationalWorkflowState['audits'],corrections:cases.length?[...cases,...state.corrections]:state.corrections,acceptance:{...state.acceptance,finalReport:false,finalAcceptance:false,terms:state.acceptance.terms.map(t=>['T3','T4'].includes(t.id)?{...t,complete:false}:t)}};

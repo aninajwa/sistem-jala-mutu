@@ -718,6 +718,107 @@ paths:
         '401': { description: Belum login }
         '403': { description: Bukan Admin aktif }
         '503': { description: Gate ADMIN_MASTER_READ_RPC belum aktif }
+  /admin/data-master/infrastructure:
+    get:
+      operationId: readP1InfrastructureCatalog
+      tags: [admin]
+      summary: Baca katalog infrastruktur tersimpan (Admin)
+      description: "Gate ADMIN_MASTER_READ_RPC. Tidak menyatakan sinkronisasi API resmi. Halaman maksimal 50 baris."
+      parameters:
+        - {name: kind, in: query, required: true, schema: {type: string, enum: [ruas, jembatan, lereng, titik]}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 100000, default: 1}}
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+      responses:
+        '200':
+          description: Katalog dan informasi halaman berikutnya
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [rows, has_more]
+                    properties:
+                      rows: {type: array, items: {type: object, required: [id, cells], properties: {id: {type: integer}, cells: {type: array, items: {}}}}}
+                      has_more: {type: boolean}
+        '400': {description: Filter tidak valid}
+        '401': {description: Belum login}
+        '403': {description: Bukan Admin aktif}
+        '503': {description: Gate belum aktif}
+  /admin/data-master/manual:
+    get:
+      operationId: readP1ManualMaster
+      tags: [admin]
+      summary: Baca referensi manual alat dan personel
+      description: Admin aktif; P1_MASTER_MANUAL_ENABLED dan ADMIN_MASTER_READ_RPC wajib aktif. Tidak memuat identitas pribadi sensitif.
+      responses:
+        '200':
+          description: Katalog organisasi, survei, alat dan personel manual dengan versi dan status keterkaitan.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [penyedia, survei, alat, personel]
+                    properties:
+                      penyedia: { type: array, items: { type: object } }
+                      survei: { type: array, items: { type: object } }
+                      alat: { type: array, items: { type: object } }
+                      personel: { type: array, items: { type: object } }
+        '401': { description: Belum login }
+        '403': { description: Bukan Admin aktif }
+        '503': { description: Fitur belum aktif }
+    post:
+      operationId: createP1ManualMaster
+      tags: [admin]
+      summary: Tambah referensi manual
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, data]
+              additionalProperties: false
+              properties:
+                kind: { type: string, enum: [alat, personel] }
+                data: { type: object, description: 'Schema berdasarkan kind; penyedia_id dan nama wajib, alat juga memerlukan jenis_survei_id, nomor_seri, kondisi dan kepemilikan.' }
+      responses:
+        '201': { description: Referensi dibuat; data berisi kind, id dan version. }
+        '400': { description: Isian tidak valid }
+        '401': { description: Belum login }
+        '403': { description: Bukan Admin aktif }
+        '409': { description: Konflik data }
+        '503': { description: Fitur belum aktif }
+    patch:
+      operationId: updateP1ManualMaster
+      tags: [admin]
+      summary: Ubah referensi manual yang belum digunakan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, id, expected_version, data]
+              additionalProperties: false
+              properties:
+                kind: { type: string, enum: [alat, personel] }
+                id: { type: integer, minimum: 1 }
+                expected_version: { type: integer, minimum: 1 }
+                data: { type: object, description: 'Schema sama dengan create; organisasi dan jenis survei tidak dapat diubah.' }
+      responses:
+        '200': { description: Referensi diperbarui; data berisi kind, id dan version. }
+        '400': { description: Isian tidak valid }
+        '401': { description: Belum login }
+        '403': { description: Bukan Admin aktif }
+        '404': { description: Referensi tidak ditemukan }
+        '409': { description: Konflik versi atau referensi telah digunakan }
+        '503': { description: Fitur belum aktif }
   /admin/keamanan-akun:
     get:
       operationId: readAdminAccountSecurity
@@ -1635,6 +1736,10 @@ paths:
                 type: object
                 properties:
                   data: {}
+                  capabilities:
+                    type: object
+                    properties:
+                      contract_details: { type: boolean }
         "400":
           $ref: '#/components/responses/BadRequest'
         "401":
@@ -1656,7 +1761,23 @@ paths:
           application/json:
             schema:
               type: object
-              description: Divalidasi skema Zod di route.
+              description: Divalidasi skema Zod di route. Durasi dan tanggal selesai memerlukan expected_contract dan feature flag P1_CONTRACT_DETAILS_ENABLED.
+              additionalProperties: false
+              properties:
+                nama_paket: { type: string, maxLength: 255 }
+                nomor_kontrak: { type: string, maxLength: 100 }
+                tahun_anggaran: { type: integer, minimum: 2000, maximum: 2100 }
+                nama_ppk: { type: string, nullable: true }
+                tgl_spmk: { type: string, format: date, nullable: true }
+                tgl_selesai: { type: string, format: date, nullable: true }
+                durasi_hari_kalender: { type: integer, minimum: 1, nullable: true }
+                expected_contract:
+                  type: object
+                  required: [tgl_spmk, tgl_selesai, durasi_hari_kalender]
+                  properties:
+                    tgl_spmk: { type: string, format: date, nullable: true }
+                    tgl_selesai: { type: string, format: date, nullable: true }
+                    durasi_hari_kalender: { type: integer, minimum: 1, nullable: true }
       responses:
         "200":
           description: Berhasil. `data` adalah JSON dari RPC.
@@ -2531,7 +2652,7 @@ paths:
       operationId: getPaketIdTahap3aR28
       tags: [survei]
       summary: "Baca survei harian Tahap 3A R28"
-      description: "Route `stage3a-r28.ts`. Gate `STAGE3A_R28_HARIAN_RPC`."
+      description: "Route `stage3a-r28.ts`. Gate `STAGE3A_R28_HARIAN_RPC`. P1_WORK_OBJECTS_ENABLED: data.locationId dan data.objectId (integer positif) wajib berpasangan; kegiatan baru wajib keduanya saat aktif. Riwayat lama tanpa ID tetap terbaca."
       parameters:
         - $ref: '#/components/parameters/PackageId'
       responses:
@@ -2554,7 +2675,7 @@ paths:
       operationId: postPaketIdTahap3aR28
       tags: [survei]
       summary: "Catat kegiatan survei harian R28 (Penyedia)"
-      description: "Route `stage3a-r28.ts`. Gate `STAGE3A_R28_HARIAN_RPC`."
+      description: "Route `stage3a-r28.ts`. Gate `STAGE3A_R28_HARIAN_RPC`. P1_WORK_OBJECTS_ENABLED: data.locationId dan data.objectId (integer positif) wajib berpasangan; kegiatan baru wajib keduanya saat aktif. Riwayat lama tanpa ID tetap terbaca."
       parameters:
         - $ref: '#/components/parameters/PackageId'
       requestBody:
@@ -2587,7 +2708,7 @@ paths:
       operationId: putPaketIdTahap3aR28SesiId
       tags: [survei]
       summary: "Ubah kegiatan survei harian R28 (Penyedia)"
-      description: "Route `stage3a-r28.ts`. Gate `STAGE3A_R28_HARIAN_RPC`."
+      description: "Route `stage3a-r28.ts`. Gate `STAGE3A_R28_HARIAN_RPC`. P1_WORK_OBJECTS_ENABLED: data.locationId dan data.objectId (integer positif) wajib berpasangan; kegiatan baru wajib keduanya saat aktif. Riwayat lama tanpa ID tetap terbaca."
       parameters:
         - $ref: '#/components/parameters/PackageId'
         - name: sesiId
@@ -3360,6 +3481,56 @@ paths:
         "403":
           $ref: '#/components/responses/Forbidden'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/kalibrasi-r28/opsi-master:
+    get:
+      operationId: getPaketIdKalibrasiR28OpsiMaster
+      tags: [kalibrasi]
+      summary: Referensi alat dan personel berdasarkan lingkup paket Penyedia
+      description: "Penyedia pemilik paket (bukan Admin). Tidak ada data pribadi selain nama. Gate STAGE1_R28_ASSIGNMENT_RPC; bila P1_ASSIGNMENT_MASTER_IDS_ENABLED false, enabled=false dan data=null. Jika enabled=true, RPC p1_assignment_options membatasi organisasi dan survei kontrak. Status aktif null berarti belum tercatat, bukan persetujuan mutu."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200":
+          description: Katalog penugasan atau status fitur nonaktif eksplisit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, data]
+                properties:
+                  enabled: { type: boolean }
+                  data:
+                    type: object
+                    nullable: true
+                    required: [paket_id, alat, personel]
+                    properties:
+                      paket_id: { type: integer, minimum: 1 }
+                      alat:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, kode_survei, nama, nomor_seri, tahun_perolehan, kondisi, aktif]
+                          properties:
+                            id: { type: integer, minimum: 1 }
+                            kode_survei: { type: string }
+                            nama: { type: string }
+                            nomor_seri: { type: string, nullable: true }
+                            tahun_perolehan: { type: integer, nullable: true }
+                            kondisi: { type: string, nullable: true }
+                            aktif: { type: boolean, nullable: true }
+                      personel:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, nama, aktif]
+                          properties:
+                            id: { type: integer, minimum: 1 }
+                            nama: { type: string }
+                            aktif: { type: boolean, nullable: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /paket/{id}/kalibrasi-r28:
     post:
       operationId: postPaketIdKalibrasiR28
@@ -3374,7 +3545,10 @@ paths:
           application/json:
             schema:
               type: object
-              description: Divalidasi skema Zod `r28AssignmentCreateSchema`.
+              description: "Divalidasi skema Zod r28AssignmentCreateSchema. Field lama dipertahankan. Jika P1_ASSIGNMENT_MASTER_IDS_ENABLED=true, alat_id dan personel_id wajib berpasangan; jika false tidak boleh dikirim. Update mempertahankan ID alat."
+              properties:
+                alat_id: { type: integer, minimum: 1, maximum: 2147483647 }
+                personel_id: { type: integer, minimum: 1, maximum: 2147483647 }
       responses:
         "201":
           description: Berhasil. `data` adalah JSON dari RPC.
@@ -3411,7 +3585,10 @@ paths:
           application/json:
             schema:
               type: object
-              description: Divalidasi skema Zod `r28AssignmentUpdateSchema`.
+              description: "Divalidasi skema Zod r28AssignmentUpdateSchema. Field lama dipertahankan. Jika P1_ASSIGNMENT_MASTER_IDS_ENABLED=true, alat_id dan personel_id wajib berpasangan; jika false tidak boleh dikirim. Update mempertahankan ID alat."
+              properties:
+                alat_id: { type: integer, minimum: 1, maximum: 2147483647 }
+                personel_id: { type: integer, minimum: 1, maximum: 2147483647 }
       responses:
         "200":
           description: Berhasil. `data` adalah JSON dari RPC.
@@ -4055,12 +4232,51 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
+  /paket/{id}/lokasi-pekerjaan:
+    get:
+      operationId: getPaketIdLokasiPekerjaanP1
+      tags: [paket]
+      summary: Daftar lokasi pekerjaan paket (P1)
+      description: "RPC baca_lokasi_paket_p1; mempertahankan ID lokasi, jenis survei dan semester. Akses mengikuti scope paket. Kandidat SQL belum dipasang."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        '200':
+          description: Lokasi pekerjaan, tidak digabung berdasarkan ruas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [lokasi_id, paket_id, ruas_id, jenis_survei_id, semester, jembatan_id, lereng_id, nomor_ruas, nama_ruas, kode_survei, nama_survei]
+                      properties:
+                        lokasi_id: { type: integer }
+                        paket_id: { type: integer }
+                        ruas_id: { type: integer, nullable: true }
+                        jenis_survei_id: { type: integer, nullable: true }
+                        semester: { type: integer, nullable: true }
+                        jembatan_id: { type: integer, nullable: true }
+                        lereng_id: { type: integer, nullable: true }
+                        nomor_ruas: { type: string, nullable: true }
+                        nama_ruas: { type: string, nullable: true }
+                        kode_survei: { type: string, nullable: true }
+                        nama_survei: { type: string, nullable: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Paket tidak ditemukan atau di luar scope }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /paket/{id}/ruas-jalan/assignment:
     get:
       operationId: getPaketIdRuasJalanAssignment
       tags: [paket]
       summary: "Daftar opsi ruas paket"
-      description: "Route `ruas-jalan.ts`. RPC: `daftar_opsi_ruas_paket`."
+      description: "Route `ruas-jalan.ts`. RPC: `daftar_opsi_ruas_paket`. Mengembalikan scope_version dan jenis survei aktif dalam kontrak; semua flag wajib aktif."
       parameters:
         - $ref: '#/components/parameters/PackageId'
       responses:
@@ -4078,11 +4294,13 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
+        "409": { $ref: '#/components/responses/Conflict' }
+        "503": { $ref: '#/components/responses/ServiceUnavailable' }
     post:
       operationId: postPaketIdRuasJalanAssignment
       tags: [paket]
       summary: "Tambah lokasi ruas paket"
-      description: "Route `ruas-jalan.ts`. RPC: `tambah_lokasi_ruas_paket`."
+      description: "Route `ruas-jalan.ts`. RPC: `tambah_lokasi_ruas_paket_berversi`. Memeriksa ulang keanggotaan jenis survei dalam transaksi. expected_scope_version opsional untuk klien lama."
       parameters:
         - $ref: '#/components/parameters/PackageId'
       requestBody:
@@ -4091,7 +4309,13 @@ paths:
           application/json:
             schema:
               type: object
-              description: Divalidasi skema Zod di route.
+              additionalProperties: false
+              required: [ruas_id, jenis_survei_id, semester]
+              properties:
+                ruas_id: { type: integer, minimum: 1, maximum: 2147483647 }
+                jenis_survei_id: { type: integer, minimum: 1, maximum: 2147483647 }
+                semester: { type: integer, nullable: true, minimum: -2147483648, maximum: 2147483647 }
+                expected_scope_version: { type: integer, minimum: 1, maximum: 2147483647 }
       responses:
         "201":
           description: Berhasil. `data` adalah JSON dari RPC.
@@ -4109,6 +4333,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         "409":
           $ref: '#/components/responses/Conflict'
+        "503": { $ref: '#/components/responses/ServiceUnavailable' }
   /paket/{id}/scope-amendment-capabilities:
     get:
       operationId: getPaketIdScopeAmendmentCapabilities
@@ -5026,6 +5251,366 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
+  /paket/{id}/objek-pekerjaan:
+    get:
+      operationId: getP1WorkObjects
+      tags:
+      - paket
+      summary: Baca objek pekerjaan
+      parameters:
+      - $ref: '#/components/parameters/PackageId'
+      responses:
+        '200':
+          description: Snapshot objek; data null jika fitur nonaktif
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - enabled
+                - data
+                properties:
+                  enabled:
+                    type: boolean
+                  data:
+                    type: object
+                    required:
+                    - paket_id
+                    - scope_version
+                    - locations
+                    - objects
+                    properties:
+                      paket_id:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+                      scope_version:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+                        nullable: true
+                      locations:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                          - lokasi_id
+                          - paket_id
+                          - ruas_id
+                          - jenis_survei_id
+                          - semester
+                          - jembatan_id
+                          - lereng_id
+                          - nomor_ruas
+                          - nama_ruas
+                          - kode_survei
+                          - nama_survei
+                          - selectable
+                          properties:
+                            lokasi_id:
+                              type: integer
+                            paket_id:
+                              type: integer
+                            ruas_id:
+                              type: integer
+                              nullable: true
+                            jenis_survei_id:
+                              type: integer
+                              nullable: true
+                            semester:
+                              type: integer
+                              nullable: true
+                            jembatan_id:
+                              type: integer
+                              nullable: true
+                            lereng_id:
+                              type: integer
+                              nullable: true
+                            nomor_ruas:
+                              type: string
+                              nullable: true
+                            nama_ruas:
+                              type: string
+                              nullable: true
+                            kode_survei:
+                              type: string
+                              nullable: true
+                            nama_survei:
+                              type: string
+                              nullable: true
+                            selectable:
+                              type: boolean
+                      objects:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required:
+                          - referensi_objek
+                          - referensi_sumber
+                          - varian
+                          - aktif
+                          - objek_id
+                          - lokasi_id
+                          - versi
+                          - linked
+                          properties:
+                            referensi_objek:
+                              type: string
+                              minLength: 1
+                              maxLength: 255
+                            referensi_sumber:
+                              type: string
+                              minLength: 1
+                              maxLength: 1000
+                            varian:
+                              type: string
+                              nullable: true
+                              maxLength: 100
+                            aktif:
+                              type: boolean
+                            objek_id:
+                              type: integer
+                              minimum: 1
+                              maximum: 2147483647
+                            lokasi_id:
+                              type: integer
+                              minimum: 1
+                              maximum: 2147483647
+                            versi:
+                              type: integer
+                              minimum: 1
+                              maximum: 2147483647
+                            linked:
+                              type: boolean
+                    nullable: true
+        '400':
+          description: Input tidak valid
+        '401':
+          description: Login diperlukan
+        '403':
+          description: Tidak berwenang
+        '404':
+          description: Tidak ditemukan
+        '409':
+          description: Konflik versi
+        '502':
+          description: Respons RPC tidak sesuai
+        '503':
+          description: Fitur belum tersedia
+    post:
+      operationId: postP1WorkObject
+      tags:
+      - paket
+      summary: Tambah objek pekerjaan
+      description: PIC Balai dalam scope paket; versi dan relasi diperiksa ulang pada
+        RPC. Referensi internal, bukan kode resmi.
+      parameters:
+      - $ref: '#/components/parameters/PackageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - lokasi_id
+              - expected_scope_version
+              - data
+              properties:
+                lokasi_id:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                expected_scope_version:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                data:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - referensi_objek
+                  - referensi_sumber
+                  - varian
+                  - aktif
+                  properties:
+                    referensi_objek:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                    referensi_sumber:
+                      type: string
+                      minLength: 1
+                      maxLength: 1000
+                    varian:
+                      type: string
+                      nullable: true
+                      maxLength: 100
+                    aktif:
+                      type: boolean
+      responses:
+        '201':
+          description: Objek tersimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                    - objek_id
+                    - lokasi_id
+                    - versi
+                    - scope_version
+                    properties:
+                      objek_id:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+                      lokasi_id:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+                      versi:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+                      scope_version:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+        '400':
+          description: Input tidak valid
+        '401':
+          description: Login diperlukan
+        '403':
+          description: Tidak berwenang
+        '404':
+          description: Tidak ditemukan
+        '409':
+          description: Konflik versi
+        '502':
+          description: Respons RPC tidak sesuai
+        '503':
+          description: Fitur belum tersedia
+  /paket/{id}/objek-pekerjaan/{objekId}:
+    patch:
+      operationId: patchP1WorkObject
+      tags:
+      - paket
+      summary: Ubah objek pekerjaan
+      description: PIC Balai dalam scope paket; versi dan relasi diperiksa ulang pada
+        RPC. Referensi internal, bukan kode resmi.
+      parameters:
+      - $ref: '#/components/parameters/PackageId'
+      - name: objekId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - lokasi_id
+              - expected_scope_version
+              - data
+              - expected_version
+              properties:
+                lokasi_id:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                expected_scope_version:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                data:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - referensi_objek
+                  - referensi_sumber
+                  - varian
+                  - aktif
+                  properties:
+                    referensi_objek:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                    referensi_sumber:
+                      type: string
+                      minLength: 1
+                      maxLength: 1000
+                    varian:
+                      type: string
+                      nullable: true
+                      maxLength: 100
+                    aktif:
+                      type: boolean
+                expected_version:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+      responses:
+        '200':
+          description: Objek tersimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                    - objek_id
+                    - lokasi_id
+                    - versi
+                    - scope_version
+                    properties:
+                      objek_id:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+                      lokasi_id:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+                      versi:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+                      scope_version:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+        '400':
+          description: Input tidak valid
+        '401':
+          description: Login diperlukan
+        '403':
+          description: Tidak berwenang
+        '404':
+          description: Tidak ditemukan
+        '409':
+          description: Konflik versi
+        '502':
+          description: Respons RPC tidak sesuai
+        '503':
+          description: Fitur belum tersedia
 components:
   securitySchemes:
     bearerAuth:

@@ -15,7 +15,7 @@ function TaskRow({ row, label, onOpen }: { row: Row; label: string; onOpen: () =
     <div className="dm-task-row" key={row.id}>
       <div className="dm-task-copy">
         <strong>{row.title}</strong>
-        <span>{row.packageName} · {row.stage.label} · {row.identity.survey}</span>
+        <span>{row.packageName} · {row.stage.label} · {row.identity.survey}{row.identity.period ? ` · Periode ${row.identity.period}` : ""}{row.identity.activityRef ? ` · Kegiatan ${row.identity.activityRef}` : ""}{row.identity.acceptanceScope ? ` · ${row.identity.acceptanceScope === "final" ? "Penerimaan akhir" : `Penerimaan ${row.identity.acceptanceScope}`}` : ""}</span>
         <small>{row.status}{row.missing ? ` · ${row.missing} isian perlu dilengkapi` : ""}</small>
       </div>
       <button type="button" className="dm-task-action" onClick={onOpen}>{label}</button>

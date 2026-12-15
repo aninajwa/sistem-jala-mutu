@@ -1,6 +1,7 @@
+import { auditsComplete } from './auditCompletion';
 import { finalAcceptanceBlockers } from './acceptanceReadiness';
 import { addDays, days, validDate } from './operationalCalendar';
-import { calibrationReady, effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
+import { calibrationReady, surveyCalibrationDone, effectiveProductionApproval, pendingQualityCases } from './productionReadiness';
 export { effectiveProductionApproval } from './productionReadiness';
 
 import type {
@@ -62,6 +63,7 @@ export function evaluateStageGate(
   state: OperationalWorkflowState,
   stage: WorkflowStage,
   role: WorkflowRole = state.role,
+  periodScope?: number,
 ): StageGateResult {
   const blockers: string[] = [];
 
@@ -71,7 +73,7 @@ export function evaluateStageGate(
   const preparationApproved =
     state.project.preparation.reportApproval === 'Disetujui' && !preparationFinding;
 
-  const calibrationApproved = calibrationReady(state) && !calibrationFinding;
+  const calibrationApproved = calibrationReady(state) && !calibrationFinding && (!state.serverStage1Review || state.project.surveyTypes.every(type=>surveyCalibrationDone(state,type)));
 
   const productionApproved = preparationApproved && calibrationApproved && effectiveProductionApproval(state);
 
@@ -91,10 +93,11 @@ export function evaluateStageGate(
     correction =>
       (correction.blockedStage === 'Verval 14 hari' ||
        correction.source === 'Konsistensi gagal' ||
-       correction.source === 'Temuan proses verval'),
+       correction.source === 'Temuan proses verval') &&
+      (periodScope === undefined || correction.cyclePeriod === undefined || correction.cyclePeriod === periodScope),
   );
 
-  const unfinishedPeriods = unfinishedScheduledPeriods(state);
+  const unfinishedPeriods = unfinishedScheduledPeriods(state).filter(period => periodScope === undefined || period === periodScope);
   const periodicReviewed =
     unfinishedPeriods.length === 0 &&
     !state.cycle.requiresReview &&
@@ -111,8 +114,7 @@ export function evaluateStageGate(
     state.submission.validationStatus === 'VALID';
 
   const auditsCompleted =
-    state.audits.length === 3 &&
-    state.audits.every(audit => audit.status === 'Lulus' && !audit.requiresReview);
+    auditsComplete(state.audits);
 
   let canWork = false;
   let waitingFor = 'Penyedia Jasa';
@@ -136,8 +138,8 @@ export function evaluateStageGate(
       break;
 
     case 'Tahap 1':
-      canWork = isProvider(role);
-      waitingFor = calibrationApproved ? '-' : PROVIDER;
+      canWork = isProvider(role) || isBalai(role);
+      waitingFor = calibrationApproved ? '-' : calibrationReady(state) ? BALAI : PROVIDER;
       readyToComplete = calibrationApproved;
 
       if (!calibrationApproved) {

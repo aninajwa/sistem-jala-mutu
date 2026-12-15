@@ -18,3 +18,9 @@ test('road location add rejects malformed, protected and out-of-range fields', (
     { ...base, semester: '2' },
   ]) assert.equal(packageRoadAssignmentSchema.safeParse(input).success, false);
 });
+
+test('optional expected scope version accepts only a positive integer', () => {
+ const base={ruas_id:13,jenis_survei_id:1,semester:null};
+ assert.equal(packageRoadAssignmentSchema.safeParse({...base,expected_scope_version:2}).success,true);
+ for(const version of [0,-1,1.5,'2',null,2147483648]) assert.equal(packageRoadAssignmentSchema.safeParse({...base,expected_scope_version:version}).success,false);
+});

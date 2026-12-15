@@ -205,10 +205,13 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
       window.dispatchEvent(new Event(SOURCE_FORM_CHANGED));
       return;
     }
-    if (saving.current) { queued.current.push(update); return; }
+    if (saving.current) {
+      if(actions.stage==="calibration"){setMutationError("Penugasan sebelumnya masih diproses. Periksa data server sebelum mengirim ulang.");return;}
+      queued.current.push(update); return;
+    }
     saving.current = true;
     // Show the change at once; the server read below replaces it (or restores the old state on failure).
-    setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
+    if(actions.stage!=="calibration")setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
     let saveError = "";
     runServerActions(id, actions)
       .catch(error => { saveError = "Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan."); setMutationError(saveError); })

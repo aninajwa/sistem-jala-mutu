@@ -1,0 +1,14 @@
+# P4 kumulatif — Pemisahan bukti keluaran dan catatan termin
+Baseline 03a0cea; melanjutkan Checklist Termin. Acuan langsung: tabel Tahapan/Persentase/Perkiraan Rentang Waktu/Output Pekerjaan pada Update_KAK_2026_Rev_7552.docx; revisi presentasi.txt bagian penerimaan/termin, Pak Hary menanyakan otomatisasi termin; Pak Ade menekankan laporan pendahuluan. Status bukti merupakan proyeksi, bukan keputusan pembayaran.
+
+## Perubahan
+- `termOutputChecklist.ts`: bukti kalibrasi/validasi Semester II IRI dan BA validasi diperiksa berdasarkan tanggal, referensi, inventaris, uji produksi, dan persetujuan metode existing, tanpa mensyaratkan upload atau sanggah selesai. Status upload tetap membutuhkan tanggal dan status VALID. Jumlah rekaman survei yang tercatat hanya informasi cakupan, tidak membuktikan pengumpulan selesai. T1 memakai persetujuan produksi efektif dan review kalibrasi setiap jenis, bukan gate termin gabungan.
+- `Stage6AcceptanceWorkspace.tsx`: catatan perkembangan dapat disimpan terpisah dari perubahan progres; perubahan catatan saja mempertahankan status finalAcceptance dan field keputusan lainnya. Tidak ada field payload baru. Checklist tetap baca-saja; label menegaskan status tercatat bukan persetujuan.
+- `flowRules.test.ts`: regresi kondisi BA Semester II tersedia sebelum upload/sanggah selesai; rekaman parsial bukan bukti keluaran lengkap; uji Semester I tidak dianggap Semester II.
+
+## Anin / integrasi
+R28 GET/PUT `/paket/:id/tahap6-r28` tidak berubah, expected_version tetap digunakan. Catatan Penyedia memakai `data.terms[].note` existing. Uji integrasi: perubahan note saja tidak memutasi complete, progress, finalAcceptance, acceptanceDecision, finalAcceptanceBa; role selain Penyedia tidak boleh mengubah catatan Penyedia; concurrency tetap PT409. SQL referensi 20261205160000 memiliki guard VALID/Audit3 terhadap snapshot penuh sehingga penyimpanan catatan dapat ditolak ketika keputusan lama masih ada tetapi gate kini tidak berlaku; jangan melewati guard frontend dengan data palsu. Perlu rekonsiliasi dan uji API aktual bersama Anin.
+Checklist pemeriksaan resmi Balai dan catatan per keluaran belum memiliki field persisten; tidak dibuat payload fiktif. Jadwal termin resmi, BA parsial persisten, cakupan RNI/LRS, sampling dan konflik KAK 2026 vs flowchart TA 2027 masih terbuka. Tidak mengubah gate penerimaan akhir/termin karena konflik sumber dan kontrak backend belum diselesaikan. Tidak ada perubahan backend atau commit/push.
+
+## QA
+`QA/unit-evidence.log`: 87/87 tes Node dengan transpile hook TS, terdiri atas flowRules, auditSampleIntegrity, auditItemReview, stage6Handover, termOutputChecklist. `QA/syntax-evidence.log`: sintaks 3 file. Typecheck/build dan browser/API/installer Windows belum terverifikasi. Tes UI penyimpanan catatan belum dijalankan.

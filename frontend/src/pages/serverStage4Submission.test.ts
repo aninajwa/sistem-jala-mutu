@@ -91,7 +91,37 @@ test('source-system result: Penyedia records it with evidence, VALID only after 
   const irDoc = sourceDocument('IRI', 'staged')!;
   writeLocal(sourceDocumentKey(before.project.id, irDoc.id), fillSourceForm(irDoc, before.project));
   const reviewed = set(before, { stagedReviews: { IRI: { decision: 'Sesuai', note: '', reviewedAt: '2026-12-05' } } });
-  assert.equal(sourceResultError(reviewed, set(reviewed, { validationStatus: 'VALID', validationMessage: 'SMD-123' })), undefined);
+  const approved = { ...reviewed, audits: reviewed.audits.map(audit=>audit.level===1?{...audit,status:'Lulus' as const,requiresReview:false}:audit) as typeof reviewed.audits };
+  assert.equal(sourceResultError(approved, set(approved, { validationStatus: 'VALID', validationMessage: 'SMD-123' })), undefined);
   const pic = { ...reviewed, role: 'PIC Balai / Pengguna Jasa' as const };
   assert.match(sourceResultError(pic, set(pic, { validationStatus: 'VALID', validationMessage: 'SMD-123' })) ?? '', /Penyedia/);
+});
+
+ test('newer staged version clears removed answers; equal version preserves draft', () => {
+  memory.clear(); applyServerSubmission(base(), server);
+  writeLocal(stagedKey, { q: 'draft' });
+  applyServerSubmission(base(), server);
+  assert.deepEqual(readLocal(stagedKey, {}), { q: 'draft' });
+  const next = applyServerSubmission(base('PIC Balai / Pengguna Jasa'), { ...server, versi: 4, jawaban: {} });
+  assert.deepEqual(readLocal(stagedKey, {}), {});
+  assert.equal(stagedFormActions(next), null);
+ });
+
+test('missing measurements stay absent; explicit zero survives save and reload', async () => {
+  const { evaluateLrsGate } = await import('../workflow/model');
+  const prev = applyServerSubmission(base(), { data: {}, jawaban: {}, versi: 0 });
+  assert.equal(prev.submission.routeLengthDeviation, undefined);
+  assert.equal(prev.submission.topologyErrors, undefined);
+  for (const index of [2,4]) {
+    assert.equal(evaluateLrsGate(prev.submission, prev.simulationDate).checks[index].pass, false);
+    assert.equal(evaluateLrsGate(prev.submission, prev.simulationDate).checks[index].actual, 'Belum diperiksa');
+  }
+  const next = applySubmissionEdit(prev, { routeLengthDeviation: 0, topologyErrors: 0 });
+  const [action] = submissionActions(prev, next)!;
+  assert.equal(action.data.routeLengthDeviation, 0);
+  assert.equal(action.data.topologyErrors, 0);
+  const saved = applyServerSubmission(base(), { data: action.data, jawaban: {}, versi: 1 });
+  for (const index of [2,4]) assert.equal(evaluateLrsGate(saved.submission, saved.simulationDate).checks[index].pass, true);
+  const cleared = applySubmissionEdit(saved, { topologyErrors: undefined });
+  assert.equal('topologyErrors' in submissionActions(saved, cleared)![0].data, false);
 });

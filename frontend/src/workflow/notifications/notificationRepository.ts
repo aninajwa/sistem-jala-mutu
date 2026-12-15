@@ -7,15 +7,15 @@ import {sourceObligations,validDate,targetAvailable} from './notificationSchedul
 import {canAccessNotification} from './notificationRules';
 import {validEscalationOffset} from './reminderPolicy';
 import {escalationKey,escalationMember} from './escalationPolicy';
-import {markServerRead,saveServerConfig,serverConfig,serverNotificationsOn,serverReadAt} from './serverNotifications';
+import {saveServerConfig,serverConfig,serverNotificationsOn} from './serverNotifications';
 export const NOTIFICATION_CHANGED='jala-notification-changed';
 export const STORE_KEY='jala-notifications-v1',CONFIG_KEY='jala-notification-config-v1';
 function strictRead<T>(key:string,fallback:T):T{const raw=localPersistence.getItem(key);if(raw===null)return fallback;try{return JSON.parse(raw) as T;}catch{throw new Error(`Data ${key} tidak dapat dibaca. Data tidak dihapus; pulihkan dari cadangan yang sah.`);}}
 function signal(){if(typeof window!=='undefined')window.dispatchEvent(new Event(NOTIFICATION_CHANGED));}
 /** Logged in: settings and read status come from the server (serverNotifications); demo mode: this browser. */
 export function readConfig(){if(serverNotificationsOn())return serverConfig();const v=strictRead<{revision:number;config:NotificationConfig}>(CONFIG_KEY,{revision:0,config:emptyConfig()});if(!v||!Number.isSafeInteger(v.revision)||v.revision<0||!v.config||v.config.version!==1||!Array.isArray(v.config.members)||!v.config.bindings||!v.config.confirmedDates||!Array.isArray(v.config.escalations))throw new Error('Konfigurasi tidak sesuai kontrak; data tidak dihapus.');return v;}
-export function readNotificationStore(){const s=strictRead<NotificationStore>(STORE_KEY,emptyStore());if(s.version!==1||!Array.isArray(s.records)||!s.workflows||!s.documents)throw new Error('Penyimpanan notifikasi tidak sesuai kontrak. Data lama tidak dihapus; periksa konfigurasi.');if(serverNotificationsOn()){const read=serverReadAt();s.records=s.records.map(n=>({...n,readAt:read[n.id]}));}return s;}
-export function saveNotificationStore(s:NotificationStore){writeLocal(STORE_KEY,s);signal();}
+export function readNotificationStore(){if(serverNotificationsOn())return emptyStore();const s=strictRead<NotificationStore>(STORE_KEY,emptyStore());if(s.version!==1||!Array.isArray(s.records)||!s.workflows||!s.documents)throw new Error('Penyimpanan notifikasi tidak sesuai kontrak. Data lama tidak dihapus; periksa konfigurasi.');return s;}
+export function saveNotificationStore(s:NotificationStore){if(serverNotificationsOn())return;writeLocal(STORE_KEY,s);signal();}
 const roles=['Penyedia Jasa / Ketua Tim','PIC Balai / Pengguna Jasa','Direktorat / Pusat','Admin'],duties=['lead','review','audit','supervise','administration'];
 export function validateConfig(value:unknown,packages:Record<string,OperationalWorkflowState>):asserts value is NotificationConfig{
  const c=value as NotificationConfig;if(!c||c.version!==1||!Array.isArray(c.members)||!c.bindings||!c.confirmedDates||!Array.isArray(c.escalations)||c.appointments&&!Array.isArray(c.appointments))throw new Error('Konfigurasi wajib mengikuti schema version1.');
@@ -37,7 +37,7 @@ function validTarget(t:Parameters<typeof targetAvailable>[0],packages:Record<str
 export function saveConfig(value:unknown,principal:Principal,packages:Record<string,OperationalWorkflowState>,expectedRevision:number){if(principal.role!=='Admin')throw new Error('Hanya Admin dapat memetakan konfigurasi lokal; bukan persetujuan QA/QC.');validateConfig(value,packages);const current=readConfig();if(current.revision!==expectedRevision)throw new Error('Konfigurasi berubah di tab lain. Muat ulang sebelum menyimpan.');for(const a of current.config.appointments??[]){if(a.recipientId===undefined)continue;const next=(value as NotificationConfig).appointments?.find(x=>x.id===a.id&&x.packageId===a.packageId);if(!next||appointmentTargetKey(next.target)!==appointmentTargetKey(a.target))throw new Error('Tujuan agenda tersimpan tidak boleh dihapus atau diganti. Batalkan agenda dan buat jadwal baru.');}if(serverNotificationsOn()){saveServerConfig(value as NotificationConfig,expectedRevision);return;}writeLocal(CONFIG_KEY,{revision:current.revision+1,config:value});signal();}
 export function markRead(ids:string[],principal:Principal,packages:Record<string,OperationalWorkflowState>,now=new Date().toISOString()){
  const s=readNotificationStore(),cfg=readConfig().config;
- if(serverNotificationsOn()){markServerRead(s.records.filter(n=>ids.includes(n.id)&&canAccessNotification(n,packages[n.packageId],cfg,principal)).map(n=>n.id),now);return;}
+ if(serverNotificationsOn())return;
  s.records=s.records.map(n=>ids.includes(n.id)&&canAccessNotification(n,packages[n.packageId],cfg,principal)?{...n,readAt:n.readAt??now}:n);saveNotificationStore(s);
 }
 export const localNotificationRepository={mode:'local' as const,read:readNotificationStore,write:saveNotificationStore,readConfig,saveConfig,markRead};

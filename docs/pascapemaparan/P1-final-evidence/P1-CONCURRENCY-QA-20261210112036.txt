@@ -1,0 +1,3 @@
+﻿PASS: Publishable key dan koneksi HTTPS
+PASS: Login dan identitas admin
+PASS: Concurrent same-version updates: one success, one HTTP 409, version increments once

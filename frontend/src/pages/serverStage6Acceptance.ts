@@ -34,9 +34,14 @@ export const blankAcceptance = (): Acceptance => ({
 });
 
 function termDefinitions(termin: ServerTermin[]): AcceptanceTerm[] {
-  const rows = termin.filter(row => [1, 2, 3, 4].includes(Number(row.nomor)));
+  // The existing R28 contract supports T1–T4. Never silently discard an unsupported official row.
+  const rows = termin;
   if (!rows.length) return plain(KAK_TERMS);
-  return rows.map(row => ({
+  const numbers = rows.map(row => Number(row.nomor));
+  if (numbers.some(n => ![1, 2, 3, 4].includes(n)) || new Set(numbers).size !== numbers.length) {
+    throw new Error('Nomor termin pada kontrak tidak valid atau duplikat. Jadwal perlu diperiksa sebelum penerimaan dapat dibuka.');
+  }
+  return [...rows].sort((a, b) => Number(a.nomor) - Number(b.nomor)).map(row => ({
     id: `T${Number(row.nomor)}` as AcceptanceTerm['id'], percentage: Number(row.persen_bobot ?? 0),
     milestone: row.output_wajib ?? '', dueDate: row.batas_waktu ?? '', complete: false, note: '',
   }));
@@ -44,7 +49,12 @@ function termDefinitions(termin: ServerTermin[]): AcceptanceTerm[] {
 
 export function applyServerAcceptance(state: OperationalWorkflowState, server: ServerAcceptance): OperationalWorkflowState {
   const { terms: stored = [], ...fields } = server.data;
-  const terms = termDefinitions(server.termin).map(term => {
+  const definitions = termDefinitions(server.termin);
+  const storedIds = stored.map(term => term.id);
+  if (new Set(storedIds).size !== storedIds.length || storedIds.some(id => !definitions.some(term => term.id === id))) {
+    throw new Error('Riwayat termin tidak sesuai jadwal kontrak. Data perlu direkonsiliasi agar catatan dan keputusan tidak hilang.');
+  }
+  const terms = definitions.map(term => {
     const saved = stored.find(s => s.id === term.id);
     return saved ? { ...term, complete: saved.complete, note: saved.note, ...(saved.progress === undefined ? {} : { progress: saved.progress }) } : term;
   });
@@ -60,6 +70,8 @@ export function acceptanceActions(prev: OperationalWorkflowState, next: Operatio
   const meta = prev.serverAcceptance;
   if (!meta || same(prev.acceptance, next.acceptance)) return null;
   const a = next.acceptance;
+  const definitions = (terms: AcceptanceTerm[]) => terms.map(({ id, percentage, milestone, dueDate }) => ({ id, percentage, milestone, dueDate }));
+  if (!same(definitions(prev.acceptance.terms), definitions(a.terms))) throw new Error("Jadwal dan bobot termin mengikuti kontrak resmi; perubahan tidak dapat disimpan melalui penerimaan.");
   const data: AcceptanceAction['data'] = {
     partialReceipts: [...a.partialReceipts],
     terms: a.terms.map(({ id, complete, note, progress }) => ({ id, complete, note, ...(progress === undefined ? {} : { progress }) })),

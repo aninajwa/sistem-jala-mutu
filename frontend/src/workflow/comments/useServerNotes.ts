@@ -26,18 +26,26 @@ export function useServerNotes(packageId: string, enabled: boolean) {
 
 /** Logged-in users: the notes addressed to them across their packages, for the R28 Notifikasi page. */
 export function useMyNotes(enabled: boolean, refreshKey = "") {
-  const [notes, setNotes] = useState<NoteNotification[]>([]);
+  const [snapshot, setSnapshot] = useState<{ key: string; notes: NoteNotification[] }>({ key: "", notes: [] });
   const [error, setError] = useState("");
-  const reload = useCallback(async () => {
-    try { setNotes(await loadMyNotes()); setError(""); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Catatan gagal dimuat."); }
-  }, []);
   useEffect(() => {
     if (!enabled) return;
+    let live = true;
+    let generation = 0;
+    const reload = async () => {
+      const request = ++generation;
+      try {
+        const notes = await loadMyNotes();
+        if (live && request === generation) { setSnapshot({key: refreshKey, notes}); setError(""); }
+      } catch (cause) {
+        if (live && request === generation) setError(cause instanceof Error ? cause.message : "Catatan gagal dimuat.");
+      }
+    };
     void reload();
     window.addEventListener(NOTES_CHANGED, reload);
-    return () => window.removeEventListener(NOTES_CHANGED, reload);
-  }, [enabled, reload, refreshKey]);
+    return () => { live = false; window.removeEventListener(NOTES_CHANGED, reload); };
+  }, [enabled, refreshKey]);
+  const notes = enabled && snapshot.key === refreshKey ? snapshot.notes : [];
   /** Same per-person read status as the note buttons in the stages. */
   const markRead = useCallback(async (items: NoteNotification[]) => {
     try {

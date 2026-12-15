@@ -43,7 +43,7 @@ export function groupRows(
     const key =
       field === "packageName"
         ? `${r.packageName} · ${r.packageId}`
-        : r[field] || "Belum tersedia";
+        : String(r[field] ?? "") || "Belum tersedia";
     groups.set(key, (groups.get(key) || 0) + 1);
   }
   return [...groups]
@@ -84,7 +84,7 @@ export function splitRows(
 }
 export function dashboardModel(
   role: string,
-  source: Record<Exclude<ReportKind, "stages">, ReportRow[]>,
+  source: Record<Extract<ReportKind, "activities" | "reviews" | "corrections">, ReportRow[]>,
   packages: ReportSnapshot["packages"],
   filter: ReportFilter,
 ) {

@@ -1,0 +1,9 @@
+# Handover ChatGPT lanjutan
+
+> **Pembaruan:** [Addendum Ultra](ADDENDUM-ULTRA.md) menjadi titik awal pekerjaan berikutnya. PPT R19–R20 belum pernah dibuat dan tidak perlu diminta lagi.
+
+JALA MUTU adalah aplikasi QA/QC survei jalan, jembatan, lereng, drainase dan lalu lintas. Rekonstruksi source dari ZIP kumulatif sesuai manifest. Terapkan perubahan di atas P6 dari branch `frontend`. Baca `MASTER-HANDOVER-JALA-MUTU-P0-P7-ANIN-CLAUDE.md` untuk roadmap, alur fase, API/RPC, peran dan langkah teknis integrasi. Gunakan matriks P7 dan dokumen per fase yang sudah ada sebagai indeks, khususnya locator asli, pemetaan per butir, KAK 2025/2026, Draft PP, Flowchart 2027, ERD dan transkrip sebelum/pasca pemaparan. Periksa sumber terbaru sebelum memutuskan aturan konflik.
+
+Perubahan P7 tidak memindahkan workflow teknis ke Admin dan tidak mengesahkan hasil impor. Pertahankan data privat di server, versioning transaksi dan larangan menyentuh backend/migration/DB tanpa persetujuan. QA utama: typecheck, build, suite domain/server/permissions/guard/documents, Chromium P6 dan CSV P7. Paket QA mencatat perintah dan batas. `test:all` tidak diperlukan untuk mengulang hasil historis tanpa analisis. Defisit bukti pada Windows P7, server terautentikasi, RLS dan Storage perlu ditutup bersama akun/lingkungan sandbox yang sah. Lihat panduan BA32 untuk audit baca-saja dan jangan merancang migrasi pengganti dari dugaan.
+
+Demonstrasi: buka Ringkasan Paket berpenugasan sebagai Penyedia/PIC, perluas Lokasi Pekerjaan, periksa CSV berisi dua ruas/survei, unduh masalah dan tunjukkan hilangnya riwayat setelah refresh. Bedakan data berizin dari fixture. Perlihatkan dashboard P6, Dokumen Mutu dan Tindakan Perbaikan dengan label status yang sudah ada. Nyatakan bahwa formula ranking, peta eksternal resmi, impor persisten dan penerimaan versi resmi menunggu bukti/keputusan terkait.

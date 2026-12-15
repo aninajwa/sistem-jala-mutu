@@ -29,11 +29,18 @@ const ownLevel = (role: OperationalWorkflowState['role']): Level | null =>
   role === 'Penyedia Jasa / Ketua Tim' ? 1 : role === 'PIC Balai / Pengguna Jasa' ? 2 : role === 'Direktorat / Pusat' ? 3 : null;
 
 function formKey(state: OperationalWorkflowState, type: SurveyType, level: Level) {
-  const document = sourceDocument(type, 'audit', state.productionTests.PCI.pciManual !== false);
+  const document = sourceDocument(type, 'audit', state.productionTests.PCI.pciManual !== false, level);
   return document ? sourceDocumentKey(`${state.project.id}::audit-${level}`, document.id) : null;
 }
 
 export function applyServerAudit(state: OperationalWorkflowState, data: ServerAudit): OperationalWorkflowState {
+  const seen = new Set<number>();
+  for (const row of data.tingkat) {
+    if (![1, 2, 3].includes(row.tingkat) || seen.has(row.tingkat) || row.data.level !== row.tingkat) {
+      throw new Error('Identitas tingkat audit tidak sesuai; perlu rekonsiliasi.');
+    }
+    seen.add(row.tingkat);
+  }
   const audits = blankAudits();
   const versions: Record<number, number> = {}, answers: Record<number, Answers> = {};
   let changedForms = false;
@@ -41,11 +48,12 @@ export function applyServerAudit(state: OperationalWorkflowState, data: ServerAu
     audits[row.tingkat - 1] = { ...blankLevel(row.tingkat), ...row.data, level: row.tingkat };
     versions[row.tingkat] = row.versi;
     answers[row.tingkat] = row.jawaban;
-    for (const [entry, values] of Object.entries(row.jawaban)) {
-      const key = formKey(state, entry.split(':')[0] as SurveyType, row.tingkat);
+    for (const type of state.project.surveyTypes) {
+      const values = row.jawaban[`${type}:audit`] ?? {};
+      const key = formKey(state, type, row.tingkat);
       if (!key) continue;
       const marker = `${key}:server-versi`;
-      if (readLocal<number>(marker, 0) >= row.versi) continue; // keep this browser's newer draft
+      if (readLocal<number>(marker, -1) >= row.versi) continue; // keep this browser's newer draft
       writeLocal(key, values);
       writeLocal(marker, row.versi);
       changedForms = true;

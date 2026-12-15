@@ -84,7 +84,7 @@ try {
   // 2. Balai returns with a reason, preserving original event.
   await switchRole('PIC Balai / Pengguna Jasa');
   const balai = page.locator('.stage6-handover');
-  await balai.getByText('Alasan jika dikembalikan').locator('textarea').fill('Referensi verval perlu dilengkapi');
+  await balai.getByText('Catatan pemeriksaan (wajib jika dikembalikan)').locator('textarea').fill('Referensi verval perlu dilengkapi');
   await balai.getByRole('button', { name: 'Kembalikan' }).click();
   assert.equal((await readHandover()).status, 'Perlu Perbaikan');
   assert.equal((await readHandover()).events.length, 2);

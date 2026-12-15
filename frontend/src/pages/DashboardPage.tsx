@@ -3,6 +3,7 @@ import { VolumeProgressPanel } from "./VolumeProgressPanel";
 import ProviderWorkHome from "./ProviderWorkHome";
 import { projectBI } from "./biProjection";
 import { FilterPanel } from "../design/b/FilterPanel";
+import { PortfolioSurveyMap } from "../design/b/geo/PortfolioSurveyMap";
 import { DirectorateMap } from "../design/b/geo/DirectorateMap";
 import {
   WorkspaceHeading,
@@ -37,6 +38,9 @@ import {
 import { BalaiOsmMap } from "../BalaiOsmMap";
 import { KPI, PageHeading, Section } from "../components/app/AppComponents";
 import type { PageProps } from "../types";
+import type { Principal } from "../workflow/repository/contracts";
+import type { Target } from "../workflow/notifications/notificationEvents";
+import { MonitoringP6a } from "./MonitoringP6a";
 import { ROLE_HOME_LABELS } from "../workflow/workflowConfig";
 import { aggregateDashboard } from "./dashboardMetrics";
 import { ReviewEvidenceLocalStatus } from "./ReviewEvidenceLocalStatus";
@@ -754,7 +758,7 @@ function AttentionList({
   );
 }
 
-export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packageId: string, correctionId: string) => void }) {
+export default function DashboardPage(p: PageProps & { principal?: Principal; onOpenTask?: (target: Target) => void; onOpenCorrection?: (packageId: string, correctionId: string) => void }) {
   const role = p.workflow.role,
     provider = role === "Penyedia Jasa / Ketua Tim",
     balai = role === "PIC Balai / Pengguna Jasa",
@@ -933,6 +937,15 @@ export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packa
           </Link>
         }
       />
+      {p.principal && p.onOpenTask && !["Kepatuhan", "Perlu perhatian", "Tren"].includes(currentTab) && <MonitoringP6a key={p.principal.id + p.principal.role} packages={p.packages} principal={p.principal} onOpenTask={p.onOpenTask} openPackage={p.openPackage} openPackageBA={p.openPackageBA} openPackageReview={p.openPackageReview} />}
+      {balai && currentTab === "Semua" && (
+        <WorkPanel title="Peta pengawasan Balai" className="bi-full-panel">
+          {p.principal?.source === "server"
+            ? <PortfolioSurveyMap principal={p.principal} packages={p.packages} selected="Semua Balai" onSelect={() => undefined} openPackage={p.openPackage} />
+            : <DirectorateMap balais={allMetrics.byBalai} adapter={p.biGeography} selected={region}
+            onSelect={value => { setRegion(value); setPackageId("Semua paket"); }} />}
+        </WorkPanel>
+      )}
       {!admin && (
         <div className="bi-filter-toolbar">
           <div className="b-filter-strip" aria-label="Filter ringkasan QA/QC">
@@ -1371,7 +1384,10 @@ export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packa
               title="Peta pengawasan lintas Balai"
               kicker="PETA DASAR INDONESIA · CAKUPAN PAKET"
             >
-              <DirectorateMap
+              {p.principal?.source === "server"
+                ? <PortfolioSurveyMap principal={p.principal} packages={p.packages} selected={region}
+                    onSelect={value => { setRegion(value); setPackageId("Semua paket"); }} openPackage={p.openPackage} />
+                : <DirectorateMap
                 balais={allMetrics.byBalai}
                 adapter={p.biGeography}
                 statusByBalai={Object.fromEntries(allMetrics.byBalai.map(b=>[b.name,{active:projectBI(p.packages).cases.filter(c=>c.status!=="Ditutup"&&p.packages[c.packageId]?.project.balai===b.name).length,passed:Object.values(p.packages).filter(s=>s.project.balai===b.name&&s.audits.some(a=>a.level===3&&a.status==="Lulus"&&!a.requiresReview)).length,packages:b.packages}]))}
@@ -1380,7 +1396,7 @@ export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packa
                   setRegion(value);
                   setPackageId("Semua paket");
                 }}
-              />
+              />}
               <div className="bi-region-status" aria-label="Status QA/QC per Balai">
                 {metrics.byBalai.map(b=>{const scoped=entries.filter(s=>s.project.balai===b.name);const findings=currentCases.filter(c=>c.status!=="Ditutup"&&packages[c.packageId]?.project.balai===b.name).length;const passed=scoped.filter(s=>s.audits.some(a=>a.level===3&&a.status==="Lulus"&&!a.requiresReview)).length;return <button type="button" key={b.name} aria-pressed={region===b.name} onClick={()=>{setRegion(region===b.name?"Semua Balai":b.name);setPackageId("Semua paket");}}><strong>{b.name}</strong><span>{b.packages} paket · {findings} kasus aktif · {passed} audit 3 lulus</span></button>})}
               </div>
@@ -1458,7 +1474,9 @@ export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packa
       )}
 
       {!admin && (currentTab === "Semua" || (provider && currentTab === "Kepatuhan")) && <VolumeProgressPanel rows={p.biVolumes ?? []} packages={Object.fromEntries(entries.map(s=>[s.project.id,s.project.packageName]))} survey={survey} onOpen={p.openPackage}/> }
-      {currentTab === "Semua" && <div className="b-grid bi-visuals">
+      {currentTab === "Semua" && <details className="p6-dashboard-charts" open={!p.principal}>
+        <summary>Grafik ringkasan</summary>
+        <div className="b-grid bi-visuals">
         {admin ? <>
           <WorkPanel title="Distribusi paket menurut Balai"><Columns rows={metrics.byBalai.map(x=>({name:x.name,value:x.packages}))} unit="paket" detail={name=>packageDetail(s=>s.project.balai===name)}/></WorkPanel>
           <WorkPanel title="Usulan penugasan per organisasi"><Bars rows={Array.from(new Set(drafts.map(d=>d.organization))).map(name=>({name,value:drafts.filter(d=>d.organization===name).reduce((n,d)=>n+d.assignments.length,0)}))} unit="penugasan"/></WorkPanel>
@@ -1477,7 +1495,7 @@ export default function DashboardPage(p: PageProps & { onOpenCorrection?: (packa
           <WorkPanel title="Komposisi tindak lanjut"><Donut open={currentCases.filter(c=>c.status!=="Ditutup").length} closed={currentCases.filter(c=>c.status==="Ditutup").length} detail={status=>caseDetail(c=>status==="Ditutup"?c.status==="Ditutup":c.status!=="Ditutup")}/></WorkPanel>
           <WorkPanel title="Hasil pemeriksaan lintas Balai">{decisionPanel(decisionMatrix(true),r=>packages[r.packageId]?.project.balai||"Belum ditentukan")}</WorkPanel><WorkPanel title="Keputusan terkini menurut bulan">{decisionPanel(decisionMonths,r=>r.reviewedAt.slice(0,7))}</WorkPanel><WorkPanel title="Riwayat keputusan paket">{historyPanel}</WorkPanel><WorkPanel title="Keputusan pemeriksaan per jenis survei" className="bi-full-panel"><SurveyInspectionPanel surveyTypes={types} records={biSurveyRows.map(x=>({name:x.name,records:x.value}))} role={role} surveyFilter={survey} reviews={metrics.surveyReviews} onOpenReview={p.openPackageReview} allowedPackageIds={new Set(Object.keys(packages))}/></WorkPanel>
         </>}
-      </div>}
+      </div></details>}
       {provider && currentTab === "Semua" && <ProviderWorkHome {...p} packages={packages} embedded onOpenCorrection={p.onOpenCorrection ?? ((id) => p.openPackage(id))} />}
     </div>
   );

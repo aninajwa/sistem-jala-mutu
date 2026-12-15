@@ -10,8 +10,8 @@ import {
 } from '../pages/serverPreparation';
 
 /** Server-mode twin of DocumentAttachments for Tahap 0: same look, files go to /paket/:id/dokumen. */
-export function ServerStage0Documents({state, categories, editable, title = 'Dokumen & Lampiran'}: {
-  state: OperationalWorkflowState; categories: string[]; editable: boolean; title?: string;
+export function ServerStage0Documents({state, categories, editable, title = 'Dokumen & Lampiran', inline = false}: {
+  state: OperationalWorkflowState; categories: string[]; editable: boolean; title?: string; inline?: boolean;
 }) {
   const packageId = state.project.id;
   const [category, setCategory] = useState(categories[0]);
@@ -36,7 +36,7 @@ export function ServerStage0Documents({state, categories, editable, title = 'Dok
     setBusy(true); setNotice('');
     try {
       await uploadPreparationDocument(state, category, files[0]);
-      setNotice('Berkas terunggah ke server dan ditautkan ke checklist.');
+      setNotice('Bukti terunggah dan checklist diperbarui.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Unggahan gagal.');
     } finally {
@@ -58,15 +58,15 @@ export function ServerStage0Documents({state, categories, editable, title = 'Dok
     }
   }
 
-  const shown = documents.filter(doc => target && doc.jenis_dokumen?.kode === target.jenis);
-  return <section className="wf-panel documents-area">
-    <div className="wf-panel-head"><h3>{title}</h3><span>{documents.length} berkas</span></div>
-    <div className="wf-body">
+  const shown = documents.filter(doc => target && doc.jenis_dokumen?.kode === target.jenis && (!inline || linkedIds.has(doc.dokumen_id)));
+  return <section className={inline ? "stage0-inline-document" : "wf-panel documents-area"}>
+    {!inline && <div className="wf-panel-head"><h3>{title}</h3><span>{documents.length} berkas</span></div>}
+    <div className={inline ? "" : "wf-body"}>
       <div className="document-upload-flow">
-        <label className="document-category-label">Jenis dokumen<select value={category} onChange={event => setCategory(event.target.value)}>{categories.map(item => <option key={item}>{item}</option>)}</select></label>
+        {!inline && <label className="document-category-label">Jenis dokumen<select value={category} onChange={event => setCategory(event.target.value)}>{categories.map(item => <option key={item}>{item}</option>)}</select></label>}
         {editable && target && <div className="document-upload-actions"><FileUploadButton disabled={busy} label="Pilih dan unggah PDF" inputLabel={`Unggah ${category}`} onFiles={files => void upload(files)}/></div>}
         {!target && <p className="wf-note">Jenis ini belum didukung server. Saat ini server menerima Laporan Pendahuluan dan Program Mutu.</p>}
-        {editable && target && <p className="wf-note">PDF, maksimal 10 MB. Berkas disimpan di server dan ditautkan sebagai bukti checklist.</p>}
+        {editable && target && !inline && <p className="wf-note">PDF, maksimal 10 MB. Berkas disimpan di server dan ditautkan sebagai bukti checklist.</p>}
       </div>
       {target && shown.length === 0 && <p className="wf-note">Belum ada dokumen untuk kategori ini.</p>}
       {shown.map(doc => {

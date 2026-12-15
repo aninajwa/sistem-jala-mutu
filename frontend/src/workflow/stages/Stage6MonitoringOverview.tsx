@@ -1,3 +1,5 @@
+import { validAuditLevels } from '../auditCompletion';
+import { pendingQualityCases } from '../productionReadiness';
 import { useEffect, useState } from 'react';
 import type { OperationalWorkflowState } from '../model';
 import { BalaiDecisionHistory } from '../BalaiDecisionHistory';
@@ -10,8 +12,9 @@ export function Stage6MonitoringOverview({state,onNavigate,principalId}:{state:O
   const [activeTab,setActiveTab]=useState<Stage6MonitorTab>('overview');
   useEffect(()=>setActiveTab('overview'),[state.role,state.project.id]);
   const {acceptance,project}=state;
-  const openCorrections=state.corrections.filter(c=>c.status!=='Ditutup');
-  const validAudits=state.audits.filter(a=>a.status==='Lulus'&&!a.requiresReview).length;
+  const openCorrections=pendingQualityCases(state);
+  const validAudits=validAuditLevels(state.audits).length;
+  const audit3=state.audits.find(a=>a.level===3);
   const termsComplete=acceptance.terms.filter(t=>t.complete).length;
   const fact=(title:string,value:string|number)=><div className="stage6-metric" key={title}><span>{title}</span><strong>{value}</strong></div>;
   const nav=(text:string,route:string)=><button className="wf-button" type="button" onClick={()=>onNavigate(route)}>{text}</button>;
@@ -24,7 +27,7 @@ export function Stage6MonitoringOverview({state,onNavigate,principalId}:{state:O
     {activeTab==='overview' && <>
       <div className="stage6-metrics">
         {directorate?<>
-          {fact('Audit Tingkat 3',state.audits[2]?.requiresReview?'Perlu review ulang':state.audits[2]?.status||'Belum diperiksa')}
+          {fact('Audit Tingkat 3',audit3?.requiresReview?'Perlu review ulang':audit3?.status||'Belum diperiksa')}
           {fact('Audit lulus berlaku',`${validAudits}/3`)}
           {fact('Temuan terbuka',openCorrections.length)}
           {fact('Penerimaan Balai',acceptance.acceptanceDecision||'Belum diperiksa')}
@@ -38,7 +41,7 @@ export function Stage6MonitoringOverview({state,onNavigate,principalId}:{state:O
       {directorate?<div className="stage6-panel stage6-focus">
         <div className="stage6-section-heading"><h3>Perlu perhatian Direktorat</h3><span>{openCorrections.length} temuan aktif</span></div>
         <div className="stage6-task-list">
-          {state.audits[2]?.status!=='Lulus'||state.audits[2]?.requiresReview?<div><strong>Audit Tingkat 3 belum tuntas</strong><span>{state.audits[2]?.requiresReview?'Periksa perubahan data dan keputusan audit sebelumnya.':'Periksa kesiapan audit Direktorat.'}</span></div>:<div><strong>Audit Tingkat 3 berlaku</strong><span>Hasil dapat digunakan untuk meninjau kesiapan penerimaan.</span></div>}
+          {audit3?.status!=='Lulus'||audit3?.requiresReview?<div><strong>Audit Tingkat 3 belum tuntas</strong><span>{audit3?.requiresReview?'Periksa perubahan data dan keputusan audit sebelumnya.':'Periksa kesiapan audit Direktorat.'}</span></div>:<div><strong>Audit Tingkat 3 berlaku</strong><span>Hasil dapat digunakan untuk meninjau kesiapan penerimaan.</span></div>}
           {openCorrections.length>0?<div><strong>{openCorrections.length} temuan masih terbuka</strong><span>Tinjau tindak lanjut sebelum penerimaan diselesaikan.</span></div>:null}
           {acceptance.acceptanceDecision==='Ditolak'?<div><strong>Balai menolak penerimaan</strong><span>{acceptance.acceptanceRejectionReason||'Buka riwayat pemeriksaan Balai.'}</span></div>:null}
         </div>
@@ -51,8 +54,8 @@ export function Stage6MonitoringOverview({state,onNavigate,principalId}:{state:O
     {activeTab==='overview' && <Stage6HandoverStatus packageId={project.id}/> }
     {directorate && activeTab==='audit' && <div className="stage6-panel">
       <div className="stage6-section-heading"><h3>Hasil audit berjenjang</h3><span>Ringkasan hasil tercatat</span></div>
-      <div className="stage6-audit-list">{state.audits.map((audit,i)=><div key={i} className="stage6-audit-row">
-        <div><strong>Tingkat {i+1} · {['Penyedia','Balai','Direktorat'][i]}</strong><span>{audit.requiresReview?'Perlu pemeriksaan ulang':audit.status}</span></div>
+      <div className="stage6-audit-list">{state.audits.map((audit,i)=><div key={`${audit.level}:${i}`} className="stage6-audit-row">
+        <div><strong>Tingkat {audit.level} · {['Penyedia','Balai','Direktorat'][audit.level-1]}</strong><span>{audit.requiresReview?'Perlu pemeriksaan ulang':audit.status}</span></div>
         <span>{audit.sampleUnits?.length??audit.sampleIds.length} unit sampel</span>
       </div>)}</div>
       <div className="stage6-details-grid"><div><span>Jenis survei dalam paket</span><strong>{project.surveyTypes.join(', ')||'Belum ditentukan'}</strong></div><div><span>Status validasi sistem sumber (paket)</span><strong>{state.submission.validationStatus==='Draft'?'Belum tersedia':state.submission.validationStatus||'Belum tercatat'}</strong></div></div>

@@ -11,7 +11,7 @@ function fixture(){const s=createDemoWorkflow('complete');s.role=D;const record=
 function reject(s:OperationalWorkflowState){return applyAuditRejection(s,{level:3,surveyType:s.dailyRecords[0].surveyType,note:'Sampel tidak sesuai',caseIds:['CASE-AUD-3']});}
 test('Direktorat dapat membuka kasus dari keputusan audit 3 yang sah tanpa mengambil alih BA Balai',()=>{
  const before=fixture(),result=reject(before);assert.ok(result.next,result.error);const next=result.next!;
- assert.equal(next.corrections[0].linkedRecordId,before.dailyRecords[0].id);assert.equal(next.corrections[0].originReference,'REF-AUD-3');
+ assert.equal(next.corrections[0].linkedRecordId,before.dailyRecords[0].id);assert.match(next.corrections[0].originReference??'',/Unit .*REF-AUD-3/);
  assert.equal(next.corrections[0].owner,'');assert.equal(next.audits[2].status,'Ditolak');assert.deepEqual(next.audits.slice(0,2),before.audits.slice(0,2));assert.deepEqual(next.dailyRecords,before.dailyRecords);
  assert.equal(workspaceError(before,next,'/verification:Audit tingkat 1–3'),undefined);
  assert.equal(workflowMutationError(before,next,D),undefined);

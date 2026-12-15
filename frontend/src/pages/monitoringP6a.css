@@ -1,0 +1,7 @@
+.p6-monitoring { margin-bottom: var(--b-space-4, 1rem); min-width: 0; }
+.p6-monitoring .b-filter-strip { margin-block: .5rem .75rem; }
+.p6-monitoring .bi-table-scroll { overflow-x: auto; }
+.p6-monitoring details { padding-block: .6rem; }
+.p6-monitoring details > summary { cursor: pointer; font-weight: 600; }
+.p6-monitoring details > .btn { margin-top: .5rem; margin-inline-end: .4rem; }
+.p6-dashboard-charts > summary { cursor: pointer; font-weight: 600; margin-block: .75rem; }

@@ -80,3 +80,24 @@ test('the PIC rejects with a reason; final acceptance, T3/T4 and VALID upload ar
     assert.equal(acceptanceActions(prev, { ...prev, acceptance: { ...prev.acceptance, ...patch } })?.length, 1, JSON.stringify(patch));
   }
 });
+
+ test('server acceptance rejects silent contract definition edits', () => {
+  const prev = applyServerAcceptance(base(PROVIDER), empty);
+  const terms = prev.acceptance.terms.map(t => ({...t,dueDate:'2027-03-01'}));
+  assert.throws(() => acceptanceActions(prev,{...prev,acceptance:{...prev.acceptance,terms}}), /kontrak resmi/);
+ });
+
+
+test('invalid or duplicate official term numbers never become a template or duplicate rows', () => {
+  const row = { nomor: 1, persen_bobot: 30, batas_waktu: null, output_wajib: null };
+  for (const termin of [[row, row], [{ ...row, nomor: 5 }]]) {
+    assert.throws(() => applyServerAcceptance(base(), { ...empty, termin }), /Nomor termin/);
+  }
+});
+test('orphan or duplicate stored progress cannot be silently lost on next save', () => {
+  const row = { nomor: 1, persen_bobot: 100, batas_waktu: null, output_wajib: null };
+  const saved = { id: 'T1' as const, complete: true, note: 'historis' };
+  for (const terms of [[saved, saved], [{ ...saved, id: 'T2' as const }]]) {
+    assert.throws(() => applyServerAcceptance(base(), { ...empty, termin: [row], data: { terms } }), /Riwayat termin/);
+  }
+});

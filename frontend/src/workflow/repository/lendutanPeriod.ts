@@ -9,9 +9,11 @@ export type LendutanPeriodRecord={values:Record<string,string>;history:{at:strin
 export const lendutanPeriodKey=(scope:string,phase:string)=>`jala-lendutan-period-v1:${scope}:${phase}`;
 /** Logged in: kept on the server in the package links store (scope "<paket_id>:lendutan-period:<phase>"); demo mode: this browser. */
 const serverScope=(scope:string,phase:string)=>`${scope}:lendutan-period:${phase}`;
-const onServer=(scope:string)=>serverAttachmentsOn()&&/^[1-9]\d{0,9}$/.test(scope);
+const onServer=(scope:string)=>serverAttachmentsOn()&&/^[1-9]\d{0,9}(?:::period-[1-9]\d*)?$/.test(scope);
+const validateScope=(scope:string)=>{if(serverAttachmentsOn()&&!onServer(scope))throw new Error('Periode pemeriksaan tidak terkait paket.');};
 const pending=new Map<string,{record:LendutanPeriodRecord;sending:boolean;dirty:boolean;waiters:Array<(error?:unknown)=>void>}>();
 export function readLendutanPeriod(scope:string,phase:string):LendutanPeriodRecord{
+ if(serverAttachmentsOn()&&!onServer(scope))return {values:{},history:[]};
  if(!onServer(scope))return readLocal<LendutanPeriodRecord>(lendutanPeriodKey(scope,phase),{values:{},history:[]});
  const queued=pending.get(serverScope(scope,phase));if(queued)return queued.record;
  const data=serverAttachments.links(serverScope(scope,phase)) as unknown as Partial<LendutanPeriodRecord>;
@@ -30,6 +32,7 @@ function writeServer(scope:string,phase:string,record:LendutanPeriodRecord):Prom
 }
 /** Returns a promise only when the record goes to the server. */
 export function saveLendutanPeriod(scope:string,phase:string,role:WorkflowRole,field:string,value:string):Promise<void>|undefined{
+ validateScope(scope);
  const owner=phase==='internal'?'Penyedia Jasa / Ketua Tim':'PIC Balai / Pengguna Jasa';
  if(!['internal','periodic14'].includes(phase)||role!==owner)throw new Error('Isian ini menjadi kewenangan '+owner+'.');
  const allowed=[...(phase==='internal'?INTERNAL_PARAMETERS:JOINT_PARAMETERS),'Kesimpulan','Rekomendasi','Data valid','Data tidak valid','Tindakan perbaikan','total','sample','sampleReference'];

@@ -3,6 +3,7 @@ import '../stage0Workspace.css';
 import { canEditPreparationChecklist } from '../preparationChecklistLock';
 import {BalaiDecisionHistory} from '../BalaiDecisionHistory';
 import {DocumentAttachments} from '../DocumentAttachments';
+import {PreparationItemRows} from '../PreparationItemRows';
 import {ServerStage0Documents} from '../ServerStage0Documents';
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
 import {
@@ -260,7 +261,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
 
           {!canEditChecklist && <div className="stage0-status-message" role="status">{prep.reportApproval === 'Diajukan' ? 'Menunggu pemeriksaan Balai.' : 'Persiapan telah disetujui.'}</div>}
           <Stage0StepForm locked={!canEditChecklist} status={prep.reportApproval} steps={[
-              {id:'source',title:'Telaah data awal',complete:PREPARATION_SOURCE_REVIEWS.filter(item=>!!prep.sourceReviews[item]).length,total:PREPARATION_SOURCE_REVIEWS.length,content:renderChecklist(
+              {id:'source',title:'Telaah data awal',complete:PREPARATION_SOURCE_REVIEWS.filter(item=>!!prep.sourceReviews[item]).length,total:PREPARATION_SOURCE_REVIEWS.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="sourceReviews" items={PREPARATION_SOURCE_REVIEWS} editable={canEditChecklist} onToggle={(k,v)=>setCheck("sourceReviews",k,v)}/> : renderChecklist(
               "Telaah data awal",
               BookOpen,
               PREPARATION_SOURCE_REVIEWS,
@@ -269,7 +270,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               !canEditChecklist,
               true,
             )},
-              {id:'plan',title:'Rencana survei lapangan',complete:PREPARATION_FIELD_PLAN.filter(item=>!!prep.fieldPlan[item]).length,total:PREPARATION_FIELD_PLAN.length,content:renderChecklist(
+              {id:'plan',title:'Rencana survei lapangan',complete:PREPARATION_FIELD_PLAN.filter(item=>!!prep.fieldPlan[item]).length,total:PREPARATION_FIELD_PLAN.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="fieldPlan" items={PREPARATION_FIELD_PLAN} editable={canEditChecklist} onToggle={(k,v)=>setCheck("fieldPlan",k,v)}/> : renderChecklist(
               "Rencana survei lapangan",
               MapPinned,
               PREPARATION_FIELD_PLAN,
@@ -278,7 +279,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               !canEditChecklist,
               true,
             )},
-              {id:'coordination',title:'Koordinasi & uji kesiapan',complete:PREPARATION_COORDINATION.filter(item=>!!prep.coordination[item]).length,total:PREPARATION_COORDINATION.length,content:renderChecklist(
+              {id:'coordination',title:'Koordinasi & uji kesiapan',complete:PREPARATION_COORDINATION.filter(item=>!!prep.coordination[item]).length,total:PREPARATION_COORDINATION.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="coordination" items={PREPARATION_COORDINATION} editable={canEditChecklist} onToggle={(k,v)=>setCheck("coordination",k,v)}/> : renderChecklist(
               "Koordinasi & uji kesiapan",
               Activity,
               PREPARATION_COORDINATION,
@@ -287,7 +288,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               !canEditChecklist,
               true,
             )},
-              {id:'documents',title:'Dokumen pendahuluan',complete:PREPARATION_DOCUMENTS.filter(item=>!!prep.documents[item]).length,total:PREPARATION_DOCUMENTS.length,content:renderChecklist(
+              {id:'documents',title:'Dokumen pendahuluan',complete:PREPARATION_DOCUMENTS.filter(item=>!!prep.documents[item]).length,total:PREPARATION_DOCUMENTS.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="documents" items={PREPARATION_DOCUMENTS} editable={canEditChecklist} onToggle={(k,v)=>setCheck("documents",k,v)}/> : renderChecklist(
               "Dokumen pendahuluan",
               FileCheck2,
               PREPARATION_DOCUMENTS,
@@ -298,11 +299,11 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
             )}
             ]} />
 
-          <section id="stage0-attachments" className="stage0-section-anchor"><h3>Dokumen pendukung</h3>
+          {!state.serverPreparation && <section id="stage0-attachments" className="stage0-section-anchor"><h3>Dokumen pendukung</h3>
 
           {state.serverPreparation?<ServerStage0Documents state={state} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} editable={canEditChecklist}/>:<DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={canEditChecklist}/>}
 
-          </section>
+          </section>}
           <div id="stage0-decision" className="stage0-section-anchor" />
           <Panel title="Pengajuan ke PIC Balai" icon={ArrowRight}>
             <div className="workflow-action-copy">
@@ -391,7 +392,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               </dl>
             </section>
           )}
-          {canReviewPreparation || state.role === 'Direktorat / Pusat' ? (
+          {!state.serverPreparation && (canReviewPreparation || state.role === 'Direktorat / Pusat') ? (
             <section id="stage0-attachments" className="stage0-section-anchor">
               <h3>Bukti persiapan</h3>
               {state.serverPreparation?<ServerStage0Documents state={state} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} editable={false}/>:<DocumentAttachments scope={`${state.project.id}:stage0`} categories={['Laporan Pendahuluan','Program Mutu / Quality Management Plan','RMPK','RKK','RMLLP','Bukti Koordinasi']} legacyEvidenceIds={['stage0-laporan-pendahuluan','stage0-program-mutu','stage0-rmpk','stage0-rkk','stage0-rmllp','stage0-koordinasi']} editable={false}/>}
@@ -401,17 +402,17 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
             <summary>Rincian persiapan ({complete}/{allItems.length})</summary>
             <div className="stage0-review-groups" aria-label="Rincian isian Penyedia">
               {([
-                ['Telaah data awal', PREPARATION_SOURCE_REVIEWS, prep.sourceReviews],
-                ['Rencana survei lapangan', PREPARATION_FIELD_PLAN, prep.fieldPlan],
-                ['Koordinasi dan uji kesiapan', PREPARATION_COORDINATION, prep.coordination],
-                ['Dokumen pendahuluan', PREPARATION_DOCUMENTS, prep.documents],
-              ] as const).map(([title, items, answers]) => (
+                ['Telaah data awal', PREPARATION_SOURCE_REVIEWS, prep.sourceReviews, 'sourceReviews'],
+                ['Rencana survei lapangan', PREPARATION_FIELD_PLAN, prep.fieldPlan, 'fieldPlan'],
+                ['Koordinasi dan uji kesiapan', PREPARATION_COORDINATION, prep.coordination, 'coordination'],
+                ['Dokumen pendahuluan', PREPARATION_DOCUMENTS, prep.documents, 'documents'],
+              ] as const).map(([title, items, answers, group]) => (
                 <section key={title} className="stage0-review-group">
                   <details className="stage0-review-group-detail">
                     <summary><span>{title}</span><span className="stage0-group-count">{items.filter((item) => answers[item]).length}/{items.length} terisi</span></summary>
-                    <ul className="v2-checklist-results stage0-compact-results">
+                    {state.serverPreparation && (canReviewPreparation || state.role === "Direktorat / Pusat") ? <PreparationItemRows key={state.project.id} state={state} group={group} items={items} editable={false}/> : <ul className="v2-checklist-results stage0-compact-results">
                       {items.map((item) => <li key={item}><span>{item}</span><strong className={answers[item] ? 'is-complete' : 'is-pending'}>{answers[item] ? 'Terisi' : 'Belum'}</strong></li>)}
-                    </ul>
+                    </ul>}
                   </details>
                 </section>
               ))}

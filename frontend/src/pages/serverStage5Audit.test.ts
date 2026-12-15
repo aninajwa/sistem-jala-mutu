@@ -110,3 +110,34 @@ test('an audit form change alone is saved for the auditor of that level', () => 
   writeLocal(formKey(2), {});
   assert.equal(auditFormActions(applyServerAudit(base(), server)), null, 'provider form for Tingkat 1 unchanged');
 });
+
+ test('Lendutan uses distinct source forms for each audit level', () => {
+  memory.clear();
+  const s = base(PIC);
+  const input = { ...s, project: { ...s.project, surveyTypes: ['Lendutan' as const] } };
+  const rows: ServerAudit = { tingkat: ([1,2,3] as const).map(n => ({ tingkat:n, data:level(n), jawaban:{ 'Lendutan:audit': { q: String(n) } }, versi:1 })) };
+  const result = applyServerAudit(input, rows);
+  for (const n of [1,2,3] as const) {
+    const key = sourceDocumentKey(`14::audit-${n}`, sourceDocument('Lendutan','audit',true,n)!.id);
+    assert.deepEqual(readLocal(key, {}), {q:String(n)});
+  }
+  const key = sourceDocumentKey('14::audit-2', sourceDocument('Lendutan','audit',true,2)!.id);
+  writeLocal(key,{q:'updated'});
+  assert.deepEqual(auditFormActions(result)?.[0].jawaban, {'Lendutan:audit':{q:'updated'}});
+ });
+
+ test('a newer audit version clears removed answers while equal version preserves draft', () => {
+  memory.clear(); applyServerAudit(base(), server);
+  writeLocal(formKey(1), { q: 'draft' });
+  applyServerAudit(base(), server);
+  assert.deepEqual(readLocal(formKey(1), {}), { q: 'draft' });
+  const next = applyServerAudit(base(), { tingkat: [{ ...server.tingkat[0], versi: 5, jawaban: {} }] });
+  assert.deepEqual(readLocal(formKey(1), {}), {});
+  assert.equal(auditFormActions(next), null);
+ });
+ test('duplicate or mismatched audit identity is rejected before writing cache', () => {
+  memory.clear();
+  assert.throws(() => applyServerAudit(base(), { tingkat: [server.tingkat[0], server.tingkat[0]] }), /Identitas/);
+  assert.throws(() => applyServerAudit(base(), { tingkat: [{ ...server.tingkat[0], data: level(2) }] }), /Identitas/);
+  assert.equal(memory.size, 0);
+ });

@@ -91,7 +91,7 @@ export function dailyProductionMethodError(record: Pick<DailySurveyRecord,'surve
 
 export function dailyFields(record: Pick<DailySurveyRecord, 'surveyType'|'technicalData'>): TechnicalField[] {
   const data = record.technicalData ?? {};
-  const location = [text('assetId','ID objek / titik / segmen'), optionalText('roadNumber','Nomor ruas (jika tersedia)'), optionalText('stationing','STA / titik (jika tersedia)'), number('longitude','Longitude WGS84'), number('latitude','Latitude WGS84'), text('evidence','Referensi formulir / raw / foto (simulasi)')];
+  const location = [text('assetId','ID objek / titik / segmen'), optionalText('roadNumber','Nomor ruas (jika tersedia)'), optionalText('stationing','STA / titik (jika tersedia)'), number('longitude','Longitude WGS84'), number('latitude','Latitude WGS84'), text('evidence','Referensi formulir, data mentah, atau foto')];
   switch (record.surveyType) {
     case 'IRI': return [...location, choice('iriClass','Kelas alat IRI',['Kelas 1','Kelas 3']), number('crew','Jumlah personel'), text('recorder','Nama pencatat'), number('targetSpeed','Target kecepatan (km/jam)'), number('actualSpeed','Kecepatan aktual (km/jam)'), choice('longWarmup','IRI >8 atau kondisi dingin/basah?',['Tidak','Ya']), number('warmup','Pemanasan (menit)')];
     case 'PCI': return [...location, choice('pciMethod','Metode PCI',['Manual','AI']), number('pci','Nilai PCI (0–100)'), text('sampleUnit','ID unit sampel / seksi'), text('distressForm','Referensi jenis, tingkat dan kuantitas kerusakan')];
@@ -132,7 +132,7 @@ export function evaluateDailySurvey(record: Omit<DailySurveyRecord,'id'>, existi
   const value = (key: string) => Number(data[key]);
   for (const field of dailyFields(record)) {
     if (!data[field.key]?.trim()) { if (!field.optional) errors.push(`${field.label} wajib diisi.`); }
-    else if (field.numeric && !Number.isFinite(value(field.key))) errors.push(`${field.label} harus angka valid.`);
+    else if (field.numeric && (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(data[field.key].trim()) || !Number.isFinite(value(field.key)))) errors.push(`${field.label} harus angka valid.`);
     else if (field.options && !field.options.includes(data[field.key])) errors.push(`${field.label} tidak valid.`);
   }
   if (value('longitude') < 94 || value('longitude') > 141 || value('latitude') < -11 || value('latitude') > 6) errors.push('Koordinat harus longitude/latitude Indonesia dalam WGS84.');
@@ -142,11 +142,13 @@ export function evaluateDailySurvey(record: Omit<DailySurveyRecord,'id'>, existi
   if (record.surveyType === 'Lendutan' && (data.method === 'LWD' ? !/^LWD(?:\b|$)/i.test((record.tool??'').trim()) : data.method !== 'FWD' || !/^FWD(?:\b|$)/i.test((record.tool??'').trim()))) errors.push('Metode lendutan harus sesuai alat yang digunakan.');
   if (!Number.isFinite(record.lengthKm) || record.lengthKm < 0 || !['Jembatan','Lereng','Lendutan','Lalu Lintas'].includes(record.surveyType) && record.lengthKm <= 0) errors.push('Panjang tidak valid; survei linier memerlukan panjang >0.');
   if (record.surveyType === 'IRI') {
+    if(data.iriClass==='Kelas 1'&&(record.weather==='Hujan'||!record.surfaceDry)) errors.push('Profilometer optik tidak boleh digunakan saat hujan atau permukaan basah. Catat lokasi dan jadwalkan survei ulang.');
     if (!Number.isInteger(value('crew')) || value('crew') < 3 || !record.driver.trim()) errors.push('IRI memerlukan minimal 3 personel: pengemudi, operator dan pencatat.');
     if (value('targetSpeed') <= 0 || Math.abs(value('actualSpeed') - value('targetSpeed')) > value('targetSpeed') * .05 || !record.speedAndLaneCompliant) errors.push('IRI: kecepatan konstan dalam ±5% target dan jejak roda harus sesuai.');
     if (value('warmup') < (data.longWarmup === 'Ya' ? 15 : 5)) errors.push('Pemanasan IRI minimal 5 menit; kondisi IRI >8/dingin/basah minimal 15 menit.');
     if ((record.weather === 'Hujan' || !record.surfaceDry) && data.longWarmup !== 'Ya') errors.push('Kondisi basah memerlukan kategori pemanasan lebih lama.');
   }
+  if (record.surveyType === 'PCI' && (record.weather==='Hujan'||!record.surfaceDry)) errors.push('Survei PCI memerlukan cuaca mendukung dan permukaan kering.');
   if (record.surveyType === 'PCI' && (value('pci') < 0 || value('pci') > 100)) errors.push('PCI harus 0–100.');
   if (record.surveyType === 'PCI' && data.pciMethod === 'AI' && (!record.surfaceDry || !record.glareFree)) errors.push('Citra PCI AI memerlukan kondisi permukaan/pencahayaan sesuai protokol kamera.');
   if (record.surveyType === 'Lendutan') {

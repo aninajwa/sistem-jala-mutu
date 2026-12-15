@@ -185,6 +185,7 @@ function acceptanceReady(state:OperationalWorkflowState,final=false){
     'Format data sesuai dengan ketentuan',
     'Data lengkap untuk semua parameter yang disyaratkan',
     'Ketelitian data memenuhi standar',
+    'Kewajaran data memenuhi ketentuan',
     'Hasil verifikasi dan validasi menunjukkan kesesuaian',
     'Dokumentasi QA/QC lengkap dan sesuai',
   ];

@@ -4,7 +4,7 @@
  * devices see the same records. Demo mode: this browser.
  */
 import { readLocal, writeLocal } from './repository/localPersistence';
-import { serverAttachments, serverAttachmentsOn } from './repository/serverAttachments';
+import { ensureServerPackage, serverAttachments, serverAttachmentsOn } from './repository/serverAttachments';
 import type { EvidenceLink } from './repository/evidenceLinks';
 import { stage6HandoverKey, type HandoverRecord } from './stage6Handover';
 
@@ -17,8 +17,17 @@ export function readHandovers(packageId: string): HandoverRecord[] {
   return Array.isArray(data.records) ? data.records : [];
 }
 
-/** Server: shown at once, then saved; a failed save throws after the server copy is read again. */
-export async function writeHandovers(packageId: string, records: HandoverRecord[]): Promise<void> {
-  if (!serverAttachmentsOn()) { writeLocal(stage6HandoverKey(packageId), records); return; }
-  await serverAttachments.writeLinks(scope(packageId), { records } as unknown as Record<string, EvidenceLink>);
+/** Compare against a fresh server read before writing. The links API does not have server-side CAS. */
+export async function writeHandovers(packageId: string, records: HandoverRecord[], expected?: HandoverRecord[]): Promise<void> {
+  const onServer = serverAttachmentsOn();
+  if (onServer) await ensureServerPackage(packageId, true);
+  if (expected && JSON.stringify(readHandovers(packageId)) !== JSON.stringify(expected)) {
+    throw new Error('Riwayat penyerahan berubah. Periksa data terbaru sebelum menyimpan.');
+  }
+  if (onServer) {
+    await serverAttachments.writeLinks(scope(packageId), { records } as unknown as Record<string, EvidenceLink>, false);
+  } else {
+    writeLocal(stage6HandoverKey(packageId), records);
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(HANDOVER_CHANGED));
 }

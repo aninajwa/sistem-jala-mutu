@@ -42,3 +42,26 @@ test('Jembatan computed Minor/Major are review concerns, not incomplete forms or
  }
  assert.ok(!sourceInspectionStatus('other-bridge','Jembatan','calibration').concerns.some(v=>v.startsWith('T13/R2 — ')));
 });
+
+test('butir penelaahan membawa identitas formulir dan jawaban serta terisolasi per paket dan tingkat',()=>{
+ const memory=new Map<string,string>();Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(key:string)=>memory.get(key)??null,setItem:(key:string,value:string)=>memory.set(key,value)}});
+ const document=sourceDocument('PCI','audit')!,answers=filledSourceFixture(document);
+ const question=documentQuestions(document).find(item=>item.options.includes('Tidak'))!;answers[question.id]='Tidak';
+ memory.set(sourceDocumentKey('trace::audit-1',document.id),JSON.stringify(answers));
+ const result=sourceInspectionStatus('trace::audit-1','PCI','audit');
+ assert.equal(result.documentId,document.id);assert.ok(result.concernItems.some(item=>item.questionId===question.id&&item.answer==='Tidak'));
+ assert.equal(sourceInspectionStatus('trace::audit-2','PCI','audit').concernItems.length,0);
+ assert.equal(sourceInspectionStatus('other::audit-1','PCI','audit').concernItems.length,0);
+});
+
+import {priorAuditFindings} from './sourceChecklistRepository';
+import type {OperationalWorkflowState,CorrectionCase,DailySurveyRecord} from '../model';
+test('audit brings forward recorded findings only from earlier stages and in-scope surveys',()=>{
+ const c=(id:string,blockedStage:string,source=blockedStage,surveyType='IRI',status='Terbuka')=>({id,blockedStage,source,surveyType,status,road:'R1',linkedRecordId:'REC'} as CorrectionCase);
+ const state={project:{id:'P',surveyTypes:['IRI'],routes:['R1']},dailyRecords:[{id:'REC',road:'R1',surveyType:'IRI'} as DailySurveyRecord],corrections:[c('cal','Kalibrasi'),c('closed','Verval 14 hari','Verval 14 hari','IRI','Ditutup'),c('a1','Audit tingkat 1'),c('a2','Audit tingkat 2'),c('reminder','Verval 14 hari','Notifikasi H+0'),c('out','Kalibrasi','Kalibrasi','PCI'),c('final','Penerimaan')]} as OperationalWorkflowState;
+ assert.deepEqual(priorAuditFindings(state,1).map(x=>x.case.id),['cal','closed']);
+ assert.deepEqual(priorAuditFindings(state,2).map(x=>x.case.id),['cal','closed','a1']);
+ assert.deepEqual(priorAuditFindings(state,3).map(x=>x.case.id),['cal','closed','a1','a2']);
+ assert.equal(priorAuditFindings(state,1)[0].record?.id,'REC');
+ state.dailyRecords[0].road='R2';assert.equal(priorAuditFindings(state,1)[0].record,undefined);
+});

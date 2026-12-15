@@ -1,7 +1,9 @@
 -- CANDIDATE ONLY — NOT INSTALLED. Review and approve separately.
--- Adds only two authenticated RPC contracts for PIC Balai package-road setup.
--- No table grants, RLS changes, Admin API, Provider assignment, deletes,
--- reassignment, existing function replacement, or automatic package 11 data.
+-- P1 revision: scoped options, atomic membership validation and optional expected scope version.
+-- Adds versioned assignment and package-location read RPCs; legacy signatures retained.
+-- Replaces assignment RPC definitions only; no table grants, RLS changes,
+-- deletes, reassignment, backfill, or automatic package data.
+-- Requires declared-scope tables and baca_scope_survei_kontrak, plus baca_ruas_paket.
 --
 -- Exact installed location columns: lokasi_id (sequence-backed PK), paket_id,
 -- jenis_survei_id, ruas_id, jembatan_id, lereng_id, jenis_pemeriksaan,
@@ -16,12 +18,12 @@
 -- Proposed required execute permissions after approval/installation:
 --   authenticated: public.daftar_opsi_ruas_paket(integer)
 --   authenticated: public.tambah_lokasi_ruas_paket(integer,integer,integer,integer)
+--   authenticated: public.tambah_lokasi_ruas_paket_berversi(integer,integer,integer,integer,integer)
+--   authenticated: public.baca_lokasi_paket_p1(integer)
 --   authenticated: corresponding app_private implementation functions below
 --   public/anon: no execute on these new functions
 -- No authenticated table DML permissions are added. Functions are postgres-owned
 -- SECURITY DEFINER with empty search_path; callers must use the RPC wrappers.
-
-begin;
 
 create or replace function app_private.assert_pic_package_road_scope(
   p_actor integer,
@@ -39,6 +41,21 @@ declare
 begin
   if p_actor is null or p_paket_id is null or p_balai_id is null then
     raise exception 'Identitas, paket dan Balai aktif diperlukan' using errcode = '42501';
+  end if;
+
+  -- Recheck the caller after the package lock; hold the active account row.
+  perform 1 from public.pengguna u
+  where u.pengguna_id = p_actor and u.auth_user_id = auth.uid()
+    and not coalesce(u.terkunci, false)
+  for share of u;
+  if not found then
+    raise exception 'Identitas aktif diperlukan' using errcode = '42501';
+  end if;
+
+  -- Admin is read-only for workflow even if another role is also assigned.
+  if exists (select 1 from public.pengguna_peran pp join public.peran r using (peran_id)
+             where pp.pengguna_id = p_actor and r.nama = 'admin') then
+    raise exception 'Admin hanya boleh membaca workflow' using errcode = '42501';
   end if;
 
   -- Caller first locks the package (SHARE for listing, UPDATE for addition).
@@ -100,12 +117,15 @@ begin
   return jsonb_build_object(
     'paket_id', v_package.paket_id,
     'balai_id', v_package.balai_id,
+    'scope_version', (select versi from public.paket_survei_kontrak_versi where paket_id = p_paket_id),
     'survei', coalesce((
       select jsonb_agg(jsonb_build_object(
         'jenis_survei_id', s.jenis_survei_id, 'kode', s.kode, 'nama', s.nama
       ) order by s.kode, s.jenis_survei_id)
       from public.jenis_survei s
-      where s.aktif is true
+      join public.paket_survei_kontrak ps on ps.jenis_survei_id = s.jenis_survei_id
+      join public.paket_survei_kontrak_versi ver on ver.paket_id = ps.paket_id
+      where s.aktif is true and ps.paket_id = p_paket_id
     ), '[]'::jsonb),
     'semester_tersedia', coalesce((
       select jsonb_agg(x.semester order by x.semester)
@@ -139,11 +159,12 @@ begin
 end;
 $function$;
 
-create or replace function app_private.tambah_lokasi_ruas_paket(
+create or replace function app_private.tambah_lokasi_ruas_paket_berversi(
   p_paket_id integer,
   p_ruas_id integer,
   p_jenis_survei_id integer,
-  p_semester integer
+  p_semester integer,
+  p_expected_scope_version integer
 )
 returns jsonb
 language plpgsql
@@ -157,6 +178,7 @@ declare
   v_location public.lokasi_pekerjaan;
   v_roads jsonb;
   v_lock_key bigint;
+  v_scope_version integer;
 begin
   if auth.uid() is null then
     raise exception 'Login diperlukan' using errcode = '42501';
@@ -185,6 +207,20 @@ begin
   v_actor := app_private.assert_pic_package_road_scope(
     v_actor, v_package.paket_id, v_package.balai_id
   );
+
+  -- Scope writers and amendment reviewers lock the same package before changing scope.
+  select versi into v_scope_version from public.paket_survei_kontrak_versi
+    where paket_id = p_paket_id;
+  if v_scope_version is null then
+    raise exception 'Lingkup kontrak belum ditetapkan' using errcode = 'PT409';
+  end if;
+  if p_expected_scope_version is not null and p_expected_scope_version <> v_scope_version then
+    raise exception 'Lingkup kontrak berubah. Muat ulang sebelum menetapkan ruas.' using errcode = 'PT409';
+  end if;
+  if not exists (select 1 from public.paket_survei_kontrak ps
+                 where ps.paket_id = p_paket_id and ps.jenis_survei_id = p_jenis_survei_id) then
+    raise exception 'Jenis survei di luar lingkup kontrak paket' using errcode = '22023';
+  end if;
 
   -- Serialize additions within the exact nullable survey/semester scope.
   -- Package-first, role-second locks are already held by this transaction.
@@ -262,9 +298,60 @@ begin
       using errcode = '55000';
   end if;
 
-  return jsonb_build_object('lokasi', to_jsonb(v_location), 'ruas_paket', v_roads);
+  return jsonb_build_object('lokasi', to_jsonb(v_location), 'ruas_paket', v_roads, 'scope_version', v_scope_version);
 end;
 $function$;
+
+-- The original RPC is still supported, but no longer bypasses contract membership.
+create or replace function app_private.tambah_lokasi_ruas_paket(
+  p_paket_id integer, p_ruas_id integer, p_jenis_survei_id integer, p_semester integer
+) returns jsonb language sql security invoker set search_path = ''
+as $function$
+  select app_private.tambah_lokasi_ruas_paket_berversi($1,$2,$3,$4,null::integer);
+$function$;
+
+create or replace function public.tambah_lokasi_ruas_paket_berversi(
+  p_paket_id integer, p_ruas_id integer, p_jenis_survei_id integer, p_semester integer,
+  p_expected_scope_version integer
+) returns jsonb language sql security invoker set search_path = ''
+as $function$
+  select app_private.tambah_lokasi_ruas_paket_berversi($1,$2,$3,$4,$5);
+$function$;
+
+-- A location is not just a road. Preserve existing object IDs and nullable semester.
+-- Reuse established declared-scope access check (including provider ownership & Balai).
+create or replace function app_private.baca_lokasi_paket_p1(p_paket_id integer)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $function$
+begin
+  perform app_private.baca_scope_survei_kontrak(array[p_paket_id]);
+  return coalesce((select jsonb_agg(jsonb_build_object(
+    'lokasi_id', lp.lokasi_id, 'paket_id', lp.paket_id, 'ruas_id', lp.ruas_id,
+    'jenis_survei_id', lp.jenis_survei_id, 'semester', lp.semester,
+    'jembatan_id', lp.jembatan_id, 'lereng_id', lp.lereng_id,
+    'nomor_ruas', r.nomor_ruas, 'nama_ruas', r.nama_ruas,
+    'kode_survei', s.kode, 'nama_survei', s.nama
+  ) order by lp.lokasi_id)
+    from public.lokasi_pekerjaan lp
+    join public.paket_kontrak p on p.paket_id = lp.paket_id
+    left join public.ruas_jalan r on r.ruas_id = lp.ruas_id and r.balai_id = p.balai_id
+    left join public.jenis_survei s on s.jenis_survei_id = lp.jenis_survei_id
+    where lp.paket_id = p_paket_id), '[]'::jsonb);
+end;
+$function$;
+
+create or replace function public.baca_lokasi_paket_p1(p_paket_id integer)
+returns jsonb language sql stable security invoker set search_path = ''
+as $function$ select app_private.baca_lokasi_paket_p1($1); $function$;
+
+revoke all on function app_private.tambah_lokasi_ruas_paket_berversi(integer,integer,integer,integer,integer) from public, anon;
+revoke all on function public.tambah_lokasi_ruas_paket_berversi(integer,integer,integer,integer,integer) from public, anon;
+revoke all on function app_private.baca_lokasi_paket_p1(integer) from public, anon;
+revoke all on function public.baca_lokasi_paket_p1(integer) from public, anon;
+grant execute on function app_private.tambah_lokasi_ruas_paket_berversi(integer,integer,integer,integer,integer) to authenticated;
+grant execute on function public.tambah_lokasi_ruas_paket_berversi(integer,integer,integer,integer,integer) to authenticated;
+grant execute on function app_private.baca_lokasi_paket_p1(integer) to authenticated;
+grant execute on function public.baca_lokasi_paket_p1(integer) to authenticated;
 
 create or replace function public.daftar_opsi_ruas_paket(p_paket_id integer)
 returns jsonb
@@ -300,5 +387,3 @@ grant execute on function app_private.daftar_opsi_ruas_paket(integer) to authent
 grant execute on function app_private.tambah_lokasi_ruas_paket(integer, integer, integer, integer) to authenticated;
 grant execute on function public.daftar_opsi_ruas_paket(integer) to authenticated;
 grant execute on function public.tambah_lokasi_ruas_paket(integer, integer, integer, integer) to authenticated;
-
-commit;

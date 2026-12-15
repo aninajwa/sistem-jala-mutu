@@ -14,3 +14,5 @@
 .dr-page .dr-filter-grid label{min-width:0}
 @media(max-width:800px){.dr-page > .dm-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media(max-width:520px){.dr-page > .dm-metrics{grid-template-columns:1fr;gap:10px}.dr-page > .dm-metrics > .b-metric{min-height:0}}
+.dr-page .dr-record-main strong { color: #17374a; line-height: 1.4; overflow-wrap: anywhere; }
+.dr-page .dr-record-main > span:not(.b-state) { color: #465f71; }

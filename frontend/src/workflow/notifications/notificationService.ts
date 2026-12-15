@@ -9,6 +9,7 @@ import type {BaIdentity,BaVersion} from '../ba/documentRepository';
 import {subjectKey,documentIdentityKey,eventId,projectWorkflow,operationalPackage,type Notification,type NotificationConfig,type NotificationStore,type NoticeEvent,type Obligation} from './notificationEvents';
 import {canAccessNotification,documentEvents,recipients,stateMatches,viewerMember,assigned,caseOwnerAllows} from './notificationRules';
 import {readConfig,readNotificationStore,saveNotificationStore,NOTIFICATION_CHANGED} from './notificationRepository';
+import {serverNotificationsOn} from './serverNotifications';
 import {jakartaDay,obligationsFor,reminderEvents,targetAvailable} from './notificationSchedule';
 export const NOTIFICATION_ERROR='jala-notification-error';
 let lastError='';
@@ -23,6 +24,7 @@ function addEvents(store:NotificationStore,events:NoticeEvent[],packages:Record<
 }
 /** Called only after the source repository has persisted successfully. Atomic local cursor+inbox write. */
 export function captureWorkflowCommit(before:WorkflowPackageStore|undefined,after:WorkflowPackageStore,at=new Date().toISOString()){
+ if(serverNotificationsOn())return;
  try{const cfg=readConfig().config,store=readNotificationStore();for(const s of Object.values(after.packages)){if(!operationalPackage(s))continue;const id=s.project.id,next=projectWorkflow(s),cursor=store.workflows[id],old=cursor?.projection??(before?.packages[id]?projectWorkflow(before.packages[id]):next);
   if(JSON.stringify(old)!==JSON.stringify(next)){const revision=(cursor?.revision??0)+1;addEvents(store,workflowEventsSafe(old,s,revision,at),after.packages,cfg);store.workflows[id]={revision,projection:next};}else if(!cursor)store.workflows[id]={revision:0,projection:next};}
  saveIfChanged(store);lastError='';}catch(error){fail(error);}
@@ -32,12 +34,14 @@ function saveIfChanged(store:NotificationStore){if(JSON.stringify(readNotificati
 /** Logged in: the BA records read from the server so far; demo mode: this browser. */
 function readDocuments(){const out:{identity:BaIdentity;versions:BaVersion[]}[]=[];const server=serverBaOn();for(const key of server?serverBaKeys():localPersistence.keys?.()??[]){const identity=parseBaKey(key);if(!identity)continue;const d=server?readServerBa<BaVersion>(key):readLocal<{versions:BaVersion[]}>(key,{versions:[]});if(!Array.isArray(d?.versions))continue;out.push({identity,versions:d.versions});}return out;}
 export function captureDocumentCommit(identity:BaIdentity,version:BaVersion,previousVersion:number){
+ if(serverNotificationsOn())return;
  try{const store=readNotificationStore(),packages=sourceStore().packages,s=packages[identity.packageId],cfg=readConfig().config,key=documentIdentityKey(identity!);if(!s||!operationalPackage(s))return;
   if((store.documents[key]??previousVersion)<version.version){addEvents(store,documentEvents(identity,version,s),packages,cfg);store.documents[key]=version.version;saveIfChanged(store);}lastError='';
  }catch(error){fail(error);}
 }
 /** Polling catches missed local delivery, but never fabricates historic transition times on first install. */
 export function reconcileNotifications(at=new Date().toISOString()){
+ if(serverNotificationsOn())return;
  try{const source=sourceStore(),cfg=readConfig().config,store=readNotificationStore();for(const s of Object.values(source.packages)){if(!operationalPackage(s))continue;const next=projectWorkflow(s),cursor=store.workflows[s.project.id];if(cursor&&JSON.stringify(cursor.projection)!==JSON.stringify(next)){const revision=cursor.revision+1;addEvents(store,workflowEventsSafe(cursor.projection,s,revision,at),source.packages,cfg);store.workflows[s.project.id]={revision,projection:next};}else if(!cursor)store.workflows[s.project.id]={revision:0,projection:next};}
   for(const d of readDocuments()){const key=documentIdentityKey(d.identity!),last=store.documents[key],latest=d.versions.at(-1)?.version??0;if(last!==undefined){const s=source.packages[d.identity.packageId];if(s)for(const v of d.versions.filter(v=>v.version>last))addEvents(store,documentEvents(d.identity,v,s),source.packages,cfg);}store.documents[key]=latest;}
   for(const o of obligationsFor(source.packages,cfg)){const s=source.packages[o.packageId];addEvents(store,reminderEvents(o,s,cfg,jakartaDay(new Date(at)),at),source.packages,cfg);}

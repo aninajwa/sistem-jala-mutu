@@ -39,7 +39,6 @@ export function correctionMutationError(before:OperationalWorkflowState,after:Op
    const linked=correctionRecordLink(before.dailyRecords,n.road,n.surveyType,n.linkedRecordId);
    if(!linked || (n.cyclePeriod !== undefined && periodForDate(before,linked.date) !== n.cyclePeriod)) return 'Rekaman sumber harus sesuai ruas, jenis survei dan periode kasus.';
    if(priorMethod && recordPciMethod(linked)!==priorMethod) return 'Metode PCI rekaman baru harus sama dengan metode sumber.';
-   if(after.corrections.some(other=>other.id!==n.id && other.status!=='Ditutup' && other.linkedRecordId===n.linkedRecordId && other.source===n.source && other.blockedStage===n.blockedStage && other.road===n.road && other.surveyType===n.surveyType)) return 'Kasus aktif untuk rekaman sumber tersebut sudah ada.';
   }
   const evidenceChanged=keys.includes('verificationEvidence');
   const evidenceCleared=Object.keys(n.verificationEvidence ?? {}).length===0;

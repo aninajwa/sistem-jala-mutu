@@ -26,14 +26,14 @@ test('one part that fails does not hide the parts that loaded', async () => {
   assert.ok(state.serverStage2Production);
   assert.equal(state.serverPreparation, undefined);
   assert.equal(state.serverStage1Review, undefined);
-  assert.equal(issues.length, 10);
+  assert.equal(issues.length, 11);
   assert.ok(issues.some(issue => issue.startsWith('Pemeriksaan kalibrasi (Tahap 1)') && issue.includes('belum diaktifkan')));
 });
 
 test('a failed part drops its server marker, so its writes stay "belum tersambung"', async () => {
   const loaded = { ...base(), serverStage2Production: { versions: { IRI: 2 }, submissionVersion: 1, status: 'DRAFT', efektif: false } };
   const { state, issues } = await loadServerWorkflowParts(loaded, undefined, fakeRequest({}), memoryAnswerStore());
-  assert.equal(issues.length, 12);
+  assert.equal(issues.length, 13);
   assert.deepEqual(state.corrections, [], 'no server cases: none of the local samples');
   assert.equal(state.serverStage2Production, undefined);
   // No server production data: blank values, never the local sample numbers.
@@ -103,7 +103,7 @@ test('a new Tahap 3A daily record is saved as Tahap 3A, not as Tahap 3B or Tahap
   const { recordDailyChange } = await import('../workflow/workflowRevisions');
   const s = base();
   const prev = {
-    ...s, project: { ...s.project, routes: ['R-1'] }, serverRoutes: { 'R-1': 2 }, serverDaily: { versions: {} },
+    ...s, project: { ...s.project, routes: ['R-1'] }, serverRoutes: { 'R-1': 2 }, serverDaily: { versions: {} }, serverWorkObjects: {enabled:false as const,data:null},
     serverVerval: { scheduleVersion: 1, versions: {}, statuses: {}, answers: {}, fields: {} },
     serverSubmission: { version: 1, fields: [], answers: {} },
   };

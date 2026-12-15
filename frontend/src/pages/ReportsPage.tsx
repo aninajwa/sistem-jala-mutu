@@ -1,3 +1,4 @@
+import { canAnalyze } from "./qualityAnalysis";
 import { Link } from "wouter";
 import ReportFilters from "../reports/ReportFilters";
 import Dashboard from "../reports/Dashboard";
@@ -27,7 +28,7 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
   const [filter, setFilter] = useState<ReportFilter>({ ...EMPTY_FILTER });
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState("");
-  const snapshot = readLocalReports(p.packages, p.principal);
+  const snapshot = readLocalReports(p.packages, p.principal, kind);
   const source = snapshot.rows[kind];
   const allRows = filterReport(source, filter);
   const rows = allRows.filter((row) => matchesReportSearch(row, search));
@@ -59,7 +60,7 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
     setSelected("");
     setMessage("");
   };
-  const options = (name: "balai" | "survey" | "status") =>
+  const options = (name: "balai" | "survey" | "status" | "stage") =>
     [
       ...new Set(
         (dashboard ? Object.values(snapshot.rows).flat() : source).map(
@@ -67,7 +68,7 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
         ),
       ),
     ]
-      .filter(Boolean)
+      .filter((value): value is string => Boolean(value))
       .sort();
   const roleHint =
     p.principal.role === "Penyedia Jasa / Ketua Tim"
@@ -150,7 +151,7 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
             change={change}
             setKind={(k) => {
               setKind(k);
-              setFilter(f => ({...f,status:"",survey:""}));
+              setFilter(f => ({...f,status:"",survey:"",stage:""}));
               setPage(1);
               setSelected("");
               setMessage("");
@@ -163,6 +164,7 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
               setMessage("");
             }}
             error={error}
+            includeAnalysis={canAnalyze(p.principal.role)}
           />
           {message && <p role="status">{message}</p>}
           {snapshot.warnings.length > 0 && (
@@ -254,7 +256,7 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
                       </td>
                       <td>
                         {r.reference}
-                        <div>{r.context}</div>
+                        <div>{r.context}{r.stage ? ` · ${r.stage}` : ""}</div>
                       </td>
                       <td>
                         <button
@@ -322,6 +324,7 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
                   {detail.dateBasis}: {detail.date || "Belum tersedia"} ·
                   Status: {detail.status}
                 </p>
+                {detail.evidence && <p>Bukti / catatan tercatat: {detail.evidence}</p>}
                 <p className="subtle">
                   Buka paket untuk menelusuri rekaman dan bukti pada tahap
                   sumber. Akses diperiksa kembali oleh workspace paket.
@@ -334,7 +337,8 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
                         p.principal.packageIds.includes(detail.packageId) &&
                         snapshot.packages[detail.packageId]
                       )
-                        p.openPackage(detail.packageId);
+                        detail.selection ? p.openPackageReview(detail.packageId, detail.selection, { period: detail.period, auditLevel: detail.auditLevel, survey: detail.survey })
+                          : p.openPackage(detail.packageId);
                     }}
                   >
                     Buka paket sumber

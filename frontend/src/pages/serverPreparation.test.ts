@@ -4,7 +4,7 @@ import { PREPARATION_COORDINATION, PREPARATION_DOCUMENTS, PREPARATION_FIELD_PLAN
 import { blankPackageState } from '../workflow/packageStore';
 import { retainDecisionHistory } from '../workflow/workflowRevisions';
 import { applyPreparationCheck } from '../workflow/access/providerChecklistCascade';
-import { applyServerPreparation, preparationActions, serverDocumentTarget, type ServerChecklist, type ServerPreparationSubmission } from './serverPreparation';
+import { applyServerPreparation, preparationActions, savePreparationItemNote, serverDocumentTarget, type ServerChecklist, type ServerPreparationSubmission } from './serverPreparation';
 
 const groups = [
   ['Telaah data awal', 'AWAL', PREPARATION_SOURCE_REVIEWS],
@@ -123,4 +123,26 @@ test('a real R28 submit (with its local history) becomes one submit call', () =>
   const proposed = { ...prev, project: { ...prev.project, preparation: { ...prev.project.preparation, reportApproval: 'Diajukan' as const } } };
   const next = retainDecisionHistory(prev, proposed);
   assert.deepEqual(preparationActions(prev, next), [{ kind: 'submit', expected_version: 3 }]);
+});
+
+ test('P2: unchecked item with note stays unchecked; document gate needs evidence', () => {
+  const list = checklist();
+  list.items = list.items.map(i => i.kode === 'AWAL-01' ? {...i, keterangan:'Data belum tersedia'} : i.kode === 'DOK-01' ? {...i, jawaban:'Ya' as const} : i);
+  const state = applyServerPreparation(base(), list, submission());
+  assert.equal(state.serverPreparation?.answers?.['sourceReviews:Survei tahun sebelumnya']?.note,'Data belum tersedia');
+  assert.equal(state.project.preparation.sourceReviews['Survei tahun sebelumnya'],false);
+  assert.equal(state.project.preparation.documents['Laporan Pendahuluan'],false);
+  list.items = list.items.map(i => i.kode === 'DOK-01' ? {...i,bukti_dokumen_id:55} : i);
+  assert.equal(applyServerPreparation(base(),list,submission()).project.preparation.documents['Laporan Pendahuluan'],true);
+});
+ test('P2: note uses existing PATCH with version and preserves unchecked answer', async () => {
+  const list = checklist();
+  const state = applyServerPreparation(base(),list,submission());
+  const id = list.items[0].item_id;
+  await savePreparationItemNote(state,'sourceReviews:Survei tahun sebelumnya','Data belum tersedia', async <T>(path:string,init?:RequestInit):Promise<T> => {
+    assert.equal(path,'/paket/7/checklist-persiapan');
+    assert.equal(init?.method,'PATCH');
+    assert.deepEqual(JSON.parse(String(init?.body)),{expected_version:3,jawaban:[{item_id:id,jawaban:null,keterangan:'Data belum tersedia'}]});
+    return {data:{...list,items:list.items.map(i=>i.item_id===id?{...i,keterangan:'Data belum tersedia'}:i)}} as T;
+  });
 });
