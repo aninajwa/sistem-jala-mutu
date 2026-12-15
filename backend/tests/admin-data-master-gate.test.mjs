@@ -9,7 +9,7 @@ const envExample = await readFile(new URL('../.env copy.example', import.meta.ur
 test('Admin Data Master read is fail-closed behind ADMIN_MASTER_READ_RPC', () => {
   assert.match(route, /process\.env\.ADMIN_MASTER_READ_RPC !== 'true'/);
   const routes = route.split(/\r?\n/).filter(l => /^router\.(get|post|put|patch|delete)\(/.test(l));
-  assert.equal(routes.length, 1);
+  assert.equal(routes.length, 2);
   for (const line of routes) assert.match(line, /masterGate/, line);
   assert.match(route, /ApiError\(503,/);
 });

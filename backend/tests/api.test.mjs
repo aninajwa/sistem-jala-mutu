@@ -2302,15 +2302,23 @@ test('scope amendment reports disabled capabilities and fails closed while its g
 
 test('identity is resolved once per token within the cache window', async () => {
   const before = identityRpcCalls.length;
-  for (let i = 0; i < 3; i += 1) assert.equal((await request('/me', 'reviewer-cache-probe')).status, 200);
+  for (let i = 0; i < 3; i += 1) assert.equal((await request('/paket', 'reviewer-cache-probe')).status, 200);
   assert.equal(identityRpcCalls.filter(token => token === 'reviewer-cache-probe').length, 1);
   assert.equal(identityRpcCalls.length, before + 1);
 });
 
 test('parallel requests with a new token share one identity lookup', async () => {
-  const results = await Promise.all(Array.from({ length: 8 }, () => request('/me', 'reviewer-parallel-probe')));
+  const results = await Promise.all(Array.from({ length: 8 }, () => request('/paket', 'reviewer-parallel-probe')));
   assert.deepEqual(results.map(r => r.status), Array(8).fill(200));
   assert.equal(identityRpcCalls.filter(token => token === 'reviewer-parallel-probe').length, 1);
+});
+
+test('sensitive reads resolve a fresh identity even when the token is cached', async () => {
+  const count = () => identityRpcCalls.filter(token => token === 'reviewer-fresh-probe').length;
+  assert.equal((await request('/paket', 'reviewer-fresh-probe')).status, 200);
+  assert.equal(count(), 1);
+  for (let i = 0; i < 2; i += 1) assert.equal((await request('/me', 'reviewer-fresh-probe')).status, 200);
+  assert.equal(count(), 3);
 });
 
 test('rejected identities are never cached', async () => {

@@ -1,0 +1,401 @@
+[
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-01",
+    "task_title": "Gabungkan P1-P7 ke backend",
+    "status": "implemented",
+    "plain_language_summary": "Sudah digabung tanpa konflik dan lulus tes otomatis. Uji browser empat peran belum dijalankan.",
+    "evidence": [
+      {
+        "environment": "local_backend",
+        "method": "git merge origin/frontend ke backend (commit 3219db6)",
+        "result": "Tidak ada konflik",
+        "timestamp": "2026-12-15"
+      }
+    ],
+    "source_files_reviewed": [],
+    "backend_changes": [
+      "Tiga tes identitas/katalog disesuaikan, satu tes baru, P1_LOCAL_QA di .env copy.example, lima gate di README"
+    ],
+    "database_changes": [],
+    "api_contracts": [],
+    "role_and_security_checks": [],
+    "tests": [
+      {
+        "name": "backend npm test setelah perbaikan (386)",
+        "environment": "local",
+        "role": "",
+        "result": "pass",
+        "evidence_location": "docs/AUDIT-KEBUTUHAN-BACKEND.md"
+      },
+      {
+        "name": "backend npm test sebelum perbaikan (381/385)",
+        "environment": "local",
+        "role": "",
+        "result": "fail",
+        "evidence_location": "docs/AUDIT-KEBUTUHAN-BACKEND.md"
+      },
+      {
+        "name": "frontend typecheck, build, domain (757), server (138)",
+        "environment": "local",
+        "role": "",
+        "result": "pass",
+        "evidence_location": "docs/AUDIT-KEBUTUHAN-BACKEND.md"
+      },
+      {
+        "name": "empat peran di browser",
+        "environment": "browser",
+        "role": "",
+        "result": "not_run",
+        "evidence_location": "docs/AUDIT-KEBUTUHAN-BACKEND.md"
+      }
+    ],
+    "rollback_plan": "git revert -m 1 pada commit merge",
+    "external_dependencies": [],
+    "risks_and_open_questions": [
+      "Katalog dan lokasi pekerjaan tetap 503 sampai SQL terpasang"
+    ],
+    "next_actions_for_anin": [
+      "Uji browser empat peran setelah SQL terpasang"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": "Tes otomatis lokal dengan Supabase tiruan"
+  },
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-03",
+    "task_title": "Katalog Data Master",
+    "status": "in_progress",
+    "plain_language_summary": "Empat tab Data Master error karena fungsi database belum ada. SQL katalog-saja sudah disiapkan, belum dipasang.",
+    "evidence": [
+      {
+        "environment": "configured_supabase",
+        "method": "pg_proc",
+        "result": "Tidak ada fungsi p1_*",
+        "timestamp": "2026-12-15"
+      },
+      {
+        "environment": "configured_supabase",
+        "method": "jumlah baris",
+        "result": "2 ruas simulasi, 0 jembatan, 0 lereng, 0 titik",
+        "timestamp": "2026-12-15"
+      }
+    ],
+    "source_files_reviewed": [
+      "backend/proposals/p1-catalog-organization-candidate.sql",
+      "backend/src/routes/admin-data-master.ts"
+    ],
+    "backend_changes": [],
+    "database_changes": [
+      "Usulan: dua fungsi baca di p1-catalog-only-candidate.sql; belum dijalankan"
+    ],
+    "api_contracts": [
+      "GET /admin/data-master/infrastructure?kind&page&q"
+    ],
+    "role_and_security_checks": [
+      "Fungsi memeriksa admin aktif lewat auth.uid(); belum diuji di database"
+    ],
+    "tests": [
+      {
+        "name": "kolom kueri lewat SELECT",
+        "environment": "configured_supabase",
+        "role": "",
+        "result": "pass",
+        "evidence_location": "docs/AUDIT-KEBUTUHAN-BACKEND.md"
+      },
+      {
+        "name": "memasang dan memanggil fungsi",
+        "environment": "configured_supabase",
+        "role": "",
+        "result": "not_run",
+        "evidence_location": "docs/AUDIT-KEBUTUHAN-BACKEND.md"
+      }
+    ],
+    "rollback_plan": "DROP kedua fungsi p1_admin_infrastructure_catalog",
+    "external_dependencies": [],
+    "risks_and_open_questions": [],
+    "next_actions_for_anin": [
+      "Sepakati pemegang SQL dengan Afeeq",
+      "Setujui pemasangan SQL katalog-saja"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": "Definisi dibaca, kolom dicek"
+  },
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-03b",
+    "task_title": "Organisasi pada pembuatan paket",
+    "status": "blocked_external",
+    "plain_language_summary": "SQL asli akan merusak pembuatan paket bila dipasang sekarang.",
+    "evidence": [
+      {
+        "environment": "configured_supabase",
+        "method": "information_schema.columns",
+        "result": "master_active tidak ada di tabel mana pun",
+        "timestamp": "2026-12-15"
+      },
+      {
+        "environment": "configured_supabase",
+        "method": "akun Penyedia aktif",
+        "result": "0 dari 1 punya organisasi",
+        "timestamp": "2026-12-15"
+      }
+    ],
+    "source_files_reviewed": [],
+    "backend_changes": [],
+    "database_changes": [],
+    "api_contracts": [],
+    "role_and_security_checks": [],
+    "tests": [],
+    "rollback_plan": "",
+    "external_dependencies": [
+      "Pemetaan resmi akun Penyedia ke organisasi"
+    ],
+    "risks_and_open_questions": [],
+    "next_actions_for_anin": [
+      "Jangan pasang p1-catalog-organization-candidate.sql sebelum SQL master manual"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": "Baca-saja"
+  },
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-04",
+    "task_title": "Lokasi pekerjaan dan peta",
+    "status": "blocked_external",
+    "plain_language_summary": "Fungsi lokasi belum ada, geometri ruas kosong, dan belum ada tabel provinsi.",
+    "evidence": [
+      {
+        "environment": "configured_supabase",
+        "method": "pg_proc dan ruas_jalan.trase",
+        "result": "baca_lokasi_paket_p1 tidak ada; 0 trase",
+        "timestamp": "2026-12-15"
+      }
+    ],
+    "source_files_reviewed": [],
+    "backend_changes": [],
+    "database_changes": [],
+    "api_contracts": [
+      "GET /paket/:id/lokasi-pekerjaan"
+    ],
+    "role_and_security_checks": [],
+    "tests": [],
+    "rollback_plan": "",
+    "external_dependencies": [
+      "Geometri ruas dan kode provinsi resmi"
+    ],
+    "risks_and_open_questions": [],
+    "next_actions_for_anin": [
+      "Tinjau package-road-membership-assignment-candidate.sql"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": "Baca-saja"
+  },
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-05",
+    "task_title": "Isi master resmi",
+    "status": "blocked_external",
+    "plain_language_summary": "Tabel master hampir kosong. Dataset kunjungan bukan pengganti master resmi.",
+    "evidence": [],
+    "source_files_reviewed": [],
+    "backend_changes": [],
+    "database_changes": [],
+    "api_contracts": [],
+    "role_and_security_checks": [],
+    "tests": [],
+    "rollback_plan": "",
+    "external_dependencies": [
+      "CSV master resmi atau spesifikasi API Channel, INVI-J, InSlope, InDrain"
+    ],
+    "risks_and_open_questions": [],
+    "next_actions_for_anin": [
+      "Minta data dan format resmi"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": ""
+  },
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-06",
+    "task_title": "Impor CSV tersimpan",
+    "status": "not_started",
+    "plain_language_summary": "Backend belum punya penyimpanan impor CSV.",
+    "evidence": [
+      {
+        "environment": "local_backend",
+        "method": "pencarian kode backend/src",
+        "result": "Tidak ada kode CSV; lampiran hanya PDF, JPG, PNG",
+        "timestamp": "2026-12-15"
+      }
+    ],
+    "source_files_reviewed": [],
+    "backend_changes": [],
+    "database_changes": [],
+    "api_contracts": [],
+    "role_and_security_checks": [],
+    "tests": [],
+    "rollback_plan": "",
+    "external_dependencies": [],
+    "risks_and_open_questions": [
+      "CSV master atau CSV hasil survei?"
+    ],
+    "next_actions_for_anin": [
+      "Tentukan jenis CSV pertama"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": ""
+  },
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-07",
+    "task_title": "Durasi kontrak, master manual, objek pekerjaan",
+    "status": "not_started",
+    "plain_language_summary": "SQL sudah ada di proposals tetapi belum terpasang.",
+    "evidence": [
+      {
+        "environment": "configured_supabase",
+        "method": "information_schema",
+        "result": "Kolom dan tabel pendukung tidak ada",
+        "timestamp": "2026-12-15"
+      }
+    ],
+    "source_files_reviewed": [],
+    "backend_changes": [],
+    "database_changes": [],
+    "api_contracts": [],
+    "role_and_security_checks": [],
+    "tests": [],
+    "rollback_plan": "",
+    "external_dependencies": [],
+    "risks_and_open_questions": [],
+    "next_actions_for_anin": [
+      "Tinjau satu per satu sesuai urutan"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": "Ketergantungan SQL; belum baris demi baris"
+  },
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-08",
+    "task_title": "Penerimaan, termin, sampling",
+    "status": "blocked_external",
+    "plain_language_summary": "Keputusan per keluaran, penerimaan per cakupan, dan batas sampling per survei belum ada di server.",
+    "evidence": [
+      {
+        "environment": "configured_supabase",
+        "method": "aturan_sampling_audit dan putuskan_audit",
+        "result": "Satu aturan 5% untuk semua survei; 0 audit",
+        "timestamp": "2026-12-15"
+      }
+    ],
+    "source_files_reviewed": [
+      "Update_KAK_2026_Rev_7552.docx",
+      "Draft Petunjuk Pelaksanaan QC/QA",
+      "DRAFT Form Verifikasi Validasi Audit Data SMD Jalan.docx"
+    ],
+    "backend_changes": [],
+    "database_changes": [],
+    "api_contracts": [],
+    "role_and_security_checks": [],
+    "tests": [],
+    "rollback_plan": "",
+    "external_dependencies": [
+      "Keputusan mentor"
+    ],
+    "risks_and_open_questions": [
+      "Urutan penerimaan parsial",
+      "Batas sampling per survei",
+      "Deviasi tepat 30 m"
+    ],
+    "next_actions_for_anin": [
+      "Ajukan lima pertanyaan mentor"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": ""
+  },
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-09",
+    "task_title": "Ranking Balai",
+    "status": "blocked_external",
+    "plain_language_summary": "Data kepatuhan bisa dibaca, rumus ranking belum disahkan.",
+    "evidence": [],
+    "source_files_reviewed": [],
+    "backend_changes": [],
+    "database_changes": [],
+    "api_contracts": [],
+    "role_and_security_checks": [],
+    "tests": [],
+    "rollback_plan": "",
+    "external_dependencies": [
+      "Rumus dan bobot dari mentor"
+    ],
+    "risks_and_open_questions": [],
+    "next_actions_for_anin": [
+      "Minta rumus ke Pak Hary"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": ""
+  },
+  {
+    "project": "JALA MUTU",
+    "repository": "aninajwa/sistem-jala-mutu",
+    "frontend_branch": "frontend",
+    "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
+    "task_id": "BE-10",
+    "task_title": "Uji empat peran",
+    "status": "not_started",
+    "plain_language_summary": "Belum diuji pada hasil gabungan.",
+    "evidence": [],
+    "source_files_reviewed": [],
+    "backend_changes": [],
+    "database_changes": [],
+    "api_contracts": [],
+    "role_and_security_checks": [],
+    "tests": [
+      {
+        "name": "empat peran di browser",
+        "environment": "browser",
+        "role": "",
+        "result": "not_run",
+        "evidence_location": "docs/AUDIT-KEBUTUHAN-BACKEND.md"
+      }
+    ],
+    "rollback_plan": "",
+    "external_dependencies": [],
+    "risks_and_open_questions": [],
+    "next_actions_for_anin": [
+      "Uji setelah SQL terpasang"
+    ],
+    "verified_by": "Claude Code",
+    "verification_scope": ""
+  }
+]

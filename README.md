@@ -120,6 +120,11 @@ Gate di bawah ini fail-closed di kode: kalau barisnya tidak ada atau nilainya bu
 | `VOLUME_READ_RPC` | Target volume per lokasi (`GET /paket/:id/volume`) lewat RPC `baca_volume_lokasi_paket` untuk panel "Progres volume". Butuh migrasi `20261203000000` (dipasang di Jala-Mutu 2026-12-03) |
 | `COMPLIANCE_RPC` | Dashboard Lapis 2 (kepatuhan per jenis survei) dan Lapis 3 (peringkat Balai) lewat `GET /kepatuhan` dan RPC `baca_kepatuhan_dashboard`. Butuh migrasi `20261203020000` (dipasang di Jala-Mutu 2026-12-03) |
 | `SCHEDULE_RPC` | Jadwal & Pengingat (kalender notifikasi) lewat `GET /jadwal` dan RPC `baca_jadwal_saya`: tanggal verval, termin, koreksi, kalibrasi dan penerimaan akhir, termasuk yang sudah selesai. Butuh migrasi `20261203070000` (dipasang di Jala-Mutu 2026-12-03) |
+| `P1_CONTRACT_DETAILS_ENABLED` | Durasi kontrak dalam hari kalender pada `PATCH /paket/:id`. Butuh `proposals/p1-contract-details-candidate.sql` (belum dipasang di Jala-Mutu). Biarkan `false` |
+| `P1_MASTER_MANUAL_ENABLED` | Alat dan personel manual oleh Admin: `GET/POST/PATCH /admin/data-master/manual`; juga butuh `ADMIN_MASTER_READ_RPC`. Butuh `proposals/p1-manual-master-candidate.sql` (belum dipasang). Biarkan `false` |
+| `P1_ASSIGNMENT_MASTER_IDS_ENABLED` | Penugasan alat dan personel Tahap 1 berdasarkan ID master: `GET /paket/:id/kalibrasi-r28/opsi-master`. Butuh `proposals/p1-assignment-master-ids-candidate.sql` setelah SQL master manual (belum dipasang). Biarkan `false` |
+| `P1_WORK_OBJECTS_ENABLED` | Objek pekerjaan per lokasi: `/paket/:id/objek-pekerjaan`. Butuh `proposals/p1-work-objects-candidate.sql` setelah SQL master manual dan penugasan (belum dipasang). Biarkan `false` |
+| `P1_LOCAL_QA` | Hanya uji lokal: backend menolak menyala kecuali Supabase di `127.0.0.1:54321` dan `PORT=5001`. Biarkan `false` |
 
 Di frontend, `VITE_ADMIN_ROLE_MUTATIONS_ENABLED` menampilkan aksi ubah peran.
 

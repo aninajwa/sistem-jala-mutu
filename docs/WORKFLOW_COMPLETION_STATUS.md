@@ -1,6 +1,6 @@
 # Status Penyelesaian Jala Mutu
 
-Diperbarui 2026-12-05 (bagian 17); peta tahap 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905ebbc`) dan dari pemeriksaan baca-saja ke database Supabase Jala-Mutu (`vnvknmwcidberkjwtqjx`). Bagian 7–12 di bawah adalah riwayat per fase.
+Diperbarui 2026-12-15 (bagian 20); peta tahap 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905ebbc`) dan dari pemeriksaan baca-saja ke database Supabase Jala-Mutu (`vnvknmwcidberkjwtqjx`). Bagian 7–12 di bawah adalah riwayat per fase.
 
 ## 1. Peta per tahap
 
@@ -363,3 +363,9 @@ Belum:
 - Nama ruas master id 2 "TEST-QA-P3-RUAS-001 SIMULASI TEST/QA PAKET #3" dipakai Paket A dan B (dibiarkan; master dipakai paket lain).
 - `paket_kontrak.status` tetap `DRAFT` setelah penerimaan akhir (sudah tercatat di bagian 18).
 - Satu kali `22P02` dari `simpan_penerimaan_r28` saat centang beruntun di Tahap 6; tidak terulang, akar belum ditemukan.
+
+## 20. Penggabungan P1–P7 (2026-12-15)
+
+- **Kode:** P1–P7 dari branch `frontend` (`6c340ad`) sudah digabung ke `backend` (commit `3219db6`). Tes otomatis, typecheck, dan build lulus. Uji browser empat peran belum dijalankan.
+- **Database:** belum ada SQL P1 yang dipasang. Katalog Data Master (jalan, jembatan, lereng, titik referensi) dan `GET /paket/:id/lokasi-pekerjaan` menjawab 503 sampai fungsinya dipasang. Gate `P1_*` tetap `false`.
+- **Daftar kebutuhan dan urutan SQL:** `docs/AUDIT-KEBUTUHAN-BACKEND.md`.
