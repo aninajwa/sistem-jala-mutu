@@ -72,7 +72,7 @@
     "task_id": "BE-03",
     "task_title": "Katalog Data Master",
     "status": "tested_active_supabase",
-    "plain_language_summary": "Fungsi katalog sudah dipasang dan diuji di database. Tampilan empat tab di browser belum dicek, dan isi tabelnya hampir kosong.",
+    "plain_language_summary": "Fungsi katalog sudah dipasang dan diuji di database. Empat tab sudah dicek di browser lokal sebagai Admin; isi tabelnya hampir kosong.",
     "evidence": [
       {
         "environment": "configured_supabase",
@@ -189,33 +189,57 @@
     "task_id": "BE-04",
     "task_title": "Lokasi pekerjaan dan peta",
     "status": "blocked_external",
-    "plain_language_summary": "Fungsi lokasi belum ada, geometri ruas kosong, dan belum ada tabel provinsi.",
+    "plain_language_summary": "Fungsi lokasi sudah terpasang dan lulus uji baca empat peran serta penetapan ruas oleh PIC. Geometri ruas masih kosong dan belum ada tabel provinsi.",
     "evidence": [
       {
         "environment": "configured_supabase",
         "method": "pg_proc dan ruas_jalan.trase",
-        "result": "baca_lokasi_paket_p1 tidak ada; 0 trase",
+        "result": "Sebelum dipasang: baca_lokasi_paket_p1 tidak ada; 0 trase",
+        "timestamp": "2026-12-15"
+      },
+      {
+        "environment": "configured_supabase",
+        "method": "apply_migration 20261215131109",
+        "result": "Fungsi lokasi dan penetapan ruas berversi terpasang; isi fungsi sama dengan proposal",
+        "timestamp": "2026-12-15"
+      },
+      {
+        "environment": "local_backend",
+        "method": "PIC menetapkan ruas 1 ke paket 33 lewat browser",
+        "result": "201; lokasi 12 tampil di panel dan tersimpan di database",
         "timestamp": "2026-12-15"
       }
     ],
-    "source_files_reviewed": [],
+    "source_files_reviewed": [
+      "backend/proposals/package-road-membership-assignment-candidate.sql",
+      "backend/src/routes/ruas-jalan.ts"
+    ],
     "backend_changes": [],
-    "database_changes": [],
+    "database_changes": [
+      "Hanya fungsi; arsip di backend/db-reference/p1-package-road-location-applied.sql"
+    ],
     "api_contracts": [
       "GET /paket/:id/lokasi-pekerjaan"
     ],
-    "role_and_security_checks": [],
+    "role_and_security_checks": [
+      "PIC, Penyedia, Direktorat, Admin membaca lokasi paket 32-34 (200)",
+      "Opsi penetapan ruas hanya untuk PIC; peran lain 403",
+      "Anonim tidak punya EXECUTE",
+      "Duplikat dan versi lingkup usang ditolak 409; Penyedia, Direktorat, Admin ditolak 403"
+    ],
     "tests": [],
-    "rollback_plan": "",
+    "rollback_plan": "Lihat kepala arsip p1-package-road-location-applied.sql",
     "external_dependencies": [
       "Geometri ruas dan kode provinsi resmi"
     ],
-    "risks_and_open_questions": [],
+    "risks_and_open_questions": [
+      "Paket yang sudah Diterima masih bisa ditambah ruas oleh PIC"
+    ],
     "next_actions_for_anin": [
-      "Tinjau package-road-membership-assignment-candidate.sql"
+      "Putuskan apakah penetapan ruas dikunci setelah paket Diterima"
     ],
     "verified_by": "Claude Code",
-    "verification_scope": "Baca-saja"
+    "verification_scope": "Uji baca lewat API; penetapan ruas lewat browser lokal"
   },
   {
     "project": "JALA MUTU",

@@ -1,12 +1,12 @@
 # Audit dan kebutuhan backend JALA MUTU
 
 Tanggal: 15 Desember 2026. Dasar: branch `backend` (`a008d44` sebelum digabung, `3219db6` sesudahnya), branch `frontend` (`6c340ad`), Supabase Jala-Mutu `vnvknmwcidberkjwtqjx` (dibaca saja), dan enam ZIP bahan.
-P1-P7 sudah digabung ke `backend` lewat commit `3219db6`. Satu perubahan database: SQL katalog dipasang 15 Desember 2026 atas persetujuan Afeeq (migrasi `20261215125407`). Versi JSON: `AUDIT-KEBUTUHAN-BACKEND.json`.
+P1-P7 sudah digabung ke `backend` lewat commit `3219db6`. Dua perubahan database pada 15 Desember 2026 atas persetujuan Afeeq: katalog (migrasi `20261215125407`) dan lokasi pekerjaan (`20261215131109`). Versi JSON: `AUDIT-KEBUTUHAN-BACKEND.json`.
 
 ## Ringkasan
 
 1. P1-P7 sudah digabung ke `backend` tanpa konflik. Tes frontend lulus semua. Backend awalnya gagal 4 dari 385 tes; setelah perbaikan kecil lulus 386 dari 386. Uji browser empat peran belum dijalankan.
-2. Error 503 Data Master terjadi karena fungsi `p1_admin_infrastructure_catalog` belum ada di database. Fungsi itu sudah dipasang dan diuji di database; tampilannya di browser belum dicek.
+2. Error 503 Data Master terjadi karena fungsi `p1_admin_infrastructure_catalog` belum ada di database. Fungsi itu sudah dipasang dan diuji di database dan browser.
 3. **Jangan memasang `p1-catalog-organization-candidate.sql` lebih dulu.** File itu juga mengubah pembuatan paket dan memakai kolom `personel.master_active` yang belum ada, sehingga pembuatan paket baru akan gagal.
 4. SQL katalog sudah terpasang, tetapi tabelnya masih hampir kosong: 2 ruas simulasi, 0 jembatan, 0 lereng, 0 titik referensi. Data master resmi tetap dibutuhkan.
 
@@ -15,9 +15,9 @@ P1-P7 sudah digabung ke `backend` lewat commit `3219db6`. Satu perubahan databas
 | ID | Kebutuhan | Bukti | Tindak lanjut | Status |
 |---|---|---|---|---|
 | BE-01 | Gabungkan P1-P7 ke `backend` | Commit `3219db6`, tanpa konflik; tes lihat bagian Pengujian | Uji browser empat peran (BE-10) | Selesai; lulus tes otomatis |
-| BE-03 | Fungsi katalog Data Master (ruas, jembatan, lereng, titik) | Migrasi `20261215125407`; Admin membaca keempat jenis, non-admin dan anonim ditolak (42501) | Cek empat tab Data Master di browser sebagai Admin. Arsip: `backend/db-reference/p1-catalog-only-applied.sql` | Terpasang, lulus uji database |
+| BE-03 | Fungsi katalog Data Master (ruas, jembatan, lereng, titik) | Migrasi `20261215125407`; Admin membaca keempat jenis, non-admin dan anonim ditolak (42501) | Empat tab sudah dicek di browser lokal sebagai Admin. Arsip: `backend/db-reference/p1-catalog-only-applied.sql` | Terpasang, lulus uji database dan browser |
 | BE-03b | Organisasi pada pembuatan paket | `personel.master_active` tidak ada. Satu-satunya akun Penyedia aktif belum punya organisasi (0 dari 1) | Pasang setelah SQL master manual, dan setelah akun Penyedia dihubungkan ke organisasi yang benar | Jangan dipasang dulu |
-| BE-04 | Lokasi pekerjaan untuk peta | `baca_lokasi_paket_p1` tidak ada di database; `GET /paket/:id/lokasi-pekerjaan` menjawab 503 sampai fungsinya dipasang | Tinjau `package-road-membership-assignment-candidate.sql` | SQL ada, belum dipasang |
+| BE-04 | Lokasi pekerjaan untuk peta | Migrasi `20261215131109`; empat peran membaca lokasi paket 32-34, opsi ruas hanya untuk PIC | PIC menetapkan ruas simulasi 1 ke paket 33 lewat browser (lokasi 12). Keputusan terbuka: paket yang sudah Diterima masih bisa ditambah ruas. Arsip: `backend/db-reference/p1-package-road-location-applied.sql` | Terpasang, lulus uji baca dan tulis |
 | BE-04b | Geometri ruas dan kode provinsi | `ruas_jalan.trase` kosong pada semua ruas; tidak ada tabel provinsi. Koordinat 33 Balai sudah ada | Minta geometri dan kode resmi; tab Provinsi dan Drainase juga belum punya kontrak API | Menunggu data resmi |
 | BE-05 | Isi master ruas, jembatan, lereng | 2 ruas simulasi, sisanya 0 baris | Minta CSV master resmi atau spesifikasi API Channel, INVI-J, InSlope, InDrain | Menunggu data resmi |
 | BE-06 | Impor CSV yang tersimpan | Tidak ada kode CSV di `backend/src`; lampiran hanya menerima PDF, JPG, PNG sampai 10 MB | Rancang tabel batch, baris bermasalah, dan riwayat impor; perlu keputusan jenis CSV yang dipakai | Belum ada |
@@ -32,18 +32,18 @@ P1-P7 sudah digabung ke `backend` lewat commit `3219db6`. Satu perubahan databas
 
 ## Urutan SQL
 
-Urutan dari serah terima P1. Katalog-saja berdiri sendiri dan sudah dipasang; nomor 1-7 belum.
+Urutan dari serah terima P1. Katalog-saja dan nomor 2 sudah dipasang; yang lain belum. Nomor 2 tidak bergantung pada nomor 1; nomor 1 wajib sebelum nomor 4.
 
 0. `p1-catalog-only-applied.sql` (terpasang 15 Desember 2026)
 1. `p1-stage1-fingerprint-compatibility-candidate.sql`
-2. `package-road-membership-assignment-candidate.sql`
+2. `package-road-membership-assignment-candidate.sql` (terpasang 15 Desember 2026)
 3. `p1-contract-details-candidate.sql`
 4. `p1-manual-master-candidate.sql`
 5. `p1-assignment-master-ids-candidate.sql`
 6. `p1-work-objects-candidate.sql`
 7. Bagian organisasi dari `p1-catalog-organization-candidate.sql`
 
-Nomor 1-6 baru diperiksa ketergantungan dan daftar perubahannya, belum ditinjau baris demi baris. Sepakati dengan Afeeq siapa yang memasang SQL, dan pasang satu per satu.
+Nomor 1 dan 2 sudah ditinjau baris demi baris. Nomor 3-6 baru diperiksa ketergantungan dan daftar perubahannya. Sepakati dengan Afeeq siapa yang memasang SQL, dan pasang satu per satu.
 
 ## Hasil baca sumber
 
