@@ -22,7 +22,7 @@ export function monitoringSnapshot(packages: QualityScope, principal: Principal)
     return {
       id: state.project.id,
       name: state.project.packageName,
-      balai: state.project.balai || "Belum dicatat",
+      balai: state.project.balai || "Belum ditentukan",
       provider: state.project.contractor || "Belum dicatat",
       surveys: state.project.surveyTypes,
       stage,

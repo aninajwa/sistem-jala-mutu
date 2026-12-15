@@ -477,7 +477,9 @@ export function PackageOverview({
 
       {serverMode && <PackageContractPanel key={`contract:${state.project.id}:${state.role}`} packageId={state.project.id} canEdit={state.role === 'Penyedia Jasa / Ketua Tim' && !!state.serverPreparation && ['Draft','Perlu Revisi'].includes(state.project.preparation.reportApproval)} />}
       {serverMode && <PackageWorkObjectsPanel key={`objects:${state.project.id}:${state.role}`} packageId={state.project.id} canAssign={state.role === 'PIC Balai / Pengguna Jasa'} />}
-      {serverMode && <PackageLocationPanel key={`${state.project.id}:${state.role}`} packageId={state.project.id} canAssign={state.role === 'PIC Balai / Pengguna Jasa'} />}
+      {serverMode && <PackageLocationPanel key={`${state.project.id}:${state.role}`} packageId={state.project.id} canAssign={state.role === 'PIC Balai / Pengguna Jasa'}
+        openEvidence={state.role === 'Penyedia Jasa / Ketua Tim' ? () => onNavigate('/entry:Gerbang RNI/LRS') : undefined}
+        csvBalaiId={state.role === 'Penyedia Jasa / Ketua Tim' || state.role === 'PIC Balai / Pengguna Jasa' ? state.project.serverBalaiId : undefined} />}
       {state.role === 'Admin' && !serverMode && <PackageMasterReferences state={state} />}
 
       {openFindings.length > 0 && (

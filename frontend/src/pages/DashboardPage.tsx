@@ -3,6 +3,7 @@ import { VolumeProgressPanel } from "./VolumeProgressPanel";
 import ProviderWorkHome from "./ProviderWorkHome";
 import { projectBI } from "./biProjection";
 import { FilterPanel } from "../design/b/FilterPanel";
+import { PortfolioSurveyMap } from "../design/b/geo/PortfolioSurveyMap";
 import { DirectorateMap } from "../design/b/geo/DirectorateMap";
 import {
   WorkspaceHeading,
@@ -939,8 +940,10 @@ export default function DashboardPage(p: PageProps & { principal?: Principal; on
       {p.principal && p.onOpenTask && !["Kepatuhan", "Perlu perhatian", "Tren"].includes(currentTab) && <MonitoringP6a key={p.principal.id + p.principal.role} packages={p.packages} principal={p.principal} onOpenTask={p.onOpenTask} openPackage={p.openPackage} openPackageBA={p.openPackageBA} openPackageReview={p.openPackageReview} />}
       {balai && currentTab === "Semua" && (
         <WorkPanel title="Peta pengawasan Balai" className="bi-full-panel">
-          <DirectorateMap balais={allMetrics.byBalai} adapter={p.biGeography} selected={region}
-            onSelect={value => { setRegion(value); setPackageId("Semua paket"); }} />
+          {p.principal?.source === "server"
+            ? <PortfolioSurveyMap principal={p.principal} packages={p.packages} selected="Semua Balai" onSelect={() => undefined} openPackage={p.openPackage} />
+            : <DirectorateMap balais={allMetrics.byBalai} adapter={p.biGeography} selected={region}
+            onSelect={value => { setRegion(value); setPackageId("Semua paket"); }} />}
         </WorkPanel>
       )}
       {!admin && (
@@ -1381,7 +1384,10 @@ export default function DashboardPage(p: PageProps & { principal?: Principal; on
               title="Peta pengawasan lintas Balai"
               kicker="PETA DASAR INDONESIA · CAKUPAN PAKET"
             >
-              <DirectorateMap
+              {p.principal?.source === "server"
+                ? <PortfolioSurveyMap principal={p.principal} packages={p.packages} selected={region}
+                    onSelect={value => { setRegion(value); setPackageId("Semua paket"); }} openPackage={p.openPackage} />
+                : <DirectorateMap
                 balais={allMetrics.byBalai}
                 adapter={p.biGeography}
                 statusByBalai={Object.fromEntries(allMetrics.byBalai.map(b=>[b.name,{active:projectBI(p.packages).cases.filter(c=>c.status!=="Ditutup"&&p.packages[c.packageId]?.project.balai===b.name).length,passed:Object.values(p.packages).filter(s=>s.project.balai===b.name&&s.audits.some(a=>a.level===3&&a.status==="Lulus"&&!a.requiresReview)).length,packages:b.packages}]))}
@@ -1390,7 +1396,7 @@ export default function DashboardPage(p: PageProps & { principal?: Principal; on
                   setRegion(value);
                   setPackageId("Semua paket");
                 }}
-              />
+              />}
               <div className="bi-region-status" aria-label="Status QA/QC per Balai">
                 {metrics.byBalai.map(b=>{const scoped=entries.filter(s=>s.project.balai===b.name);const findings=currentCases.filter(c=>c.status!=="Ditutup"&&packages[c.packageId]?.project.balai===b.name).length;const passed=scoped.filter(s=>s.audits.some(a=>a.level===3&&a.status==="Lulus"&&!a.requiresReview)).length;return <button type="button" key={b.name} aria-pressed={region===b.name} onClick={()=>{setRegion(region===b.name?"Semua Balai":b.name);setPackageId("Semua paket");}}><strong>{b.name}</strong><span>{b.packages} paket · {findings} kasus aktif · {passed} audit 3 lulus</span></button>})}
               </div>

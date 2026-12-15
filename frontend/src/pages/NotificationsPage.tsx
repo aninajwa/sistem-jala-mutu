@@ -1,5 +1,5 @@
 import { usePackageDocumentsIndex } from "../workflow/ba/usePackageDocumentsIndex";
-import { markServerRead, serverReadAt, NOTIFICATION_SAVE_FAILED } from "../workflow/notifications/serverNotifications";
+import { markServerRead, serverReadStatus, NOTIFICATION_SAVE_FAILED } from "../workflow/notifications/serverNotifications";
 import {useLocation} from "wouter";
 import {useOverduePageCases} from "../workflow/notifications/useOverduePageCases";
 import {overdueInbox,markOverdueInboxRead,type OverdueInboxItem} from "../workflow/notifications/overdueInbox";
@@ -136,7 +136,7 @@ export default function NotificationsPage(p: Props) {
   const [,navigate] = useLocation();
   const overdue = useOverduePageCases(p.principal);
   // Logged-in users: Catatan Direktorat / Pengawasan Lapangan addressed to them (server), listed with the inbox.
-  const myNotes = useMyNotes(p.principal.source === "server");
+  const myNotes = useMyNotes(p.principal.source === "server", p.principal.id);
   const [, refresh] = useState(0),
     [query, setQuery] = useState(""),
     [pkg, setPkg] = useState(""),
@@ -177,7 +177,7 @@ export default function NotificationsPage(p: Props) {
   };
   const taskMeta = (task: {id: string; status: string}) => {
     const key = receipt(task);
-    return key ? `${task.status} · ${serverReadAt()[key] ? "Sudah dibaca" : "Belum dibaca"}` : task.status;
+    return key ? `${task.status} · ${serverReadStatus(key)}` : task.status;
   };
   let storageError = "";
   let config;
@@ -212,6 +212,7 @@ export default function NotificationsPage(p: Props) {
   try { demoInbox=overdueInbox(window.localStorage,p.principal,demoEnabled,overdue.cases); } catch(e){storageError=String(e);}
   const scopedInbox = inboxScope(all, demoInbox, historical);
   const visibleDemoInbox=menu==='Semua'?scopedInbox.demo.filter(n=>(!unread||!n.read)&&(!pkg||pkg===n.packageId)&&(!from||jakartaDay(new Date(n.at))>=from)&&(!to||jakartaDay(new Date(n.at))<=to)&&`${n.title} ${n.packageId} ${packages[n.packageId]?.project.packageName??''}`.toLowerCase().includes(query.toLowerCase())):[];
+  const assignedNotes = myNotes.notes.filter(note => p.principal.packageIds.includes(note.packageId));
   const active = all.filter((n) => n.relevance === "active"),
     liveCorrections = correctionTasks(packages, config, p.principal),
     baseWorkflow = currentWorkflowTasks(packages, config, p.principal),
@@ -219,10 +220,10 @@ export default function NotificationsPage(p: Props) {
     liveWorkflow = [...baseWorkflow, ...scheduledTasks],
     visibleWorkflow = menu === "Tugas" ? liveWorkflow.filter((t) => (!pkg || t.packageId === pkg) && `${t.title} ${t.packageId} ${packages[t.packageId]?.project.packageName}`.toLowerCase().includes(query.toLowerCase())) : [],
     visibleCorrections = menu === "Tugas" ? liveCorrections.filter((t) => (!pkg || t.packageId === pkg) && `${t.title} ${t.packageId} ${packages[t.packageId]?.project.packageName}`.toLowerCase().includes(query.toLowerCase())) : [],
-    visibleNotes = menu === "Semua" ? myNotes.notes.filter(n => (!unread || !n.readAt) && (!pkg || n.packageId === pkg) &&
+    visibleNotes = menu === "Semua" ? assignedNotes.filter(n => (!unread || !n.readAt) && (!pkg || n.packageId === pkg) &&
       (!from || jakartaDay(new Date(n.at)) >= from) && (!to || jakartaDay(new Date(n.at)) <= to) &&
       `${n.title} ${n.text} ${n.packageId} ${n.packageName}`.toLowerCase().includes(query.toLowerCase())) : [],
-    unreadNotes = myNotes.notes.filter(n => !n.readAt),
+    unreadNotes = assignedNotes.filter(n => !n.readAt),
     unreadCount = scopedInbox.unreadCount + unreadNotes.length,
     agendaCount = agenda.filter((o) => !o.completed && !o.cancelled).length;
   const list = scopedInbox.records.filter(

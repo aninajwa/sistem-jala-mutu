@@ -449,6 +449,7 @@ productionApprovalNote: string;
   project: {
     id: string;
     packageName: string;
+    serverBalaiId?: number;
     spmkDate: string;
     contractEndDate?: string;
     contractDurationDays?: number;

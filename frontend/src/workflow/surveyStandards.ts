@@ -91,7 +91,7 @@ export function dailyProductionMethodError(record: Pick<DailySurveyRecord,'surve
 
 export function dailyFields(record: Pick<DailySurveyRecord, 'surveyType'|'technicalData'>): TechnicalField[] {
   const data = record.technicalData ?? {};
-  const location = [text('assetId','ID objek / titik / segmen'), optionalText('roadNumber','Nomor ruas (jika tersedia)'), optionalText('stationing','STA / titik (jika tersedia)'), number('longitude','Longitude WGS84'), number('latitude','Latitude WGS84'), text('evidence','Referensi formulir / raw / foto (simulasi)')];
+  const location = [text('assetId','ID objek / titik / segmen'), optionalText('roadNumber','Nomor ruas (jika tersedia)'), optionalText('stationing','STA / titik (jika tersedia)'), number('longitude','Longitude WGS84'), number('latitude','Latitude WGS84'), text('evidence','Referensi formulir, data mentah, atau foto')];
   switch (record.surveyType) {
     case 'IRI': return [...location, choice('iriClass','Kelas alat IRI',['Kelas 1','Kelas 3']), number('crew','Jumlah personel'), text('recorder','Nama pencatat'), number('targetSpeed','Target kecepatan (km/jam)'), number('actualSpeed','Kecepatan aktual (km/jam)'), choice('longWarmup','IRI >8 atau kondisi dingin/basah?',['Tidak','Ya']), number('warmup','Pemanasan (menit)')];
     case 'PCI': return [...location, choice('pciMethod','Metode PCI',['Manual','AI']), number('pci','Nilai PCI (0–100)'), text('sampleUnit','ID unit sampel / seksi'), text('distressForm','Referensi jenis, tingkat dan kuantitas kerusakan')];
@@ -132,7 +132,7 @@ export function evaluateDailySurvey(record: Omit<DailySurveyRecord,'id'>, existi
   const value = (key: string) => Number(data[key]);
   for (const field of dailyFields(record)) {
     if (!data[field.key]?.trim()) { if (!field.optional) errors.push(`${field.label} wajib diisi.`); }
-    else if (field.numeric && !Number.isFinite(value(field.key))) errors.push(`${field.label} harus angka valid.`);
+    else if (field.numeric && (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(data[field.key].trim()) || !Number.isFinite(value(field.key)))) errors.push(`${field.label} harus angka valid.`);
     else if (field.options && !field.options.includes(data[field.key])) errors.push(`${field.label} tidak valid.`);
   }
   if (value('longitude') < 94 || value('longitude') > 141 || value('latitude') < -11 || value('latitude') > 6) errors.push('Koordinat harus longitude/latitude Indonesia dalam WGS84.');

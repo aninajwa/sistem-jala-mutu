@@ -435,7 +435,10 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
         {canPrepare && tab==='paket' && <>
           <Panel title="Paket yang disiapkan" icon={Archive}>
             <div className="wf-fields">
-              <Field label="Referensi data sumber / raw" full><input data-testid="input-submission-raw-file" value={state.submission.rawFileName} onChange={e=>updateSubmission({rawFileName:e.target.value},'Catat referensi data sumber')}/></Field><div className="wf-field full">{packageEvidence(0,true)}</div>
+              <Field label="Referensi data sumber / raw" full><input data-testid="input-submission-raw-file" value={state.submission.rawFileName} onChange={e=>updateSubmission({rawFileName:e.target.value},'Catat referensi data sumber')}/></Field><div className="wf-field full">
+                <p className="wf-note">Periksa CSV hasil survei melalui Lokasi Pekerjaan di Ringkasan Paket. Bukti pendukung dapat diunggah sebagai PDF, JPG, atau PNG.</p>
+                {packageEvidence(0,true)}
+              </div>
               <Field label="Referensi data tervalidasi" full><input data-testid="input-submission-clean-file" value={state.submission.cleanedFileName} onChange={e=>updateSubmission({cleanedFileName:e.target.value},'Catat referensi data tervalidasi')}/></Field><div className="wf-field full">{packageEvidence(1,true)}</div>
               <Field label="Referensi bukti visual (bila berlaku)" full><input data-testid="input-submission-video" value={state.submission.videoLink} onChange={e=>updateSubmission({videoLink:e.target.value},'Catat referensi bukti visual')}/></Field>
             </div>

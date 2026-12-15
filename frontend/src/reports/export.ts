@@ -3,11 +3,8 @@ import { readLocalReports } from './adapter';
 import type { OperationalWorkflowState } from '../workflow/model';
 import { REPORT_NAMES, type ReportFilter, type ReportKind } from './model';
 import { filterError, filterReport, matchesReportSearch } from './query';
-/** Escape delimiters, Unicode and spreadsheet formula injection, including leading controls. */
-export function csvCell(value:string):string {
- const safe=/^[\s\u0000-\u001f]*[=+@-]/.test(value)?`'${value}`:value;
- return `"${safe.replace(/"/g,'""')}"`;
-}
+import { csvCell } from '../lib/csvCell';
+export { csvCell } from '../lib/csvCell';
 export function createReportCsv(packages:Record<string,OperationalWorkflowState>,principal:Principal,kind:ReportKind,filter:ReportFilter,search = ""){
  const snapshot=readLocalReports(packages,principal,kind);
  if(snapshot.denied)throw new Error('Ekspor teknis tidak tersedia untuk peran ini.');

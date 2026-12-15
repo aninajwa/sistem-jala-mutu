@@ -1,7 +1,6 @@
 import { useMyNotes } from "../workflow/comments/useServerNotes";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
-import { apiRequest } from "../auth/client";
 import { WorkPanel, WorkLink } from "../design/b/Patterns";
 import type { PageProps } from "../types";
 import type { Principal } from "../workflow/repository/contracts";
@@ -22,16 +21,14 @@ import { filterReport, summarizeReport } from "../reports/query";
 import { createReportCsv, downloadReport } from "../reports/export";
 import { EMPTY_FILTER, REPORT_NAMES, type ReportKind } from "../reports/model";
 import { readLocalReports } from "../reports/adapter";
-import { type LocationRow, type RoadChoice } from "./serverPackageLocations";
-import { parseWorkObjects, type WorkObjectsSnapshot } from "./serverWorkObjects";
 import { countQuality, type QualityScope } from "./qualityAnalysis";
-import { readPackageGeography } from "./packageGeographyRead";
 import { criteriaRows } from "./criteriaMonitoring";
 import { CriteriaTable, criterionSelection } from "./CriteriaTable";
 import { usePackageDocumentsIndex } from "../workflow/ba/usePackageDocumentsIndex";
 import { obligationTasks } from "../workflow/notifications/obligationTasks";
 import { jakartaDay } from "../workflow/notifications/notificationSchedule";
-import { mapLocationRows, monitoringSnapshot } from "./monitoringP6aModel";
+import { PackageLocationExplorer } from "./PackageLocationExplorer";
+import { monitoringSnapshot } from "./monitoringP6aModel";
 import "./monitoringP6a.css";
 
 type Props = Pick<PageProps,"openPackage"|"openPackageBA"|"openPackageReview"> & {
@@ -62,42 +59,6 @@ function unlinkedCategories(document: ReturnType<typeof listPackageDocuments>[nu
   }));
   return attachmentCategories(template, identity.survey, fieldsFor(template, identity.survey as BaSurveyScope))
     .filter(category => !linked.has(category));
-}
-
-function MapFoundation({ packageId }: { packageId: string }) {
-  const [locations, setLocations] = useState<LocationRow[]>();
-  const [roadOnly, setRoadOnly] = useState<RoadChoice[]>();
-  const [objects, setObjects] = useState<WorkObjectsSnapshot>();
-  const [errors, setErrors] = useState<string[]>([]);
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    const base = `/paket/${encodeURIComponent(packageId)}`;
-    void readPackageGeography(packageId, signal)
-      .then(result => { if (!signal.aborted) { setLocations(result.locations); setRoadOnly(result.roadOnly); } })
-      .catch(() => { if (!signal.aborted) setErrors(previous => [...previous, "Daftar lokasi paket tidak tersedia."]); });
-    void apiRequest<unknown>(`${base}/objek-pekerjaan`, {signal})
-      .then(result => { if (!signal.aborted) setObjects(parseWorkObjects(result, Number(packageId))); })
-      .catch(() => { if (!signal.aborted) setErrors(previous => [...previous, "Daftar objek pekerjaan tidak tersedia."]); });
-    return () => controller.abort();
-  }, [packageId]);
-  return <>
-    <p className="wf-note">Referensi lokasi dari daftar pekerjaan paket. Batas provinsi dan posisi objek belum dapat ditampilkan.</p>
-    {errors.map(error => <p role="status" className="wf-note" key={error}>{error}</p>)}
-    {!locations && !roadOnly && !errors.length && <p role="status">Memuat lokasi…</p>}
-    {objects?.enabled === false && <p className="wf-note">Daftar objek pekerjaan belum tersedia untuk paket ini.</p>}
-    {roadOnly && <><p className="wf-note">Rincian lokasi dan hubungan objek belum dapat dimuat. Daftar berikut mencakup ruas yang tercatat pada paket.</p>
-      {roadOnly.length ? <Table headers={["Nomor ruas", "Nama ruas"]}>{roadOnly.map(road =>
-        <tr key={road.ruas_id}><td>{road.nomor_ruas || "—"}</td><td>{road.nama_ruas || "—"}</td></tr>
-      )}</Table> : <p className="wf-note">Belum ada ruas tercatat.</p>}</>}
-    {locations?.length ? <Table headers={["Lokasi", "Ruas", "Survei", "Jembatan", "Lereng", "Objek pekerjaan"]}>
-      {mapLocationRows(locations, objects).map(row => <tr key={row.lokasi_id}>
-        <td>{row.lokasi_id}</td><td>{[row.nomor_ruas, row.nama_ruas].filter(Boolean).join(" ") || row.ruas_id || "—"}</td>
-        <td>{row.nama_survei || row.kode_survei || "—"}</td><td>{row.jembatan_id ?? "—"}</td><td>{row.lereng_id ?? "—"}</td>
-        <td>{row.objects.map(object => `${object.referensi_objek} (#${object.objek_id})${object.aktif ? "" : " · nonaktif"}`).join(", ") || "—"}</td>
-      </tr>)}
-    </Table> : locations && <p className="wf-note">Belum ada lokasi tercatat untuk paket ini.</p>}
-  </>;
 }
 
 export function MonitoringP6a({ packages, principal, onOpenTask, openPackage, openPackageBA, openPackageReview }: Props) {
@@ -156,10 +117,10 @@ export function MonitoringP6a({ packages, principal, onOpenTask, openPackage, op
       (!survey || doc.identity.survey === survey) && canReadDocument(principal, state, doc.identity))
       .map(doc => ({ ...doc, unlinked: unlinkedCategories(doc, principal) }))
       .filter(doc => doc.missing > 0 || doc.stale || doc.unlinked.length || doc.status === "Belum dibuat" || doc.status === "Perlu revisi"));
-  const reportFilter = {...EMPTY_FILTER, packageId: selected, survey};
+  const reportFilter = {...EMPTY_FILTER, packageId: selected, survey, balai};
   const report = readLocalReports(visibleScope, principal, reportKind);
   const reviewReport = summarizeReport(filterReport(report.rows[reportKind], reportFilter));
-  const selectedPackage = all.scope[selected];
+  const selectedPackage = visibleScope[selected];
   return <WorkPanel title="Monitoring paket dan pekerjaan" className="bi-full-panel p6-monitoring">
     <div className="panel-body">
       <p className="wf-note">{principal.source === "server" ? "Cakupan sesuai penugasan server." : "Cakupan demo · data pada perangkat ini."}</p>
@@ -239,7 +200,7 @@ export function MonitoringP6a({ packages, principal, onOpenTask, openPackage, op
         {selectedPackage && principal.source === "server" ? <>
           <p className="wf-note">{selectedPackage.project.packageName} · {selectedPackage.project.balai}</p>
           <button type="button" className="btn sm" onClick={() => setShowLocation(value => !value)}>{showLocation ? "Tutup referensi lokasi" : "Muat referensi lokasi"}</button>
-          {showLocation && <MapFoundation key={selected} packageId={selected} />}
+          {showLocation && <PackageLocationExplorer key={selected} packageId={selected} stage={matched.find(row => row.id === selected)?.stage ?? "Belum tersedia"} openPackage={() => openPackage(selected)} />}
         </> : <p className="wf-note">{principal.source === "server" ? "Pilih paket untuk memuat ruas dan objek yang tercatat." : "Referensi master spasial tersedia melalui akun server."}</p>}
       </details>}
       {!report.denied && <details>

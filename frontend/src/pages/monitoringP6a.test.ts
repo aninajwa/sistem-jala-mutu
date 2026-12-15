@@ -36,3 +36,15 @@ test("official object references join only on the same package and location", ()
   assert.deepEqual(mapLocationRows([location], {enabled:true, data:{...objects,paket_id:12}})[0].objects, []);
   assert.deepEqual(mapLocationRows([location], {enabled:false, data:null})[0].objects, []);
 });
+
+test("filter Balai tanpa referensi cocok dengan baris laporan", async () => {
+  const { readLocalReports } = await import("../reports/adapter");
+  const { EMPTY_FILTER } = await import("../reports/model");
+  const { filterReport } = await import("../reports/query");
+  const state = packageById("ours");
+  state.project.balai = "";
+  const principal: Principal = {id:"actor",role:roles[1],source:"local-test",packageIds:["ours"],balaiIds:[]};
+  const packages = {ours:state};
+  const group = monitoringSnapshot(packages, principal).rows[0].balai;
+  assert.ok(filterReport(readLocalReports(packages,principal,"stages").rows.stages,{...EMPTY_FILTER,balai:group}).length > 0);
+});

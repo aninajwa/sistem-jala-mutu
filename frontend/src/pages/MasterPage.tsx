@@ -91,6 +91,9 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
   const area = areaFor(p.activeTab);
   const [sub, setSub] = useState<MasterCategory>("Jenis survei");
   const [query, setQuery] = useState("");
+  const [province, setProvince] = useState("");
+  const [masterStatus, setMasterStatus] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
   const [infraTab,setInfraTab]=useState<InfrastructureTab>("balai");
   const [selected, setSelected] = useState<MasterRow | null>(null);
   const [creating, setCreating] = useState(false);
@@ -105,6 +108,9 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
     setQuery("");
     setManualEdit(null);
     setInfraTab("balai");
+    setProvince("");
+    setMasterStatus("");
+    setSourceFilter("");
     setSelected(null);
     setCreating(false);
     setEditingId(null);
@@ -141,10 +147,25 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
     [storedRecords],
   );
   const totals = useMemo(() => masterReferenceCounts(records), [records]);
-  const shown = useMemo(
-    () => filterRegistry(records, category, query),
-    [records, category, query],
-  );
+  const rowStatus = (row: MasterRow) => server && (row.category === "Alat survei" || row.category === "Personel")
+    ? row.fields.statusMaster || "Belum tersedia" : row.status;
+  const originLabel = (origin: string) =>
+    origin === "Referensi bawaan"
+      ? "Bawaan sistem"
+      : origin === "Referensi lokal"
+        ? "Ditambahkan"
+        : origin === "Referensi server"
+        ? "Data server"
+        : origin === "Referensi lama"
+          ? "Data sebelumnya"
+          : origin;
+  const rowOrigin = (row: MasterRow) => server && row.fields.asalData === "Input manual" ? "Manual" : server && row.category === "Jenis survei" ? "Data server" : originLabel(row.recordState);
+  const hasFilters = Boolean(query.trim() || province && category === "Balai & wilayah" || masterStatus || sourceFilter);
+  const clearFilters = () => { setQuery(""); setProvince(""); setMasterStatus(""); setSourceFilter(""); };
+  const shown = filterRegistry(records, category, query).filter(row =>
+    (category !== "Balai & wilayah" || !province || row.fields.provinsi === province) &&
+    (!masterStatus || rowStatus(row) === masterStatus) &&
+    (!sourceFilter || rowOrigin(row) === sourceFilter));
   const inCategory = useMemo(
     () => filterRegistry(records, category, ""),
     [records, category],
@@ -159,6 +180,8 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
   );
   const changeCategory = (next: MasterCategory) => {
     setSub(next);
+    setMasterStatus("");
+    setSourceFilter("");
     setQuery("");
     setManualEdit(null);
     setSelected(null);
@@ -238,7 +261,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
     setLocalNotice(`${labels[category]} berhasil disimpan.`);
   };
   const changeStatus = () => {
-    if (p.workflow.role!=="Admin"||!selected || selected.recordState !== "Referensi lokal") return;
+    if (!canManageLocal||!selected || selected.recordState !== "Referensi lokal") return;
     const status = selected.status === "Aktif" ? "Nonaktif" : "Aktif";
     try {
       const updated = changeLocalMasterStatus(entries, selected.id, status);
@@ -277,17 +300,6 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
   const detailGroups = selected
     ? masterDisplaySections(selected, surveyNames)
     : [];
-  const originLabel = (origin: string) =>
-    origin === "Referensi bawaan"
-      ? "Bawaan sistem"
-      : origin === "Referensi lokal"
-        ? "Ditambahkan"
-        : origin === "Referensi server"
-        ? "Data server"
-        : origin === "Referensi lama"
-          ? "Data sebelumnya"
-          : origin;
-  const rowOrigin = (row: MasterRow) => server && row.fields.asalData === "Input manual" ? "Manual" : server && row.category === "Jenis survei" ? "Data server" : originLabel(row.recordState);
   const emptyTitle = server && !serverRows ? (serverError || "Memuat Data Master dari server…") : `Belum ada ${labels[category].toLowerCase()} yang tercatat.`;
   return (
     <div className="b-master-workspace">
@@ -387,12 +399,15 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
             ))}
           </div>
         )}
+        {server && area === "sumber" && <p className="panel-body subtle">
+          Asal data menyaring referensi yang tersimpan. Status aktif berlaku untuk entri alat atau personel. Pengaturan konektor eksternal belum tersedia.
+        </p>}
         {server && area === "sumber" && p.workflow.role === "Admin" && <ManualMasterPanel key={category} kind={category === "Personel" ? "personel" : "alat"} editRequest={manualEdit} onChanged={()=>setReloadMaster(v=>v+1)} />}
         <div className="panel-body">
           {inCategory.length > 0 && (
             <FilterPanel
               title="Pencarian referensi"
-              activeCount={Number(Boolean(query.trim()))}
+              activeCount={Number(Boolean(query.trim())) + Number(Boolean(province && category === "Balai & wilayah")) + Number(Boolean(masterStatus)) + Number(Boolean(sourceFilter))}
             >
               <div
                 className="toolbar"
@@ -416,13 +431,31 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                     placeholder={`Cari ${labels[category].toLowerCase()} atau kode`}
                   />
                 </label>
-                {!!query.trim() && shown.length > 0 && (
+                {category === "Balai & wilayah" && <label className="field">Provinsi pada data Balai
+                  <select aria-label="Provinsi pada data Balai" value={province} onChange={event => setProvince(event.target.value)}>
+                    <option value="">Semua provinsi</option>
+                    {[...new Set(inCategory.map(row => row.fields.provinsi).filter(Boolean))].sort().map(name => <option key={name}>{name}</option>)}
+                  </select>
+                </label>}
+                <label className="field">Status referensi
+                  <select aria-label="Status referensi" value={masterStatus} onChange={event => setMasterStatus(event.target.value)}>
+                    <option value="">Semua status</option>
+                    {[...new Set(inCategory.map(rowStatus))].sort().map(status => <option key={status}>{status}</option>)}
+                  </select>
+                </label>
+                <label className="field">Asal data
+                  <select aria-label="Asal data" value={sourceFilter} onChange={event => setSourceFilter(event.target.value)}>
+                    <option value="">Semua sumber</option>
+                    {[...new Set(inCategory.map(rowOrigin))].sort().map(origin => <option key={origin}>{origin}</option>)}
+                  </select>
+                </label>
+                {hasFilters && (
                   <button
                     type="button"
                     className="btn sm"
-                    onClick={() => setQuery("")}
+                    onClick={clearFilters}
                   >
-                    Hapus pencarian
+                    Hapus filter
                   </button>
                 )}
               </div>
@@ -443,7 +476,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                     {category === "Alat survei" && <th>Nomor seri</th>}
                     {category === "Parameter mutu" && <th>Jenis survei</th>}
                     {category === "Personel" && <th>Organisasi</th>}
-                    {category === "Balai & wilayah" && <th>Provinsi</th>}
+                    {category === "Balai & wilayah" && <th>Nama provinsi tercatat</th>}
                     <th>Asal</th>
                     <th>Status</th>
                     <th>Aksi</th>
@@ -469,7 +502,7 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
                         <td>{r.fields.provinsi || "—"}</td>
                       )}
                       <td>{rowOrigin(r)}</td>
-                      <td>{server && (r.category === "Alat survei" || r.category === "Personel") ? (r.fields.statusMaster || "Belum tersedia") : r.status}</td>
+                      <td>{rowStatus(r)}</td>
                       <td>
                         <button
                           className="btn sm"
@@ -493,15 +526,15 @@ export default function MasterPage(p: PageProps & { server?: boolean }) {
             <div className="empty" role="status">
               <Database size={22} />
               <p>
-                {query.trim()
-                  ? "Tidak ada referensi yang cocok dengan pencarian."
+                {hasFilters
+                  ? "Tidak ada referensi yang cocok dengan filter."
                   : emptyTitle}
               </p>
-              {query.trim() ? (
+              {hasFilters ? (
                 <button
                   className="btn"
                   type="button"
-                  onClick={() => setQuery("")}
+                  onClick={clearFilters}
                 >
                   Hapus pencarian
                 </button>

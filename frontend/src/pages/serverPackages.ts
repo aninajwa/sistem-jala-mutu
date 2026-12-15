@@ -46,6 +46,7 @@ export function serverPackagesToWorkflows(
       ...state.project,
       id,
       packageName: row.nama_paket,
+      serverBalaiId: row.balai_id ?? undefined,
       contractNumber: row.nomor_kontrak ?? '',
       ppk: row.nama_ppk ?? '',
       spmkDate: validContractDate(row.tgl_spmk) ? row.tgl_spmk : '',

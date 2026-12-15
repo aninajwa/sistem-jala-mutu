@@ -722,9 +722,11 @@ try {
       });
     }
     const reached=results.filter(r=>r.sourceId).map(r=>r.sourceId);
-    const missing=ids.filter(id=>!reached.includes(id));
+    const expected = selectedGroups ? ids.filter(id=>selectedGroups.includes(`source-${id}`)) : ids;
+    assert.ok(expected.length > 0, 'Select at least one checklist identity when scoping this group');
+    const missing=expected.filter(id=>!reached.includes(id));
     if(missing.length)pending.push(`Unverified checklist IDs: ${missing.join(', ')}`);
-    assert.deepEqual([...reached].sort(),[...ids].sort(),'55 checklist identities must all be reached exactly once');
+    assert.deepEqual([...reached].sort(),[...expected].sort(),'Each selected checklist identity must be reached exactly once');
   });
   await group("seven-ba-drafts",async()=>{
   // All seven BA drafts survive reload and download through real buttons (no official signing).
@@ -1160,6 +1162,28 @@ try {
         await noOverflow(page, `monitoring-${role}-${width}`);
         results.push({ role, width, result: "pass", check: "monitoring role, filter, and responsive table" });
       }
+      await context.close();
+    }
+  });
+  await group("master-filters", async () => {
+    for (const width of [1440, 390]) {
+      const {page, context} = await setup(roles[3]);
+      await page.setViewportSize({width, height: 844});
+      await navigateReady(page, `${baseUrl}/data-master?testRoles=1`);
+      const table = page.getByTestId("table-master");
+      await table.waitFor();
+      const filter = page.locator("details[data-filter-panel]").filter({hasText:"Pencarian referensi"});
+      if (await filter.getAttribute("open") === null) await filter.locator("summary").click();
+      const status = page.getByLabel("Status referensi", {exact:true});
+      await status.waitFor();
+      const all = await table.locator("tbody tr").count();
+      const value = await status.locator("option").nth(1).getAttribute("value") || await status.locator("option").nth(1).innerText();
+      await status.selectOption(value);
+      assert.ok(await table.locator("tbody tr").count() <= all);
+      await page.getByRole("button", {name:"Hapus filter",exact:true}).click();
+      assert.equal(await table.locator("tbody tr").count(), all);
+      await noOverflow(page, `master-filter-${width}`);
+      results.push({role:roles[3],width,result:"pass",check:"filter status dan pulihkan katalog"});
       await context.close();
     }
   });
