@@ -56,7 +56,7 @@
     "rollback_plan": "git revert -m 1 pada commit merge",
     "external_dependencies": [],
     "risks_and_open_questions": [
-      "Katalog dan lokasi pekerjaan tetap 503 sampai SQL terpasang"
+      "Lokasi pekerjaan tetap 503 sampai SQL-nya terpasang"
     ],
     "next_actions_for_anin": [
       "Uji browser empat peran setelah SQL terpasang"
@@ -71,19 +71,25 @@
     "frontend_baseline": "6c340ad5c48439369de613e285a7a12b8653915e",
     "task_id": "BE-03",
     "task_title": "Katalog Data Master",
-    "status": "in_progress",
-    "plain_language_summary": "Empat tab Data Master error karena fungsi database belum ada. SQL katalog-saja sudah disiapkan, belum dipasang.",
+    "status": "tested_active_supabase",
+    "plain_language_summary": "Fungsi katalog sudah dipasang dan diuji di database. Tampilan empat tab di browser belum dicek, dan isi tabelnya hampir kosong.",
     "evidence": [
       {
         "environment": "configured_supabase",
         "method": "pg_proc",
-        "result": "Tidak ada fungsi p1_*",
+        "result": "Sebelum dipasang: tidak ada fungsi p1_*",
         "timestamp": "2026-12-15"
       },
       {
         "environment": "configured_supabase",
         "method": "jumlah baris",
         "result": "2 ruas simulasi, 0 jembatan, 0 lereng, 0 titik",
+        "timestamp": "2026-12-15"
+      },
+      {
+        "environment": "configured_supabase",
+        "method": "apply_migration 20261215125407",
+        "result": "Dua fungsi terpasang",
         "timestamp": "2026-12-15"
       }
     ],
@@ -93,13 +99,15 @@
     ],
     "backend_changes": [],
     "database_changes": [
-      "Usulan: dua fungsi baca di p1-catalog-only-candidate.sql; belum dijalankan"
+      "Dua fungsi baca dipasang; arsip di backend/db-reference/p1-catalog-only-applied.sql"
     ],
     "api_contracts": [
       "GET /admin/data-master/infrastructure?kind&page&q"
     ],
     "role_and_security_checks": [
-      "Fungsi memeriksa admin aktif lewat auth.uid(); belum diuji di database"
+      "Admin aktif bisa membaca keempat jenis",
+      "Non-admin ditolak 42501",
+      "Anonim ditolak 42501 lewat API; hanya authenticated yang punya EXECUTE"
     ],
     "tests": [
       {
@@ -113,6 +121,13 @@
         "name": "memasang dan memanggil fungsi",
         "environment": "configured_supabase",
         "role": "",
+        "result": "pass",
+        "evidence_location": "docs/AUDIT-KEBUTUHAN-BACKEND.md"
+      },
+      {
+        "name": "empat tab Data Master sebagai Admin",
+        "environment": "browser",
+        "role": "admin",
         "result": "not_run",
         "evidence_location": "docs/AUDIT-KEBUTUHAN-BACKEND.md"
       }
@@ -121,11 +136,10 @@
     "external_dependencies": [],
     "risks_and_open_questions": [],
     "next_actions_for_anin": [
-      "Sepakati pemegang SQL dengan Afeeq",
-      "Setujui pemasangan SQL katalog-saja"
+      "Buka empat tab Data Master sebagai Admin"
     ],
     "verified_by": "Claude Code",
-    "verification_scope": "Definisi dibaca, kolom dicek"
+    "verification_scope": "Uji fungsi dan hak akses di database; belum lewat browser"
   },
   {
     "project": "JALA MUTU",

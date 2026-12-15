@@ -367,5 +367,5 @@ Belum:
 ## 20. Penggabungan P1–P7 (2026-12-15)
 
 - **Kode:** P1–P7 dari branch `frontend` (`6c340ad`) sudah digabung ke `backend` (commit `3219db6`). Tes otomatis, typecheck, dan build lulus. Uji browser empat peran belum dijalankan.
-- **Database:** belum ada SQL P1 yang dipasang. Katalog Data Master (jalan, jembatan, lereng, titik referensi) dan `GET /paket/:id/lokasi-pekerjaan` menjawab 503 sampai fungsinya dipasang. Gate `P1_*` tetap `false`.
+- **Database:** katalog Data Master (jalan, jembatan, lereng, titik referensi) dipasang 2026-12-15 (migrasi `20261215125407`, arsip `backend/db-reference/p1-catalog-only-applied.sql`) dan lulus uji hak akses di database; tampilannya di browser belum dicek. SQL P1 lain belum dipasang, jadi `GET /paket/:id/lokasi-pekerjaan` masih menjawab 503. Gate `P1_*` tetap `false`.
 - **Daftar kebutuhan dan urutan SQL:** `docs/AUDIT-KEBUTUHAN-BACKEND.md`.

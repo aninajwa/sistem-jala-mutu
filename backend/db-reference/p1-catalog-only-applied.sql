@@ -1,4 +1,6 @@
--- CANDIDATE, NOT APPLIED. Read-only catalog for Admin Data Master (ruas, jembatan, lereng, titik).
+-- APPLIED to Jala-Mutu (vnvknmwcidberkjwtqjx) 2026-12-15, migration 20261215125407 p1_admin_infrastructure_catalog,
+-- approved by Afeeq. Applied without the BEGIN/COMMIT lines (the migration tool handles the transaction).
+-- Read-only catalog for Admin Data Master (ruas, jembatan, lereng, titik).
 -- Same two functions as p1-catalog-organization-candidate.sql, WITHOUT its changes to buat_paket_draft*.
 -- Those changes read personel.master_active, a column that only p1-manual-master-candidate.sql adds; without it
 -- every new package fails with 42703. This file adds no table or column and changes no existing function or row.

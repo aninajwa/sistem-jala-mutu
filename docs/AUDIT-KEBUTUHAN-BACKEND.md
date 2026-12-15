@@ -1,21 +1,21 @@
 # Audit dan kebutuhan backend JALA MUTU
 
 Tanggal: 15 Desember 2026. Dasar: branch `backend` (`a008d44` sebelum digabung, `3219db6` sesudahnya), branch `frontend` (`6c340ad`), Supabase Jala-Mutu `vnvknmwcidberkjwtqjx` (dibaca saja), dan enam ZIP bahan.
-P1-P7 sudah digabung ke `backend` lewat commit `3219db6`. Tidak ada perubahan database dalam pekerjaan ini. Versi JSON: `AUDIT-KEBUTUHAN-BACKEND.json`.
+P1-P7 sudah digabung ke `backend` lewat commit `3219db6`. Satu perubahan database: SQL katalog dipasang 15 Desember 2026 atas persetujuan Afeeq (migrasi `20261215125407`). Versi JSON: `AUDIT-KEBUTUHAN-BACKEND.json`.
 
 ## Ringkasan
 
 1. P1-P7 sudah digabung ke `backend` tanpa konflik. Tes frontend lulus semua. Backend awalnya gagal 4 dari 385 tes; setelah perbaikan kecil lulus 386 dari 386. Uji browser empat peran belum dijalankan.
-2. Error 503 Data Master terjadi karena fungsi `p1_admin_infrastructure_catalog` belum ada di database.
+2. Error 503 Data Master terjadi karena fungsi `p1_admin_infrastructure_catalog` belum ada di database. Fungsi itu sudah dipasang dan diuji di database; tampilannya di browser belum dicek.
 3. **Jangan memasang `p1-catalog-organization-candidate.sql` lebih dulu.** File itu juga mengubah pembuatan paket dan memakai kolom `personel.master_active` yang belum ada, sehingga pembuatan paket baru akan gagal.
-4. Setelah SQL katalog terpasang, tabelnya tetap hampir kosong: 2 ruas simulasi, 0 jembatan, 0 lereng, 0 titik referensi. Data master resmi tetap dibutuhkan.
+4. SQL katalog sudah terpasang, tetapi tabelnya masih hampir kosong: 2 ruas simulasi, 0 jembatan, 0 lereng, 0 titik referensi. Data master resmi tetap dibutuhkan.
 
 ## Kebutuhan backend
 
 | ID | Kebutuhan | Bukti | Tindak lanjut | Status |
 |---|---|---|---|---|
 | BE-01 | Gabungkan P1-P7 ke `backend` | Commit `3219db6`, tanpa konflik; tes lihat bagian Pengujian | Uji browser empat peran (BE-10) | Selesai; lulus tes otomatis |
-| BE-03 | Fungsi katalog Data Master (ruas, jembatan, lereng, titik) | Tidak ada fungsi `p1_*` di database | Pasang `backend/proposals/p1-catalog-only-candidate.sql`: dua fungsi baca, tanpa perubahan tabel | SQL siap ditinjau, belum pernah dijalankan |
+| BE-03 | Fungsi katalog Data Master (ruas, jembatan, lereng, titik) | Migrasi `20261215125407`; Admin membaca keempat jenis, non-admin dan anonim ditolak (42501) | Cek empat tab Data Master di browser sebagai Admin. Arsip: `backend/db-reference/p1-catalog-only-applied.sql` | Terpasang, lulus uji database |
 | BE-03b | Organisasi pada pembuatan paket | `personel.master_active` tidak ada. Satu-satunya akun Penyedia aktif belum punya organisasi (0 dari 1) | Pasang setelah SQL master manual, dan setelah akun Penyedia dihubungkan ke organisasi yang benar | Jangan dipasang dulu |
 | BE-04 | Lokasi pekerjaan untuk peta | `baca_lokasi_paket_p1` tidak ada di database; `GET /paket/:id/lokasi-pekerjaan` menjawab 503 sampai fungsinya dipasang | Tinjau `package-road-membership-assignment-candidate.sql` | SQL ada, belum dipasang |
 | BE-04b | Geometri ruas dan kode provinsi | `ruas_jalan.trase` kosong pada semua ruas; tidak ada tabel provinsi. Koordinat 33 Balai sudah ada | Minta geometri dan kode resmi; tab Provinsi dan Drainase juga belum punya kontrak API | Menunggu data resmi |
@@ -32,9 +32,9 @@ P1-P7 sudah digabung ke `backend` lewat commit `3219db6`. Tidak ada perubahan da
 
 ## Urutan SQL
 
-Urutan dari serah terima P1. Katalog-saja berdiri sendiri, jadi boleh dipasang paling awal.
+Urutan dari serah terima P1. Katalog-saja berdiri sendiri dan sudah dipasang; nomor 1-7 belum.
 
-0. `p1-catalog-only-candidate.sql` (baru)
+0. `p1-catalog-only-applied.sql` (terpasang 15 Desember 2026)
 1. `p1-stage1-fingerprint-compatibility-candidate.sql`
 2. `package-road-membership-assignment-candidate.sql`
 3. `p1-contract-details-candidate.sql`
@@ -74,7 +74,7 @@ Dataset memuat nama dan identitas orang. Jangan dimasukkan ke Git.
 | Frontend: typecheck, build, domain, server | Lulus; 757 dan 138 tes |
 | Backend sebelum perbaikan | 381 dari 385 lulus |
 | Backend setelah perbaikan | 386 dari 386 lulus, unit 46 dari 46, typecheck lulus |
-| SQL katalog | Nama kolom keempat kueri dicek lewat SELECT di Supabase. Fungsinya belum pernah dibuat atau dijalankan |
+| SQL katalog | Dipasang di Jala-Mutu. Sebagai Admin: 2 ruas, 0 jembatan, 0 lereng, 0 titik. Non-admin dan anonim ditolak. API Supabase sudah mengenali fungsinya |
 | Cron `jm-eskalasi-harian` | Lima jadwal terakhir (11-15 Desember, 01:00 WIB) berstatus berhasil. Isi notifikasinya belum dicek |
 | Browser dengan empat peran | Belum dijalankan |
 
