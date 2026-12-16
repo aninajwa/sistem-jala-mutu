@@ -1,6 +1,6 @@
 # Status Penyelesaian Jala Mutu
 
-Diperbarui 2026-12-15 (bagian 20); peta tahap 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905ebbc`) dan dari pemeriksaan baca-saja ke database Supabase Jala-Mutu (`vnvknmwcidberkjwtqjx`). Bagian 7–12 di bawah adalah riwayat per fase.
+Diperbarui 2026-12-16 (bagian 21); peta tahap 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905ebbc`) dan dari pemeriksaan baca-saja ke database Supabase Jala-Mutu (`vnvknmwcidberkjwtqjx`). Bagian 7–12 di bawah adalah riwayat per fase.
 
 ## 1. Peta per tahap
 
@@ -366,13 +366,24 @@ Belum:
 
 ## 20. Penggabungan P1–P7 (2026-12-15)
 
-- **Kode:** P1–P7 dari branch `frontend` (`6c340ad`) sudah digabung ke `backend` (commit `3219db6`). Tes otomatis, typecheck, dan build lulus. Uji browser empat peran belum dijalankan.
+- **Kode:** P1–P7 dari branch `frontend` (`6c340ad`) sudah digabung ke `backend` (commit `3219db6`). Tes otomatis, typecheck, dan build lulus. Uji browser: lihat uji alur penuh di bawah dan bagian 21.
 - **Database:** katalog Data Master (jalan, jembatan, lereng, titik referensi) dipasang 2026-12-15 (migrasi `20261215125407`, arsip `backend/db-reference/p1-catalog-only-applied.sql`) dan lulus uji hak akses di database; empat tabnya sudah dicek di browser lokal sebagai Admin (2 ruas simulasi, tiga tab lain kosong, tanpa error). Lokasi pekerjaan dipasang 2026-12-15 (migrasi `20261215131109`, arsip `backend/db-reference/p1-package-road-location-applied.sql`): `GET /paket/:id/lokasi-pekerjaan` menjawab 200 untuk empat peran, dan PIC hanya bisa menetapkan ruas untuk survei dalam lingkup kontrak. Penetapan ruas oleh PIC sudah diuji di browser lokal (paket 33, lokasi 12); duplikat dan versi usang ditolak 409, peran lain 403. Paket yang sudah Diterima tidak bisa ditambah ruas lagi sejak 2026-12-16. SQL P1 lain belum dipasang. Gate `P1_*` tetap `false`.
 - **Aturan checklist Tahap 0:** dipasang 2026-12-15 (migrasi `20261215133618`, arsip `backend/db-reference/stage0-checklist-rules-applied.sql`). Server menolak jawaban "Tidak" tanpa catatan, dan menolak pengajuan bila ada butir yang belum dijawab.
 - **Status jawaban Tahap 0:** dipasang 2026-12-15 (migrasi `20261215150823`, arsip `backend/db-reference/stage0-answer-status-applied.sql`). API menerima "Tidak Ada" dan "Tidak Berlaku" pada butir tertentu, dengan alasan wajib dan pengecekan lingkup survei. "Tidak" menahan pengajuan. Layar Tahap 0 belum punya pilihan ini (bagian Peserta B). Daftar butir dan dasarnya: `docs/MATRIKS-REVISI-PESERTA-B.md`.
 - **Program Mutu wajib di Tahap 0:** dipasang 2026-12-16 (migrasi `20261216014200`, arsip `backend/db-reference/stage0-program-mutu-applied.sql`). Server menolak pengajuan tanpa PDF Program Mutu pada DOK-09. Paket 33 dan 34 sudah disetujui sebelumnya tanpa PDF itu dan tidak diperiksa ulang.
 - **Kunci ruas setelah Diterima:** dipasang 2026-12-16 (migrasi `20261216014422`, arsip `backend/db-reference/package-road-lock-accepted-applied.sql`). Server menolak penambahan ruas (409) bila penerimaan akhir tercatat atau keputusan Balai Diterima / Diterima dengan Catatan. Penambahan jenis survei dikunci dengan aturan yang sama (migrasi `20261216020007`, arsip `backend/db-reference/package-survey-scope-lock-accepted-applied.sql`); PIC masih bisa menolak permohonan yang menunggu.
 - **Kunci isian Penyedia setelah penerimaan akhir:** dipasang 2026-12-16 (migrasi `20261216022414`, arsip `backend/db-reference/package-provider-input-lock-accepted-applied.sql`). Penyedia tidak bisa mengubah Tahap 1–4 (409) selama `finalAcceptance` aktif, kecuali ada kasus koreksi berstatus Disetujui / Dilaksanakan. Penerimaan akhir hanya dicatat atau dibatalkan PIC Balai. Belum tercakup: lampiran dan RPC lama yang tidak dipakai layar R28.
-- **Uji alur penuh paket baru:** 2026-12-16, paket 35 (`UJI-GABUNG-20261216`) berjalan Tahap 0–6 sampai Diterima lewat layar R28 dengan akun Penyedia, Balai, dan Direktorat. Organisasi paket 35 diisi lewat API karena bug pertama di bawah. Unggah berkas di Tahap 2, 3B, 4 (Balai), dan 6 diuji terpisah pada paket 41 (`UJI-UNGGAH-20261216`): semua tersimpan setelah muat ulang dan bisa diunduh. Lampiran V&V Bertahap dari Balai tidak tampil untuk Penyedia di layar Tahap 4.
+- **Uji alur penuh paket baru:** 2026-12-16, paket 35 (`UJI-GABUNG-20261216`) berjalan Tahap 0–6 sampai Diterima lewat layar R28 dengan akun Penyedia, Balai, dan Direktorat. Organisasi paket 35 diisi lewat API karena bug pertama di bawah. Unggah berkas di Tahap 2, 3B, 4 (Balai), dan 6 diuji terpisah pada paket 41 (`UJI-UNGGAH-20261216`): semua unggahan tersimpan. Unduhan oleh pihak lain berhasil, kecuali laporan uji coba Tahap 2 dari Penyedia yang tidak dicek. Lampiran V&V Bertahap dari Balai tidak tampil untuk Penyedia di layar Tahap 4.
 - **Dua perbaikan dari uji itu:** dipasang 2026-12-16 (migrasi `20261216034327`, arsip `backend/db-reference/package-organization-and-acceptance-fix-applied.sql`). Paket baru otomatis memakai organisasi pembuatnya, sehingga Tahap 1 tidak macet. Balai bisa menyimpan Tahap 6 sebelum Penyedia mengisi. Masih terbuka: akun Penyedia tanpa organisasi tetap macet di Tahap 1, dan database hanya mengizinkan satu organisasi penyedia.
 - **Daftar kebutuhan dan urutan SQL:** `docs/AUDIT-KEBUTUHAN-BACKEND.md`.
+
+## 21. Versi online dari `main` (2026-12-16)
+
+- **Merge:** PR nomor 16 (`backend` ke `main`) digabung sebagai `2aabfc0`. CI di `main` lulus. Langkah CI `test:auth` diganti `test:server` karena skrip lamanya sudah tidak ada.
+- **Server:** Render `jalamutu-api` (`https://jalamutu-api.onrender.com/api`), branch layanan dan Blueprint sekarang `main`. Sebelumnya `integrasi-backend`.
+- **Tampilan:** Vercel `https://sistem-jala-mutu.vercel.app`, Production Branch sekarang `main`. Setiap perubahan yang masuk `main` langsung online.
+- **Cek online tanpa login:** `/api/healthz` 200, empat endpoint tanpa token 401, CORS menerima alamat Vercel.
+- **Cek online per peran (baca saja):** Penyedia, Balai, Direktorat, dan Admin bisa membuka halaman menu utama dan satu paket dengan data server. Notifikasi dibuka sebagai Direktorat dan Admin saja. Riwayat Backup (Admin) belum dicek.
+- **Cek simpan online:** Penyedia mengunggah PDF uji ke Laporan Pendahuluan paket 32 (checklist 4/25 menjadi 5/25) dan mengosongkan satu catatan. Keduanya tetap setelah aplikasi dibuka ulang. Penulisan oleh Balai, Direktorat, dan Admin di versi online belum diuji.
+- **Masih terbuka:** Admin › Alat & Personel menampilkan "Pengelolaan manual Data Master belum diaktifkan" (SQL dan gate `P1_*` belum aktif). Lampiran masih bisa diganti setelah paket Diterima.
+- **Render Free** tidur bila lama tidak dipakai; permintaan pertama bisa tertunda 50 detik atau lebih. Ping berkala (`docs/DEPLOY.md` bagian 4) belum dipastikan terpasang.
