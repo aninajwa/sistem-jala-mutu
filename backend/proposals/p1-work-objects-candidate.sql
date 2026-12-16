@@ -1,3 +1,4 @@
+-- SUDAH DIPASANG di Supabase Jala-Mutu 2026-12-16, migrasi 20261216134410. Jangan dijalankan lagi.
 -- AKTIVASI: setelah dipasang, setiap kegiatan harian BARU wajib memakai lokasi dan objek. Pasang bersama
 -- P1_WORK_OBJECTS_ENABLED=true, lalu PIC Balai mendaftarkan objek dahulu. Bila gate tetap false, kegiatan baru ditolak.
 -- P1 internal object context. CANDIDATE ONLY: requires P1 location/assignment,

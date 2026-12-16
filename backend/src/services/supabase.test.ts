@@ -72,6 +72,11 @@ test('a stale R28 version keeps the message of its RPC', async () => {
   }
 });
 
+test('a stale work object is not reported as a checklist', async () => {
+  const error = await failure('p1_save_work_object', 'PT409', 'Objek berubah; muat ulang');
+  assert.deepEqual([error.status, error.message], [409, 'Objek berubah; muat ulang']);
+});
+
 test('the checklist keeps its own stale message', async () => {
   const error = await failure('simpan_checklist_persiapan', '40001', 'stale checklist');
   assert.equal(error.message, 'Checklist telah berubah. Muat ulang sebelum menyimpan');

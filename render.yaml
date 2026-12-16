@@ -62,3 +62,6 @@ services:
       - { key: LAMPIRAN_R28_RPC, value: "true" }
       - { key: BA_R28_RPC, value: "true" }
       - { key: NOTIFIKASI_R28_RPC, value: "true" }
+      - { key: P1_MASTER_MANUAL_ENABLED, value: "true" }
+      - { key: P1_ASSIGNMENT_MASTER_IDS_ENABLED, value: "true" }
+      - { key: P1_WORK_OBJECTS_ENABLED, value: "true" }

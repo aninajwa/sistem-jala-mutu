@@ -60,6 +60,7 @@ export async function supabaseFetch(path: string, token: string, init: RequestIn
     if (failure?.code === '40001' && /koreksi/.test(path)) throw new ApiError(409, failure.message ?? 'Kasus koreksi telah berubah. Muat ulang');
     if (failure?.code === '40001' && /simpan_uji_konsistensi_verval/.test(path)) throw new ApiError(409, 'Versi siklus berubah. Muat ulang siklus sebelum menyimpan.');
     if (failure?.code === '40001' && path.endsWith('/p1_admin_manual_master_save')) throw new ApiError(409, 'Referensi telah berubah. Muat ulang.');
+    if (failure?.code === '40001' && path.endsWith('/p1_save_work_object')) throw new ApiError(409, failure.message ?? 'Objek telah berubah. Muat ulang.');
     if (failure?.code === '40001' && path.endsWith('/ubah_paket_draft')) throw new ApiError(409, failure.message ?? 'Informasi kontrak berubah. Muat ulang.');
     if (failure?.code === '40001' && /tambah_lokasi_ruas_paket/.test(path)) throw new ApiError(409, failure.message ?? 'Lingkup kontrak berubah. Muat ulang.');
     if (failure?.code === '40001' && /scope_survei_kontrak/.test(path)) throw new ApiError(409, failure.message ?? 'Scope survei telah berubah. Muat ulang sebelum menyimpan; pilihan lokal dipertahankan.');
