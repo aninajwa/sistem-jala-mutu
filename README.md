@@ -1,92 +1,111 @@
-# JALA-MUTU — Dashboard QA/QC Survei Kondisi Jalan
+<div align="center">
 
-Dashboard untuk mengawal mutu (QA/QC) paket kontrak survei kondisi jalan, mengacu KAK SKJ TA 2027 Bab 11.10. Alur kerjanya Tahap 0–6 ditambah Tindakan Perbaikan/Koreksi (diagram di `docs/alur-qaqc/`).
+<img src="frontend/public/jala-mutu-mark.png" alt="Logo JALA MUTU" width="96">
 
-Status setiap tahap — mana yang sudah tersambung ke server dan mana yang masih demo — ada di **[docs/WORKFLOW_COMPLETION_STATUS.md](docs/WORKFLOW_COMPLETION_STATUS.md)**. Dokumen itu disusun dari kode, bukan dari catatan lama.
+# JALA MUTU
 
-## Struktur repo
+**Jaminan & Pengendalian Mutu Survei Jalan**
 
-| Folder | Isi | Teknologi |
-|---|---|---|
-| `frontend/` | SPA dashboard, port 5173 | React 19, Vite 7, Tailwind 4, Radix UI, wouter, React Query, Leaflet, Recharts, `@supabase/supabase-js` |
-| `backend/` | REST API di `/api`, port 5000 | Express 5, TypeScript, zod, pino, multer; build dengan esbuild |
-| `docs/` | Diagram alur, status, spec, laporan lama | Markdown, Mermaid |
-| `.github/workflows/` | CI: typecheck dan test backend/frontend di setiap push dan PR (`ci.yml`); test manajemen peran admin pada PostgreSQL 17 sungguhan | GitHub Actions |
+Aplikasi web untuk mengawal mutu (QA/QC) paket survei kondisi jalan dan jembatan,<br>dari persiapan sampai penerimaan akhir.
 
-## Arsitektur singkat
+[![CI](https://github.com/aninajwa/sistem-jala-mutu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aninajwa/sistem-jala-mutu/actions/workflows/ci.yml) ![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white) ![Express](https://img.shields.io/badge/Express-5-333333?logo=express&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?logo=supabase&logoColor=white)
 
-```
-Browser ──login──▶ Supabase Auth
-   │  Bearer token
-   ▼
-Frontend (Vite, proxy /api) ──▶ Backend Express /api
-                                   │  requireAuth: /auth/v1/user + RPC authenticated_identity_self
-                                   │  zod validation, cek peran, feature gate
-                                   ▼
-                          Supabase PostgREST RPC  (token pengguna, publishable key)
-                          Supabase Storage (bucket private, PDF)
+[**Buka aplikasi**](https://sistem-jala-mutu.vercel.app) · [Status fitur](docs/WORKFLOW_COMPLETION_STATUS.md) · [Panduan deploy](docs/DEPLOY.md)
+
+</div>
+
+> Server memakai paket gratis. Bila lama tidak dipakai, pembukaan pertama bisa butuh sekitar satu menit.
+
+## Alur kerja
+
+```mermaid
+flowchart LR
+  T0[0 · Persiapan] --> T1[1 · Kalibrasi] --> T2[2 · Validasi produksi] --> T3A[3A · Survei harian]
+  T3A --> T3B[3B · Verval 14 hari] --> T4[4 · Gerbang RNI/LRS] --> T5[5 · Audit 1–3] --> T6[6 · Penerimaan]
 ```
 
-- **Backend tidak memakai service-role key.** Semua panggilan ke Supabase memakai token pengguna dan publishable key, jadi otorisasi akhir ada pada RPC (`SECURITY DEFINER`) dan RLS di database.
-- **Backend tidak menulis tabel secara langsung.** Semua baca/tulis lewat RPC `/rest/v1/rpc/*` (lihat `backend/src/routes/`).
-- **Tidak ada ORM.** Backend tidak terhubung langsung ke database; skema hanya diubah lewat migrasi SQL yang sudah direview.
-- Kode SQL ada di tiga tempat:
-  - `backend/db-reference/*-applied.sql` — salinan RPC yang tercatat sudah dipasang;
-  - `*-preview.sql` / `*-candidate.sql` — belum dipasang;
-  - `backend/proposals/` — rancangan, bukan migrasi siap pakai.
+Temuan selama alur ditangani lewat **Tindakan Perbaikan** sampai kasusnya ditutup. Acuan: KAK SKJ TA 2027 Bab 11.10.
 
 ## Peran
 
-Peran diambil dari database (`peran` + `penugasan`), bukan dipilih bebas di UI (`frontend/src/auth/identity.ts`).
+| Peran | Tugas utama |
+|---|---|
+| **Penyedia Jasa** | Membuat paket, mengisi data, dan mengajukan tiap tahap |
+| **PIC Balai** | Memeriksa pengajuan, Audit Tingkat 2, dan penerimaan |
+| **Direktorat** | Memantau lintas Balai dan Audit Tingkat 3 |
+| **Admin** | Mengelola akun dan memantau; tidak mengubah isi alur kerja |
 
-| Kode DB | Nama di UI | Catatan |
+## Teknologi
+
+| Bagian | Dibuat dengan | Berjalan di |
 |---|---|---|
-| `penyedia_jasa` | Penyedia Jasa / Ketua Tim | Membuat paket, mengisi dan mengajukan setiap tahap |
-| `pic_balai` | PIC Balai / Pengguna Jasa | Mereview/menyetujui, membuat master ruas untuk Balai-nya |
-| `direktorat` | Direktorat / Pusat | Pemantauan dan audit |
-| `pimpinan` | Pimpinan | Hanya daftar 50 paket pertama, baca saja (`LeadershipHome` di `AuthGate.tsx`) |
-| `admin` | Admin | Kelola pengguna, peran dan jejak audit. **Ditolak untuk semua penulisan workflow** (`middleware/workflow-write.ts`) |
+| [`frontend/`](frontend) | React 19, Vite 7, Tailwind 4 | Vercel |
+| [`backend/`](backend) | Express 5, TypeScript, Zod | Render |
+| Database, login, berkas | PostgreSQL, Auth, Storage | Supabase |
 
-Akun dengan beberapa peran memilih peran setelah login. Akun yang punya peran admin langsung masuk ke area Admin.
+Backend memanggil Supabase dengan token pengguna dan hanya lewat RPC, tanpa service-role key. Hak akses diperiksa lagi di database.
 
-## Menjalankan lokal
+## Menjalankan di komputer sendiri
 
-Prasyarat: Node.js ≥ 22 untuk backend, Node.js ≥ 20 untuk frontend.
+Butuh **Node.js 22** atau lebih baru.
+
+**1. Backend** · `http://localhost:5000`
 
 ```bash
-# Terminal 1 — backend
-cp "backend/.env copy.example" backend/.env   # isi SUPABASE_PUBLISHABLE_KEY; gate tahap yang sudah jadi sudah true
-cd backend && npm install && npm run dev     # build lalu jalankan di http://localhost:5000
-# health check: http://localhost:5000/api/healthz
-
-# Terminal 2 — frontend
-cp frontend/.env.example frontend/.env       # isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY (proyek yang sama)
-cd frontend && npm install && npm run dev    # http://localhost:5173, /api diproxy ke :5000
+cp "backend/.env copy.example" backend/.env   # isi SUPABASE_PUBLISHABLE_KEY
+cd backend
+npm install
+npm run dev
 ```
 
-### Setelah `git pull`
+**2. Frontend** · `http://localhost:5173` (terminal kedua)
 
-`.env` tidak ikut di-commit, jadi gate baru tidak masuk otomatis. Kalau layar menampilkan "… belum diaktifkan", bandingkan `backend/.env` dengan `backend/.env copy.example`, salin baris gate yang belum ada, lalu restart backend (`npm run build` lalu `npm start`, atau `npm run dev`). Untuk melihat baris yang belum ada:
+```bash
+cp frontend/.env.example frontend/.env        # isi URL dan publishable key Supabase
+cd frontend
+npm install
+npm run dev
+```
+
+> [!WARNING]
+> Versi lokal memakai database bersama yang sama dengan versi online. Data yang disimpan dari lokal ikut berubah di sana.
+
+## Pengujian
+
+```bash
+cd backend  && npm run typecheck && npm test
+cd frontend && npm run typecheck && npm run test:domain && npm run test:permissions && npm run test:server
+```
+
+Jalankan tiap baris dari folder utama repo. GitHub Actions menjalankan tes yang sama di setiap pull request.
+
+## Aturan kontribusi
+
+- Kerjakan di branch `backend`, lalu masuk ke `main` lewat pull request. Perubahan di `main` langsung online.
+- Jangan commit `.env` atau kunci rahasia.
+- Perubahan database lewat migrasi SQL yang sudah direview, lalu diarsipkan di [`backend/db-reference/`](backend/db-reference).
+
+## Dokumentasi
+
+| Dokumen | Isi |
+|---|---|
+| [Status fitur](docs/WORKFLOW_COMPLETION_STATUS.md) | Yang sudah jalan, hasil uji, dan yang masih terbuka |
+| [Alur QA/QC](docs/alur-qaqc) | Diagram tiap tahap |
+| [Panduan deploy](docs/DEPLOY.md) | Vercel, Render, dan Supabase |
+| [Serah terima](docs/SERAH-TERIMA.md) | Ringkasan teknis untuk pengembang berikutnya |
+
+<details>
+<summary><b>Untuk pengembang: feature gate backend</b></summary>
+
+<br>
+
+Gate bersifat fail-closed: fitur hanya aktif bila nilainya `true`, selain itu endpoint-nya mengembalikan 503. Nyalakan gate hanya setelah migrasinya terpasang.
+
+Setelah `git pull`, gate baru tidak masuk otomatis ke `.env`. Perintah ini menampilkan baris yang belum ada:
 
 ```powershell
 cd backend; Compare-Object (Get-Content '.env copy.example' | Where-Object { $_ -match '^[A-Z]' } | ForEach-Object { ($_ -split '=')[0] }) (Get-Content .env | Where-Object { $_ -match '^[A-Z]' } | ForEach-Object { ($_ -split '=')[0] }) | Where-Object SideIndicator -eq '<='
 ```
-
-Database tidak perlu diubah: migrasi sudah terpasang di proyek Jala-Mutu bersama. Test `backend/tests/env-example-gates.test.mjs` memastikan setiap pengaturan yang dibaca kode ada di file contoh.
-
-### Proyek Supabase yang diizinkan
-
-- **Frontend** hanya menerima dua URL (`frontend/src/auth/config.ts`):
-  - Jala-Mutu utama: `vnvknmwcidberkjwtqjx`;
-  - Jala-Mutu-Admin-Sandbox: `yehwlrlbtcxtlogenahw`.
-
-  Secret atau service-role key ditolak.
-- **Backend** dengan `ADMIN_SANDBOX_QA=true` akan menolak start kecuali `SUPABASE_URL` adalah Sandbox (`backend/src/config/supabase.ts`).
-- Pengembangan memakai proyek `Jala-Mutu`. Isinya saat ini data uji (lihat dokumen status), tetapi penulisan dari lokal tetap mengubah database bersama itu.
-
-### Feature gate backend
-
-Gate di bawah ini fail-closed di kode: kalau barisnya tidak ada atau nilainya bukan `true`, endpoint terkait mengembalikan 503. Di `backend/.env copy.example`, gate fitur yang sudah selesai dan migrasinya sudah terpasang di Jala-Mutu ditulis `true`; fitur yang belum siap ditulis `false`. Memakai proyek Supabase lain: pasang dulu migrasi `backend/db-reference/*-applied.sql` yang terkait atau set gate-nya `false`.
 
 | Variabel | Membuka |
 |---|---|
@@ -128,29 +147,4 @@ Gate di bawah ini fail-closed di kode: kalau barisnya tidak ada atau nilainya bu
 
 Di frontend, `VITE_ADMIN_ROLE_MUTATIONS_ENABLED` menampilkan aksi ubah peran.
 
-### Mode demo
-
-Mode demo dimatikan (2026-12-03): `?testRoles=1` tidak berfungsi. Hanya `VITE_ENABLE_ROLE_TESTING=true` di `npm run dev` (untuk skrip uji lama). Mode ini melewati login dan memakai paket demo `PAKET-DEMO-00x` yang disimpan di browser. Tidak ada yang dikirim ke server.
-
-## Test
-
-```bash
-cd backend
-npm run typecheck   # tsc
-npm test            # build + node --test tests/*.test.mjs (Supabase di-mock)
-
-cd frontend
-npm run typecheck
-npm run test:domain       # aturan workflow, adapter server, dashboard
-npm run test:permissions  # vitest: matriks izin
-npm run test:auth
-# test:browser, test:journey, test:login, dll. = skrip Playwright (butuh app berjalan)
-```
-
-Hasil terakhir (2026-12-06): typecheck frontend lulus, test backend 361/361 + unit 43/43, `test:domain` 734/734, `test:server` 111/111, build lulus. Typecheck backend masih menemukan error tipe `req.params` lama di `stage1-r28.ts`/`stage2-r28.ts` (build tetap jalan). Rincian dan bukti uji nyata: `docs/bukti/uji-akhir.md`, serah terima: `docs/SERAH-TERIMA.md`. CI (`.github/workflows/ci.yml`) menjalankan semuanya di setiap push dan PR.
-
-## Aturan penting
-
-- Jangan commit `.env`. Jangan taruh secret/service-role key di frontend.
-- Perubahan database dilakukan lewat migrasi SQL yang sudah direview, diuji dulu di Sandbox/branch terisolasi, baru dipasang.
-- Jangan nyalakan feature gate hanya karena kodenya sudah ada. RPC-nya harus terpasang dan terverifikasi.
+</details>
