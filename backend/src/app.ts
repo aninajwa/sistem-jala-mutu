@@ -32,10 +32,13 @@ app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173" })
 // an R28 correction case keeps its execution result and evidence (simpan_koreksi_r28 caps a case at 256 KB).
 const auditLevelBody = express.json({ limit: "1mb" });
 const correctionCaseBody = express.json({ limit: "512kb" });
+// A 2 MB CSV grows when it is quoted inside JSON; the route checks the real 2 MB limit.
+const csvImportBody = express.json({ limit: "5mb" });
 const defaultBody = express.json({ limit: "100kb" });
 app.use((req, res, next) =>
   (req.method === "PUT" && /^\/api\/paket\/\d+\/tahap5-r28\/[123]$/.test(req.path) ? auditLevelBody
     : req.method === "PUT" && /^\/api\/paket\/\d+\/koreksi-r28\/[^/]+$/.test(req.path) ? correctionCaseBody
+    : req.method === "POST" && /^\/api\/paket\/\d+\/impor-csv-r28$/.test(req.path) ? csvImportBody
     : defaultBody)(req, res, next));
 app.use(express.urlencoded({ extended: true }));
 

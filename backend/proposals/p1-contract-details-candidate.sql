@@ -1,3 +1,4 @@
+-- SUDAH DIPASANG di Supabase Jala-Mutu 2026-12-16, migrasi 20261216082129. Jangan dijalankan lagi.
 -- Candidate only. Do not execute on production. Requires applied owner-scoped
 -- assert_persiapan_editable (20261201010000) and existing ubah_paket_draft wrapper.
 -- Explicit contract facts, no inferred dates or termin formula. Existing rows stay NULL.

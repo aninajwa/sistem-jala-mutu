@@ -265,6 +265,14 @@ before(async () => {
       if(lastRpc.rpc==='tulis_catatan_konteks'&&!isDirector&&lastRpc.p_konteks!=='tahap3a-lapangan')return send({code:'42501',message:'Catatan ini ditulis oleh Direktorat'},403);
       return send({pengguna_id:1,peran:[],catatan:[]});
     }
+    if(['/rest/v1/rpc/baca_impor_csv_r28','/rest/v1/rpc/impor_csv_r28'].includes(url.pathname)) {
+      let raw='';for await(const c of req)raw+=c;const body=JSON.parse(raw);lastRpc={...body,rpc:url.pathname.split('/').pop()};
+      if(lastRpc.rpc==='baca_impor_csv_r28')return send([]);
+      workflowMutationRpcCalls++;
+      const masalah=body.p_baris.filter(b=>b.isi[0]!=='3').map(b=>({baris:b.baris,masalah:['ID paket tidak cocok dengan paket yang dibuka.']}));
+      const simpan=body.p_simpan&&!masalah.length;
+      return send({disimpan:simpan,impor_id:simpan?1:null,jumlah_baris:body.p_baris.length,jumlah_bermasalah:masalah.length,masalah});
+    }
     if(['/rest/v1/rpc/baca_penerimaan_r28','/rest/v1/rpc/simpan_penerimaan_r28'].includes(url.pathname)) {
       let raw='';for await(const c of req)raw+=c;lastRpc={...JSON.parse(raw),rpc:url.pathname.split('/').pop()};
       if(lastRpc.p_paket_id!==3)return send({code:'42501',message:'Akses ditolak'},403);
@@ -359,7 +367,18 @@ before(async () => {
       let raw = ''; for await (const c of req) raw += c; lampiranRows.delete(JSON.parse(raw).p_kunci); res.statusCode = 204; return res.end();
     }
     if (url.pathname === '/rest/v1/rpc/baca_lampiran_r28') return send({ lampiran: [...lampiranRows.values()].map(b => ({ kunci: b.p_kunci })), tautan: [] });
-    if (url.pathname === '/rest/v1/rpc/simpan_tautan_lampiran_r28') { res.statusCode = 204; return res.end(); }
+    if (url.pathname === '/rest/v1/rpc/simpan_tautan_lampiran_r28') {
+      let raw = ''; for await (const c of req) raw += c; const body = JSON.parse(raw);
+      if (!('p_versi' in body)) { res.statusCode = 204; return res.end(); }
+      if (body.p_versi !== 0) return send({ code: 'PT409', message: 'Keterangan lampiran telah berubah. Muat ulang sebelum menyimpan' }, 409);
+      return send(1);
+    }
+    if (url.pathname === '/rest/v1/rpc/baca_bukti_ba_r28') return send([{ kunci: '3:bertahap:0:IRI:1:activity-K1', revisi: 1, data: { reference: 'R' } }]);
+    if (url.pathname === '/rest/v1/rpc/simpan_bukti_ba_r28') {
+      let raw = ''; for await (const c of req) raw += c; const body = JSON.parse(raw);
+      if (body.p_versi !== 0) return send({ code: 'PT409', message: 'Bukti kegiatan telah berubah. Muat ulang sebelum menyimpan' }, 409);
+      return send({ kunci: '3:bertahap:0:IRI:1:activity-K1', revisi: 1, data: body.p_data });
+    }
     if (url.pathname === '/rest/v1/rpc/baca_ba_r28') return send([...baRows.entries()].map(([kunci, r]) => ({ kunci, data: r.data, versi: r.versi })));
     if (url.pathname === '/rest/v1/rpc/simpan_ba_r28') {
       let raw = ''; for await (const c of req) raw += c; const b = JSON.parse(raw); const old = baRows.get(b.p_kunci);
@@ -860,7 +879,7 @@ before(async () => {
   const probe = http.createServer(); await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port; await new Promise(resolve => probe.close(resolve));
   base = `http://127.0.0.1:${port}/api`;
-  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', STAGE3A_R28_HARIAN_RPC: 'true', STAGE3B_R28_VERVAL_RPC: 'true', STAGE4_R28_PENYERAHAN_RPC: 'true', STAGE5_R28_AUDIT_RPC: 'true', KOREKSI_R28_RPC: 'true', STAGE6_R28_PENERIMAAN_RPC: 'true', CATATAN_KONTEKS_RPC: 'true', ADMIN_MASTER_READ_RPC: 'true', ADMIN_SECURITY_READ_RPC: 'true', LAMPIRAN_R28_RPC: 'true', BA_R28_RPC: 'true', NOTIFIKASI_R28_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
+  child = spawn(process.execPath, ['dist/index.mjs'], { env: { ...process.env, PORT: String(port), SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', ADMIN_ROLE_MANAGEMENT_ENABLED: 'false', ADMIN_ROLE_READS_ENABLED: 'true', CORRECTION_PRODUCTION_RPCS: 'true', AUDIT_ACCEPTANCE_RPCS: 'true', STAGE3B_PRODUCTION_RPCS: 'true', DAILY_EQUIPMENT_CHECK_RPCS: 'true', STAGE1_R28_ASSIGNMENT_RPC: 'true', STAGE1_R28_REVIEW_RPC: 'true', STAGE2_R28_PRODUKSI_RPC: 'true', STAGE3A_R28_HARIAN_RPC: 'true', STAGE3B_R28_VERVAL_RPC: 'true', STAGE4_R28_PENYERAHAN_RPC: 'true', STAGE5_R28_AUDIT_RPC: 'true', KOREKSI_R28_RPC: 'true', STAGE6_R28_PENERIMAAN_RPC: 'true', IMPOR_CSV_R28_RPC: 'true', BUKTI_BA_R28_RPC: 'true', CATATAN_KONTEKS_RPC: 'true', ADMIN_MASTER_READ_RPC: 'true', ADMIN_SECURITY_READ_RPC: 'true', LAMPIRAN_R28_RPC: 'true', BA_R28_RPC: 'true', NOTIFIKASI_R28_RPC: 'true', VOLUME_READ_RPC: 'true', COMPLIANCE_RPC: 'true', SCHEDULE_RPC: 'true', STAGE1_PIC_CONFIRMATION_ENABLED: 'true', STAGE1_PIC_CONFIRMATION_APPROVED: 'true', STAGE1_PIC_CONFIRMATION_AUTHORIZATION_INSTALLED: 'true', LOG_LEVEL: 'silent', NODE_ENV: 'production' }, stdio: 'ignore' });
   let ready = false;
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/healthz')).ok) { ready = true; break; } } catch {} await delay(50); }
   assert.ok(ready, 'server starts');
@@ -910,7 +929,7 @@ test('Admin and Admin multi-role are denied before workflow RPC or Storage on al
     ['PUT', '/paket/3/survey-scope'], ['PATCH', '/paket/3/checklist-kalibrasi'],
     ['POST', '/paket/3/dokumen'], ['POST', '/paket/3/dokumen/51/versi'],
     ['POST', '/penyedia'], ['POST', '/paket/3/tim'], ['POST', '/paket/3/tim/1/alat'],
-    ['POST', '/paket/3/kalibrasi-alat'], ['PATCH', '/paket/3/kalibrasi-alat/17'], ['POST', '/paket/3/kalibrasi-r28'], ['PATCH', '/paket/3/kalibrasi-r28/17'], ['PUT', '/paket/3/tahap1-r28/checklist/IRI'], ['PUT', '/paket/3/tahap1-r28/review/IRI'], ['POST', '/paket/3/tahap1-r28/review/IRI/tanggapan'], ['PUT', '/paket/3/tahap2-r28/produksi/IRI'], ['POST', '/paket/3/tahap2-r28/pengajuan'], ['POST', '/paket/3/tahap2-r28/review'], ['PUT', '/paket/3/tahap2-r28/catatan'], ['POST', '/paket/3/tahap3a-r28'], ['PUT', '/paket/3/tahap3a-r28/5'], ['PUT', '/paket/3/tahap3b-r28/jadwal'], ['PUT', '/paket/3/tahap3b-r28/periode/1'], ['PUT', '/paket/3/tahap4-r28'], ['PUT', '/paket/3/tahap5-r28/1'], ['PUT', '/paket/3/koreksi-r28/KOR-1'], ['PUT', '/paket/3/tahap6-r28'], ['POST', '/paket/3/catatan'], ['PATCH', '/paket/3/catatan/5'], ['POST', '/paket/3/catatan/5/dibaca'], ['POST', '/paket/3/kalibrasi-alat/17/sertifikat'],
+    ['POST', '/paket/3/kalibrasi-alat'], ['PATCH', '/paket/3/kalibrasi-alat/17'], ['POST', '/paket/3/kalibrasi-r28'], ['PATCH', '/paket/3/kalibrasi-r28/17'], ['PUT', '/paket/3/tahap1-r28/checklist/IRI'], ['PUT', '/paket/3/tahap1-r28/review/IRI'], ['POST', '/paket/3/tahap1-r28/review/IRI/tanggapan'], ['PUT', '/paket/3/tahap2-r28/produksi/IRI'], ['POST', '/paket/3/tahap2-r28/pengajuan'], ['POST', '/paket/3/tahap2-r28/review'], ['PUT', '/paket/3/tahap2-r28/catatan'], ['POST', '/paket/3/tahap3a-r28'], ['PUT', '/paket/3/tahap3a-r28/5'], ['PUT', '/paket/3/tahap3b-r28/jadwal'], ['PUT', '/paket/3/tahap3b-r28/periode/1'], ['PUT', '/paket/3/tahap4-r28'], ['PUT', '/paket/3/tahap5-r28/1'], ['PUT', '/paket/3/koreksi-r28/KOR-1'], ['PUT', '/paket/3/tahap6-r28'], ['POST', '/paket/3/impor-csv-r28'], ['POST', '/paket/3/catatan'], ['PATCH', '/paket/3/catatan/5'], ['POST', '/paket/3/catatan/5/dibaca'], ['POST', '/paket/3/kalibrasi-alat/17/sertifikat'],
     ['POST', '/paket/3/tim/1/personel'], ['POST', '/paket/3/tim/1/personel/2/kualifikasi'],
     ['POST', '/paket/3/tim/1/personel/2/kualifikasi/8/bukti'],
     ['POST', '/paket/3/uji-coba'], ['POST', '/paket/3/uji-coba/41/seksi'],
@@ -1551,6 +1570,25 @@ test('R28 Tahap 6 acceptance: read, provider/PIC save with version',async()=>{
  assert.deepEqual(lastRpc,{rpc:'simpan_penerimaan_r28',p_paket_id:3,p_expected_version:1,p_data:body.data});
  assert.equal((await request(t6,'reviewer',body,'PUT')).status,200);
  assert.equal((await request(t6,'provider',{...body,expected_version:9},'PUT')).status,409);
+});
+const csv='/paket/3/impor-csv-r28';
+test('CSV import: server parses the file, checks first and stores only when every row is valid',async()=>{
+ assert.equal((await request(csv)).status,401);
+ assert.equal((await request(csv,'reviewer')).status,200);assert.deepEqual(lastRpc,{rpc:'baca_impor_csv_r28',p_paket_id:3});
+ const kolom={paket_id:0,balai_id:1,ruas_id:2,jenis_survei_id:3};const isi='paket_id,balai_id,ruas_id,jenis_survei_id\n3,1,5,2\n';
+ const body={nama_file:'survei.csv',isi,kolom,simpan:false};
+ const check=await request(csv,'provider',body);
+ assert.equal(check.status,200);assert.equal(check.body.data.disimpan,false);
+ assert.deepEqual(lastRpc,{rpc:'impor_csv_r28',p_paket_id:3,p_nama_file:'survei.csv',p_sha256:createHash('sha256').update(isi).digest('hex'),p_judul:['paket_id','balai_id','ruas_id','jenis_survei_id'],p_kolom:kolom,p_baris:[{baris:2,isi:['3','1','5','2']}],p_simpan:false});
+ assert.equal((await request(csv,'provider',{...body,simpan:true})).status,201);
+ const refused=await request(csv,'provider',{...body,isi:isi+'4,1,5,2\n',simpan:true});
+ assert.equal(refused.status,422);assert.equal(refused.body.data.jumlah_bermasalah,1);assert.equal(refused.body.data.masalah[0].baris,3);
+ assert.equal((await request(csv,'reviewer',body)).status,403);
+ assert.equal((await request(csv,'director',body)).status,403);
+ for(const bad of [{nama_file:'survei.xlsx'},{isi:'a,b'},{isi:'x'},{kolom:{...kolom,ruas_id:0}},{kolom:{...kolom,ruas_id:9}},{kolom:{paket_id:0}},{kolom:{...kolom,lain:4}},{simpan:'ya'},{extra:1}]) assert.equal((await request(csv,'provider',{...body,...bad})).status,400,JSON.stringify(bad));
+ const besar=isi+('3,1,5,2,'+'x'.repeat(190)+'\n').repeat(9000);
+ assert.equal((await request(csv,'provider',{...body,isi:besar})).status,200,'1.8 MB');
+ assert.equal((await request(csv,'provider',{...body,isi:'é'.repeat(1100000)})).status,400,'over 2 MB in UTF-8');
 });
 const notes='/paket/3/catatan';
 test('R28 context notes: read, Direktorat writes, author edits/withdraws, recipient marks read',async()=>{
@@ -2491,6 +2529,10 @@ test('R28 attachments: PDF/JPG/PNG with matching content, package-bound keys, do
   const put = body => fetch(base + '/paket/3/lampiran-tautan', { method: 'PUT', headers: { Authorization: 'Bearer provider', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   assert.equal((await put({ lingkup: '3:dokumen', data: { a: { category: 'Foto', status: 'Tersedia' } } })).status, 200);
   assert.equal((await put({ lingkup: '9:dokumen', data: {} })).status, 400);
+  const versioned = await put({ lingkup: '3:dokumen', data: {}, versi: 0 });
+  assert.deepEqual([versioned.status, (await versioned.json()).data], [200, { lingkup: '3:dokumen', versi: 1 }]);
+  assert.equal((await put({ lingkup: '3:dokumen', data: {}, versi: 7 })).status, 409, 'stale links version');
+  assert.equal((await put({ lingkup: '3:dokumen', data: {}, versi: -1 })).status, 400);
   const removed = await fetch(base + '/paket/3/lampiran?kunci=' + encodeURIComponent('3:dokumen:foto'), { method: 'DELETE', headers: { Authorization: 'Bearer provider' } });
   assert.equal(removed.status, 200);
   assert.deepEqual((await removed.json()).data, { kunci: '3:dokumen:foto' });
@@ -2506,6 +2548,19 @@ test('R28 Berita Acara: package members save with the version they read; Admin c
   assert.equal((await put({ kunci: '3:BA-2', data: {}, versi: null }, 'admin')).status, 403);
   const read = await fetch(base + '/paket/3/ba', { headers: { Authorization: 'Bearer provider' } });
   assert.equal(read.status, 200); assert.deepEqual((await read.json()).data.map(r => [r.kunci, r.versi]), [['3:BA-1', 2]]);
+});
+
+test('R28 BA activity evidence: saved with the revision read, identity and unknown fields checked', async () => {
+  const post = (body, who = 'provider') => fetch(base + '/paket/3/bukti-ba', { method: 'POST', headers: { Authorization: 'Bearer ' + who, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = { kind: 'bertahap', survey: 'IRI', activityRef: 'K1', reference: 'R', recordIds: ['SESI-1'], note: 'ok', decision: 'Sesuai' };
+  const saved = await post({ versi: 0, data });
+  assert.equal(saved.status, 201); assert.equal((await saved.json()).data.revisi, 1);
+  const stale = await post({ versi: 4, data });
+  assert.equal(stale.status, 409); assert.match(JSON.stringify(await stale.json()), /Muat ulang/);
+  for (const bad of [{ ...data, recordIds: [] }, { ...data, records: [] }, { ...data, activityRef: 'a b' }, { ...data, note: '' }]) assert.equal((await post({ versi: 0, data: bad })).status, 400);
+  assert.equal((await post({ versi: 0, data }, 'admin')).status, 403);
+  const read = await fetch(base + '/paket/3/bukti-ba', { headers: { Authorization: 'Bearer provider' } });
+  assert.equal(read.status, 200); assert.equal((await read.json()).data[0].revisi, 1);
 });
 
 test('R28 notifications: read status per user, settings written only by Admin with the revision read', async () => {

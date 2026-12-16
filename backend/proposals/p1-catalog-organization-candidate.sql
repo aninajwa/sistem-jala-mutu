@@ -1,3 +1,6 @@
+-- JANGAN DIPASANG (2026-12-16). Katalog sudah terpasang (20261215125407) dan buat_paket_draft sudah berubah (20261216034327),
+-- jadi berkas ini berhenti pada pengecekan baseline. Aturan organisasinya juga memerlukan pengguna.personel_id,
+-- yang masih kosong pada semua akun: Penyedia tidak akan bisa membuat paket. Tetapkan organisasi akun lebih dahulu.
 -- P1 closure candidate: read-only catalog; not an external API integration.
 BEGIN;
 CREATE OR REPLACE FUNCTION app_private.p1_admin_infrastructure_catalog(p_kind text,p_page integer,p_query text)

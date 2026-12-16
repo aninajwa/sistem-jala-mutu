@@ -48,6 +48,9 @@ export async function supabaseFetch(path: string, token: string, init: RequestIn
     if (failure?.code === 'P0002' && path.endsWith('/baca_sesi_survei')) throw new ApiError(404, failure.message ?? 'Sesi survei tidak ditemukan atau tidak boleh diakses');
     if (failure?.code === 'P0002' && path.includes('data_segmen')) throw new ApiError(404, failure.message ?? 'Sesi atau data segmen tidak ditemukan');
     if (failure?.code === 'P0002' && path.endsWith('/p1_admin_manual_master_save')) throw new ApiError(404, 'Referensi manual tidak ditemukan');
+    // R28 RPCs (*_r28) name the missing record or the stale form themselves.
+    const r28 = /^\/rest\/v1\/rpc\/\w+_r28$/.test(path);
+    if (failure?.code === 'P0002' && r28) throw new ApiError(404, failure.message ?? 'Data tidak ditemukan');
     if (failure?.code === 'P0002') throw new ApiError(404, 'Paket tidak ditemukan');
     if (failure?.code === '40001' && /checklist_kalibrasi_iri/.test(path)) throw new ApiError(409, 'Versi draf checklist IRI berubah. Muat ulang sebelum menggabungkan; perubahan lokal tidak disimpan.');
     if (failure?.code === '40001' && /konfirmasi_kalibrasi_tahap1/.test(path)) throw new ApiError(409, failure.message ?? 'Versi konfirmasi kalibrasi berubah. Muat ulang sebelum melanjutkan.');
@@ -62,6 +65,7 @@ export async function supabaseFetch(path: string, token: string, init: RequestIn
     if (failure?.code === '40001' && /scope_survei_kontrak/.test(path)) throw new ApiError(409, failure.message ?? 'Scope survei telah berubah. Muat ulang sebelum menyimpan; pilihan lokal dipertahankan.');
     if (failure?.code === '40001' && /(ajukan_verval|review_verval|buat_siklus_verval)/.test(path)) throw new ApiError(409, failure.message ?? 'Siklus Verval telah berubah. Muat ulang sebelum melanjutkan.');
     if (failure?.code === '40001' && /(audit|penerimaan|upload_sistem)/.test(path)) throw new ApiError(409, failure.message ?? 'Data audit atau penerimaan telah berubah. Muat ulang sebelum melanjutkan.');
+    if (failure?.code === '40001' && r28) throw new ApiError(409, failure.message ?? 'Data telah berubah. Muat ulang sebelum menyimpan');
     if (failure?.code === '40001') throw new ApiError(409, path.endsWith('/tambah_versi_dokumen_persiapan') ? 'Versi dokumen telah berubah. Muat ulang daftar dokumen' : 'Checklist telah berubah. Muat ulang sebelum menyimpan');
     if (failure?.code === '55000' && /scope_survei_kontrak/.test(path)) {
       throw new ApiError(409, failure.message ?? 'Perubahan scope dikunci karena persiapan sedang ditinjau atau sudah disetujui.');
@@ -71,6 +75,8 @@ export async function supabaseFetch(path: string, token: string, init: RequestIn
     if (failure?.code === '23514' && /scope_survei_kontrak/.test(path)) throw new ApiError(409, failure.message ?? 'Jenis survei tidak dapat dihapus karena sudah digunakan data kerja.');
     if (failure?.code === '23505') throw new ApiError(409, 'Data dengan nilai unik ini sudah ada');
     if (failure?.code === '22023') throw new ApiError(400, failure.message ?? 'Data tidak valid');
+    // Postgres rejected the value itself (bad date, number or text format); its English message is not for the user.
+    if (['22003', '22007', '22008', '22P02'].includes(failure?.code ?? '')) throw new ApiError(400, 'Format tanggal atau angka tidak valid');
     // RAISE EXCEPTION without an errcode (simpan_uji_coba_seksi/_pengukuran) arrives as P0001.
     // Its message is a business rule written for the user, so pass it on.
     if (failure?.code === 'P0001' && path.startsWith('/rest/v1/rpc/')) {
