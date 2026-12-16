@@ -233,7 +233,7 @@
       "Geometri ruas dan kode provinsi resmi"
     ],
     "risks_and_open_questions": [
-      "Paket yang sudah Diterima masih bisa ditambah ruas oleh PIC"
+      "Penambahan ruas dan jenis survei dikunci setelah paket Diterima (2026-12-16)"
     ],
     "next_actions_for_anin": [
       "Putuskan apakah penetapan ruas dikunci setelah paket Diterima"

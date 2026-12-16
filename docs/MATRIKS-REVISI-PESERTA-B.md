@@ -23,7 +23,7 @@ Daftar butir di kolom terakhir adalah usulan dari tabel di bawah, bukan kutipan 
 | Butir | Dasar sumber | Kondisi di kode sekarang | Usulan |
 |---|---|---|---|
 | DOK-01 Laporan Pendahuluan | RP 69: yang wajib di Laporan Pendahuluan. KAK Bab 19 | Centang terkunci sampai PDF tertaut. Server menolak pengajuan tanpa PDF | Tetap, lampiran wajib |
-| DOK-09 Program Mutu | KAK 11.10.1 dan Bab 19 (Quality Management Plan) | Centang terkunci sampai PDF tertaut. Server tidak mewajibkan PDF-nya saat pengajuan | Tetap |
+| DOK-09 Program Mutu | KAK 11.10.1 dan Bab 19 (Quality Management Plan) | Centang terkunci sampai PDF tertaut. Server menolak pengajuan tanpa PDF (sejak 16 Desember 2026) | Tetap, lampiran wajib |
 | AWAL-01 Survei tahun sebelumnya | RP 170: kalau tidak ada, tulis alasannya. KAK Bab 9 | Ada tempat upload, belum mengunci centang | "Tidak Ada" + alasan. Lampiran opsional |
 | AWAL-02 BA verval jembatan | Tidak ditemukan sebagai syarat tersendiri di KAK/PP | Sama seperti AWAL-01 | "Tidak Berlaku" bila paket tanpa survei Jembatan |
 | AWAL-03 PHO/FHO penanganan | KAK 11.4: basis data jembatan diperbarui saat FHO bila ada penanganan | Sama seperti AWAL-01 | "Tidak Ada" + alasan |
@@ -34,6 +34,17 @@ Daftar butir di kolom terakhir adalah usulan dari tabel di bawah, bukan kutipan 
 | DOK-11 RMLLP | KAK 12.1.1 dan PP 3.2.1.1 mencantumkannya **tanpa** "bila diperlukan" | Sama seperti DOK-10 | "Tidak Berlaku" hanya dengan alasan yang dinilai Balai. Dasar sumbernya lemah |
 | KOOR-04 BKJTK | KAK 11.4.3: wajib berkoordinasi dengan Balai Jembatan untuk Jembatan Khusus | Centang saja | "Tidak Berlaku" bila tidak ada jembatan khusus di paket |
 | DOK-04 Uji coba jembatan | KAK 11.10.8: setiap tim survei jembatan **wajib** membuat laporan uji coba | Centang saja, label "bila ada" | Berlaku bila paket memuat survei Jembatan. Selain itu "Tidak Berlaku" |
+
+### Pemeriksaan ulang AWAL-02 dan AWAL-04 (16 Desember 2026)
+
+KAK 2026, Draft PP, dan Lampiran Checklist tidak memuat checklist khusus Tahap 0, dan tidak menyebut kedua butir ini sebagai dokumen persiapan wajib. Aturan statusnya adalah penafsiran dari lingkup survei berikut.
+
+| Butir | Isi sumber | Tidak Ada | Tidak Berlaku |
+|---|---|---|---|
+| AWAL-02 | KAK 11.4 memakai hasil Pemeriksaan Detail 2025 untuk menentukan jembatan yang diperiksa. KAK juga mengenal jembatan yang baru diserahterimakan. Checklist Audit Jembatan menanyakan apakah BA verval sudah dibuat | Paket punya survei Jembatan, tetapi BA lama tidak tersedia | Paket tanpa survei Jembatan |
+| AWAL-04 | KAK 11.5: lokasi survei lereng ditetapkan Pengguna Jasa di Lampiran E, dan inventarisasi dilakukan untuk lereng yang belum ada di basis data | Paket punya survei Lereng, tetapi peta atau dataset belum tersedia | Paket tanpa survei Lereng |
+
+"Tidak Berlaku" bukan pemenuhan otomatis: server mewajibkan alasan dan menolaknya bila survei itu ada di kontrak. Jawaban dan alasannya ikut tersimpan dalam pengajuan, lalu Balai menyetujui atau mengembalikan paket dengan catatan. Layar Balai masih perlu menampilkan status dan alasannya (Peserta B).
 
 Server bisa mengetahui paket memuat survei Jembatan atau Lereng dari lingkup kontrak. Jembatan khusus belum bisa diketahui otomatis, karena master jembatan masih kosong.
 
@@ -107,8 +118,8 @@ Filter ruas hanya sah untuk **aktivitas harian** dan **tindakan perbaikan**. Kep
 
 | No | Pertanyaan | Saran |
 |---|---|---|
-| K1 | Apakah "Tidak" (belum terpenuhi) menahan pengajuan? | Ya. "Tidak Ada" dan "Tidak Berlaku" beralasan boleh lanjut. **Sudah dipasang di server** |
-| K2 | Lampiran apa yang wajib di Tahap 0? | Hanya Laporan Pendahuluan dan Program Mutu, seperti penguncian di layar sekarang |
+| K1 | Apakah "Tidak" (belum terpenuhi) menahan pengajuan? | Ya. "Tidak Ada" dan "Tidak Berlaku" beralasan boleh lanjut. **Disetujui Peserta B 16 Desember 2026, sudah dipasang di server.** Draf tetap bisa disimpan |
+| K2 | Lampiran apa yang wajib di Tahap 0? | Hanya Laporan Pendahuluan dan Program Mutu, seperti penguncian di layar sekarang. **Dipasang di server 16 Desember 2026** |
 | K3 | Di audit, apakah catatan tetap wajib untuk jawaban "Sesuai"? | Cukup untuk temuan dan perlu perhatian, supaya sama dengan tahap lain |
 
 ## Batas pemeriksaan
