@@ -26,7 +26,7 @@ README, dan `backend/.env copy.example`.
 ## 2. Frontend di Vercel
 1. Masuk ke vercel.com dengan akun GitHub. Pilih **Add New → Project**, lalu pilih repo ini.
 2. **Root Directory:** `frontend`. Framework terbaca Vite. Production branch: `main`
-   (Settings → Git, kalau default-nya `main`).
+   (periksa di Settings → Git).
 3. Environment Variables:
    - `VITE_SUPABASE_URL`: URL proyek Jala-Mutu. Frontend hanya menerima proyek ini.
    - `VITE_SUPABASE_PUBLISHABLE_KEY`: publishable key.
