@@ -88,13 +88,13 @@ P1_LOCAL_QA=false
 P1_CONTRACT_DETAILS_ENABLED=false
 
 # Alat dan personel manual oleh Admin. SQL terpasang 2026-12-16 (db-reference/p1-manual-master-applied.sql).
-P1_MASTER_MANUAL_ENABLED=false
+P1_MASTER_MANUAL_ENABLED=true
 
 # Penugasan Tahap 1 dengan ID master. SQL terpasang 2026-12-16 (db-reference/p1-assignment-master-ids-applied.sql). Nyalakan bersama P1_MASTER_MANUAL_ENABLED.
-P1_ASSIGNMENT_MASTER_IDS_ENABLED=false
+P1_ASSIGNMENT_MASTER_IDS_ENABLED=true
 
-# P1 work context: enable only after SQL candidate + compatible FE/BE are tested in local QA.
-P1_WORK_OBJECTS_ENABLED=false
+# Objek pekerjaan. SQL terpasang 2026-12-16 (db-reference/p1-work-objects-applied.sql). Harus true: bila false, kegiatan harian baru ditolak database.
+P1_WORK_OBJECTS_ENABLED=true
 
 # Impor CSV per paket. SQL terpasang 2026-12-16 (db-reference/r28-2-impor-csv-applied.sql).
 IMPOR_CSV_R28_RPC=false

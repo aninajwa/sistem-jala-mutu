@@ -2,9 +2,9 @@
 
 Untuk Peserta B (Dirah), Anin, dan Afeeq. Dokumen ini menggantikan daftar kebutuhan di handover P1–P7 untuk urusan backend.
 
-**Kesimpulan:** backend belum dapat disebut selesai. Alur Tahap 0–6 berjalan dan tersimpan, tetapi satu SQL di bagian 3 ditunda sampai kode baru online, kode baru belum online, beberapa layar belum tersambung (bagian 5), dan beberapa aturan menunggu mentor (bagian 6).
+**Kesimpulan:** backend belum dapat disebut selesai. Alur Tahap 0–6 berjalan dan tersimpan, semua SQL yang disetujui sudah terpasang, dan kode sudah online (PR 18). Tetapi beberapa layar belum tersambung (bagian 5), alur delapan survei belum diuji lewat layar, dan beberapa aturan menunggu mentor (bagian 6).
 
-Arti status: **Online** = ada di `main` dan terpasang di database. **Di database** = SQL terpasang 16 Desember; aturan tanpa gate langsung berlaku, fitur ber-gate masih mati. **Siap pasang** = kode atau SQL selesai dan lulus uji lokal, belum dipasang. **Sebagian** = ada yang kurang. **Menunggu** = butuh keputusan atau data.
+Arti status: **Online** = ada di `main` dan terpasang di database. **Di database** = SQL terpasang 16 Desember; aturan tanpa gate langsung berlaku, fitur ber-gate mati kecuali disebut menyala. **Siap pasang** = kode atau SQL selesai dan lulus uji lokal, belum dipasang. **Sebagian** = ada yang kurang. **Menunggu** = butuh keputusan atau data.
 
 ## 1. Matriks rekonsiliasi
 
@@ -12,10 +12,10 @@ Arti status: **Online** = ada di `main` dan terpasang di database. **Di database
 |---|---|---|---|
 | **1. Data Master dan paket** | | | |
 | Katalog jalan, jembatan, lereng, titik referensi | Terpasang (migrasi `20261215125407`) | Online | Data resmi dari mentor |
-| Alat dan personel manual, status aktif | `p1-manual-master`, route dan layar ada, gate mati | Di database | Nyalakan gate di Render |
-| Pilih alat dan personel dengan ID | `p1-assignment-master-ids`, route dan layar ada, gate mati. Diuji di Supabase | Di database | **Nyalakan gate di Render segera** (bagian 3) |
+| Alat dan personel manual, status aktif | `p1-manual-master`, route dan layar ada, gate menyala | Online | – |
+| Pilih alat dan personel dengan ID | `p1-assignment-master-ids`, route dan layar ada, gate menyala. API diuji online | Online | Uji lewat layar |
 | Durasi kontrak dalam hari kalender | `p1-contract-details`, route dan layar ada | Di database | Nyalakan gate di Render |
-| Objek pekerjaan per ruas dan jenis survei | `p1-work-objects-candidate.sql`. Definisi lama sudah berbeda dari database; diperbaiki 16 Desember | Siap pasang | Persetujuan SQL, lalu Balai mengisi objek |
+| Objek pekerjaan per ruas dan jenis survei | `p1-work-objects`, route dan layar ada, gate menyala. API diuji online | Online | PIC Balai mengisi objek tiap paket; uji lewat layar |
 | Semester pada lokasi paket | PIC Balai dapat memilih Semester 1, 2, atau tanpa semester untuk paket baru (`semester-lokasi-paket`). Diuji di Supabase | Online | – |
 | Organisasi penyedia | Paket baru memakai organisasi pembuatnya. Paket dipisah per akun pembuat, bukan per organisasi | Sebagian | Tetapkan organisasi tiap akun |
 | **2. Tahapan** | | | |
@@ -64,23 +64,24 @@ Arti status: **Online** = ada di `main` dan terpasang di database. **Di database
 | Pilihan semester | `backend/db-reference/semester-lokasi-paket-applied.sql` | – | Ya | Ya, database sama |
 | Checklist tidak boleh kosong | `backend/db-reference/r28-4-checklist-terisi-applied.sql` | – | Ya | Ya, database sama |
 | Checklist tidak boleh dikosongkan setelah keputusan | `backend/db-reference/r28-5-checklist-tetap-terisi-applied.sql` | – | Ya | Ya, database sama |
-| Perbaikan SQL objek pekerjaan | `backend/proposals/p1-work-objects-candidate.sql` | – | Belum | Belum |
+| Objek pekerjaan | `backend/db-reference/p1-work-objects-applied.sql` | Ya | Ya | Ya |
 | Arsip fungsi yang tidak ada di riwayat migrasi | `backend/db-reference/fungsi-di-luar-riwayat-migrasi-applied.sql` | Ya | Sudah aktif sebelumnya | – |
 
 Folder `frontend/` tidak disentuh.
 
 ## 3. SQL
 
-**Terpasang:** 131 migrasi, terakhir `20261216132547`. Sepuluh dipasang 16 Desember setelah disetujui. Arsipnya di `backend/db-reference/*-applied.sql`.
+**Terpasang:** 132 migrasi, terakhir `20261216134410`. Sebelas dipasang 16 Desember setelah disetujui. Arsipnya di `backend/db-reference/*-applied.sql`.
 
 | No | Arsip | Migrasi | Gate | Pengaruh |
 |---|---|---|---|---|
 | 1 | `r28-1-aturan-server` | `20261216082021` | Tidak ada, langsung berlaku | Isian yang ditolak layar kini ditolak server juga. Bukti terkunci setelah Diterima |
 | 2 | `p1-stage1-fingerprint-compatibility` | `20261216082125` | Tidak ada | Persetujuan Tahap 1 tetap berlaku saat kolom baru ditambah |
 | 3 | `p1-contract-details` | `20261216082129` | `P1_CONTRACT_DETAILS_ENABLED`, masih mati | Durasi kontrak |
-| 4 | `p1-manual-master` | `20261216082258` | `P1_MASTER_MANUAL_ENABLED`, masih mati | Admin menambah alat dan personel |
+| 4 | `p1-manual-master` | `20261216082258` | `P1_MASTER_MANUAL_ENABLED`, menyala di Render | Admin menambah alat dan personel |
 | 5 | `r28-2-impor-csv` | `20261216082303` | `IMPOR_CSV_R28_RPC`, masih mati | Impor CSV. Layar menunggu F1 |
-| 6 | `p1-assignment-master-ids` | `20261216125544` | `P1_ASSIGNMENT_MASTER_IDS_ENABLED`, masih mati | Pilih alat dan personel dengan ID. Lihat peringatan di bawah |
+| 6 | `p1-assignment-master-ids` | `20261216125544` | `P1_ASSIGNMENT_MASTER_IDS_ENABLED`, menyala di Render | Pilih alat dan personel dengan ID. Lihat peringatan di bawah |
+| 7 | `p1-work-objects` | `20261216134410` | `P1_WORK_OBJECTS_ENABLED`, menyala di Render | **Kegiatan harian baru wajib memakai objek** yang didaftarkan PIC Balai. Kegiatan lama tidak berubah |
 | 8 | `r28-3-bukti-dan-celah` | `20261216125441` | `BUKTI_BA_R28_RPC` untuk bukti BA, masih mati; tiga aturan lain langsung berlaku | Riwayat bukti BA. Termin terkunci untuk Penyedia setelah Diterima. Tautan lampiran berversi. Metode PCI Tahap 1 = Tahap 2 |
 | 9 | `semester-lokasi-paket` | `20261216130504` | Tidak ada | Paket baru dapat memilih Semester 1 atau 2 |
 | 10 | `r28-4-checklist-terisi` | `20261216130508` | Tidak ada | Audit "Lulus" dan bertahap "Sesuai" ditolak bila checklist survei kosong |
@@ -88,13 +89,9 @@ Folder `frontend/` tidak disentuh.
 
 **Pengaruh nomor 6 selama gate mati:** menambah alat baru tetap bisa. Memasukkan ulang nomor seri yang sudah tercatat kini ditolak 409 ("Nomor seri sudah tercatat; gunakan ID referensi alat"); sebelumnya terbentuk data ganda. Kode yang online sudah mendukung ID, jadi cukup nyalakan `P1_ASSIGNMENT_MASTER_IDS_ENABLED` dan `P1_MASTER_MANUAL_ENABLED` di Render.
 
-Sampai kode backend baru online, sebagian penolakan aturan nomor 1 dapat tampil dengan pesan lama yang kurang tepat. Penolakannya sendiri tetap benar.
+**Backend lokal** memakai database yang sama. Pastikan `backend/.env` berisi `P1_WORK_OBJECTS_ENABLED=true`, `P1_ASSIGNMENT_MASTER_IDS_ENABLED=true`, dan `P1_MASTER_MANUAL_ENABLED=true`. Tanpa yang pertama, kegiatan harian baru ditolak.
 
-**Belum dipasang, di `backend/proposals/`:**
-
-| No | Berkas | Gate | Pengaruh |
-|---|---|---|---|
-| 7 | `p1-work-objects-candidate.sql` | `P1_WORK_OBJECTS_ENABLED` | **Kegiatan harian baru wajib memakai objek.** Pasang bersama gate, lalu Balai mengisi objek |
+**Belum dipasang:** tidak ada yang menunggu.
 
 **Jangan dipasang:** `p1-catalog-organization-candidate.sql`. Katalognya sudah terpasang, dan aturan organisasinya akan menghalangi Penyedia membuat paket karena akun belum punya organisasi.
 
@@ -155,13 +152,20 @@ Setelah pemasangan, di Supabase:
 | Durasi kontrak tersimpan, terbaca PIC, konflik versi, peran (paket 43) | Lulus |
 | Master manual: tambah, nomor seri ganda, nonaktif, konflik versi, hilang dari pilihan | Lulus |
 
-Sisa data uji di Supabase: paket 43 "UJI DURASI DAN MASTER 16 DES (SIMULASI)" dengan dua lokasi, alat 33 dan personel 27 (nonaktif), 11 bukti BA dan satu tautan uji di paket 42.
+**Online setelah PR 18 (Render, 16 Desember):**
+
+| Uji | Hasil |
+|---|---|
+| Data Master manual dan pilihan ID: Admin, Penyedia, PIC | 7 dari 7 |
+| Objek pekerjaan di paket 41: daftar, ganda, varian salah, kegiatan tanpa objek, kegiatan dengan objek, kunci identitas, empat peran, kegiatan lama | 18 dari 18 |
+| Semua SQL bersama di salinan lokal, alur penuh | 138 dari 138 |
+
+Sisa data uji di Supabase: satu objek dan satu kegiatan harian di paket 41, paket 43 "UJI DURASI DAN MASTER 16 DES (SIMULASI)" dengan dua lokasi, alat 33 dan personel 27 (nonaktif), 11 bukti BA dan satu tautan uji di paket 42.
 
 **Belum diuji:**
 
 - Alur penuh lewat **layar** baru pernah dengan Jembatan (paket 33 dan 35). Paket 42 diuji lewat API, bukan layar.
-- SQL nomor 7 di Supabase; baru di salinan lokal.
-- Online, penulisan baru diuji sebagai Penyedia.
+- Online, penulisan diuji sebagai Penyedia dan PIC Balai; belum sebagai Direktorat dan Admin.
 - Dua Balai dan dua Penyedia dengan login sungguhan.
 
 **Galat lama:**
@@ -200,7 +204,7 @@ Semua respons memakai `{ data }` atau `{ error }`. Tampilkan `error` apa adanya.
 - **Hak akses:** Penyedia tidak dapat menambah, mengganti, atau melepas. Balai dapat menambah, tetapi tidak mengganti atau melepas. Terbuka lagi bila kasus Disetujui atau Dilaksanakan; bukti milik kasus terbuka tetap dapat diunggah.
 - **Berhasil bila:** tombol mati dengan alasan, dan pesan 409 tampil bila tetap dicoba.
 
-### F4. Objek pekerjaan (setelah SQL nomor 7)
+### F4. Objek pekerjaan (SQL nomor 7 sudah berlaku)
 - **Masalah:** kegiatan baru ditolak bila Balai belum mendaftarkan objek.
 - **API:** `GET/POST /paket/:id/objek-pekerjaan`, `PATCH /paket/:id/objek-pekerjaan/:objekId`. Survei harian mengirim `locationId` dan `objectId` di `data`.
 - **Validasi:** `technicalData.assetId` sama dengan referensi objek dan variannya cocok (misalnya Kelas 1, Manual, FWD).
@@ -251,7 +255,7 @@ Untuk setiap aksi: berhasil bila data tetap ada setelah refresh, atau tombolnya 
 
 ## 7. Branch dan deploy
 
-- `main` = `be28cdb`, `origin/backend` = `cbbe217` (beda hanya dokumentasi). Itu keadaan sebelum pekerjaan ini; sekarang pekerjaannya ada di branch `backend`.
+- `main` = `74bcf67` (PR 18, 16 Desember). Render dan Vercel sudah memakai versi itu.
 - Vercel dan Render mengikuti `main`. Keduanya menjawab 200 pada 16 Desember. Lokal dan online memakai database yang sama.
 - Publikasi: commit di `backend`, PR ke `main`, lalu ubah gate di Render sesuai bagian 3.
 - Batal pasang `r28-1` dan `r28-2`: langkahnya ada di baris awal tiap berkas.
