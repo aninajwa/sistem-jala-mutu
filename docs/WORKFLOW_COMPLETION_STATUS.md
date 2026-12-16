@@ -1,6 +1,6 @@
 # Status Penyelesaian Jala Mutu
 
-Diperbarui 2026-12-16 (bagian 21); peta tahap 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905ebbc`) dan dari pemeriksaan baca-saja ke database Supabase Jala-Mutu (`vnvknmwcidberkjwtqjx`). Bagian 7–12 di bawah adalah riwayat per fase.
+Diperbarui 2026-12-16 (bagian 22); peta tahap 2026-11-30 dari kode branch `integrasi-backend` (setelah commit `905ebbc`) dan dari pemeriksaan baca-saja ke database Supabase Jala-Mutu (`vnvknmwcidberkjwtqjx`). Bagian 7–12 di bawah adalah riwayat per fase.
 
 ## 1. Peta per tahap
 
@@ -387,3 +387,14 @@ Belum:
 - **Cek simpan online:** Penyedia mengunggah PDF uji ke Laporan Pendahuluan paket 32 (checklist 4/25 menjadi 5/25) dan mengosongkan satu catatan. Keduanya tetap setelah aplikasi dibuka ulang. Penulisan oleh Balai, Direktorat, dan Admin di versi online belum diuji.
 - **Masih terbuka:** Admin › Alat & Personel menampilkan "Pengelolaan manual Data Master belum diaktifkan" (SQL dan gate `P1_*` belum aktif). Lampiran masih bisa diganti setelah paket Diterima.
 - **Render Free** tidur bila lama tidak dipakai; permintaan pertama bisa tertunda 50 detik atau lebih. Ping berkala (`docs/DEPLOY.md` bagian 4) belum dipastikan terpasang.
+
+## 22. Rekonsiliasi P1–P7 (2026-12-16)
+
+- Matriks, bukti, daftar frontend, dan pertanyaan mentor: `docs/HANDOVER-INDUK-2026-12-16.md`.
+- Kode baru (branch `backend`, belum online): pesan galat R28 yang tepat dan route impor CSV di balik `IMPOR_CSV_R28_RPC=false`.
+- Terpasang 2026-12-16 (migrasi `20261216082021`–`20261216082303`): aturan server R28, penjaga sidik jari Tahap 1, durasi kontrak, alat/personel manual, impor CSV. Arsip di `backend/db-reference/`. Gate tiga fitur terakhir masih mati.
+- Terpasang kemudian pada hari yang sama: `p1-assignment-master-ids` (`20261216125544`) dan `r28-3-bukti-dan-celah` (`20261216125441`). Uji di Supabase 32 dari 32.
+- Terpasang juga: `semester-lokasi-paket` (`20261216130504`), `r28-4-checklist-terisi` (`20261216130508`), dan `r28-5-checklist-tetap-terisi` (`20261216132547`).
+- Belum dipasang: `p1-work-objects` (menunggu kode online).
+- Alur penuh lewat API di Supabase: paket 42, delapan jenis survei, empat peran, Tahap 0–6, koreksi, lalu diterima kembali. Belum lewat layar.
+- Celah: paket baru tidak dapat memakai semester, dan server menerima audit "Lulus" atau bertahap "Sesuai" dengan checklist kosong. Keduanya sudah ditutup.

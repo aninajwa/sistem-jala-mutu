@@ -53,3 +53,38 @@ test('a database statement timeout is a 503 the user can retry, not a generic 50
     assert.equal(error.message, 'Database sedang sibuk. Coba lagi sebentar.');
   });
 });
+
+async function failure(rpc: string, code: string, message: string) {
+  let error!: ApiError;
+  await withUpstream(400, { code, message }, async () => { error = await rejection(`/rest/v1/rpc/${rpc}`); });
+  return error;
+}
+
+// R28 RPCs write their own message for the user; a message about the checklist sends them to the wrong screen.
+test('a stale R28 version keeps the message of its RPC', async () => {
+  for (const [rpc, message] of [
+    ['simpan_harian_r28', 'Kegiatan telah berubah. Muat ulang sebelum menyimpan'],
+    ['simpan_verval_r28', 'Periode telah berubah. Muat ulang sebelum menyimpan'],
+    ['simpan_ba_r28', 'Berita acara sudah diubah pengguna lain; muat ulang'],
+  ]) {
+    const error = await failure(rpc, 'PT409', message);
+    assert.deepEqual([error.status, error.message], [409, message]);
+  }
+});
+
+test('the checklist keeps its own stale message', async () => {
+  const error = await failure('simpan_checklist_persiapan', '40001', 'stale checklist');
+  assert.equal(error.message, 'Checklist telah berubah. Muat ulang sebelum menyimpan');
+});
+
+test('a missing R28 record is not reported as a missing package', async () => {
+  const error = await failure('hapus_lampiran_r28', 'P0002', 'Lampiran tidak ditemukan');
+  assert.deepEqual([error.status, error.message], [404, 'Lampiran tidak ditemukan']);
+});
+
+test('an impossible date or number is a bad request, not an upstream failure', async () => {
+  for (const code of ['22003', '22007', '22008', '22P02']) {
+    const error = await failure('simpan_harian_r28', code, 'date/time field value out of range: "2026-02-31"');
+    assert.deepEqual([error.status, error.message], [400, 'Format tanggal atau angka tidak valid']);
+  }
+});

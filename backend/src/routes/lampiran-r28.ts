@@ -110,14 +110,21 @@ router.delete('/paket/:id/lampiran', lampiranGate, noStore, async (req, res) => 
   res.json({ data: { kunci } });
 });
 
-const linksSchema = z.object({ lingkup: z.string(), data: z.record(z.string(), z.unknown()) }).strict();
+/** versi (optional, 0 = new): the links version that was read. Without it the last write wins, as the R28 screens do now. */
+const linksSchema = z.object({ lingkup: z.string(), data: z.record(z.string(), z.unknown()), versi: z.number().int().min(0).optional() }).strict();
 router.put('/paket/:id/lampiran-tautan', lampiranGate, noStore, async (req, res) => {
   const id = packageId(req);
   const body = linksSchema.safeParse(req.body);
   if (!body.success) throw new ApiError(400, 'Tautan lampiran tidak valid');
   if (JSON.stringify(body.data.data).length > 90000) throw new ApiError(400, 'Tautan lampiran terlalu besar');
-  await rpcVoid('simpan_tautan_lampiran_r28', res.locals.identity.token,
-    { p_paket_id: id, p_lingkup: scopedText(body.data.lingkup, id, 'Lingkup tautan'), p_data: body.data.data });
+  const args = { p_paket_id: id, p_lingkup: scopedText(body.data.lingkup, id, 'Lingkup tautan'), p_data: body.data.data };
+  if (body.data.versi !== undefined) {
+    if (process.env.BUKTI_BA_R28_RPC !== 'true') throw new ApiError(503, 'Versi tautan lampiran belum diaktifkan');
+    const versi = await rpc<number>('simpan_tautan_lampiran_r28', res.locals.identity.token, { ...args, p_versi: body.data.versi });
+    res.json({ data: { lingkup: body.data.lingkup, versi } });
+    return;
+  }
+  await rpcVoid('simpan_tautan_lampiran_r28', res.locals.identity.token, args);
   res.json({ data: { lingkup: body.data.lingkup } });
 });
 

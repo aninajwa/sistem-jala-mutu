@@ -84,14 +84,19 @@ ADMIN_ROLE_MANAGEMENT_ENABLED=false
 # Local QA only: requires Supabase on 127.0.0.1:54321 and PORT=5001. Keep false everywhere else.
 P1_LOCAL_QA=false
 
-# Candidate contract fields: enable only in isolated QA after candidate SQL review/install.
+# Durasi kontrak. SQL terpasang 2026-12-16 (db-reference/p1-contract-details-applied.sql).
 P1_CONTRACT_DETAILS_ENABLED=false
 
-# Candidate manual master management, requires candidate SQL reviewed/installed in isolated QA.
+# Alat dan personel manual oleh Admin. SQL terpasang 2026-12-16 (db-reference/p1-manual-master-applied.sql).
 P1_MASTER_MANUAL_ENABLED=false
 
-# P1 master-ID assignment: requires p1-assignment-master-ids-candidate.sql in reviewed QA DB.
+# Penugasan Tahap 1 dengan ID master. SQL terpasang 2026-12-16 (db-reference/p1-assignment-master-ids-applied.sql). Nyalakan bersama P1_MASTER_MANUAL_ENABLED.
 P1_ASSIGNMENT_MASTER_IDS_ENABLED=false
 
 # P1 work context: enable only after SQL candidate + compatible FE/BE are tested in local QA.
 P1_WORK_OBJECTS_ENABLED=false
+
+# Impor CSV per paket. SQL terpasang 2026-12-16 (db-reference/r28-2-impor-csv-applied.sql).
+IMPOR_CSV_R28_RPC=false
+# Riwayat bukti BA per kegiatan. SQL terpasang 2026-12-16 (db-reference/r28-3-bukti-dan-celah-applied.sql).
+BUKTI_BA_R28_RPC=false

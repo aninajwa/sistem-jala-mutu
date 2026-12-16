@@ -1,3 +1,5 @@
+-- SUDAH DIPASANG di Supabase Jala-Mutu 2026-12-16, migrasi 20261216082125. Jangan dijalankan lagi.
+-- Migrasinya memakai bentuk ringkas dengan penjaga md5; isi kedua fungsi yang dihasilkan sama persis dengan berkas ini.
 -- P1 INTERNAL candidate only; install BEFORE p1-manual-master-candidate.sql on a disposable DB.
 -- Remove ONLY the 3 P1 administrative metadata keys; preserve every old field and ordering.
 -- Exact body guard refuses live drift; do not overwrite unreviewed installed functions.

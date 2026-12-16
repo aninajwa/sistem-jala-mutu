@@ -1,3 +1,5 @@
+-- AKTIVASI: setelah dipasang, setiap kegiatan harian BARU wajib memakai lokasi dan objek. Pasang bersama
+-- P1_WORK_OBJECTS_ENABLED=true, lalu PIC Balai mendaftarkan objek dahulu. Bila gate tetap false, kegiatan baru ditolak.
 -- P1 internal object context. CANDIDATE ONLY: requires P1 location/assignment,
 -- V2 manual master (positive ID helper), V3 assignment, baseline R28 and scope.
 -- No official asset code is generated. PIC records a reference from the contract/source.
@@ -193,6 +195,7 @@ begin
   select * into v_package from public.paket_kontrak p where p.paket_id = p_paket_id for update;
   if not found then raise exception 'Paket tidak ditemukan' using errcode = 'P0002'; end if;
   v_actor := app_private.assert_stage1_confirmation_access(p_paket_id, 'provider');
+  perform app_private.assert_isian_penyedia_terbuka(p_paket_id);
   if coalesce((app_private.baca_produksi_r28(p_paket_id)->'pengajuan'->>'efektif')::boolean, false) is not true then
     raise exception 'Validasi produksi (Tahap 2) belum disetujui atau perlu diperiksa ulang' using errcode = '55000'; end if;
   v_jenis := app_private.jenis_survei_paket_r28(p_paket_id, p_jenis_survei_kode);
@@ -295,6 +298,7 @@ begin
   if not found then raise exception 'Paket tidak ditemukan' using errcode = 'P0002'; end if;
   v_actor := app_private.p1_assignment_actor(p_paket_id);
   perform app_private.assert_stage1_confirmation_access(p_paket_id, 'provider');
+  perform app_private.assert_isian_penyedia_terbuka(p_paket_id);
   if coalesce((app_private.baca_produksi_r28(p_paket_id)->'pengajuan'->>'efektif')::boolean, false) is not true then
     raise exception 'Validasi produksi (Tahap 2) belum disetujui atau perlu diperiksa ulang' using errcode = '55000'; end if;
   v_jenis := app_private.jenis_survei_paket_r28(p_paket_id, p_jenis_survei_kode);

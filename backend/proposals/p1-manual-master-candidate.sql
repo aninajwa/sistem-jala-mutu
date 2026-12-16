@@ -1,3 +1,4 @@
+-- SUDAH DIPASANG di Supabase Jala-Mutu 2026-12-16, migrasi 20261216082258. Jangan dijalankan lagi.
 -- Candidate ONLY. Review against complete isolated schema before install.
 -- Keep legacy records with unknown provenance/status. No delete, no data backfill,
 -- no new table grants. Unassigned, manually created records only are editable.
