@@ -1,3 +1,4 @@
+import { addDays, validDate } from './operationalCalendar';
 import type {AuditSampleUnit,DailySurveyRecord,SurveyType} from './model';
 
 export type AuditPopulation={units:AuditSampleUnit[];issues:string[]};
@@ -30,6 +31,9 @@ function defaultKind(type:SurveyType):AuditSampleUnit['unitType']{
 
 function singleSourceKey(record:DailySurveyRecord):string|undefined{
  const d=record.technicalData??{};
+ if(record.surveyType==='Jembatan'||record.surveyType==='Lereng'){
+  return d.objectId||d.assetId||(typeof record.objectId==='number'&&Number.isSafeInteger(record.objectId)&&record.objectId>0?String(record.objectId):undefined);
+ }
  if(record.surveyType==='Lendutan')return d.station||d.pointId||d.assetId;
  if(record.surveyType==='PCI')return d.sampleUnit||d.segmentId||d.assetId;
  if(record.surveyType==='RNI')return d.segmentId||(d.fromSta&&d.toSta?`${d.fromSta}-${d.toSta}`:undefined)||d.assetId;
@@ -37,17 +41,35 @@ function singleSourceKey(record:DailySurveyRecord):string|undefined{
 }
 
 function trafficUnits(record:DailySurveyRecord):AuditSampleUnit[]{
- if(record.trafficDurationMinutes<10)return [];
- const count=Math.floor(record.trafficDurationMinutes/10),base=record.time||'00:00',sourceReference=record.technicalData?.evidence;
- return Array.from({length:count},(_,index)=>{const key=`${record.date}:${base}+${index*10}-${(index+1)*10}m`;return {id:unitId(record,'time-window',key),sourceRecordId:record.id,surveyType:record.surveyType,road:record.road,unitType:'time-window',unitKey:key,date:record.date,sourceReference,reviewStatus:'Belum Diperiksa'};});
+ const duration = record.trafficDurationMinutes;
+ // Source contract describes sessions of up to 7 × 24 hours (KAK 2026, 11.8).
+ if(!Number.isFinite(duration)||duration<10||duration>7*24*60||!validDate(record.date)||!/^([01]\d|2[0-3]):[0-5]\d(:00)?$/.test(record.time))return [];
+ const [hours,minutes] = record.time.split(':').map(Number);
+ const start = hours*60+minutes;
+ const end = start+Math.floor(duration);
+ const units: AuditSampleUnit[] = [];
+ for(let day=0; day*1440<end; day++){
+  const date = addDays(record.date,day);
+  const first = Math.max(start,day*1440);
+  const last = Math.min(end,(day+1)*1440);
+  for(let offset=first;offset+10<=last;offset+=10){
+   const key = `${record.date}:${record.time}+${offset-start}-${offset-start+10}m`;
+   units.push({id:unitId(record,'time-window',key),sourceRecordId:record.id,surveyType:record.surveyType,road:record.road,
+    unitType:'time-window',unitKey:key,date,sourceReference:record.technicalData?.evidence,reviewStatus:'Belum Diperiksa'});
+  }
+  if(last-first<10)return [];
+ }
+ return units;
 }
 
 export function expandAuditUnits(record:DailySurveyRecord):AuditPopulation{
  if(record.state!=='Tercatat')return {units:[],issues:[]};
  if(record.surveyType==='Lalu Lintas'){
-  const units=trafficUnits(record);return {units,issues:units.length?[]:[`${record.id}: durasi lalu lintas belum menyediakan unit 10 menit.`]};
+  const units=trafficUnits(record);return {units,issues:units.length?[]:[`${record.id}: tanggal, jam atau durasi lalu lintas belum menyediakan unit 10 menit.`]};
  }
- const explicit=explicitUnits(record);const kind=defaultKind(record.surveyType),sourceReference=record.technicalData?.evidence;
+ const explicit=explicitUnits(record);
+ if(record.technicalData?.auditUnits?.trim() && !explicit?.length) return {units:[],issues:[`${record.id}: daftar unit audit tidak valid atau kosong.`]};
+ const kind=defaultKind(record.surveyType),sourceReference=record.technicalData?.evidence;
  if(explicit?.length){
   const units=explicit.flatMap((item,index)=>{const key=safeKey(item.unitKey??item.key??item.id??'');if(!key)return [];
    const unitType=item.unitType??item.type??kind;return [{id:item.id?.trim()||unitId(record,unitType,key),sourceRecordId:record.id,surveyType:record.surveyType,road:record.road,unitType,unitKey:key,lengthKm:item.lengthKm,date:record.date,groupKey:item.groupKey??record.slopeFailureType,sourceReference:item.sourceReference??item.evidenceReference??sourceReference,reviewStatus:'Belum Diperiksa' as const}];});

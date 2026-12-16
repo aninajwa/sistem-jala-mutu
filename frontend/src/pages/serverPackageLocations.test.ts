@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { assignmentPayload, parseAssignmentOptions, parseLocationRows, hasAssignment, verifyAssignmentReceipt, roadIdentityIndex, requireKnownSurveyCode } from './serverPackageLocations';
+const road={ruas_id:7,nomor_ruas:'001',nama_ruas:'Jalan'};
+const row={lokasi_id:4,paket_id:3,ruas_id:7,jenis_survei_id:1,semester:null,jembatan_id:null,lereng_id:null,nomor_ruas:'001',nama_ruas:'Jalan',kode_survei:'IRI',nama_survei:'IRI'};
+const options={paket_id:3,balai_id:2,scope_version:5,survei:[{jenis_survei_id:1,kode:'IRI',nama:'IRI'}],ruas_tersedia:[road],semester_tersedia:[2]};
+test('location read preserves same road across survey, semester and objects',()=>{assert.deepEqual(parseLocationRows([row,{...row,lokasi_id:5,jenis_survei_id:4,semester:2,jembatan_id:8}],3).map(r=>r.lokasi_id),[4,5])});
+test('wrong package, duplicate IDs and absent fields are rejected',()=>{for(const input of [[{...row,paket_id:9}],[row,row],[{...row,ruas_id:undefined}]])assert.throws(()=>parseLocationRows(input,3));});
+test('valid empty data differs from malformed data',()=>{assert.deepEqual(parseLocationRows([],3),[]);assert.throws(()=>parseLocationRows(null,3));});
+test('assignment sends stable IDs and explicit version; semester null is explicit',()=>{assert.deepEqual(assignmentPayload(parseAssignmentOptions(options,3),{road:'7',survey:'1',semester:'none'}),{ruas_id:7,jenis_survei_id:1,semester:null,expected_scope_version:5});});
+test('unsupported road, survey, semester and unset scope cannot produce a write',()=>{for(const choice of [{road:'8',survey:'1',semester:'none'},{road:'7',survey:'4',semester:'none'},{road:'7',survey:'1',semester:'1'},{road:'7',survey:'1',semester:''}])assert.throws(()=>assignmentPayload(options,choice));assert.throws(()=>assignmentPayload({...options,scope_version:null},{road:'7',survey:'1',semester:'none'}));});
+test('old options without version and out-of-scope package fail closed',()=>{assert.throws(()=>parseAssignmentOptions({...options,scope_version:undefined},3));assert.throws(()=>parseAssignmentOptions(options,9));assert.throws(()=>parseAssignmentOptions({...options,scope_version:null},3));});
+test('duplicate compares exact road, survey and nullable semester',()=>{const p=assignmentPayload(options,{road:'7',survey:'1',semester:'none'});assert.ok(hasAssignment([row],p));assert.equal(hasAssignment([{...row,semester:2}],p),false);});
+test('receipt must confirm package, location, survey, semester and version',()=>{const p=assignmentPayload(options,{road:'7',survey:'1',semester:'none'});assert.equal(verifyAssignmentReceipt({lokasi:row,scope_version:5},3,p),4);assert.throws(()=>verifyAssignmentReceipt({lokasi:row,scope_version:6},3,p));assert.throws(()=>verifyAssignmentReceipt({lokasi:{...row,ruas_id:8},scope_version:5},3,p));});
+test('same label never overwrites different road ID',()=>{const index=roadIdentityIndex([road,{...road,ruas_id:8}]);assert.deepEqual(Object.values(index).sort(),[7,8]);assert.throws(()=>roadIdentityIndex([road,road]));});
+test('unknown code cannot become IRI including inherited keys',()=>{assert.equal(requireKnownSurveyCode({IRI:'IRI',PCI:'PCI'},'PCI',1),'PCI');for(const code of [null,'OTHER','constructor','__proto__'])assert.throws(()=>requireKnownSurveyCode({IRI:'IRI'},code,1));});

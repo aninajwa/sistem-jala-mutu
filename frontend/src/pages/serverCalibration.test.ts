@@ -59,3 +59,14 @@ test('declared scope sets the package survey types in R28 order', () => {
   const state = applyServerScope(blankPackageState(), [{ kode: 'LALU_LINTAS' }, { kode: 'IRI' }, { kode: 'UNKNOWN' }]);
   assert.deepEqual(state.project.surveyTypes, ['IRI', 'Lalu Lintas']);
 });
+
+test('master ids hydrated separately and equal-name change sends actual ID',()=>{
+ const prev=applyServerCalibration(blankPackageState(),[row({alat_id:8,anggota_tim:{personel:{personel_id:11,nama:'Budi'}}})]);
+ assert.deepEqual(prev.serverCalibration?.identities,{'KAL-41':{alatId:8,personelId:11}});
+ const rec={...prev.calibrations[0],serverEquipmentId:8,serverPersonId:12};
+ const actions=calibrationActions(prev,{...prev,calibrations:[rec]});
+ assert.equal(actions?.[0].data.personel_id,12);assert.equal(actions?.[0].data.alat_id,8);
+ assert.equal(calibrationActions(prev,{...prev,calibrations:[{...rec,serverPersonId:11}]}),null);
+ assert.throws(()=>calibrationActions(prev,{...prev,calibrations:[{...rec,serverEquipmentId:9}]}),/tidak boleh diganti/);
+});
+test('unknown survey does not silently become IRI',()=>{const prev=applyServerCalibration(blankPackageState(),[row({alat_survei:{...row().alat_survei!,jenis_survei:{kode:'UNKNOWN'}}})]);assert.equal(prev.calibrations[0].surveyType,undefined);assert.equal(calibrationActions(prev,{...prev,calibrations:[{...prev.calibrations[0]}]}),null);});

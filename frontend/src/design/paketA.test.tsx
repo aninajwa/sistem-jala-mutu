@@ -19,8 +19,8 @@ describe("Paket A presentation boundaries", () => {
       (screen.getByRole("button", { name: /^Masuk$/ }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
-    fireEvent.change(screen.getByLabelText("Nama pengguna"), {
-      target: { value: "admin" },
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "admin@example.test" },
     });
     fireEvent.change(screen.getByLabelText("Kata sandi"), {
       target: { value: "secret" },

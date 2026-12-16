@@ -1,0 +1,13 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {parseContractDetails, contractPayload, validContractDate, sameContractValues} from './serverContractDetails';
+const values={tgl_spmk:'2026-02-01',tgl_selesai:'2026-10-01',durasi_hari_kalender:242};
+const response={data:{...values,paket_id:12,nama_ppk:null,status:'DRAFT'},capabilities:{contract_details:true}};
+const snapshot=parseContractDetails(response,12);
+test('real calendar dates, no rollover',()=>{assert.equal(validContractDate('2026-02-29'),false);assert.equal(validContractDate('2024-02-29'),true);assert.equal(validContractDate('0000-01-01'),false);});
+test('wrong package rejected',()=>assert.throws(()=>parseContractDetails(response,13)));
+test('legacy response stays read only',()=>{const old=parseContractDetails({data:{...response.data,durasi_hari_kalender:undefined}},12);assert.equal(old.durasi_hari_kalender,null);assert.throws(()=>contractPayload(old,{start:'',end:'',days:''}));});
+test('explicit dates and CAS snapshot, no termin calculation',()=>{const payload=contractPayload(snapshot,{start:'2026-02-01',end:'2026-10-03',days:'240'});assert.deepEqual(payload.expected_contract,values);assert.equal(payload.durasi_hari_kalender,240);assert.equal(sameContractValues(payload,snapshot),false);});
+test('invalid date order and missing start rejected',()=>{assert.throws(()=>contractPayload(snapshot,{start:'2026-10-03',end:'2026-02-01',days:'240'}));assert.throws(()=>contractPayload(snapshot,{start:'',end:'',days:'10'}));});
+test('nonpositive and fractional duration rejected',()=>{for(const days of ['0','-1','1.5','1e2'])assert.throws(()=>contractPayload(snapshot,{start:'2026-02-01',end:'',days}));});
+test('non draft read only',()=>assert.throws(()=>contractPayload({...snapshot,status:'APPROVED'},{start:'',end:'',days:''})));

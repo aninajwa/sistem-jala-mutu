@@ -60,3 +60,23 @@ test('a rejected save reports the error and reads the package again', async () =
   delete (globalThis as { window?: unknown }).window;
   setServerBaTransport(null);
 });
+
+test('a late BA index from a previous session is never installed in the active cache', async () => {
+  let resolveOld!: (value: unknown) => void;
+  const oldResponse = new Promise(resolve => { resolveOld = resolve; });
+  setServerBaTransport({json: async <T>() => await oldResponse as T});
+  const pending = ensureServerBa('14');
+  setServerBaTransport({json: async <T>() => ({ data: [] }) as T});
+  await ensureServerBa('14');
+  resolveOld({ data: [{kunci:'14:stale',data:{draft:{field:'old'},versions:[]},versi:1}] });
+  await pending;
+  assert.deepEqual(serverBaKeys(),[]);
+  setServerBaTransport(null);
+});
+
+test('the package BA reader rejects rows attributed to a different package', async () => {
+  setServerBaTransport({json: async <T>() => ({data:[{kunci:'32:other',data:{draft:{},versions:[]},versi:1}]}) as T});
+  await assert.rejects(ensureServerBa('14'),/berita acara paket/);
+  assert.deepEqual(serverBaKeys(),[]);
+  setServerBaTransport(null);
+});

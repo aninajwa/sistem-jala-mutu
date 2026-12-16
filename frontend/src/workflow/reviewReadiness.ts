@@ -1,3 +1,4 @@
+import {submittedCalibrationAnswers,submittedPciMethod,pciProductionMethodMatches} from './pciCalibrationMethod';
 import {calibrationReviewIsSuitable,calibrationReviewBlockedReason} from './calibrationReview';
 import {sourceInspectionStatus} from './repository/sourceChecklistRepository';
 import type {OperationalWorkflowState,SurveyType} from './model';
@@ -21,7 +22,11 @@ export function productionReviewBlockers(state:OperationalWorkflowState):string[
    if(!calibrationReviewIsSuitable(state,type)) {
      blockers.push(`${type}: ${calibrationReviewBlockedReason(state,type)??'pemeriksaan kalibrasi belum selesai'}.`);
    }
-   if(state.calibrationChecklist[type]&&!sourceInspectionStatus(state.project.id,type,'calibration',state.productionTests.PCI.pciManual!==false,state.project).complete)blockers.push(`${type}: formulir kalibrasi belum lengkap menurut isian yang berlaku.`);
+   const official=submittedCalibrationAnswers(state,type);
+   const serverMode=!!(state.serverCalibration||state.serverStage1Review);
+   const method=type==='PCI'&&serverMode?submittedPciMethod(official)==='manual':state.productionTests.PCI.pciManual!==false;
+   if(type==='PCI'&&!pciProductionMethodMatches(state))blockers.push('PCI: metode uji produksi belum sesuai dengan kalibrasi.');
+   if(state.calibrationChecklist[type]&&((serverMode&&!official)||!sourceInspectionStatus(state.project.id,type,'calibration',method,state.project,official).complete))blockers.push(`${type}: formulir kalibrasi belum lengkap menurut isian yang berlaku.`);
  const result=evaluateProductionTest(type,state.productionTests[type]);if(!result.passed)blockers.push(`${type}: hasil uji produksi belum memenuhi pemeriksaan.`);}
  return [...new Set(blockers)];
 }

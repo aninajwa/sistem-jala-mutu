@@ -660,6 +660,10 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
               ) : location === "/verification" &&
                 !workflowSubmodules.has(selectedSubmodule) ? (
                 roleVerificationPage
+              ) : selectedSubmodule.startsWith("/compliance:") ? (
+                <CompliancePage {...pageProps} principal={principal}
+                  activeTab={selectedSubmodule === "/compliance:Peringkat balai" ? "Peringkat"
+                    : selectedSubmodule.includes("Tren") ? "Tren" : activeTab} />
               ) : selectedSubmodule.startsWith("/documents:") &&
                 !workflowSubmodules.has(selectedSubmodule) ? (
                 <DocumentsPage
@@ -700,7 +704,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
               ) : (
                 <Switch>
                   <Route path="/">
-                    <DashboardPage {...pageProps} onOpenCorrection={openCorrection} />
+                    <DashboardPage {...pageProps} principal={principal} onOpenTask={openNotificationTarget} onOpenCorrection={openCorrection} />
                   </Route>
 
                   <Route path="/data-master">
@@ -725,7 +729,7 @@ function App({ authenticatedRole, onSignOut }: AppProps = {}) {
                   </Route>
 
                   <Route path="/compliance">
-                    <CompliancePage {...pageProps} />
+                    <CompliancePage {...pageProps} principal={principal} />
                   </Route>
 
                   <Route path="/reports">

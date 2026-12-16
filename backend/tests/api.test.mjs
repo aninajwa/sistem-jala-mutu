@@ -1111,6 +1111,7 @@ test('checklist rejects protected and missing fields', async () => { for (const 
 test('checklist rejects invalid answers and duplicate IDs', async () => { for (const rows of [[{ item_id: 1, jawaban: 'N/A' }], [{ item_id: 1, jawaban: true }], [{ item_id: 1 }], [{ item_id: 0, jawaban: 'Ya' }], [{ item_id: 1, jawaban: 'Ya', bukti_dokumen_id: 1 }], [{ item_id: 1, jawaban: 'Ya', keterangan: 'x'.repeat(2001) }], [{ item_id: 1, jawaban: 'Ya' }, { item_id: 1, jawaban: 'Tidak' }]]) assert.equal((await request(checklistPath, 'provider', { expected_version: 0, jawaban: rows }, 'PATCH')).status, 400); });
 test('checklist save sends only validated payload and version', async () => { const r = await request(checklistPath, 'provider', checklistBody, 'PATCH'); assert.equal(r.status, 200); assert.equal(r.body.data.pengisian.versi, 1); assert.deepEqual(lastRpc, { p_paket_id: 3, p_expected_version: 0, p_jawaban: [{ item_id: 1, jawaban: 'Ya', keterangan: 'Catatan ujian' }] }); });
 test('checklist answer can be cleared with null', async () => { const r = await request(checklistPath, 'provider', { expected_version: 1, jawaban: [{ item_id: 1, jawaban: null }] }, 'PATCH'); assert.equal(r.status, 200); assert.equal(lastRpc.p_jawaban[0].jawaban, null); assert.equal('keterangan' in lastRpc.p_jawaban[0], false); });
+test('checklist forwards Tidak Ada and Tidak Berlaku with their reason', async () => { for (const jawaban of ['Tidak', 'Tidak Ada', 'Tidak Berlaku']) { const r = await request(checklistPath, 'provider', { expected_version: 0, jawaban: [{ item_id: 1, jawaban, keterangan: 'Alasan ujian' }] }, 'PATCH'); assert.equal(r.status, 200); assert.deepEqual(lastRpc.p_jawaban, [{ item_id: 1, jawaban, keterangan: 'Alasan ujian' }]); } });
 test('stale checklist version returns 409', async () => assert.equal((await request(checklistPath, 'provider', { ...checklistBody, expected_version: 42 }, 'PATCH')).status, 409));
 test('submitted checklist returns 409', async () => assert.equal((await request('/paket/4/checklist-persiapan', 'provider', checklistBody, 'PATCH')).status, 409));
 test('foreign template item rejected by database response', async () => assert.equal((await request(checklistPath, 'provider', { expected_version: 0, jawaban: [{ item_id: 999, jawaban: 'Ya' }] }, 'PATCH')).status, 400));
@@ -2302,15 +2303,23 @@ test('scope amendment reports disabled capabilities and fails closed while its g
 
 test('identity is resolved once per token within the cache window', async () => {
   const before = identityRpcCalls.length;
-  for (let i = 0; i < 3; i += 1) assert.equal((await request('/me', 'reviewer-cache-probe')).status, 200);
+  for (let i = 0; i < 3; i += 1) assert.equal((await request('/paket', 'reviewer-cache-probe')).status, 200);
   assert.equal(identityRpcCalls.filter(token => token === 'reviewer-cache-probe').length, 1);
   assert.equal(identityRpcCalls.length, before + 1);
 });
 
 test('parallel requests with a new token share one identity lookup', async () => {
-  const results = await Promise.all(Array.from({ length: 8 }, () => request('/me', 'reviewer-parallel-probe')));
+  const results = await Promise.all(Array.from({ length: 8 }, () => request('/paket', 'reviewer-parallel-probe')));
   assert.deepEqual(results.map(r => r.status), Array(8).fill(200));
   assert.equal(identityRpcCalls.filter(token => token === 'reviewer-parallel-probe').length, 1);
+});
+
+test('sensitive reads resolve a fresh identity even when the token is cached', async () => {
+  const count = () => identityRpcCalls.filter(token => token === 'reviewer-fresh-probe').length;
+  assert.equal((await request('/paket', 'reviewer-fresh-probe')).status, 200);
+  assert.equal(count(), 1);
+  for (let i = 0; i < 2; i += 1) assert.equal((await request('/me', 'reviewer-fresh-probe')).status, 200);
+  assert.equal(count(), 3);
 });
 
 test('rejected identities are never cached', async () => {

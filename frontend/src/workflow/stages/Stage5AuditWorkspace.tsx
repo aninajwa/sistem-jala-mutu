@@ -1,6 +1,6 @@
 import "./stage5-redesign.css";
 import {activeClarification,clarificationRespondent,clarificationReady,requestAuditClarification,respondAuditClarification,CLARIFICATION_RESPONSE_ACTION} from "../auditClarification";
-import {sourceInspectionStatus} from '../repository/sourceChecklistRepository';
+import {sourceInspectionStatus,priorAuditFindings} from '../repository/sourceChecklistRepository';
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
 import {
   Activity,
@@ -23,7 +23,7 @@ import {applyAuditRejection,auditRejectionAction} from "../auditRejectionTransit
 import { buildAuditSamplePlan, buildDirectorateScopePlan } from "../auditSamplePlan";
 import {buildAuditPopulation} from "../auditSampleUnits";
 import { EvidenceAttachment } from "../EvidenceAttachment";
-import { auditChecksForScope, auditStatusForDisplay } from "../auditChecklistPolicy";
+import { auditCheckLabel, auditChecksForScope, auditStatusForDisplay } from "../auditChecklistPolicy";
 import {
   AuditLevel,
   AuditSampleUnit,
@@ -54,6 +54,7 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
   const [draft,setDraft]=usePersistedDraft<Record<string,string>>(`jala-ui-draft:${state.project.id}:${state.role}:Stage5AuditWorkspace`,{});
   const [, setCaseId] = useCorrectionSelection(state.project.id);
   type Stage5Tab = "ringkasan" | "sampel" | "formulir" | "keputusan" | "dokumen";
+  const [targetQuestion, setTargetQuestion] = useState<{survey: typeof state.project.surveyTypes[number]; id: string; level: number}>();
   const [activeTab, setActiveTab] = useState<Stage5Tab>("ringkasan");
   const [auditLevel, setAuditLevel] = useState<1 | 2 | 3>(()=>{const key=`jala-notification-audit:${state.project.id}`,level=Number(sessionStorage.getItem(key));sessionStorage.removeItem(key);return [1,2,3].includes(level)?level as 1|2|3:state.role==='PIC Balai / Pengguna Jasa'?2:state.role==='Direktorat / Pusat'?3:1;});
   const saveText = (key: string, value: string) =>
@@ -240,8 +241,10 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
       const inspections=scopedTypes.map(type=>sourceInspectionStatus(`${state.project.id}::audit-${auditLevel}`,type,'audit',state.productionTests.PCI.pciManual!==false,state.project));
       const incomplete=inspections.filter(item=>!item.complete);
       if(incomplete.length){setNotice(incomplete.map(item=>item.reason).join(' '));return;}
+      const missingNotes=inspections.flatMap(item=>item.missingNotes);
+      if(missingNotes.length){setNotice(`${missingNotes.length} catatan butir checklist audit belum diisi. Lengkapi pada tab Formulir.`);setActiveTab('formulir');return;}
       const concerns=inspections.flatMap(item=>item.concerns);
-      if(concerns.length&&!(draft[`audit-note-${auditLevel}`]??audit.decisionNote).trim()){setNotice('Catat hasil penelaahan butir yang memerlukan pemeriksaan. Jawaban tidak diputuskan gagal/lulus hanya dari kata Tidak.');return;}
+      if(!(draft[`audit-note-${auditLevel}`]??audit.decisionNote).trim()){setNotice(concerns.length?'Catat hasil penelaahan butir yang memerlukan pemeriksaan. Jawaban tidak diputuskan gagal/lulus hanya dari kata Tidak.':'Catatan pemeriksaan wajib diisi sebelum audit dinyatakan lulus.');return;}
       const ba = draft[`audit-ba-${auditLevel}`] ?? audit.baNumber;
       if (!sampleCount || !ba.trim()) {
         setNotice(
@@ -330,6 +333,13 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
       return;
     }
     if (patch.status === "Ditolak") {
+      const missingEvidence = (audit.sampleUnits ?? []).some(unit => unit.surveyType === rejectionType
+        && unit.reviewStatus === 'Tidak Valid' && !unit.evidenceReference?.trim());
+      if (missingEvidence) {
+        setNotice('Cantumkan referensi bukti untuk unit sampel Tidak Valid sebelum meneruskan temuan.');
+        setActiveTab('sampel');
+        return;
+      }
       const surveyType = rejectionType as typeof scopedTypes[number];
       const recordIds = rejectionResolution.recordIds.filter(recordId => !hasOpenAuditRejectionCase({cases:state.corrections,source:rejectionSource,surveyType,recordId}));
       const input = {level:auditLevel,surveyType,note:(draft[`audit-rejection-${auditLevel}`]??"").trim(),baNumber:patch.baNumber,caseIds:recordIds.map((_,i)=>`KOR-AUD${auditLevel}-${Date.now()}-${i}`)};
@@ -462,6 +472,9 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
         key={`${state.project.id}:audit-${auditLevel}`}
         packageId={`${state.project.id}::audit-${auditLevel}`}
         phase="audit"
+        defaultSurvey={targetQuestion?.level===auditLevel?targetQuestion.survey:undefined}
+        focusFieldId={targetQuestion?.level===auditLevel?targetQuestion.id:undefined}
+        onSurveyChange={()=>setTargetQuestion(undefined)}
         additionalAttachmentCategories={[`Bukti Audit Tingkat ${auditLevel}`,auditLevel===1?'Dokumen audit internal':`Berita Acara Audit Tingkat ${auditLevel}`]}
         legacyEvidenceIds={[`stage5-audit-${auditLevel}-evidence`,`stage5-audit-${auditLevel}-ba`]}
         surveyTypes={state.project.surveyTypes}
@@ -590,13 +603,18 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
                 <tbody>
                   {scopedTypes.map((t) => {
                     const rule = samplingRule(t, auditLevel);
+                    const coverage = auditLevel === 3
+                      ? t === 'Jembatan' ? 'Minimum 1%' : 'Perlu penetapan'
+                      : auditLevel === 2 && t === 'Lalu Lintas' ? '10 menit/hari'
+                      : auditLevel === 2 && rule.unit.includes('panjang jalan') ? 'Maksimum 5%'
+                      : `${rule.rate}%`;
                     return (
                       <tr key={t}>
                         <td>
                           <strong>{t}</strong>
                         </td>
                         <td>{rule.label}</td>
-                        <td>{auditLevel === 3 && t !== "Jembatan" ? "Perlu penetapan" : `${rule.rate}%`}</td>
+                        <td>{coverage}</td>
                         <td>{auditLevel === 3 && t !== "Jembatan" ? "Jenis dan cakupan ditetapkan sesuai kebutuhan audit" : rule.unit}</td>
                       </tr>
                     );
@@ -608,7 +626,7 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
             {levelThreeScopeUnresolved && (
               <div className="stage5-directorate-scope" data-testid="stage5-level3-manual-scope">
                 <strong>Penetapan cakupan audit Direktorat</strong>
-                <p>Jumlah unit ditetapkan dari kebutuhan audit. Jembatan tetap minimum 1% dan unit dipilih acak dari data yang tersedia.</p>
+                <p>Rencana unit sumber mendukung pemeriksaan data. Gunakan formulir audit untuk mencatat pelaksanaan pengukuran ulang di lapangan. Jumlah unit ditetapkan dari kebutuhan audit. Jembatan tetap minimum 1% dan unit dipilih acak dari data yang tersedia.</p>
                 <label htmlFor="directorate-scope-reference">Referensi penetapan cakupan</label>
                 {canEditAudit ? <input id="directorate-scope-reference" aria-label="Referensi penetapan cakupan" value={draft['directorate-scope-reference']??audit.samplingBasisReference??''} placeholder="Nomor surat / dokumen dasar pemeriksaan" onChange={e=>saveText('directorate-scope-reference',e.target.value)} />
                   : <span>{audit.samplingBasisReference||'Belum tercatat'}</span>}
@@ -655,12 +673,13 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
             {audit.sampleUnits?.length ? (
               <div className="wf-table-wrap" style={{marginTop:9}}>
                 <table className="wf-table" data-testid={`table-sample-units-${auditLevel}`}>
-                  <thead><tr><th>Unit sampel</th><th>Sumber</th><th>Hasil pemeriksaan</th><th>Bukti pemeriksaan</th></tr></thead>
+                  <thead><tr><th>Unit sampel</th><th>Sumber</th><th>Hasil pemeriksaan</th><th>Bukti dan catatan pemeriksaan</th></tr></thead>
                   <tbody>{audit.sampleUnits.map(unit=><tr key={unit.id} data-testid={`sample-unit-${unit.id}`}>
                     <td><strong>{unit.unitKey}</strong><small>{unit.surveyType} · {unit.road} · {unit.unitType}{unit.surveyType==='Jembatan'&&unit.groupKey?` · ${unit.groupKey}`:''}{unit.lengthKm!==undefined?` · ${unit.lengthKm} km`:''}</small></td>
-                    <td>{unit.sourceRecordId}<small>{unit.sourceReference||'Referensi sumber belum dicatat'}</small></td>
+                    <td>{unit.sourceRecordId}<small>{unit.date||'Tanggal belum tercatat'}</small><small>{unit.sourceReference||'Referensi sumber belum dicatat'}</small></td>
                     <td>{canEditAudit && auditLevel !== 1 ? <select aria-label={`Hasil sampel ${unit.unitKey}`} value={unit.reviewStatus??'Belum Diperiksa'} onChange={e=>patchSampleUnit(unit.id,{reviewStatus:e.target.value as AuditSampleUnit['reviewStatus']})}><option>Belum Diperiksa</option><option>Valid</option><option>Tidak Valid</option></select> : <span>{auditLevel === 1 ? "Cakupan audit internal" : unit.reviewStatus ?? "Belum diperiksa"}</span>}</td>
-                    <td>{auditLevel===1 || !canEditAudit?<span>{unit.evidenceReference||unit.sourceReference||'Belum tercatat'}</span>:<input aria-label={`Bukti sampel ${unit.unitKey}`} value={unit.evidenceReference??''} placeholder="Nomor dokumen / foto / referensi" onChange={e=>patchSampleUnit(unit.id,{evidenceReference:e.target.value})}/>}</td>
+                    <td>{auditLevel===1 || !canEditAudit?<span>{unit.evidenceReference||unit.sourceReference||'Belum tercatat'}</span>:<input aria-label={`Bukti sampel ${unit.unitKey}`} value={unit.evidenceReference??''} placeholder="Nomor dokumen / foto / referensi" onChange={e=>patchSampleUnit(unit.id,{evidenceReference:e.target.value})}/>}
+                      {auditLevel>1 && (canEditAudit ? <textarea aria-label={`Catatan sampel ${unit.unitKey}`} value={unit.reviewNote??''} onChange={e=>patchSampleUnit(unit.id,{reviewNote:e.target.value})}/> : unit.reviewNote&&<small>{unit.reviewNote}</small>)}</td>
                   </tr>)}</tbody>
                 </table>
               </div>
@@ -717,13 +736,45 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
             }
             icon={FileCheck2}
           >
+            {(() => {
+              const rows = scopedTypes.flatMap(type=>{
+                const result=sourceInspectionStatus(`${state.project.id}::audit-${auditLevel}`,type,'audit',state.productionTests.PCI.pciManual!==false,state.project);
+                const items=result.concernItems;
+                return [...items.map(item=>({key:`${type}:${result.documentId}:${item.questionId}`,type,label:item.label,answer:item.answer,questionId:item.questionId,locator:`${result.documentId} · ${item.questionId}`})),...result.concerns.filter(label=>!items.some(item=>item.label===label)).map((label,index)=>({key:`${type}:technical:${index}`,type,label,answer:'Hasil evaluasi formulir',questionId:undefined,locator:result.documentId}))];
+              });
+              return <div data-testid="audit-checklist-concerns">
+                <h3>Butir checklist yang perlu ditelaah</h3>
+                {rows.length ? <div className="wf-table-wrap"><table className="wf-table">
+                  <thead><tr><th>Jenis survei</th><th>Butir pemeriksaan</th><th>Jawaban / sumber</th></tr></thead>
+                  <tbody>{rows.map(row=><tr key={row.key}><td>{row.type}</td><td>{row.questionId ? <button className="wf-button" type="button" onClick={()=>{
+                    setTargetQuestion({survey:row.type,id:row.questionId!,level:auditLevel});setActiveTab('formulir');
+                  }}>{row.label}</button> : row.label}{row.locator&&<small>{row.locator}</small>}</td><td>{row.answer}</td></tr>)}</tbody>
+                </table></div> : <p>Belum ada butir yang ditandai untuk penelaahan. Periksa kelengkapan checklist sebelum mengambil keputusan.</p>}
+                <div className="wf-toolbar"><Button id="review-source-concerns" onClick={()=>setActiveTab('formulir')}>Buka checklist audit</Button></div>
+              </div>;
+            })()}
+            <div data-testid="audit-prior-findings">
+              <h3>Temuan pemeriksaan sebelumnya</h3>
+              {(() => {
+                const findings=priorAuditFindings(state,auditLevel);
+                return findings.length ? <div className="wf-table-wrap"><table className="wf-table">
+                  <thead><tr><th>Sumber / survei</th><th>Temuan dan bukti</th><th>Status</th><th>Tindak lanjut</th></tr></thead>
+                  <tbody>{findings.map(({case:item,record})=><tr key={item.id}>
+                    <td>{item.source}<br/>{item.surveyType}{item.cyclePeriod ? ` · Periode ${item.cyclePeriod}` : ''}</td>
+                    <td>{item.rejectionReason}<br/>{item.originReference||'Referensi bukti asal belum tercatat'}<br/>{record?`${record.road} · ${record.id}`:item.linkedRecordId?'Tautan rekaman perlu diperiksa':'Tidak ada rekaman individual tertaut'}</td>
+                    <td><Badge tone={item.status==='Ditutup'?'good':'warn'}>{item.status}</Badge></td>
+                    <td><Button id={`audit-prior-case-${item.id}`} onClick={()=>{setCaseId(item.id);onNavigate('/actions:Koreksi berbukti');}}>Lihat kasus</Button></td>
+                  </tr>)}</tbody>
+                </table></div> : <p>Belum ada kasus mutu dari pemeriksaan sebelumnya yang tercatat dalam paket ini.</p>;
+              })()}
+            </div>
             {canEditAudit ? (
               <>
                 {auditChecks.map((key) => (
                   <CheckRow
                     key={key}
                     id={`audit-review-${auditLevel}-${testId(key)}`}
-                    label={key}
+                    label={auditCheckLabel(key, scopedTypes)}
                     checked={!!audit.reviewChecks?.[key]}
                     onChange={(v) =>
                       patchAudit(
@@ -761,7 +812,7 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
                     onChange={(v) => saveText(`audit-status-${auditLevel}`, v)}
                   />
                 </Field>
-                <Field label="Catatan pemeriksaan" full>
+                <Field label="Catatan pemeriksaan (wajib saat lulus/klarifikasi)" full>
                   <textarea
                     data-testid={`input-audit-note-${auditLevel}`}
                     value={

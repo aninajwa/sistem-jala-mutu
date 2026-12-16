@@ -1,0 +1,140 @@
+TAP version 13
+# (node:3423) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: seven original BA formats retain independent keys
+ok 1 - seven original BA formats retain independent keys
+  ---
+  duration_ms: 1.358576
+  type: 'test'
+  ...
+# Subtest: multisurvey package has independent document and evidence scopes
+ok 2 - multisurvey package has independent document and evidence scopes
+  ---
+  duration_ms: 1.022343
+  type: 'test'
+  ...
+# Subtest: audit level and period disambiguate archival documents
+ok 3 - audit level and period disambiguate archival documents
+  ---
+  duration_ms: 0.432378
+  type: 'test'
+  ...
+# Subtest: activity and receipt references never share attachment scopes
+ok 4 - activity and receipt references never share attachment scopes
+  ---
+  duration_ms: 0.867901
+  type: 'test'
+  ...
+# Subtest: download names remain distinct and marked DRAFT
+ok 5 - download names remain distinct and marked DRAFT
+  ---
+  duration_ms: 0.804105
+  type: 'test'
+  ...
+# (node:3424) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: same active evidence locator remains a duplicate
+ok 6 - same active evidence locator remains a duplicate
+  ---
+  duration_ms: 2.579882
+  type: 'test'
+  ...
+# Subtest: closed case never blocks a new finding
+ok 7 - closed case never blocks a new finding
+  ---
+  duration_ms: 0.232712
+  type: 'test'
+  ...
+# Subtest: different checklist item / reason within one record is not automatically the same finding
+ok 8 - different checklist item / reason within one record is not automatically the same finding
+  ---
+  duration_ms: 0.294274
+  type: 'test'
+  ...
+# Subtest: different source reference within a shared record is not duplicate
+ok 9 - different source reference within a shared record is not duplicate
+  ---
+  duration_ms: 0.177854
+  type: 'test'
+  ...
+# Subtest: different PCI method is independent even with same record locator
+ok 10 - different PCI method is independent even with same record locator
+  ---
+  duration_ms: 0.177295
+  type: 'test'
+  ...
+# Subtest: different survey / inspection source / period is independent
+ok 11 - different survey / inspection source / period is independent
+  ---
+  duration_ms: 0.272569
+  type: 'test'
+  ...
+# Subtest: different road, station and record is independent
+ok 12 - different road, station and record is independent
+  ---
+  duration_ms: 0.557693
+  type: 'test'
+  ...
+# Subtest: missing evidence locator cannot silently merge separate findings
+ok 13 - missing evidence locator cannot silently merge separate findings
+  ---
+  duration_ms: 0.182273
+  type: 'test'
+  ...
+# Subtest: staged evidence revisions distinguish legitimate findings
+ok 14 - staged evidence revisions distinguish legitimate findings
+  ---
+  duration_ms: 2.015332
+  type: 'test'
+  ...
+# Subtest: calibration review version distinguishes findings
+ok 15 - calibration review version distinguishes findings
+  ---
+  duration_ms: 1.086382
+  type: 'test'
+  ...
+# Subtest: different objects with identical note can be distinguished by source record
+ok 16 - different objects with identical note can be distinguished by source record
+  ---
+  duration_ms: 0.591191
+  type: 'test'
+  ...
+# Subtest: normalization is limited to whitespace and case, not identity reconstruction
+ok 17 - normalization is limited to whitespace and case, not identity reconstruction
+  ---
+  duration_ms: 0.171953
+  type: 'test'
+  ...
+# Subtest: advisory catches changed wording and empty references
+ok 18 - advisory catches changed wording and empty references
+  ---
+  duration_ms: 8.025163
+  type: 'test'
+  ...
+# Subtest: advisory survives relink with same origin reference
+ok 19 - advisory survives relink with same origin reference
+  ---
+  duration_ms: 0.759013
+  type: 'test'
+  ...
+# Subtest: advisory separates periods and closed cases
+ok 20 - advisory separates periods and closed cases
+  ---
+  duration_ms: 0.328431
+  type: 'test'
+  ...
+# Subtest: calibration advisory survives review revision
+ok 21 - calibration advisory survives review revision
+  ---
+  duration_ms: 0.395304
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 308.146242

@@ -1,3 +1,4 @@
+import { validDate } from './operationalCalendar';
 import { KAK_PRODUCTION_LIMITS as limits } from './kakProductionLimits';
 import { isAdministrativeReminder } from './correctionSourcePolicy';
 import { localPersistence } from './repository/localPersistence';
@@ -65,6 +66,9 @@ export type CalibrationRecord = {
   /** Optional local reference; operational names and serial remain historical snapshots. */
   equipmentMasterRef?: string;
   personnelMasterRef?: string;
+  /** Explicit server IDs on a proposed assignment; hydrated IDs live in serverCalibration.identities. */
+  serverEquipmentId?: number;
+  serverPersonId?: number;
   surveyType?: SurveyType;
 };
 
@@ -125,6 +129,9 @@ export type ProductionTest = {
 
 export type DailySurveyRecord = {
   id: string;
+  /** Server-only stable work context, not an official asset code. */
+  locationId?: number;
+  objectId?: number;
   date: string;
   time: string;
   surveyType: SurveyType;
@@ -204,9 +211,9 @@ export type VervalCycle = {
 
 export type SubmissionState = {
   routeChanged: boolean;
-  routeLengthDeviation: number;
+  routeLengthDeviation?: number;
   geometryFormat: 'SHP' | 'GeoJSON' | '';
-  topologyErrors: number;
+  topologyErrors?: number;
   stationingConsistent: boolean;
   rawSeparated: boolean;
   cleanedSeparated: boolean;
@@ -401,18 +408,21 @@ export type OperationalWorkflowState = {
   serverStage?: { tahap: string; keterangan: string; openCorrections: number };
   /** Set after Tahap 0 is read from the server: checklist version, R28 label to item_id, unmatched items. */
   /** itemIds key: "<group>:<label>" (one label can sit in two groups). */
-  serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[]; evidence: Record<string, { itemId: number; documentId: number | null }> };
+  serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[]; answers?: Record<string, { answer: "Ya" | "Tidak" | null; note: string }>; evidence: Record<string, { itemId: number; documentId: number | null }> };
   /** Server mode only: kalibrasi_alat versi and status per CalibrationRecord id ("KAL-<kalibrasi_id>"). */
-  serverCalibration?: { versions: Record<string, number>; statuses: Record<string, string> };
+  serverCalibration?: { versions: Record<string, number>; statuses: Record<string, string>; identities?: Record<string, { alatId?: number; personelId?: number }> };
   /** Server mode only: Tahap 1 checklist/review versions and the derived package confirmation (opens Tahap 2). */
   serverStage1Review?: {
     surveyVersions: Record<string, number>; reviewVersions: Record<string, number>;
+    submittedAnswers?: Partial<Record<SurveyType, Record<string, string>>>;
+    reviewCurrent?: Record<string,boolean>;
     konfirmasi: { status: string; versi: number; catatan: string | null; snapshot_sesuai: boolean; stage2_allowed: boolean };
   };
   /** Server mode only: Tahap 2 test versions per survey and the submission version/status (efektif = approval still current). */
   serverStage2Production?: { versions: Record<string, number>; submissionVersion: number; status: string; efektif: boolean };
   /** Server mode only: package road label (project.routes) to ruas_id. */
   serverRoutes?: Record<string, number>;
+  serverWorkObjects?: import('../pages/serverWorkObjects').WorkObjectsSnapshot;
   /** Server mode only: R28 daily-record versions per record id ("SESI-<sesi_id>"; 0 = legacy session without R28 fields). */
   serverDaily?: { versions: Record<string, number> };
   /** Tahap 3B R28 server state per period (versions, status, stored fields and form answers). */
@@ -439,7 +449,10 @@ productionApprovalNote: string;
   project: {
     id: string;
     packageName: string;
+    serverBalaiId?: number;
     spmkDate: string;
+    contractEndDate?: string;
+    contractDurationDays?: number;
     surveyStartDate?: string;
     surveyEndDate?: string;
     contractNumber?: string;
@@ -1053,7 +1066,7 @@ export function evaluateProductionTest(type: SurveyType, test: ProductionTest) {
 
     const sample1Ready =
       !!text('bridgeSample1Id') &&
-      numberValue('bridgeSample1Spans') >= 2 &&
+      Number.isInteger(numberValue('bridgeSample1Spans')) && numberValue('bridgeSample1Spans') >= 2 &&
       numberValue('bridgeSample1SpanLength') > 6 &&
       !!text('bridgeSample1Reference');
 
@@ -1090,6 +1103,8 @@ export function evaluateProductionTest(type: SurveyType, test: ProductionTest) {
         : 'Belum lengkap',
       sample3Ready,
     );
+
+    add('Tiga objek jembatan berbeda', 'Identitas sampel', [1,2,3].every(n=>!!text(`bridgeSample${n}Id`)) && new Set([1,2,3].map(n=>text(`bridgeSample${n}Id`).toLowerCase())).size===3);
 
     const reportReady =
       !!text('bridgeReportIntro') &&
@@ -1434,7 +1449,7 @@ export function evaluateProductionTest(type: SurveyType, test: ProductionTest) {
           );
 
         return (
-          Number.isFinite(value) &&
+          (typeof detail[key]==='number'||typeof detail[key]==='string'&&String(detail[key]).trim()!=='') && Number.isInteger(value) &&
           value >= 0
         );
       });
@@ -1702,16 +1717,16 @@ function dateOffset(date: string, days: number) {
 }
 
 export function evaluateLrsGate(state: SubmissionState, date: string) {
-  const daysSinceRni = daysBetween(state.rniValidatedDate, date);
+  const daysSinceRni = validDate(state.rniValidatedDate) && validDate(date) ? daysBetween(state.rniValidatedDate, date) : Number.NaN;
   const checks = [
     { label: 'Seluruh data berkoordinat dan terikat LRS', actual: state.coordinatesBoundToLrs ? 'Dikonfirmasi' : 'Belum dikonfirmasi', pass: state.coordinatesBoundToLrs === true },
     { label: 'Format Kode & Glossary DJBM dipenuhi', actual: state.formatGlossaryCompliant ? 'Dikonfirmasi' : 'Belum dikonfirmasi', pass: state.formatGlossaryCompliant === true },
-    { label: 'Deviasi panjang ≤30 m per ruas', actual: `${Math.abs(state.routeLengthDeviation)} m`, pass: Number.isFinite(state.routeLengthDeviation) && Math.abs(state.routeLengthDeviation) <= 30 },
+    { label: 'Deviasi panjang ≤30 m per ruas', actual: typeof state.routeLengthDeviation === 'number' && Number.isFinite(state.routeLengthDeviation) ? `${Math.abs(state.routeLengthDeviation)} m` : 'Belum diperiksa', pass: typeof state.routeLengthDeviation === 'number' && Number.isFinite(state.routeLengthDeviation) && Math.abs(state.routeLengthDeviation) <= 30 },
     { label: 'Format SHP/GeoJSON', actual: state.geometryFormat || 'Belum dipilih', pass: state.geometryFormat === 'SHP' || state.geometryFormat === 'GeoJSON' },
-    { label: 'Tidak ada kesalahan topologi', actual: `${state.topologyErrors} kesalahan`, pass: Number.isInteger(state.topologyErrors) && state.topologyErrors === 0 },
-    { label: 'STA konsisten pada semua survei', actual: state.stationingConsistent ? 'Konsisten' : 'Tidak konsisten', pass: state.stationingConsistent },
+    { label: 'Tidak ada kesalahan topologi', actual: typeof state.topologyErrors === 'number' && Number.isInteger(state.topologyErrors) ? `${state.topologyErrors} kesalahan` : 'Belum diperiksa', pass: Number.isInteger(state.topologyErrors) && state.topologyErrors === 0 },
+    { label: 'STA konsisten pada semua survei', actual: state.stationingConsistent === true ? 'Konsisten' : 'Belum dikonfirmasi', pass: state.stationingConsistent === true },
     { label: 'RNI valid ≥7 hari sebelum upload', actual: Number.isFinite(daysSinceRni) ? `${daysSinceRni} hari` : 'Belum divalidasi', pass: Number.isFinite(daysSinceRni) && daysSinceRni >= 7 },
-    { label: 'Raw dan cleaned disimpan terpisah', actual: state.rawSeparated && state.cleanedSeparated ? 'Terpisah' : 'Belum lengkap', pass: state.rawSeparated && state.cleanedSeparated },
+    { label: 'Raw dan cleaned disimpan terpisah', actual: state.rawSeparated === true && state.cleanedSeparated === true ? 'Terpisah' : 'Belum lengkap', pass: state.rawSeparated === true && state.cleanedSeparated === true },
   ];
   return { checks, passed: checks.every(check => check.pass) };
 }

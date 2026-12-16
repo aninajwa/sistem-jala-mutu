@@ -1,7 +1,7 @@
 import { z } from 'zod';
 const answer = z.object({
   item_id: z.number().int().positive().max(2147483647),
-  jawaban: z.enum(['Ya', 'Tidak']).nullable(),
+  jawaban: z.enum(['Ya', 'Tidak', 'Tidak Ada', 'Tidak Berlaku']).nullable(),
   keterangan: z.string().trim().max(2000).optional(),
 }).strict();
 export const checklistDraftSchema = z.object({

@@ -19,3 +19,15 @@ export function bridgeAuditPopulation(units:readonly AuditSampleUnit[],records:r
  return {groups,issues};
 }
 export function requiredBridgeSamples(population:number){return Math.ceil(population/10);}
+
+/** Direktorat counts physical bridge objects, even if a bridge was recorded more than once. */
+export function uniqueBridgeObjects(units: readonly AuditSampleUnit[]): AuditSampleUnit[] {
+  const objects = new Map<string, AuditSampleUnit>();
+  for (const unit of units) {
+    if (unit.unitType !== 'object' || !unit.unitKey.trim()) continue;
+    const key = JSON.stringify([unit.road, unit.unitKey.trim()]);
+    const old = objects.get(key);
+    if (!old || `${unit.date ?? ''}:${unit.id}` > `${old.date ?? ''}:${old.id}`) objects.set(key, unit);
+  }
+  return [...objects.values()];
+}

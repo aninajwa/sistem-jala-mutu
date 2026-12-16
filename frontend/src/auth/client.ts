@@ -4,7 +4,8 @@ import { apiConfigurationIssue, authConfigurationIssue } from './config';
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {} as Record<string, string | undefined>;
 const url = env.VITE_SUPABASE_URL?.trim();
 const key = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
-export const authConfigurationError = authConfigurationIssue(url, key) || apiConfigurationIssue(env.VITE_API_BASE_URL);
+const localQa = import.meta.env?.DEV === true && env.VITE_P1_LOCAL_QA === 'true';
+export const authConfigurationError = authConfigurationIssue(url, key, localQa) || apiConfigurationIssue(env.VITE_API_BASE_URL, localQa);
 export const supabase = authConfigurationError ? null : createClient(url!, key!, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 });

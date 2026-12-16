@@ -1,5 +1,9 @@
+import './p2CalibrationLayout.css';
+import {productionReferenceUploadAllowed} from './productionEvidencePolicy';
+import {InlineItemEvidence} from './InlineItemEvidence';
 import {PRODUCTION_REFERENCE_CHECKS} from './surveyStandards';
 import { ClipboardCheck } from 'lucide-react';
+import { useState } from 'react';
 
 import type {
   ProductionTest,
@@ -15,6 +19,8 @@ type DetailMap =
   Record<string, DetailValue>;
 
 type Props = {
+  packageId?: string;
+  evidenceEditable?: boolean;
   type: SurveyType;
   test: ProductionTest;
   editable: boolean;
@@ -358,6 +364,15 @@ function TrialCheck({
   );
 }
 
+/** Catatan per referensi: simpan melalui hasil uji yang sudah didukung server. */
+function ReferenceNote({ label, saved, editable, onSave }: { label: string; saved: string; editable: boolean; onSave: (value: string) => void }) {
+  const [draft, setDraft] = useState(saved);
+  return <div className="wf-field p2-production-note">
+    <label>Catatan<textarea aria-label={`Catatan ${label}`} rows={1} placeholder="Tulis catatan..." maxLength={1000} readOnly={!editable} value={editable?draft:saved} onChange={event=>setDraft(event.target.value)} /></label>
+    {editable && draft.trim()!==saved && <button type="button" className="wf-button" disabled={draft.trim()===saved} onClick={()=>onSave(draft.trim())}>Simpan catatan</button>}
+  </div>;
+}
+
 function FieldsFromDefinitions({
   fields,
   details,
@@ -398,6 +413,8 @@ function FieldsFromDefinitions({
 }
 
 export function ProductionValidationChecklist({
+  packageId,
+  evidenceEditable=false,
   type,
   test,
   editable,
@@ -1572,6 +1589,8 @@ export function ProductionValidationChecklist({
               />
             </div>
 
+            {packageId&&<div className="wf-field"><span>Lampiran laporan uji coba jembatan (formulir, foto dan sketsa)</span><InlineItemEvidence scope={`${packageId}:production-${type}`} target={{id:'bridge-trial-report',label:'Laporan uji coba jembatan',category:'Bukti pendukung uji coba'}} editable={editable&&evidenceEditable}/></div>}
+
             <TrialCheck
               label="Personel pemeriksa dinyatakan memenuhi hasil uji coba"
               checked={
@@ -2089,7 +2108,7 @@ export function ProductionValidationChecklist({
           </>
         )}
       </div>
-    {PRODUCTION_REFERENCE_CHECKS[type].length>0&&<div className="wf-body"><h4>Konfirmasi referensi pemeriksaan</h4>{PRODUCTION_REFERENCE_CHECKS[type].map(label=><TrialCheck key={label} label={label} checked={test.referenceChecks?.[label]===true} editable={editable} onChange={value=>onUpdate('referenceChecks',{...test.referenceChecks,[label]:value})}/>)}</div>}
+    {PRODUCTION_REFERENCE_CHECKS[type].length>0&&<div className="wf-body"><h4>Konfirmasi referensi pemeriksaan</h4>{PRODUCTION_REFERENCE_CHECKS[type].map(label=>{const noteKey=`reference-note:${label}`;const saved=String(details[noteKey]??'');return <div key={label} className="p2-production-reference-row"><TrialCheck label={label} checked={test.referenceChecks?.[label]===true} editable={editable} onChange={value=>onUpdate('referenceChecks',{...test.referenceChecks,[label]:value})}/><ReferenceNote key={`${type}:${label}:${saved}`} label={label} saved={saved} editable={editable} onSave={value=>setDetail(noteKey,value)}/>{packageId&&<InlineItemEvidence scope={`${packageId}:production-${type}`} target={{id:`${type==='PCI'?(test.pciManual===false?'ai-':'manual-'):''}reference-${PRODUCTION_REFERENCE_CHECKS[type].indexOf(label)+1}`,label,category:'Bukti pendukung uji coba'}} editable={editable&&evidenceEditable} uploadAllowed={productionReferenceUploadAllowed(type,label)}/>}</div>;})}</div>}
     </section>
   );
 }

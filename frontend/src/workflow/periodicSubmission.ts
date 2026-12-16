@@ -1,3 +1,4 @@
+import {periodicConsistency} from './p3Consistency';
 import { applyCycleEdit } from './cycleEdit';
 import { CYCLE_PROTOCOLS, CYCLE_SHARED_PROTOCOLS, type OperationalWorkflowState } from './model';
 import { periodSourceReady } from './periodicDecision';
@@ -25,19 +26,13 @@ export function periodicSubmissionBlockers(state: OperationalWorkflowState) {
   if (protocols.some(label => !cycle.checkedProtocols[label])) errors.push('Lengkapi pemeriksaan pelaksanaan periode.');
   const pciAi = state.productionTests.PCI.pciManual === false;
   const pci = pciAi ? cycle.pciAiStandardDeviation : cycle.pciManualMaxDifferencePercent;
-  if (cycle.reRatingStatus !== 'Sesuai' ||
-      types.includes('IRI') && !withinLimit(cycle.iriCoefficientVariation, 5) ||
-      types.includes('PCI') && !withinLimit(pci, pciAi ? 8 : 10)) {
+  if (periodicConsistency(types,cycle.iriCoefficientVariation,pci,cycle.reRatingStatus,pciAi)!=='Konsisten') {
     errors.push('Tuntaskan pemeriksaan konsistensi.');
   }
   if (periodicCorrections(state).some(item => item.status !== 'Ditutup')) {
     errors.push('Selesaikan tindak lanjut temuan periode.');
   }
   return errors;
-}
-
-function withinLimit(value: number | null | undefined, limit: number) {
-  return value != null && Number.isFinite(value) && value >= 0 && value <= limit;
 }
 
 export function canSubmitPeriodicResults(state: OperationalWorkflowState) {

@@ -1,0 +1,168 @@
+[
+  {
+    "id": "70b6ba7aedbb4e10",
+    "source": "Lampiran Checklist/checklist Lalu Lintas/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx",
+    "survey": "Lalu Lintas",
+    "phase": "staged",
+    "sha256": "6c1db615c03bb207cdf7c2b1ee71054c2c7380266c35b9c58ebb961ba37e1112",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lalu Lintas/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx"
+  },
+  {
+    "id": "2df92dd0d499c598",
+    "source": "Lampiran Checklist/checklist Survey Drainase/AUDIT DATA SURVEI KONDISI DRAINASE.docx",
+    "survey": "Drainase",
+    "phase": "audit",
+    "sha256": "cf79677f5ee69bf74768cd45f9a0baec23da2bf1a6f03ca634d3bcb657909fc7",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase/AUDIT DATA SURVEI KONDISI DRAINASE.docx"
+  },
+  {
+    "id": "fecc9c901d37f3d0",
+    "source": "Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI BERTAHAP SURVEI KONDISI DRAINASE.docx",
+    "survey": "Drainase",
+    "phase": "staged",
+    "sha256": "78138e428dd2a4754454d0cc3f74dbc41f891cced87412fdb0235fc9e88ac50a",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI BERTAHAP SURVEI KONDISI DRAINASE.docx"
+  },
+  {
+    "id": "4bf20a41e4db5e3c",
+    "source": "Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx",
+    "survey": "IRI",
+    "phase": "staged",
+    "sha256": "4a6317b698f2645391cbe5b19edc3bd84d3ef62ac28a3e6d7178e6c7d5185090",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx"
+  },
+  {
+    "id": "25d94206136f9881",
+    "source": "Lampiran Checklist/checklist Survey IRI/CHECKLIST AUDIT DATA.docx",
+    "survey": "IRI",
+    "phase": "audit",
+    "sha256": "13115c0e427183728dc38acbda99d9f82c3c61e41e11dc031ad4280ac4acedbf",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey IRI/CHECKLIST AUDIT DATA.docx"
+  },
+  {
+    "id": "f992c5a1b3dfd5c2",
+    "source": "Lampiran Checklist/checklist Lereng/CHECKLIST VALIDASI BERTAHAP SURVEI LERENG.docx",
+    "survey": "Lereng",
+    "phase": "staged",
+    "sha256": "27443160f6f2cdda4a860ab9c2394967a9eac1c2f2048e1450e848ff753c614c",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Lereng/CHECKLIST VALIDASI BERTAHAP SURVEI LERENG.docx"
+  },
+  {
+    "id": "9b870467a26e2b8a",
+    "source": "Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEY RNI.docx",
+    "survey": "RNI",
+    "phase": "staged",
+    "sha256": "ea0ee4e3ed126bc1ea575835d20ba9af557fec6be0b168c0294fc9dc324ddd35",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEY RNI.docx"
+  },
+  {
+    "id": "5b3515182e477df4",
+    "source": "Lampiran Checklist/checklist Survey RNI/CHECKLIST AUDIT DATA.docx",
+    "survey": "RNI",
+    "phase": "audit",
+    "sha256": "e3b08dfff28967aca2260918c42c8d511398c4c0860f66966dba40f7c8b3d634",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey RNI/CHECKLIST AUDIT DATA.docx"
+  },
+  {
+    "id": "635ff09af0b05d17",
+    "source": "Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx",
+    "survey": "Jembatan",
+    "phase": "staged",
+    "sha256": "0f16a9b5d6bfc9d6dd0ded4f4e0f686f45fefd800967aec003dcb090ea96df77",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx"
+  },
+  {
+    "id": "a5b8cce89e05d300",
+    "source": "Lampiran Checklist/checklist Survey Jembatan/Checklist Audit Data untuk Survei Jembatan.docx",
+    "survey": "Jembatan",
+    "phase": "audit",
+    "sha256": "561c2abbb23c7691661f4860e009510f54b0163f88543bfbd4649a5976029353",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Jembatan/Checklist Audit Data untuk Survei Jembatan.docx"
+  },
+  {
+    "id": "739bf29784baf231",
+    "source": "Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx",
+    "survey": "PCI Manual",
+    "phase": "staged",
+    "sha256": "43a5cfbd65f562f2076f4e464bc455905ce64eec6018505f0f7b2fe9416c87e5",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx"
+  },
+  {
+    "id": "fcc0301a672c83fe",
+    "source": "Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST AUDIT DATA.docx",
+    "survey": "PCI Manual",
+    "phase": "audit",
+    "sha256": "c845a3feca113966b2c3a97915d5c1f729ad22a37807d086b7e76a73ac8c0d14",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST AUDIT DATA.docx"
+  },
+  {
+    "id": "1714faa514bacfb4",
+    "source": "Lampiran Checklist/checklist Survey PCI AI/CHECKLIST AUDIT SURVEI PCI BERBASIS AI.docx",
+    "survey": "PCI AI",
+    "phase": "audit",
+    "sha256": "c5146857541e2128681f0d97740fde6867eeb7cc24a2af2b6bbd2614d654a47e",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST AUDIT SURVEI PCI BERBASIS AI.docx"
+  },
+  {
+    "id": "c9001994803ff66a",
+    "source": "Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEI PCI BERBASIS AI.docx",
+    "survey": "PCI AI",
+    "phase": "staged",
+    "sha256": "37878d4c8688c6671a0cfaf6e420214075194a210a5bc6f8da4c330503458e2e",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEI PCI BERBASIS AI.docx"
+  },
+  {
+    "id": "ba-audit-lendutan",
+    "source": "Lampiran Format Berita Acara/FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN.docx, bagian 5. Lendutan",
+    "survey": "Lendutan",
+    "phase": "audit",
+    "sha256": "3168da1a0dec2cb3483ce30e5e351066211ab284613b9703b264c2cc22f75df4",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN.docx"
+  },
+  {
+    "id": "ba-audit-lereng",
+    "source": "Lampiran Format Berita Acara/FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN.docx, bagian 6. Lereng",
+    "survey": "Lereng",
+    "phase": "audit",
+    "sha256": "3168da1a0dec2cb3483ce30e5e351066211ab284613b9703b264c2cc22f75df4",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN.docx"
+  },
+  {
+    "id": "ba-audit-lalu-lintas",
+    "source": "Lampiran Format Berita Acara/FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN.docx, bagian 8. Lalu Lintas",
+    "survey": "Lalu Lintas",
+    "phase": "audit",
+    "sha256": "3168da1a0dec2cb3483ce30e5e351066211ab284613b9703b264c2cc22f75df4",
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Format Berita Acara/FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN.docx"
+  },
+  {
+    "id": "5e082f210ca6976a-audit-internal",
+    "source": "Lampiran Checklist/checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx",
+    "survey": "Lendutan",
+    "phase": "audit",
+    "sha256": "744ef5182ea246e0b6b8a68865cde6e4819a433f39be5700e46e05061dd76e8f",
+    "derivedFrom": "5e082f210ca6976a",
+    "auditLevel": 1,
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx"
+  },
+  {
+    "id": "5e082f210ca6976a-audit-balai",
+    "source": "Lampiran Checklist/checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx",
+    "survey": "Lendutan",
+    "phase": "audit",
+    "sha256": "744ef5182ea246e0b6b8a68865cde6e4819a433f39be5700e46e05061dd76e8f",
+    "derivedFrom": "5e082f210ca6976a",
+    "auditLevel": 2,
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx"
+  },
+  {
+    "id": "5e082f210ca6976a-audit-directorate",
+    "source": "Lampiran Checklist/checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx",
+    "survey": "Lendutan",
+    "phase": "audit",
+    "sha256": "744ef5182ea246e0b6b8a68865cde6e4819a433f39be5700e46e05061dd76e8f",
+    "derivedFrom": "5e082f210ca6976a",
+    "auditLevel": 3,
+    "master": "SUMBER-ASLI/SEMUA SUMBER JALMUT/Lampiran Checklist/checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx"
+  }
+]

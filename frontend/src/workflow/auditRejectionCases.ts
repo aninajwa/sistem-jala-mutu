@@ -12,7 +12,9 @@ export function resolveAuditRejectionRecords(input: {
     return { recordIds: [], error: 'Jenis survei penolakan tidak memiliki sampel berstatus Tidak Valid. Pilih jenis survei yang sesuai dengan temuan.' };
   }
   const ids = [...new Set(relevant.map(unit => unit.sourceRecordId))];
-  if (ids.some(id => !id || !input.records.some(record => record.id === id && record.surveyType === input.surveyType))) {
+  if (ids.some(id => !id || input.records.filter(record => record.id === id).length !== 1
+    || !input.records.some(record => record.id === id && record.surveyType === input.surveyType && record.state === 'Tercatat'
+      && relevant.filter(unit => unit.sourceRecordId === id).every(unit => unit.road === record.road)))) {
     return { recordIds: [], error: 'Sampel tidak valid tidak memiliki rekaman sumber yang cocok. Periksa kembali sampel sebelum membuat kasus.' };
   }
   // A rejection from a checklist may have no invalid sample unit. Keep it explicitly unlinked.

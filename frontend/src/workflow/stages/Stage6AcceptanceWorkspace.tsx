@@ -1,11 +1,14 @@
+import { Stage6TermReviewDraft } from './Stage6TermReviewDraft';
+import { termOutputChecklist } from '../termOutputChecklist';
+import { auditsComplete, auditLevelPassed } from '../auditCompletion';
 import {ScopedEvidencePanel} from '../ba/ScopedEvidencePanel';
 import {appendScopedEvidence} from '../ba/scopedEvidence';
 import { Stage6MonitoringOverview } from "./Stage6MonitoringOverview";
 import { Stage6HandoverWorkspace } from "./Stage6HandoverWorkspace";
 import { handoverLinkProblems } from "../stage6Handover";
-import { readHandovers } from "../stage6HandoverStore";
-import { readLocal } from "../repository/localPersistence";
-import { stage6TabsForRole, type Stage6Tab } from "../stage6Presentation";
+import { HANDOVER_CHANGED, readHandovers } from "../stage6HandoverStore";
+import { pendingQualityCases } from "../productionReadiness";
+import { termProgressLabel, stage6TabsForRole, type Stage6Tab } from "../stage6Presentation";
 import "./stage6-redesign.css";
 import { finalAcceptanceBlockers } from '../acceptanceReadiness';
 import {BalaiDecisionHistory} from '../BalaiDecisionHistory';
@@ -56,6 +59,25 @@ import {
 } from "./stageSupport";
 import { useWorkflowStage } from "./useWorkflowStage";
 
+function TermOutputs({state, term, reviewAllowed = false}: {state: WorkflowStageProps['state']; term: AcceptanceTerm; reviewAllowed?: boolean}) {
+  const rows = termOutputChecklist(state, term.id);
+  const applicable = rows.filter(row => row.status !== 'Tidak berlaku');
+  const excluded = rows.filter(row => row.status === 'Tidak berlaku');
+  return <details className="stage6-inline-help" data-testid={`term-outputs-${term.id}`}>
+    <summary>Checklist keluaran pekerjaan · {applicable.filter(row=>row.status==='Tercatat').length}/{applicable.length} tercatat</summary>
+    <div className="stage6-criteria-list">{applicable.map(row=><div key={row.id} className="stage6-criteria-row stage6-output-row">
+      <input type="checkbox" checked={row.status==='Tercatat'} disabled aria-label={row.label}/>
+      <div>{row.label}{row.reference && <small className="wf-note"> · {row.reference}</small>}{row.id==='laporan-akhir'&&<DocumentAttachments title="Bukti laporan akhir" scope={`${state.project.id}:stage6-report`} categories={['Laporan akhir']} fixedCategory="Laporan akhir" legacyEvidenceIds={['stage6-final-report']} editable={state.role==='Penyedia Jasa / Ketua Tim'}/>}{reviewAllowed && <Stage6TermReviewDraft key={`${state.project.id}:${term.id}:${row.id}`} state={state} termId={term.id} output={row}/>}</div><strong>{row.status}</strong>
+    </div>)}</div>
+    {!!excluded.length && <details className="stage6-inline-help">
+      <summary>{excluded.length} keluaran tidak berlaku pada paket ini</summary>
+      <ul>{excluded.map(row => <li key={row.id}>{row.label}</li>)}</ul>
+    </details>}
+    <p className="stage6-footnote">Checklist menunjukkan bukti yang tercatat dari tahapan sebelumnya. Persetujuan termin dicatat terpisah.</p>
+    {state.role==='PIC Balai / Pengguna Jasa' && <p className="stage6-footnote">Buka draf di bawah keluaran untuk mencatat hasil penelaahan dan referensi bukti. Unduhan tersedia sebagai arsip kerja. Riwayat resmi per keluaran menunggu integrasi.</p>}
+  </details>;
+}
+
 export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
   const { selection, state, onUpdate, setNotice, onNavigate } = props;
   const { baAccess, goToBA, commit, heading } = useWorkflowStage(props);
@@ -73,17 +95,17 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
   const [activeTab, setActiveTab] = useState<Stage6Tab>("overview");
   const [surveyFocus,setSurveyFocus] = useState<SurveyType>(state.project.surveyTypes[0] || "IRI");
   // The same workspace instance can survive a demo-role change.
-  useEffect(() => setActiveTab("overview"), [state.role]);
+  useEffect(() => { setActiveTab("overview"); setAcceptDraft({}); }, [state.role, state.project.id]);
   useEffect(()=>setSurveyFocus(state.project.surveyTypes[0] || "IRI"),[state.project.id]);
   const isProvider = state.role === "Penyedia Jasa / Ketua Tim";
   const isBalai = state.role === "PIC Balai / Pengguna Jasa";
+  const assigned = props.principal?.role === state.role && !!props.principal.id.trim() && props.principal.packageIds.includes(state.project.id);
+  const assignedBalai = isBalai && assigned;
   const tabs = stage6TabsForRole(state.role, semesterTwoApplies(state));
   const saveText = (key: string, value: string) =>
     setDraft((old) => ({ ...old, [key]: value }));
 
-  const allAuditsPassed = state.audits.every(
-    (a) => a.status === "Lulus" && !a.requiresReview,
-  );
+  const allAuditsPassed = auditsComplete(state.audits);
   const semesterEvidence =
     state.acceptance.semesterTwoEvidence ?? DEFAULT_SEMESTER_TWO;
   const semesterErrors = semesterTwoReadiness(state);
@@ -140,10 +162,16 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
       setNotice("Peran Penyedia Jasa diperlukan untuk memperbarui termin.");
       return;
     }
+    const previousTerm = state.acceptance.terms.find(term => term.id === id);
+    const noteOnly = previousTerm && Object.entries(patch).every(([key, value]) => key === "note" || previousTerm[key as keyof AcceptanceTerm] === value);
+    if (noteOnly) {
+      commit(activity, id, s => ({...s, acceptance: {...s.acceptance, terms: s.acceptance.terms.map(t => t.id === id ? {...t, note: patch.note ?? t.note} : t)}}));
+      return;
+    }
     if (patch.complete) {
       if (!state.acceptance.partialReceipts.includes(`BA penerimaan ${id}`)) {
         setNotice(
-          `BA penerimaan parsial ${id} wajib dicatat sebelum termin dinyatakan selesai.`,
+          `Referensi dokumen pendukung ${id} wajib dicatat sebelum termin dinyatakan selesai.`,
         );
         return;
       }
@@ -179,11 +207,10 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
       if (
         id === "T3" &&
         (state.submission.validationStatus !== "VALID" ||
-          state.audits[1].status !== "Lulus" ||
-          state.audits[2].status !== "Lulus")
+          !allAuditsPassed)
       ) {
         setNotice(
-          "Termin T3 menunggu status VALID serta audit Pengguna Jasa dan Direktorat lulus.",
+          "Termin T3 menunggu status VALID serta audit tingkat 1–3 lulus dan berlaku.",
         );
         return;
       }
@@ -212,7 +239,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
   const toggleReceipt = (receipt: string, on: boolean) => {
     if (state.role !== "PIC Balai / Pengguna Jasa") {
       setNotice(
-        "Peran PIC Balai / Pengguna Jasa diperlukan untuk mencatat penerimaan parsial.",
+        "Peran PIC Balai / Pengguna Jasa diperlukan untuk mencatat dokumen pendukung termin.",
       );
       return;
     }
@@ -253,7 +280,16 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
   const acceptanceCriteriaReady = ACCEPTANCE_CRITERIA.every(
     (item) => !!acceptanceCriteria[item],
   );
-  const finalReady = finalAcceptanceBlockers(state).length === 0;
+  const [,refreshHandovers]=useState(0);
+  useEffect(()=>{
+    const refresh=()=>refreshHandovers(value=>value+1);
+    window.addEventListener(HANDOVER_CHANGED,refresh);
+    window.addEventListener('storage',refresh);
+    return ()=>{window.removeEventListener(HANDOVER_CHANGED,refresh);window.removeEventListener('storage',refresh);};
+  },[state.project.id]);
+  const handoverProblemsNow=handoverLinkProblems(state.project.id,state.project.surveyTypes,readHandovers(state.project.id));
+  const finalBlockers=[...new Set([...finalAcceptanceBlockers(state),...handoverProblemsNow])];
+  const finalReady = finalBlockers.length === 0;
   const updateAcceptanceCriterion = (
     criterion: AcceptanceCriterion,
     checked: boolean,
@@ -407,7 +443,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
     }
     if (!finalReady) {
       setNotice(
-        finalAcceptanceBlockers(state).slice(0, 3).join(" · "), "error",
+        finalBlockers.slice(0, 3).join(" · "), "error",
       );
       return;
     }
@@ -457,12 +493,12 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
       </nav>
 
       {(isProvider ? activeTab === 'documents' : activeTab === 'criteria') && state.project.surveyTypes.includes('Lendutan')&&<RoleWorkSection primary={state.role==='PIC Balai / Pengguna Jasa'} title="Pemeriksaan penerimaan Lendutan"><SourceDocumentChecklist packageId={state.project.id} phase="acceptance" surveyTypes={['Lendutan']} role={state.role} editableRoles={['PIC Balai / Pengguna Jasa']} projectInfo={state.project} hideSurveySelector/></RoleWorkSection>}
-      {activeTab === "documents" && isProvider && <Stage6HandoverWorkspace state={state} onNavigate={onNavigate} mode="provider"/>}
-      {activeTab === "overview" && isBalai && <Stage6HandoverWorkspace state={state} onNavigate={onNavigate} mode="balai"/>}
+      {activeTab === "documents" && isProvider && <Stage6HandoverWorkspace key={`${state.project.id}:${state.role}`} state={state} onNavigate={onNavigate} mode="provider" editable={assigned}/>}
+      {activeTab === "overview" && isBalai && <Stage6HandoverWorkspace key={`${state.project.id}:${state.role}`} state={state} onNavigate={onNavigate} mode="balai" editable={assignedBalai}/>}
       {activeTab === "documents" && <Panel title="Lampiran penerimaan" icon={FileText}>
         <div className="stage-evidence-grid">
-          <DocumentAttachments title="Laporan akhir · Penyedia" scope={`${state.project.id}:stage6-report`} categories={['Laporan akhir']} legacyEvidenceIds={['stage6-final-report']} editable={state.role==='Penyedia Jasa / Ketua Tim'}/>
-          <DocumentAttachments title="BA penerimaan · Balai" scope={`${state.project.id}:stage6-acceptance`} categories={['Berita Acara Penerimaan']} legacyEvidenceIds={['stage6-final-acceptance-ba']} editable={state.role==='PIC Balai / Pengguna Jasa'}/>
+          <DocumentAttachments title="Laporan akhir · Penyedia" scope={`${state.project.id}:stage6-report`} categories={['Laporan akhir']} legacyEvidenceIds={['stage6-final-report']} editable={false}/>
+          <DocumentAttachments title="BA penerimaan · Balai" scope={`${state.project.id}:stage6-acceptance`} categories={['Berita Acara Penerimaan']} legacyEvidenceIds={['stage6-final-acceptance-ba']} editable={false}/>
         </div>
 
       </Panel>}
@@ -470,7 +506,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
         <div className="wf-kpi">
           <div className="wf-kpi-label">Termin selesai</div>
           <div className="wf-kpi-value">
-            {state.acceptance.terms.filter((t) => t.complete).length}/4
+            {state.acceptance.terms.filter((t) => t.complete).length}/{state.acceptance.terms.length}
           </div>
         </div>
         <div className="wf-kpi">
@@ -495,8 +531,8 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
         <p className="stage6-help">{state.acceptance.finalAcceptance ? "Penerimaan telah dicatat oleh Balai." : finalReady ? "Syarat penerimaan telah lengkap; menunggu keputusan Balai." : "Masih ada persyaratan yang belum terpenuhi."}</p>
         {formIssues.length > 0 && <p className="stage6-note">Masih ada {formIssues.length} masalah formulir yang memerlukan pemeriksaan.</p>}
         {!finalReady && <details className="stage6-gate-details" data-testid="stage6-blockers">
-          <summary>Lihat {finalAcceptanceBlockers(state).length} persyaratan penerimaan</summary>
-          <ul>{finalAcceptanceBlockers(state).map((item,i)=><li key={i}>{item}</li>)}</ul>
+          <summary>Lihat {finalBlockers.length} persyaratan penerimaan</summary>
+          <ul>{finalBlockers.map((item,i)=><li key={i}>{item}</li>)}</ul>
         </details>}
         <div className="stage6-next-actions">
           {isProvider ? <>
@@ -512,10 +548,10 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
         <div className="stage6-section-heading"><h2>Hasil survei dalam paket</h2><span>{state.project.surveyTypes.length} jenis survei</span></div>
         <div className="stage6-survey-cards">{state.project.surveyTypes.map(type=>{
           const count=state.dailyRecords.filter(record=>record.surveyType===type&&record.state==='Tercatat').length;
-          const hasAudit=allAuditsPassed;
+          const hasAudit=auditLevelPassed(state.audits, 1);
           return <button type="button" key={type} className={surveyFocus===type?'stage6-survey-card selected':'stage6-survey-card'} onClick={()=>setSurveyFocus(type)}
             aria-pressed={surveyFocus===type} data-testid={`stage6-survey-${type}`}>
-            <strong>{type}</strong><span>{count} rekaman tercatat</span><small>{hasAudit?'Audit paket lulus':'Audit paket belum lengkap'}</small>
+            <strong>{type}</strong><span>{count} rekaman tercatat</span><small>{hasAudit?'Audit internal paket lulus':'Audit internal belum lengkap'}</small>
           </button>;
         })}</div>
         {state.project.surveyTypes.length===0 && <p className="stage6-empty">Belum ada jenis survei dalam paket.</p>}
@@ -523,7 +559,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
           <div className="stage6-section-heading"><h3>{surveyFocus} · kesiapan penyerahan</h3><span>{state.submission.validationStatus==='VALID'?'Status paket: VALID tercatat':'Status paket: belum VALID'}</span></div>
           <div className="stage6-details-grid">
             <div><span>Rekaman yang tercatat</span><strong>{state.dailyRecords.filter(record=>record.surveyType===surveyFocus&&record.state==='Tercatat').length}</strong></div>
-            <div><span>Audit Tingkat 1–3</span><strong>{allAuditsPassed?'Lulus':'Belum lengkap'}</strong></div>
+            <div><span>Audit internal Penyedia</span><strong>{auditLevelPassed(state.audits, 1)?'Lulus':'Belum lengkap'}</strong></div>
           </div>
           {surveyFocus==='PCI' && <p className="stage6-short-hint">Periksa hasil PCI dan data kerusakan yang belum tuntas pada Semester I, bila ada.</p>}
           <div className="stage6-actions"><button type="button" className="wf-button" onClick={()=>onNavigate('/entry:Survei harian')}>Buka data survei</button><button type="button" className="wf-button" onClick={()=>onNavigate('/verification:Audit tingkat 1–3')}>Lihat hasil audit</button></div>
@@ -638,7 +674,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
         <div className="stage6-section-heading"><h3>Data survei untuk diperiksa</h3><span>{state.project.surveyTypes.length} jenis survei</span></div>
         <div className="stage6-audit-list">{state.project.surveyTypes.map(type=><div className="stage6-audit-row" key={type}>
           <div><strong>{type}</strong><span>{state.dailyRecords.filter(item=>item.surveyType===type&&item.state==='Tercatat').length} rekaman tercatat</span></div>
-          <span>{allAuditsPassed?'Audit lengkap':'Audit belum lengkap'}</span>
+          <span>{allAuditsPassed?'Audit paket lengkap':'Audit paket belum lengkap'}</span>
         </div>)}</div>
         <div className="stage6-actions"><button type="button" className="wf-button" onClick={()=>onNavigate('/verification:Audit tingkat 1–3')}>Buka hasil audit</button></div>
       </div>}
@@ -665,22 +701,31 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
       </Panel>)}
       <div className="stage6-work-area">
         {(isProvider ? activeTab === "terms" : activeTab === "criteria") && (state.role === "Penyedia Jasa / Ketua Tim" ? <RoleWorkSection primary title="Termin dan progres Penyedia"><Panel title="Termin dan progres pekerjaan" icon={FileCheck2}>
+          <div className="wf-note" data-testid="term-contract-context">SPMK: {state.project.spmkDate || "Belum ditetapkan"} · Durasi: {state.project.contractDurationDays ?? "Belum ditetapkan"} hari kalender · Akhir kontrak: {state.project.contractEndDate || "Belum ditetapkan"}</div>
+          {state.serverAcceptance && state.acceptance.terms.some(t => !t.dueDate) && <p className="wf-note">Jadwal termin belum lengkap. Tanggal mengikuti jadwal kontrak resmi, bukan bobot pembayaran.</p>}
           <div className="stage6-terms-grid" data-testid="table-acceptance-terms">
             {state.acceptance.terms.map(term => <article className="stage6-term-card" key={term.id} data-testid={`row-term-${term.id}`}>
               <div className="stage6-term-head"><strong>{term.id} · {term.percentage}%</strong>
-                <Badge tone={term.complete ? "good" : "warn"}>{term.complete ? "Selesai" : "Berjalan"}</Badge>
+                <Badge tone={term.complete ? "good" : "warn"}>{termProgressLabel(term)}</Badge>
               </div>
               <p>{term.milestone}</p>
+              <TermOutputs state={state} term={term}/>
               <div className="stage6-term-fields">
                 <Field label="Catatan perkembangan">
                   <input data-testid={`input-term-note-${term.id}`}
                     value={acceptDraft[`${term.id}-note`] ?? term.note}
                     onChange={e => setAcceptDraft(d => ({...d, [`${term.id}-note`]: e.target.value}))} />
                 </Field>
-                <Field label="Tanggal target">
-                  <input type="date" data-testid={`input-term-date-${term.id}`}
-                    value={acceptDraft[`${term.id}-date`] ?? term.dueDate}
-                    onChange={e => setAcceptDraft(d => ({...d, [`${term.id}-date`]: e.target.value}))} />
+                <Field label="Tanggal target kontrak">
+                  {state.serverAcceptance ? (
+                    <span data-testid={`term-date-readonly-${term.id}`} className="stage6-inline-muted">
+                      {term.dueDate || "Belum ditetapkan"}
+                    </span>
+                  ) : (
+                    <input type="date" data-testid={`input-term-date-${term.id}`}
+                      value={acceptDraft[`${term.id}-date`] ?? term.dueDate}
+                      onChange={e => setAcceptDraft(d => ({...d, [`${term.id}-date`]: e.target.value}))} />
+                  )}
                 </Field>
                 <Field label="Progres pekerjaan (%)">
                   <input type="number" min="0" max="100" data-testid={`input-term-progress-${term.id}`}
@@ -689,7 +734,8 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
                 </Field>
               </div>
               <div className="stage6-term-footer">
-                <span className="stage6-inline-muted">{term.complete ? "Tercatat selesai" : "Penyelesaian memerlukan prasyarat dan BA penerimaan parsial."}</span>
+                <button type="button" className="wf-button" onClick={() => updateTerm(term.id, {note: acceptDraft[`${term.id}-note`] ?? term.note}, `Catat perkembangan ${term.id}`)}>Simpan catatan</button>
+                <span className="stage6-inline-muted">{term.complete ? "Tercatat selesai" : "Penyelesaian memerlukan prasyarat dan dokumen pendukung."}</span>
                 <button type="button" className="wf-button" data-testid={`button-save-term-${term.id}`}
                   onClick={() => {
                     const progress=Number(acceptDraft[`${term.id}-progress`] ?? (term.complete ? 100 : (term.progress ?? 0)));
@@ -699,7 +745,8 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
                     updateTerm(term.id, {
                       progress, complete: progress >= 100,
                       note: acceptDraft[`${term.id}-note`] ?? term.note,
-                      dueDate: acceptDraft[`${term.id}-date`] ?? term.dueDate,
+                      // R28 stores target dates in the contract termin table; the acceptance PUT cannot update it.
+                      ...(state.serverAcceptance ? {} : {dueDate: acceptDraft[`${term.id}-date`] ?? term.dueDate}),
                     }, `Perbarui termin ${term.id}`);
                   }}>Simpan progres</button>
               </div>
@@ -707,13 +754,21 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
           </div>
           <p className="stage6-footnote">Progres bukan status pembayaran; penyelesaian mengikuti syarat dan BA penerimaan.</p>
           </Panel></RoleWorkSection> : <Panel title="Termin Penyedia · hasil tercatat" icon={FileCheck2}>
-          <div className="wf-table"><table data-testid="table-acceptance-terms"><thead><tr>
-            <th>Termin</th><th>Milestone</th><th>Bobot</th><th>Jatuh tempo</th><th>Progres</th><th>Status</th>
-          </tr></thead><tbody>{state.acceptance.terms.map((term) => <tr key={term.id} data-testid={`row-term-${term.id}`}>
-            <td>{term.id}</td><td>{term.milestone}{term.note && <small className="wf-note"> · {term.note}</small>}</td>
-            <td>{term.percentage}%</td><td>{term.dueDate || "Belum ditetapkan"}</td>
-            <td>{term.complete ? 100 : (term.progress ?? 0)}%</td><td>{term.complete ? "Selesai" : "Berjalan"}</td>
-          </tr>)}</tbody></table></div>
+          <div className="stage6-terms-grid" data-testid="table-acceptance-terms">
+            {state.acceptance.terms.map(term => <article className="stage6-term-card" key={term.id} data-testid={`row-term-${term.id}`}>
+              <div className="stage6-term-head">
+                <strong>{term.id} · {term.percentage}%</strong>
+                <Badge tone={term.complete ? "good" : "warn"}>{termProgressLabel(term)}</Badge>
+              </div>
+              <p>{term.milestone}</p>
+              <dl className="v2-decision-facts">
+                <dt>Jatuh tempo</dt><dd>{term.dueDate || "Belum ditetapkan"}</dd>
+                <dt>Progres Penyedia</dt><dd>{term.complete ? 100 : (term.progress ?? 0)}%</dd>
+                {term.note && <><dt>Catatan Penyedia</dt><dd>{term.note}</dd></>}
+              </dl>
+              <TermOutputs state={state} term={term} reviewAllowed={assignedBalai}/>
+            </article>)}
+          </div>
         </Panel>)}
         {state.role === "PIC Balai / Pengguna Jasa" ? <section aria-label="Pemeriksaan penerimaan Balai">
           {activeTab === "criteria" && <Panel title="Kriteria penerimaan data" icon={ClipboardCheck}>
@@ -789,11 +844,12 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
                 onChange={(e) => saveText("finalAcceptanceBa", e.target.value)}
               />
             </Field>
+            <DocumentAttachments title="Bukti BA penerimaan akhir" scope={`${state.project.id}:stage6-acceptance`} categories={['Berita Acara Penerimaan']} fixedCategory="Berita Acara Penerimaan" legacyEvidenceIds={['stage6-final-acceptance-ba']} editable={isBalai}/>
             <div className="stage6-decision-gates" aria-label="Kesiapan keputusan">
               <span>Kriteria: {acceptanceCriteriaReady?'Lengkap':'Belum lengkap'}</span>
               <span>Audit: {allAuditsPassed?'Lulus':'Belum lengkap'}</span>
-              <span>Temuan: {state.corrections.filter(item=>item.status!=='Ditutup').length} terbuka</span>
-              <span>Penyerahan: {handoverLinkProblems(state.project.id, state.project.surveyTypes, readHandovers(state.project.id)).length === 0 ? 'Sudah diperiksa' : 'Belum lengkap'}</span>
+              <span>Temuan: {pendingQualityCases(state).length} terbuka</span>
+              <span>Penyerahan: {handoverProblemsNow.length === 0 ? 'Sudah diperiksa' : 'Belum lengkap'}</span>
             </div>
             <Button
               id="button-final-acceptance"
@@ -822,7 +878,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
           </Panel>
         )}
       </div>
-      {activeTab === "documents" && <ScopedEvidencePanel key={state.project.id} state={state} kind="penerimaan" onSave={input=>commit("Catat bukti kegiatan",input.reference,current=>{try{if(!props.principal||props.principal.role!==current.role||!props.principal.id.trim()||!props.principal.packageIds.includes(current.project.id))throw new Error('Paket di luar penugasan.');return appendScopedEvidence(current,input);}catch(error){setNotice(error instanceof Error?error.message:String(error),'error');return current;}},"Bukti kegiatan tersimpan.")} onOpen={id=>goToBA(id.kind,0,{survey:id.survey,activityRef:id.activityRef,acceptanceScope:id.acceptanceScope})}/>}
+      {activeTab === "documents" && <ScopedEvidencePanel key={state.project.id} state={state} kind="penerimaan" editable={assignedBalai} draftOnly={props.principal?.source === "server" || !!state.serverAcceptance} onSave={input=>commit("Catat bukti kegiatan",input.reference,current=>{try{if(!props.principal||props.principal.role!==current.role||!props.principal.id.trim()||!props.principal.packageIds.includes(current.project.id))throw new Error('Paket di luar penugasan.');return appendScopedEvidence(current,input);}catch(error){setNotice(error instanceof Error?error.message:String(error),'error');return current;}},"Bukti kegiatan tersimpan.")} onOpen={id=>goToBA(id.kind,0,{survey:id.survey,activityRef:id.activityRef,acceptanceScope:id.acceptanceScope})}/>}
       {activeTab === "documents" && <Panel title="Berita Acara Penerimaan Data" icon={FileText}>
         <div className="stage6-ba-picker">
           <label>Jenis survei untuk BA

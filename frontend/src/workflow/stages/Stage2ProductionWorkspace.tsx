@@ -1,3 +1,4 @@
+import {submittedPciMethod} from '../pciCalibrationMethod';
 import { canOpenProductionCorrection, productionFailureKey, productionPciMethod, recordProductionFailure } from '../productionFailures';
 import {BalaiDecisionHistory} from '../BalaiDecisionHistory';
 import { readLocal, writeLocal } from '../repository/localPersistence';
@@ -228,6 +229,9 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
   const canEnterProduction = state.role === "Penyedia Jasa / Ketua Tim";
   // Tahap 2 form per survey: a survey whose Tahap 1 is not finished stays locked (submission stays per package).
   const surveyLocked = !surveyCalibrationDone(state, prodType);
+  const savedPciMethod=submittedPciMethod(state.serverStage1Review?.submittedAnswers?.PCI);
+  const pciMismatch=prodType==='PCI'&&!!state.serverStage1Review&&!!savedPciMethod&&(savedPciMethod==='manual')!==(test.pciManual!==false);
+  const canAlignPci=pciMismatch&&!surveyLocked;
   const canReviewProduction = state.role === "PIC Balai / Pengguna Jasa";
   const hasOfficialSubmission = ['Diajukan', 'Perlu Revisi', 'Disetujui', 'Ditolak'].includes(state.productionApproval);
 
@@ -247,6 +251,7 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
     }
 
     if (prodType === "PCI" && key === "pciManual") {
+      if(state.serverStage1Review&&(!savedPciMethod||(savedPciMethod==='manual')!==(value!==false))){setNotice('Metode harus sesuai dengan kalibrasi yang telah diperiksa. Ubah metode melalui Tahap 1.','error');return;}
       commit("Pilih metode PCI", value ? "PCI Manual" : "PCI AI", current => switchPciMethod(current, value !== false));
       return;
     }
@@ -404,7 +409,7 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
             : s.bridgeInspectionPermit,
       }),
       decision === "Disetujui"
-        ? "Referensi BA persetujuan metode dicatat pada simulasi"
+        ? "Referensi BA persetujuan metode dicatat"
         : "Metode dikembalikan untuk revisi",
     );
   };
@@ -627,18 +632,21 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
           {state.productionApproval === 'Diajukan' || state.productionApproval === 'Perlu Revisi' || state.productionApproval === 'Disetujui' || state.productionApproval === 'Ditolak' ? (
             <div className="stage2-review-data__body">
               <p>{`Data uji ${prodType} dari Penyedia (baca saja). Nilai yang terlihat adalah data terkini; periksa status pengajuan dan riwayat keputusan.`}</p>
-              <ProductionValidationChecklist type={prodType} test={test} editable={false} onUpdate={updateField} />
+              <ProductionValidationChecklist packageId={state.project.id} type={prodType} test={test} editable={false} onUpdate={updateField} />
             </div>
           ) : <p className="stage2-review-data__empty">Belum ada pengajuan resmi dari Penyedia. Data uji akan tersedia setelah diajukan.</p>}
         </details>
       )}
+      {canEnterProduction&&pciMismatch&&<div className="wf-callout warn" role="status"><strong>Metode uji coba berbeda dari kalibrasi</strong><p>Metode kalibrasi: {savedPciMethod==='manual'?'PCI Manual':'PCI AI'}. Sesuaikan metode sebelum mengisi uji coba.</p>{canAlignPci&&<button type="button" className="wf-button" onClick={()=>updateField('pciManual',savedPciMethod==='manual')}>Sesuaikan metode uji coba</button>}</div>}
       {canEnterProduction && surveyLocked && <div className="wf-callout warn" role="status" data-testid="stage2-survey-locked"><strong>{`Tahap 1 ${prodType} belum selesai`}</strong><p>{`Form uji coba ${prodType} terbuka setelah kalibrasi ${prodType} lengkap dan keempat pemeriksaan PIC Balai berstatus Sesuai.${scopedTypes.some(type => type !== prodType && surveyCalibrationDone(state, type)) ? ' Survei lain yang sudah selesai Tahap 1 bisa diisi sekarang.' : ''}`}</p></div>}
-      {(canEnterProduction ? !surveyLocked : hasOfficialSubmission) && <div className={`production-workspace-columns ${canEnterProduction ? 'stage2-provider-layout' : 'review-first'}`}>
+      {(canEnterProduction ? !surveyLocked&&!pciMismatch : hasOfficialSubmission) && <div className={`production-workspace-columns ${canEnterProduction ? 'stage2-provider-layout' : 'review-first'}`}>
         {canEnterProduction && <div className="production-column stage2-data-column">
           <details className="stage2-test-form" open>
             <summary>Data Uji Coba {prodType}<span>Isi hasil pengukuran untuk survei ini</span></summary>
             <div className="stage2-test-form__body">
               <ProductionValidationChecklist
+        packageId={state.project.id}
+        evidenceEditable={state.productionApproval==='Draft'||state.productionApproval==='Perlu Revisi'}
         type={prodType}
         test={test}
         editable={canEnterProduction && !sourceIsSynced}
@@ -675,7 +683,7 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
                 />
               </Field>
             ) : <p>Alasan pencatatan manual: {String(test.productionDetails?.fallbackReason || "Belum tercatat")}</p>)}
-            <DocumentAttachments scope={`${state.project.id}:production-${prodType}`} categories={['Bukti pendukung uji coba']} legacyEvidenceIds={[`production-trial-${prodType}`]} editable={canEnterProduction}/>
+            <details className="p2-general-documents"><summary>Bukti hasil uji keseluruhan</summary><DocumentAttachments namedCategoriesOnly title="Bukti hasil uji keseluruhan" scope={`${state.project.id}:production-${prodType}`} categories={['Bukti pendukung uji coba']} legacyEvidenceIds={[`production-trial-${prodType}`]} editable={canEnterProduction}/></details>
           </Panel>
 
           <details className="stage2-survey-progress">
@@ -907,15 +915,15 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
             <Panel title="Izin Pemeriksaan Jembatan" icon={ShieldCheck}>
               <div className="wf-row">
                 <span>Status izin</span>
-                <Badge tone={state.bridgeInspectionPermit ? "good" : "warn"}>
-                  {state.bridgeInspectionPermit ? "Terbit" : "Belum terbit"}
+                <Badge tone="warn">
+                  {state.bridgeInspectionPermit ? "Persetujuan metode tercatat; izin perlu dikonfirmasi" : "Belum dikonfirmasi"}
                 </Badge>
               </div>
             </Panel>
           )}
         </div>
       </div>}
-      {canEnterProduction && <section className="stage2-priority-action" aria-label="Pengajuan hasil uji">
+      {canEnterProduction && !surveyLocked && !pciMismatch && <section className="stage2-priority-action" aria-label="Pengajuan hasil uji">
           {roleAction}
       </section>}
       <Stage2DirectorateNotes packageId={state.project.id} surveyType={prodType} role={state.role} principalId={props.principalId} server={props.principal?.source === "server"} />
@@ -925,7 +933,7 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
           <section className="stage2-document-entry">
             <strong>BA Kalibrasi dan Validasi</strong>
             <span>Bukti proses kalibrasi dan hasil validasi awal.</span>
-            <div className="wf-toolbar">{baAccess("kalibrasi", "Buka BA Kalibrasi dan Validasi")}</div>
+            <div className="wf-toolbar">{baAccess("kalibrasi", "Buka BA Kalibrasi dan Validasi", 0, {survey:prodType})}</div>
           </section>
           <section className="stage2-document-entry">
             <strong>Persetujuan penggunaan alat dan metode</strong>

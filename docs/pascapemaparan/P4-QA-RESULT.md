@@ -1,0 +1,4 @@
+# QA kandidat P4
+Typecheck dan build dicoba: TS2688 (node dan vite/client tidak tersedia). Unit suite tsx dicoba: modul tsx tidak tersedia. Tidak ada klaim lulus. Installer wajib menjalankan typecheck, build dan unit suite; gagal mengembalikan file patch. Pengujian browser/live API belum dilakukan. Log aktual tersedia pada folder QA paket. Pengujian terisolasi adapter menggunakan transpiler TypeScript global dan stub dependensi, bukan pengganti unit suite proyek.
+
+Smoke adapter terisolasi: 5 pemeriksaan PASS (audit Lendutan 3 level, serialisasi tingkat 2, penolakan mutasi tanggal, pengurutan termin, scope hidrasi Tahap 4). Script QA/adapter-smoke.cjs memakai transpiler aktual dan katalog asli dengan stub untuk model resolver, localStorage dan jaringan. Tidak menguji React, API, database atau PowerShell. Installer belum dieksekusi karena PowerShell tidak tersedia. Rollback mencakup file patch, bukan cache/artifact build.

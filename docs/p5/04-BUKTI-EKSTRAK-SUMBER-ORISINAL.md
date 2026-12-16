@@ -1,0 +1,3551 @@
+# Ekstraksi sumber asli untuk pemeriksaan P5 (bukan keputusan mentor)
+
+## Update_KAK_2026_Rev_7552.docx
+Paragraf=1604, tabel baris=123, hit=802
+- [2] INSPEKSI (SURVEI) DATA KONDISI JARINGAN JALAN
+- [7] Tabel 2. Spesifikasi Alat Survei Ketidakrataan	16
+- [9] Tabel 4. Peralatan Tambahan Survei PCI	23
+- [12] Tabel 7. Penjelasan Pemeriksaan Jembatan	1
+- [14] Tabel 9. Objek-objek Referensi Lokasi	14
+- [16] Tabel 11. Lampiran A-1, Daftar Lokasi Pekerjaan Survei Profil Memanjang	40
+- [17] Tabel 12. Lampiran A-2, Daftar Lokasi Pekerjaan Survei Kondisi Perkerasan Jalan (PCI)	40
+- [18] Tabel 13. Lampiran B-1, Daftar Jembatan Lokasi Survei	40
+- [19] Tabel 14. Lampiran B-2, Data Hasil Pemeriksaan Inventarisasi	42
+- [20] Tabel 15. Lampiran B-2, Dokumentasi Pemeriksaan Inventarisasi	42
+- [21] Tabel 16. Lampiran B-2, Tabel Contoh Kerusakan pada Jembatan A	43
+- [22] Tabel 17. Lampiran B-2, Contoh Tabel Data Perbandingan Hasil Pemeriksaan Inventarisasi	44
+- [26] Tabel 21. Lampiran B-3 Kriteria Jembatan dan Terowongan Jalan	54
+- [27] Tabel 22. Lampiran B-4, Dokumen Teknis Kelengkapan Penyelenggaraan Keamanan Jembatan dan Terowongan Jalan	55
+- [28] Tabel 23. Lampiran C, Daftar Ruas Jalan Lokasi Survei Lalu Lintas	56
+- [29] Tabel 24. Lampiran D, Daftar Ruas Jalan untuk Pemutakhiran Data Inventori	56
+- [30] Tabel 25. Lampiran E, Daftar Ruas Jalan Lokasi Survei Lereng	56
+- [31] Tabel 26. Lampiran F, Daftar Ruas Jalan Lokasi Survei Cepat Drainase Jalan	57
+- [40] Gambar 8. Survei pada Kondisi Hujan (Tidak Ideal)	33
+- [41] Gambar 9. Penempatan yang Tidak Ideal Sehingga Video Terhalang Objek	33
+- [42] Gambar 10. Survei Menghadap Matahari (Tidak Ideal)	33
+- [43] Gambar 11. Penetapan Jenis Pemeriksaan Jembatan atau Gorong-gorong	48
+- [57] SURVEI (INSPEKSI) DATA KONDISI JARINGAN JALAN (LUMSUM)
+TAHUN ANGGARAN 2026
+- [60] Data adalah catatan atas kumpulan fakta atau deskripsi berupa angka, karakter, simbol, gambar, peta, tanda, isyarat, suara, dan/atau bunyi, yang merepresentasikan keadaan sebenarnya atau menunjukkan suatu ide, objek, kondisi, atau situasi. Informasi adalah keterangan, pernyataan, gagasan, dan tanda-tanda yang mengandung nilai, makna, dan pesan, baik data, fakta, maupun penjelasannya yang dapat dilihat, didengar, dan dibaca yang disajikan dalam berbagai kemasan dan format sesuai dengan perkembangan teknologi informa
+- [61] Berbagai teknik dan peralatan dapat digunakan untuk mengukur kondisi jalan, dan Ditjen Bina Marga menerapkan kebijakan penggunaan teknik dan peralatan yang dapat memberikan fleksibilitas, kemanfaatan, keandalan, kecepatan, keamanan bagi personil dan peralatan survei sesuai dengan kondisi geografis.
+- [66] Penyedia Jasa harus menyerahkan data dalam format yang ditetapkan oleh Pengguna Jasa dan Pengguna Jasa mengunggahnya ke SMD (Sistem Masukan Data) Jalan.
+- [68] Penyedia Jasa pelaksana Survei (Inspeksi) Data Kondisi Jaringan Jalan menggunakan metoda kerja, teknik dan peralatan pengumpulan data kondisi jalan yang akurat, andal, dan konsisten,  antara lain:
+- [69] Mempersiapkan sumber daya manusia terlatih, alat dan bahan pemeriksaan, termasuk didalamnya manajemen mutu, K3L dan kalibrasi alat;
+- [70] Menyusun rencana kerja pelaksanaan survei;
+- [71] Melakukan Survei Pendahuluan;
+- [73] Survei Pendahuluan merupakan langkah awal yang sangat penting sebelum menyusun Laporan Pendahuluan dan sebelum dilaksanakan survei utama di lapangan.
+- [75] Mendapatkan gambaran awal kondisi jaringan jalan yang akan disurvei
+- [77] Menyusun strategi dan pendekatan survei yang paling sesuai dan efektif
+- [78] Memastikan lokasi survei sesuai dengan daftar ruas jalan yang ditetapkan
+- [82] Menelaah dokumen dan data awal terkait ruas-ruas jalan yang akan disurvei
+- [83] Menyiapkan peta jaringan jalan dan menandai ruas yang menjadi prioritas
+- [85] Menyusun rute dan jadwal pelaksanaan survei pendahuluan
+- [87] Pendataan Kondisi Umum Ruas jalan
+- [89] Mengidentifikasi perubahan geometri jalan sejak survei sebelumnya
+- [90] Memastikan titik awal dan akhir ruas masih relevan atau perlu penyesuaian
+- [92] Mendokumentasikan kondisi umum jalan melalui foto dan/atau video
+- [93] Identifikasi Kebutuhan Survei Detail
+- [94] Lendutan jalan (ruas termasuk dalam kriteria)
+- [99] Ruas dengan volume lalu lintas yang tinggi dan padat
+- [100] Identifikasi Kerusakan untuk kebutuhan Survei Manual
+- [101] Mengidentifikasi kerusakan jalan yang kurang terdeteksi dengan baik oleh survei berbasis AI dan semi -automatis, seperti:
+- [104] Menandai lokasi-lokasi tersebut dalam peta sebagai area untuk survei manual PCI
+- [105] Verifikasi Akses dan Lalu Lintas
+- [106] Meninjau kondisi akses ke lokasi survei (apakah bisa dilalui kendaraan survei)
+- [108] Mengamati lalu lintas harian dan menentukan waktu terbaik untuk survei (misalnya di luar jam sibuk)
+- [116] Mengonfirmasi proyek yang sedang atau akan berjalan di lokasi survei
+- [119] Melakukan uji coba singkat peralatan yang akan digunakan untuk survei utama
+- [120] Memastikan aplikasi survei berbasis AI di smartphone dapat berjalan baik (bila digunakan)
+- [124] Mencatat semua temuan dan observasi dari survei pendahuluan secara lengkap
+- [130] Peta lokasi survei lengkap dengan kategorinya
+- [131] Rencana rinci untuk pelaksanaan survei utama
+- [132] Melaksanakan pekerjaan survei yang tercakup dalam lingkup pekerjaan;
+- [135] Pada Semester I (sampai minggu ke-3 bulan Mei) survei yang harus diselesaikan dan diterima antara lain:
+- [136] Survei Profil Memanjang (Ketidakrataan - IRI);
+- [137] Survei Kondisi Perkerasan Jalan (Pavement Condition Index- PCI);
+- [138] Survei/ Pemeriksaan Jembatan;
+- [140] Survei Kekuatan Struktur Perkerasan Jalan (Lendutan);
+- [141] Survei Lereng Jalan;
+- [142] Survei Kondisi Drainase Jalan;
+- [143] Survei Lalu Lintas (3 x 24 jam untuk ruas dengan LHRT < 5000, 7 x 24 jam untuk ruas dengan LHRT > 5000);
+- [144] Survei Inventori Jaringan Jalan (Road Network Inventory- RNI);
+- [145] Pada Semester II (sampai minggu ke-4 bulan November) survei yang harus diselesaikan dan diterima yaitu Survei Profil Memanjang (Ketidakrataan IRI);
+- [146] Mengunggah data mentah dan data yang telah diverifikasi & divalidasi ke SMD Jalan dan aplikasi Inspeksi Visual Jembatan (INVI-J) untuk Survei Jembatan, aplikasi Inslope untuk Survei Lereng Jalan, aplikasi InDrain untuk Survei Kondisi Drainase Jalan;
+- [147] Mengunggah dokumentasi video kualitas HD ke youtube lengkap dengan informasi nomor ruas, nama ruas, tanggal pengambilan data dan sta sehingga memudahkan dalam proses validasi data, kemudian link video tersebut diunggah ke SMD Jalan (sesuai prosedur yang dijelaskan di SMD Jalan);
+- [150] Lokasi pekerjaan yang tercakup dalam Kerangka Acuan Kerja (KAK) ini diberikan pada Lampiran A sampai dengan Lampiran F.
+- [151] [diisi oleh masing-masing Pengguna Jasa]
+- [158] SHP file acuan yg berisi titik awal-akhir ruas dan rute geometrik jalan (dapat diunduh/download di SMD Jalan);
+- [159] Daftar ruas jalan yang perlu Survei Inventori Jaringan Jalan (RNI) pemutakhiran;
+- [160] Data Pokok Jembatan (data jembatan eksisting tervalidasi: nomor, nama, lokasi koordinat, panjang jembatan).
+- [162] Peraturan Menteri Pekerjaan Umum Nomor 17 tahun 2007, Pedoman Pelaksanaan Survei Data Titik Referensi Jalan;
+
+## Update Survey Pendahuluan,KAK_Inspeksi_Kondisi_Jaringan_Jalan_TA_2025_Lumsum Rev2.docx
+Paragraf=1473, tabel baris=114, hit=714
+- [2] INSPEKSI (SURVEI) DATA KONDISI JARINGAN JALAN
+- [10] Tabel 4. Batas-Batas Penerimaan Validasi						               13
+- [11] Tabel 5. Penjelasan Pemeriksaan Jembatan 						   21
+- [13] Tabel 7. Objek-objek Referensi Lokasi 							   28
+- [16] SURVEI (INSPEKSI) DATA KONDISI JARINGAN JALAN (LUMSUM)
+TAHUN ANGGARAN 2025
+- [19] Data adalah catatan atas kumpulan fakta atau deskripsi berupa angka, karakter, simbol, gambar, peta, tanda, isyarat, suara, dan/atau bunyi, yang merepresentasikan keadaan sebenarnya atau menunjukkan suatu ide, objek, kondisi, atau situasi. Informasi adalah keterangan, pernyataan, gagasan, dan tanda-tanda yang mengandung nilai, makna, dan pesan, baik data, fakta, maupun penjelasannya yang dapat dilihat, didengar, dan dibaca yang disajikan dalam berbagai kemasan dan format sesuai dengan perkembangan teknologi informa
+- [20] Berbagai teknik dan peralatan dapat digunakan untuk mengukur kondisi jalan, dan Ditjen Bina Marga menerapkan kebijakan penggunaan teknik dan peralatan yang dapat memberikan fleksibilitas, kemanfaatan, keandalan, kecepatan, keamanan bagi personil dan peralatan survei sesuai dengan kondisi geografis.
+- [25] Penyedia Jasa harus menyerahkan data dalam format yang ditetapkan oleh Pengguna Jasa dan Pengguna Jasa mengunggahnya ke SMD (Sistem Masukan Data) Jalan.
+- [27] Penyedia Jasa pelaksana Survei (Inspeksi) Data Kondisi Jaringan Jalan menggunakan metoda kerja, teknik dan peralatan pengumpulan data kondisi jalan yang akurat, andal, dan konsisten,  antara lain:
+- [28] Mempersiapkan sumber daya manusia terlatih, alat dan bahan pemeriksaan, termasuk didalamnya manajemen mutu, K3L dan kalibrasi alat;
+- [29] Menyusun rencana kerja pelaksanaan survei;
+- [30] Melakukan Survei Pendahuluan;
+- [32] Survei Pendahuluan merupakan langkah awal yang sangat penting sebelum menyusun Laporan Pendahuluan dan sebelum dilaksanakan survei utama di lapangan.
+- [34] Mendapatkan gambaran awal kondisi jaringan jalan yang akan disurvei
+- [36] Menyusun strategi dan pendekatan survei yang paling sesuai dan efektif
+- [37] Memastikan lokasi survei sesuai dengan daftar ruas jalan yang ditetapkan
+- [41] Menelaah dokumen dan data awal terkait ruas-ruas jalan yang akan disurvei
+- [42] Menyiapkan peta jaringan jalan dan menandai ruas yang menjadi prioritas
+- [44] Menyusun rute dan jadwal pelaksanaan survei pendahuluan
+- [46] Pendataan Kondisi Umum Ruas jalan
+- [48] Mengidentifikasi perubahan geometri jalan sejak survei sebelumnya
+- [49] Memastikan titik awal dan akhir ruas masih relevan atau perlu penyesuaian
+- [51] Mendokumentasikan kondisi umum jalan melalui foto dan/atau video
+- [52] Identifikasi Kebutuhan Survei Detail
+- [53] Lendutan jalan (ruas termasuk dalam kriteria)
+- [58] Ruas dengan volume lalu lintas yang tinggi dan padat
+- [59] Identifikasi Kerusakan untuk kebutuhan Survei Manual
+- [60] Mengidentifikasi kerusakan jalan yang kurang terdeteksi dengan baik oleh survei berbasis AI dan semi -automatis, seperti:
+- [63] Menandai lokasi-lokasi tersebut dalam peta sebagai area untuk survei manual PCI
+- [64] Verifikasi Akses dan Lalu Lintas
+- [65] Meninjau kondisi akses ke lokasi survei (apakah bisa dilalui kendaraan survei)
+- [67] Mengamati lalu lintas harian dan menentukan waktu terbaik untuk survei (misalnya di luar jam sibuk)
+- [75] Mengonfirmasi proyek yang sedang atau akan berjalan di lokasi survei
+- [78] Melakukan uji coba singkat peralatan yang akan digunakan untuk survei utama
+- [79] Memastikan aplikasi survei berbasis AI di smartphone dapat berjalan baik
+- [83] Mencatat semua temuan dan observasi dari survei pendahuluan secara lengkap
+- [89] Peta lokasi survei lengkap dengan kategorinya
+- [90] Rencana rinci untuk pelaksanaan survei utama
+- [91] Melaksanakan pekerjaan survei yang tercakup dalam lingkup pekerjaan;
+- [94] Pada Semester I (sampai minggu ke-4 bulan Juli) survei yang harus diselesaikan dan diterima antara lain:
+- [95] Survei Profil Memanjang (Ketidakrataan - IRI);
+- [96] Survei Kondisi Perkerasan Jalan (Pavement Condition Index- PCI);
+- [97] Survei/ Pemeriksaan Jembatan;
+- [99] Survei Kekuatan Struktur Perkerasan Jalan (Lendutan);
+- [100] Survei Lereng Jalan;
+- [101] Survei Kondisi Drainase Jalan;
+- [102] Survei Lalu Lintas (7 x 24 jam);
+- [103] Survei Inventori Jaringan Jalan (Road Network Inventory- RNI);
+- [104] Pada Semester II (sampai minggu ke-2 bulan Desember) survei yang harus diselesaikan dan diterima yaitu Survei Profil Memanjang (Ketidakrataan IRI);
+- [105] Mengunggah data mentah dan data yang telah diverifikasi & divalidasi ke SMD Jalan dan aplikasi Inspeksi Visual Jembatan (INVI-J) untuk Survei Jembatan, aplikasi Inslope untuk Survei Lereng Jalan, aplikasi InDrain untuk Survei Kondisi Drainase Jalan;
+- [106] Mengunggah dokumentasi video kualitas HD ke youtube lengkap dengan informasi nomor ruas, nama ruas, tanggal pengambilan data dan sta sehingga memudahkan dalam proses validasi data, kemudian link video tersebut diunggah ke SMD Jalan (sesuai prosedur yang dijelaskan di SMD Jalan);
+- [109] Lokasi pekerjaan yang tercakup dalam Kerangka Acuan Kerja (KAK) ini diberikan pada Lampiran A sampai dengan Lampiran F.
+- [110] [diisi oleh masing-masing Pengguna Jasa]
+- [117] SHP file acuan yg berisi titik awal-akhir ruas dan rute geometrik jalan (dapat diunduh/download di SMD Jalan);
+- [118] Daftar ruas jalan yang perlu Survei Inventori Jaringan Jalan (RNI) pemutakhiran;
+- [119] Data Pokok Jembatan (data jembatan eksisting tervalidasi: nomor, nama, lokasi koordinat, panjang jembatan).
+- [121] Peraturan Menteri Pekerjaan Umum Nomor 17 tahun 2007, Pedoman Pelaksanaan Survei Data Titik Referensi Jalan;
+- [122] SNI 3426:2022, Cara Survei Ketidakrataan Perkerasan Jalan dengan Alat Tipe Respons;
+- [125] Survei Perhitungan Volume Lalu lintas Jalan (R0, Pusjatan);
+- [126] Pedoman Bidang Jalan dan Jembatan No. 04/P/BM/2021 tentang Pedoman Pemeriksaan Kondisi Sungai pada Jembatan;
+- [127] Pedoman Bidang Jalan dan Jembatan No. 01/P/BM/2022 tentang Pemeriksaan Jembatan;
+- [128] Pedoman Bidang Jembatan dan Terowongan No. 01/P/BM/2023 tentang Verifikasi dan Validasi Pemeriksaan Jembatan;
+- [134] Petunjuk Teknis Direktorat Jenderal Bina Marga No. 01/JUKNIS/BM/2024 tentang Aplikasi Indrain untuk Survei Inspeksi Cara Cepat Drainase Jalan
+- [137] SE Direktur Jenderal Bina Marga No. 01/SE/Db/2021 tentang Pedoman Survei Pengumpulan Data Kondisi Jaringan Jalan;
+- [138] SE Direktur Jenderal Bina Marga No. 03/SE/Db/2021 tentang Pemeriksaan Kondisi Sungai pada Jembatan;
+- [140] SE Direktur Jenderal Bina Marga No. 05/SE/Db/2022 tanggal 14 Januari 2022 tentang Pedoman Pemeriksaan Jembatan;
+- [141] SE Direktur Jenderal Bina Marga No. 03/SE/Db/2023 tanggal 9 Januari 2023 tentang Pedoman Verifikasi dan Validasi Pemeriksaan Jembatan; dan
+- [144] Laporan Akhir Pelaksanaan Kegiatan Survei Kondisi Jaringan Jalan dan Laporan yang dikeluarkan oleh sistem masukan data (SMD-Jalan, INVI-J, In-Slope, InDrain) pada tahun sebelumnya
+- [153] Peraturan Lembaga Nomor 12 Tahun 2021 tentang Pedoman Pelaksanaan Pengadaan Barang/Jasa Pemerintah Melalui Penyedia;
+- [161] Keputusan Menteri Pekerjaan Umum dan Perumahan Rakyat No. 248/KPTS/M/2015 tentang Penetapan Ruas Jalan dalam Jaringan Jalan Primer Menurut Fungsinya sebagai Jalan Arteri (JAP) dan Jalan Kolektor 1 (JKP-1);
+- [162] Keputusan Menteri Pekerjaan Umum dan Perumahan Rakyat Nomor 430/KPTS/M/2022 tentang Penetapan Ruas Jalan Dalam Jaringan Jalan Primer Menurut Fungsinya Sebagai Jalan Arteri Primer (JAP) dan Jalan Kolektor Primer-1 (JKP-1);
+- [166] Survei Profil Memanjang (Ketidakrataan - IRI);
+- [167] Survei Kondisi Perkerasan Jalan (PCI);
+- [168] Survei Kekuatan Struktur Perkerasan Jalan (Lendutan);
+- [169] Survei Jembatan;
+
+## DRAFT Form Verifikasi Validasi Audit Data SMD Jalan.docx
+Paragraf=37, tabel baris=99, hit=73
+- [0] FORMAT VERIFIKASI, VALIDASI, DAN AUDIT DATA
+- [1] Survei Kondisi Jaringan Jalan — Sistem Masukan Data (SMD) Jalan
+- [2] Direktorat Bina Teknik Jalan dan Jembatan
+- [5] Diisi sebelum Penyedia Jasa memulai unggahan data ke SMD Jalan, untuk memastikan seluruh syarat upload terpenuhi.
+- [6] Ruas Jalan / Provinsi: ......................................................
+- [8] Tanggal Pemeriksaan: ......................................................
+- [10] D. Form Checklist Kriteria Validasi Awal (Sistem)
+- [11] Mengacu pada kriteria validasi otomatis SMD Jalan terhadap data Defect, PCI, dan IRI. Diisi berdasarkan hasil pada halaman “Hasil Validasi Awal”.
+- [12] E. Form Checklist Validasi Lanjutan
+- [13] Diisi ketika terdapat temuan pada Validasi Awal yang memerlukan diskusi, sanggahan, atau validasi manual.
+- [16] Sampel dipilih secara acak; maksimum 5% panjang jalan / 10% jembatan / 10% lereng per jenis keruntuhan / 10% titik lendutan / 10 menit per hari untuk lalu lintas. Petugas penilai ulang tidak diberikan data hasil survei awal (blind re-rating).
+- [18] H. Form Penilaian Kondisi PCI — Metode Semi-Otomatis
+- [19] Berlaku untuk survei PCI dengan alat pendeteksi kerusakan semi-otomatis, dimana pencatatan data dan analisisnya dilakukan secara manual dari gambar/video berkoordinat, mengacu ASTM D6433-20. Format unggahan ke SMD Jalan menggunakan segmen 50 meter.
+- [21] H.2  Form Penilaian Unit Survei (Deduct Value — PCI)
+- [22] Ruas / Segmen: ......................................................          Chainage (from_sta – to_sta): ...................  s/d  ...................
+- [27] I. Form Pemeriksaan Kualitas Gambar/Video & Kalibrasi
+- [28] Diisi untuk pemeriksaan acak terhadap dokumentasi akuisisi data dan proses kalibrasi alat.
+- [29] J. Berita Acara Verifikasi dan Validasi Data
+- [30] Pada hari ini, ....................... tanggal .......... bulan .......... tahun .........., telah dilaksanakan Verifikasi dan Validasi Data Kondisi Jaringan Jalan untuk paket pekerjaan ......................................................, dengan hasil sebagai berikut:
+- [31] ☐  Data DITERIMA — seluruh tahap (Pre-Upload, Upload/Gate, Validasi Awal, Validasi Lanjutan) sesuai ketentuan dan berstatus VALID pada SMD Jalan.
+- [32] ☐  Data DITERIMA SEBAGIAN/BERTAHAP — sebutkan ruas/segmen: ......................................................
+- [33] ☐  Data DITOLAK — dengan alasan: ......................................................
+- [34] Demikian Berita Acara ini dibuat untuk digunakan sebagai salah satu syarat pembayaran tagihan Penyedia Jasa untuk periode yang bersangkutan.
+- [36] Dokumen berikut dilampirkan sebagai lampiran Form Checklist (Bagian B–I) dan Berita Acara (Bagian J).
+- [38] 1 | PRE-UPLOAD | Mempelajari Template, Kriteria, Pedoman & SHP Jalnas; menyiapkan data konsultan, team leader, data & laporan kalibrasi alat survei, laporan survei pendahuluan; verifikasi data dengan konsultan; memenu
+- [39] 2 | UPLOAD DATA (bertahap & bergerbang) | Data RNI diunggah dan wajib lolos validasi lebih dulu (konsisten dengan SHP/LRS Jalan Nasional) sebelum data survei lain bisa diunggah. Data Defect (dengan bukti foto ke Google Bucket) wajib diunggah 
+- [40] 3 | VALIDASI AWAL (Sistem) | Sistem SMD memeriksa otomatis kesesuaian data terhadap kriteria validasi (koordinat, STA, lajur/arah, jenis & tingkat kerusakan, konsistensi dengan RNI, dll). Hasil ditampilkan pada halaman Hasil Vali
+- [41] 4 | DISKUSI BALAI – KONSULTAN | Jika ditemukan ketidaksesuaian, Balai dan Konsultan berdiskusi melalui halaman Diskusi Balai-Konsultan untuk klarifikasi temuan validasi awal.
+- [42] 5 | VALIDASI LANJUTAN | Proses Sanggah (bila konsultan keberatan atas hasil sistem) dan Validasi Manual oleh petugas berwenang, termasuk pemeriksaan foto data defect per segmen.
+- [44] 7 | STATUS VALID | Data dinyatakan VALID pada SMD Jalan dan dapat digunakan sebagai dasar penerbitan Berita Acara Verifikasi & Validasi/Penerimaan Data.
+- [45] Item Pemeriksaan Pre-Upload | Hasil | Bukti Dukung / Catatan
+- [47] SHP Acuan Survei (SHP Jalnas/LRS) telah diunduh dan dipelajari | ☐ Sesuai   ☐ Tidak | 
+- [50] Data alat survei telah diregistrasi (termasuk alat survei pinjaman, bila ada) | ☐ Sesuai   ☐ Tidak | 
+- [51] Laporan kalibrasi alat survei telah diunggah dan berlaku | ☐ Sesuai   ☐ Tidak | 
+- [52] Laporan survei pendahuluan telah disusun dan diunggah | ☐ Sesuai   ☐ Tidak | 
+- [53] Verifikasi data pra-unggah telah dilakukan bersama konsultan | ☐ Sesuai   ☐ Tidak | 
+- [54] Item Pemeriksaan Upload & Urutan | Hasil | Bukti Dukung / Catatan
+- [55] Data RNI diunggah terlebih dahulu dan telah LOLOS validasi sebelum data survei lain diunggah | ☐ Sesuai   ☐ Tidak | 
+- [57] Data survei lainnya (PCI, IRI, dst.) konsisten dengan data RNI yang telah valid | ☐ Sesuai   ☐ Tidak | 
+- [58] Bila RNI diunggah ulang, validasi ulang telah dilakukan terhadap RNI dan seluruh data survei terkait di ruas tersebut | ☐ Sesuai   ☐ Tidak | 
+- [59] Bukti foto Defect telah diunggah ke Google Bucket (folder per ruas, penamaan file format STA_[sta]_[nomor lajur]) sebelum upload data Defect | ☐ Sesuai   ☐ Tidak | 
+- [63] Kriteria Validasi Awal | Hasil | Catatan
+- [66] Nilai STA sesuai dengan km ruas tempat koordinat berada (toleransi 30 m) | ☐ Sesuai   ☐ Tidak | 
+- [67] Lajur dan arah survei (survey_direc) sesuai dengan data RNI | ☐ Sesuai   ☐ Tidak | 
+- [68] Jenis perkerasan pada data survei sama dengan data RNI | ☐ Sesuai   ☐ Tidak | 
+- [69] Foto kerusakan dapat diakses di Google Bucket sesuai nama file yang diisikan | ☐ Sesuai   ☐ Tidak | 
+- [75] Item Validasi Lanjutan | Hasil | Catatan
+- [76] Hasil Validasi Awal telah direview oleh Balai | ☐ Sesuai   ☐ Tidak | 
+- [77] Diskusi Balai – Konsultan dilakukan untuk setiap temuan ketidaksesuaian | ☐ Sesuai   ☐ Tidak | 
+- [79] Validasi Manual dilakukan oleh petugas berwenang atas data yang disanggah/meragukan | ☐ Sesuai   ☐ Tidak | 
+- [80] Foto data defect per segmen telah diperiksa melalui List Foto Data Defect Persegmen | ☐ Sesuai   ☐ Tidak | 
+- [81] Hasil validasi manual/keputusan sanggah telah didokumentasikan | ☐ Sesuai   ☐ Tidak | 
+- [88] No | Ruas / Segmen Jalan | Provinsi | Panjang Total (km) | Sampel Diperiksa (km) | % Sampel | Skor Awal (Penyedia Jasa) | Skor Ulang (Pengguna Jasa)
+- [96] Survei dilakukan saat cuaca cerah & permukaan jalan kering | ☐ Sesuai   ☐ Tidak | 
+- [98] No | Jenis Kerusakan | Tingkat Keparahan(R/S/T) | Kuantitas / Luas | Densitas (%) | Deduct Value (DV) | Corrected DV(CDV) | Foto
+- [103] Verifikasi hasil rating oleh rater utama (lead rater) | ☐ Sesuai   ☐ Tidak | 
+- [106] Cakupan penilaian 100% ruas/frame (tidak ada gap) | ☐ Sesuai   ☐ Tidak | 
+- [108] Data lolos Kriteria Validasi Awal SMD sebelum diunggah sebagai PCI | ☐ Sesuai   ☐ Tidak | 
+- [109] Item Pemeriksaan | Hasil | Catatan
+- [110] Identifikasi ruas jalan pada gambar/video jelas | ☐ Sesuai   ☐ Tidak | 
+- [111] Arah pergerakan kendaraan survei tercatat | ☐ Sesuai   ☐ Tidak | 
+- [115] Diperiksa oleh,; Pengguna Jasa / Direktorat; ; ; ; (_______________________); Nama & Jabatan | Diserahkan oleh,; Penyedia Jasa; ; ; ; (_______________________); Ketua Tim
+- [117] Dokumen Kalibrasi | Sertifikat kalibrasi alat survei (IRI, kamera/LIDAR, GPS) yang masih berlaku
+- [118] Dokumen Validasi Produksi | Laporan uji coba survei sesuai panjang minimal per jenis survei (IRI 10 km, PCI 5 km, dst.)
+- [124] Rekap Penilaian Ulang (Re-rating) | Hasil penilaian ulang oleh Pengguna Jasa pada sampel acak, oleh petugas independen (blind)
+- [125] Dokumentasi Foto Lapangan | Foto kondisi kerusakan per unit survei, sesuai lokasi yang dinilai
+- [126] Berita Acara Internal | BA Verifikasi & Validasi Internal Penyedia Jasa, BA 2-mingguan
+- [127] Surat Klarifikasi/Perbaikan | Surat tanggapan Penyedia Jasa atas temuan ketidaksesuaian, disertai bukti perbaikan
+- [129] Lembar Kerja DV/CDV/PCI | Perhitungan Deduct Value, Corrected Deduct Value, dan nilai PCI per unit survei (semi-otomatis)
+- [130] Log Kalibrasi Antar-Rater | Hasil kalibrasi rater menggunakan lokasi acuan (ground truth) dan verifikasi rater utama
+- [132] Bukti Upload Google Bucket | Struktur folder & file foto defect per ruas (format STA_[sta]_[nomor lajur]) beserta konfirmasi jumlah file
+- [133] Log Diskusi Balai-Konsultan | Riwayat diskusi/klarifikasi temuan pada halaman Diskusi Balai-Konsultan
+- [134] Berkas Sanggah & Validasi Manual | Dokumen pengajuan sanggah beserta hasil keputusan validasi manual
+
+## Draft Petunjuk Pelaksanaan Quality Control Quality Assurance.docx
+Paragraf=713, tabel baris=0, hit=333
+- [2] Survei kondisi jalan merupakan kegiatan kritis dalam pengelolaan infrastruktur jalan nasional yang menyediakan data utama untuk pemantauan kondisi, prediksi kerusakan, perencanaan penanganan, dan pengambilan keputusan strategis dalam manajemen jaringan jalan. Berdasarkan dokumen Kerangka Acuan Kerja (KAK) Inspeksi Kondisi Jaringan Jalan Tahun Anggaran 2025 dan Berita Acara Konsistensi, dapat diidentifikasi beberapa faktor penting yang melatarbelakangi perlunya petunjuk pelaksanaan proses Quality Assurance (QA) dan 
+- [12] Survei kondisi jalan mencakup berbagai jenis pengumpulan data dengan kompleksitas teknis yang tinggi, antara lain:
+- [13] Survei Profil Memanjang (Ketidakrataan - IRI)
+- [14] Survei Kondisi Perkerasan Jalan (PCI) Metode Manual dan dengan teknologi AI
+- [15] Survei Kekuatan Struktur Perkerasan Jalan (Lendutan)
+- [16] Survei Jembatan
+- [17] Survei Lereng Jalan
+- [18] Survei Kondisi Drainase Jalan
+- [19] Survei Lalu Lintas (7x24 jam)
+- [20] Survei Inventori Jaringan Jalan (RNI)
+- [21] Setiap jenis survei memerlukan peralatan khusus, metodologi yang berbeda, dan tingkat keahlian tertentu sehingga membutuhkan QA/QC spesifik untuk memastikan kualitas data.
+- [23] Terdapat kebutuhan untuk standarisasi proses dan hasil survei mengingat:
+- [25] Keterlibatan berbagai tim survei dengan peralatan berbeda
+- [26] Potensi subjektivitas dalam penilaian visual (khususnya untuk survei kondisi perkerasan dan jembatan)
+- [30] KAK 2025 mengindikasikan adanya transisi teknologi, terutama pada survei PCI yang kini menggunakan pendekatan berbasis AI. Perubahan ini memperkuat kebutuhan akan pedoman QA/QC yang komprehensif karena:
+- [31] Diperlukannya validasi terhadap teknologi baru
+- [35] Dokumen Berita Acara Konsistensi menekankan adanya proses verifikasi dan validasi bertingkat yang mencakup:
+- [36] Verifikasi dan validasi internal oleh Penyedia Jasa
+- [37] Verifikasi dan validasi 2-mingguan
+- [38] Verifikasi dan validasi bertahap bersama Pengguna Jasa
+- [41] Berita Acara Verifikasi dan Validasi menekankan pentingnya identifikasi dan mitigasi risiko dalam pelaksanaan survei, seperti:
+- [42] Cuaca buruk selama survei yang dapat menyebabkan keterlambatan data
+- [47] Dokumen KAK 2025 dan Berita Acara menekankan pentingnya dokumentasi proses QA/QC dalam beberapa konteks:
+- [48] Kalibrasi alat dan validasi metode
+- [49] Verifikasi dan validasi data
+- [50] Mitigasi risiko dan tindakan perbaikan
+- [52] Dokumentasi yang komprehensif memungkinkan keterlacakan data dan membantu proses audit serta evaluasi kualitas di kemudian hari.
+- [55] Secara umum petunjuk pelaksanaan ini menyediakan panduan komprehensif dan sistematis untuk memastikan proses quality assurance dan quality control dalam kegiatan survei kondisi jalan dilaksanakan secara konsisten, terstandar, dan terukur untuk menghasilkan data kondisi jalan yang akurat, andal, dan berkualitas tinggi sebagai dasar pengambilan keputusan dalam pengelolaan jaringan jalan nasional.
+- [58] Menetapkan standar baku untuk proses quality assurance dan quality control dalam setiap jenis survei kondisi jalan, sehingga menghasilkan konsistensi metodologi dan hasil survei di seluruh wilayah Indonesia. Standardisasi ini meliputi prosedur kalibrasi, validasi alat, pengumpulan data, pengolahan data, dan pelaporan, serta proses verifikasi dan validasi data pada berbagai tingkatan.
+- [60] Memastikan akurasi dan reliabilitas data yang dihasilkan dari survei kondisi jalan melalui penetapan prosedur QA/QC yang ketat dan terukur. Dengan petunjuk pelaksanaan yang jelas, kesalahan pengukuran dapat diminimalisasi dan kualitas data dapat ditingkatkan secara signifikan, terutama dengan implementasi teknologi AI untuk survei PCI yang memerlukan parameter QA/QC yang spesifik.
+- [62] Mengakomodasi implementasi teknologi baru dalam survei kondisi jalan, khususnya pemanfaatan Artificial Intelligence (AI) untuk pemantauan kondisi permukaan jalan sesuai dengan Pedoman Bidang Jalan No. 09/P/BM/2024 dan SE Direktur Jenderal Bina Marga No. 16/SE/Db/2024. Petunjuk pelaksanaan ini akan menjadi panduan dalam memastikan kualitas implementasi teknologi AI dalam survei PCI, termasuk proses akuisisi data, validasi model AI, dan verifikasi hasil deteksi.
+- [64] Mengoptimalkan penggunaan sumber daya dalam kegiatan survei kondisi jalan melalui penetapan prosedur QA/QC yang efisien dan efektif. Dengan prosedur yang jelas dan terstandar, penggunaan sumber daya manusia, peralatan, waktu, dan anggaran dapat dioptimalkan, sehingga menghasilkan efisiensi biaya dan waktu dalam pelaksanaan survei.
+- [66] Meminimalisasi risiko dan mencegah kesalahan dalam kegiatan survei kondisi jalan melalui penetapan prosedur QA/QC yang komprehensif dan sistematis. Dengan petunjuk pelaksanaan yang jelas, risiko kesalahan pengukuran, kesalahan pengolahan data, dan ketidaksesuaian hasil survei dapat diminimalisasi, sehingga menghasilkan data yang lebih handal.
+- [67] 2.2.6. Integrasi Sistem Verifikasi dan Validasi Bertingkat
+- [68] Mengintegrasikan sistem verifikasi dan validasi bertingkat yang melibatkan Penyedia Jasa, Pengguna Jasa, dan Direktorat. Petunjuk pelaksanaan ini akan memberikan panduan yang jelas mengenai proses verifikasi dan validasi data pada setiap tingkatan, termasuk prosedur verifikasi validasi di internal Penyedia Jasa, verifikasi validasi 2-mingguan, dan verifikasi validasi bertahap bersama Pengguna Jasa saat proses pengunggahan ke sistem masukan data survei.
+- [70] Meningkatkan transparansi dan akuntabilitas dalam kegiatan survei kondisi jalan melalui penetapan prosedur dokumentasi dan pelaporan yang jelas dan terstandar. Dengan petunjuk pelaksanaan yang komprehensif, seluruh proses QA/QC dapat didokumentasikan dan dilaporkan secara transparan, sehingga meningkatkan akuntabilitas semua pihak yang terlibat.
+- [72] Memfasilitasi pengambilan keputusan berbasis data dalam pengelolaan jaringan jalan nasional melalui penyediaan data kondisi jalan yang akurat, andal, dan berkualitas tinggi. Dengan data yang berkualitas, proses pengambilan keputusan dalam perencanaan pemeliharaan, rehabilitasi, dan pembangunan jalan dapat dilakukan dengan lebih tepat dan efektif.
+- [74] Memastikan kepatuhan terhadap standar dan regulasi yang berlaku dalam penyelenggaraan jalan, termasuk standar teknis, pedoman, dan peraturan perundang-undangan terkait. Petunjuk pelaksanaan ini akan menjadi panduan dalam memastikan bahwa semua kegiatan survei kondisi jalan dilaksanakan sesuai dengan standar dan regulasi yang berlaku.
+- [76] Meningkatkan kapasitas dan kompetensi personil yang terlibat dalam kegiatan survei kondisi jalan melalui penetapan prosedur QA/QC yang jelas dan terstandar. Dengan petunjuk pelaksanaan yang komprehensif, personil dapat lebih memahami dan menerapkan prosedur QA/QC dengan benar, sehingga menghasilkan peningkatan kapasitas dan kompetensi secara keseluruhan.
+- [78] 2.3.1. Bagi Pengguna Jasa (Ditjen Bina Marga)
+- [80] Meningkatkan efisiensi penggunaan anggaran dalam kegiatan survei kondisi jalan
+- [84] 2.3.2. Bagi Penyedia Jasa
+- [85] Memiliki panduan yang jelas dan terstandar dalam melaksanakan kegiatan survei kondisi jalan
+- [86] Meningkatkan efisiensi dan efektivitas pelaksanaan survei kondisi jalan
+- [87] Meminimalisasi risiko kesalahan dan ketidaksesuaian hasil survei
+- [88] Meningkatkan kapasitas dan kompetensi personil dalam pelaksanaan survei
+- [89] Memperjelas ruang lingkup tanggung jawab dan wewenang dalam kegiatan survei
+- [97] 3.1. LINGKUP JENIS SURVEI
+- [98] Petunjuk pelaksanaan QA/QC mencakup seluruh jenis survei kondisi jalan yang dilaksanakan sesuai dengan Kerangka Acuan Kerja (KAK) Inspeksi Kondisi Jaringan Jalan, yang meliputi:
+- [99] 3.1.1. Survei Profil Memanjang (Ketidakrataan - IRI)
+- [101] Kalibrasi dan validasi peralatan pengukur profil memanjang
+- [107] Verifikasi dan validasi data IRI di berbagai tingkatan (internal, pengguna jasa, direktorat)
+- [108] 3.1.2. Survei Kondisi Perkerasan Jalan (PCI) Berbasis AI
+- [113] Validasi model AI untuk deteksi kerusakan jalan
+- [117] Verifikasi dan validasi manual terhadap sampel data hasil olahan AI
+- [119] 3.1.3. Survei Kondisi Perkerasan Jalan (PCI) Metode Manual
+- [124] Validasi model deteksi kerusakan jalan
+- [128] Verifikasi dan validasi manual terhadap sampel data hasil olahan
+- [130] 3.1.4. Survei Kekuatan Struktur Perkerasan Jalan (Lendutan)
+- [132] Kalibrasi dan validasi alat pengukur lendutan (Benkelman Beam, FWD, LWD)
+- [137] Verifikasi dan validasi data lendutan di berbagai tingkatan
+- [138] 3.1.5. Survei Jembatan
+- [140] Prosedur pemeriksaan inventarisasi, detail, rutin, dan khusus jembatan
+- [141] Kualifikasi personil pemeriksaan jembatan
+- [142] Pengisian formulir pemeriksaan jembatan
+- [146] Prosedur verifikasi dan validasi data jembatan sesuai Pedoman No. 01/P/BM/2023
+- [147] Penilaian tingkat kepercayaan data pemeriksaan jembatan
+- [148] 3.1.6. Survei Lereng Jalan
+- [151] Kualifikasi personil survei lereng jalan
+- [153] Pengisian formulir survei lereng jalan
+- [156] Verifikasi dan validasi data lereng jalan
+- [157] 3.1.7. Survei Kondisi Drainase Jalan
+- [161] Pengisian formulir survei drainase jalan
+- [164] Verifikasi dan validasi data drainase jalan
+- [165] 3.1.8. Survei Lalu Lintas (7x24 jam)
+
+## Lampiran Format Berita Acara/BERITA ACARA PENERIMAAN DATA.docx
+Paragraf=221, tabel baris=64, hit=116
+- [0] BERITA ACARA PENERIMAAN DATA
+- [1] SURVEI PROFIL MEMANJANG (KETIDAKRATAAN - IRI)
+- [7] PIHAK KEDUA telah menyerahkan hasil pekerjaan berupa data Survei Profil Memanjang (Ketidakrataan - IRI) kepada PIHAK PERTAMA sebagai berikut:
+- [8] PIHAK PERTAMA telah melakukan audit data dan/atau verifikasi & validasi terhadap format, ketelitian, kelengkapan, dan kewajaran data yang diterima dari PIHAK KEDUA.
+- [9] Berdasarkan hasil audit data dan/atau verifikasi & validasi oleh PIHAK PERTAMA, data yang diserahkan oleh PIHAK KEDUA dinyatakan:
+- [12] DITOLAK
+- [13] Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................
+- [14] Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................
+- [15] Berita Acara Penerimaan Data ini merupakan:
+- [18] Demikian Berita Acara Penerimaan Data Survei Profil Memanjang (Ketidakrataan - IRI) ini dibuat dengan sebenarnya dalam rangkap 2 (dua) yang masing-masing mempunyai kekuatan hukum yang sama untuk dipergunakan sebagaimana mestinya.
+- [24] BERITA ACARA PENERIMAAN DATA
+- [25] SURVEI KONDISI PERKERASAN JALAN (PCI)
+- [31] PIHAK KEDUA telah menyerahkan hasil pekerjaan berupa data Survei Kondisi Perkerasan Jalan (PCI) kepada PIHAK PERTAMA sebagai berikut:
+- [32] PIHAK PERTAMA telah melakukan audit data dan/atau verifikasi & validasi terhadap format, ketelitian, kelengkapan, dan kewajaran data yang diterima dari PIHAK KEDUA.
+- [33] Berdasarkan hasil audit data dan/atau verifikasi & validasi oleh PIHAK PERTAMA, data yang diserahkan oleh PIHAK KEDUA dinyatakan:
+- [36] DITOLAK
+- [37] Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................
+- [38] Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................
+- [39] Berita Acara Penerimaan Data ini menjadi salah satu syarat pembayaran tagihan PIHAK KEDUA untuk periode waktu yang sesuai.
+- [40] Demikian Berita Acara Penerimaan Data Survei Kondisi Perkerasan Jalan (PCI) ini dibuat dengan sebenarnya dalam rangkap 2 (dua) yang masing-masing mempunyai kekuatan hukum yang sama untuk dipergunakan sebagaimana mestinya.
+- [46] BERITA ACARA PENERIMAAN DATA
+- [47] SURVEI KEKUATAN STRUKTUR PERKERASAN JALAN (LENDUTAN)
+- [53] PIHAK KEDUA telah menyerahkan hasil pekerjaan berupa data Survei Kekuatan Struktur Perkerasan Jalan (Lendutan) kepada PIHAK PERTAMA sebagai berikut:
+- [54] PIHAK PERTAMA telah melakukan audit data dan/atau verifikasi & validasi terhadap format, ketelitian, kelengkapan, dan kewajaran data yang diterima dari PIHAK KEDUA.
+- [55] Berdasarkan hasil audit data dan/atau verifikasi & validasi oleh PIHAK PERTAMA, data yang diserahkan oleh PIHAK KEDUA dinyatakan:
+- [58] DITOLAK
+- [59] Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................
+- [60] Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................
+- [61] Berita Acara Penerimaan Data ini menjadi salah satu syarat pembayaran tagihan PIHAK KEDUA untuk periode waktu yang sesuai.
+- [62] Demikian Berita Acara Penerimaan Data Survei Kekuatan Struktur Perkerasan Jalan (Lendutan) ini dibuat dengan sebenarnya dalam rangkap 2 (dua) yang masing-masing mempunyai kekuatan hukum yang sama untuk dipergunakan sebagaimana mestinya.
+- [68] BERITA ACARA PENERIMAAN DATA
+- [69] SURVEI JEMBATAN
+- [75] PIHAK KEDUA telah menyerahkan hasil pekerjaan berupa data Survei Jembatan kepada PIHAK PERTAMA sebagai berikut:
+- [76] PIHAK PERTAMA telah melakukan audit data dan/atau verifikasi & validasi terhadap format, ketelitian, kelengkapan, dan kewajaran data yang diterima dari PIHAK KEDUA.
+- [77] Berdasarkan hasil audit data dan/atau verifikasi & validasi oleh PIHAK PERTAMA, data yang diserahkan oleh PIHAK KEDUA dinyatakan:
+- [80] DITOLAK
+- [81] Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................
+- [82] Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................
+- [83] Berita Acara Penerimaan Data ini menjadi salah satu syarat pembayaran tagihan PIHAK KEDUA untuk periode waktu yang sesuai.
+- [84] Demikian Berita Acara Penerimaan Data Survei Jembatan ini dibuat dengan sebenarnya dalam rangkap 2 (dua) yang masing-masing mempunyai kekuatan hukum yang sama untuk dipergunakan sebagaimana mestinya.
+- [90] BERITA ACARA PENERIMAAN DATA
+- [91] SURVEI LERENG JALAN
+- [97] PIHAK KEDUA telah menyerahkan hasil pekerjaan berupa data Survei Lereng Jalan kepada PIHAK PERTAMA sebagai berikut:
+- [98] PIHAK PERTAMA telah melakukan audit data dan/atau verifikasi & validasi terhadap format, ketelitian, kelengkapan, dan kewajaran data yang diterima dari PIHAK KEDUA.
+- [99] Berdasarkan hasil audit data dan/atau verifikasi & validasi oleh PIHAK PERTAMA, data yang diserahkan oleh PIHAK KEDUA dinyatakan:
+- [102] DITOLAK
+- [103] Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................
+- [104] Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................
+- [105] Berita Acara Penerimaan Data ini menjadi salah satu syarat pembayaran tagihan PIHAK KEDUA untuk periode waktu yang sesuai.
+- [106] Demikian Berita Acara Penerimaan Data Survei Lereng Jalan ini dibuat dengan sebenarnya dalam rangkap 2 (dua) yang masing-masing mempunyai kekuatan hukum yang sama untuk dipergunakan sebagaimana mestinya.
+- [112] BERITA ACARA PENERIMAAN DATA
+- [113] SURVEI KONDISI DRAINASE JALAN
+- [119] PIHAK KEDUA telah menyerahkan hasil pekerjaan berupa data Survei Kondisi Drainase Jalan kepada PIHAK PERTAMA sebagai berikut:
+- [120] PIHAK PERTAMA telah melakukan audit data dan/atau verifikasi & validasi terhadap format, ketelitian, kelengkapan, dan kewajaran data yang diterima dari PIHAK KEDUA.
+- [121] Berdasarkan hasil audit data dan/atau verifikasi & validasi oleh PIHAK PERTAMA, data yang diserahkan oleh PIHAK KEDUA dinyatakan:
+- [124] DITOLAK
+- [125] Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................
+- [126] Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................
+- [127] Berita Acara Penerimaan Data ini menjadi salah satu syarat pembayaran tagihan PIHAK KEDUA untuk periode waktu yang sesuai.
+- [128] Demikian Berita Acara Penerimaan Data Survei Kondisi Drainase Jalan ini dibuat dengan sebenarnya dalam rangkap 2 (dua) yang masing-masing mempunyai kekuatan hukum yang sama untuk dipergunakan sebagaimana mestinya.
+- [134] BERITA ACARA PENERIMAAN DATA
+- [135] SURVEI LALU LINTAS (7 x 24 JAM)
+- [141] PIHAK KEDUA telah menyerahkan hasil pekerjaan berupa data Survei Lalu Lintas (7 x 24 Jam) kepada PIHAK PERTAMA sebagai berikut:
+- [142] PIHAK PERTAMA telah melakukan audit data dan/atau verifikasi & validasi terhadap format, ketelitian, kelengkapan, dan kewajaran data yang diterima dari PIHAK KEDUA.
+- [143] Berdasarkan hasil audit data dan/atau verifikasi & validasi oleh PIHAK PERTAMA, data yang diserahkan oleh PIHAK KEDUA dinyatakan:
+- [146] DITOLAK
+- [147] Catatan hasil audit data dan/atau verifikasi & validasi (bila ada): ........................................................ ........................................................ ........................................................
+- [148] Tindakan perbaikan yang harus dilakukan oleh PIHAK KEDUA (bila ada): ........................................................ ........................................................ ........................................................
+- [149] Berita Acara Penerimaan Data ini menjadi salah satu syarat pembayaran tagihan PIHAK KEDUA untuk periode waktu yang sesuai.
+- [150] Demikian Berita Acara Penerimaan Data Survei Lalu Lintas (7 x 24 Jam) ini dibuat dengan sebenarnya dalam rangkap 2 (dua) yang masing-masing mempunyai kekuatan hukum yang sama untuk dipergunakan sebagaimana mestinya.
+- [156] BERITA ACARA PENERIMAAN DATA
+- [157] SURVEI INVENTORI JARINGAN JALAN (RNI)
+- [163] PIHAK KEDUA telah menyerahkan hasil pekerjaan berupa data Survei Inventori Jaringan Jalan (RNI) kepada PIHAK PERTAMA sebagai berikut:
+- [164] PIHAK PERTAMA telah melakukan audit data dan/atau verifikasi & validasi terhadap format, ketelitian, kelengkapan, dan kewajaran data yang diterima dari PIHAK KEDUA.
+- [165] Berdasarkan hasil audit data dan/atau verifikasi & validasi oleh PIHAK PERTAMA, data yang diserahkan oleh PIHAK KEDUA dinyatakan:
+
+## Lampiran Format Berita Acara/FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI 2.docx
+Paragraf=75, tabel baris=48, hit=88
+- [0] FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI 2-MINGGUAN
+- [4] Verifikasi dan validasi 2-mingguan ini dilaksanakan untuk memastikan data hasil survei kondisi jalan sesuai dengan standar teknis dan pedoman yang berlaku, termasuk mitigasi risiko dalam pelaksanaannya. Proses ini merupakan bagian dari kegiatan pengendalian mutu yang dilakukan secara berkala selama pelaksanaan survei.
+- [6] Menjamin kelengkapan, keakuratan, dan validitas data survei yang dikumpulkan dalam 2 minggu terakhir
+- [8] Memastikan konsistensi pengumpulan data selama periode survei
+- [9] Mendokumentasikan proses verifikasi dan validasi 2-mingguan sebagai bagian dari QA/QC
+- [14] 2.1 Tim Verifikasi dan Validasi
+- [19] 3. RUANG LINGKUP VERIFIKASI DAN VALIDASI
+- [20] 3.1 Cakupan Data yang Diverifikasi dan Divalidasi
+- [21] 3.2 Parameter yang Diverifikasi dan Divalidasi
+- [22] [Sebutkan parameter yang diverifikasi dan divalidasi untuk setiap jenis survei]
+- [23] 4. KEGIATAN VALIDASI
+- [24] 4.1 Tahapan Validasi
+- [25] [Uraikan tahapan validasi yang dilakukan]
+- [26] [Sebutkan metode sampling yang digunakan]
+- [27] [Jelaskan proses validasi untuk masing-masing jenis survei]
+- [28] 4.2 Hasil Validasi
+- [29] 4.2.1 Survei Profil Memanjang (Ketidakrataan - IRI)
+- [30] 4.2.2 Survei Kondisi Perkerasan Jalan (PCI)
+- [31] 4.2.3 Survei Jembatan
+- [32] 4.2.4 Survei Lainnya
+- [33] [Tampilkan hasil validasi untuk jenis survei lainnya dengan format yang sama]
+- [34] 5. KEGIATAN VERIFIKASI
+- [35] 5.1 Tahapan Verifikasi
+- [36] [Uraikan tahapan verifikasi yang dilakukan]
+- [37] [Sebutkan metode verifikasi yang digunakan]
+- [38] [Jelaskan proses verifikasi untuk masing-masing jenis survei]
+- [39] 5.2 Hasil Verifikasi
+- [40] 5.2.1 Survei Profil Memanjang (Ketidakrataan - IRI)
+- [41] 5.2.2 Survei Kondisi Perkerasan Jalan (PCI)
+- [42] 5.2.3 Survei Jembatan
+- [43] 5.2.4 Survei Lainnya
+- [44] [Tampilkan hasil verifikasi untuk jenis survei lainnya dengan format yang sama]
+- [48] [Uraikan mitigasi risiko yang telah dilakukan oleh Penyedia Jasa]
+- [49] [Uraikan mitigasi risiko yang telah dilakukan oleh Pengguna Jasa]
+- [51] 7. TEMUAN DAN TINDAK LANJUT
+- [52] 7.1 Temuan
+- [55] 8.1 Status Validasi dan Verifikasi
+- [56] [Berikan kesimpulan status validasi dan verifikasi, misalnya: "Data valid dan terverifikasi sebesar 90%, data tidak valid perlu diperbaiki sebesar 10%"]
+- [60] [Uraikan tindakan yang perlu dilanjutkan oleh penyedia jasa]
+- [61] 8.3 Rekomendasi Tindak Lanjut
+- [62] [Uraikan penjadwalan survei ulang untuk data yang belum valid]
+- [63] [Uraikan perbaikan data oleh penyedia jasa sebelum batas waktu tertentu]
+- [64] [Uraikan rekomendasi lainnya]
+- [66] Berita acara ini dibuat sebagai dasar pelaksanaan tindak lanjut sesuai rekomendasi di atas.
+- [67] Tanggal: [dd/mm/yyyy]
+Lokasi: [lokasi survei]
+- [69] LAMPIRAN
+- [70] Data Validasi: [Detail data yang telah divalidasi]
+- [71] Dokumentasi Risiko: [Foto, catatan, atau laporan temuan risiko]
+- [72] Hasil Verifikasi Data Sampling: [Detail hasil verifikasi data sampling]
+- [73] Dokumentasi Kegiatan: [Foto-foto kegiatan verifikasi dan validasi]
+- [74] Data Mentah Hasil Survei: [Data mentah hasil survei yang telah divalidasi]
+- [79] No | Jenis Survei | Ruas Jalan | Panjang/Jumlah | Periode Pengambilan Data
+- [80] 1 | [Jenis Survei] | [Ruas] | [Panjang/Jumlah] | [Tanggal]
+- [81] 2 | [Jenis Survei] | [Ruas] | [Panjang/Jumlah] | [Tanggal]
+- [82] 3 | [Jenis Survei] | [Ruas] | [Panjang/Jumlah] | [Tanggal]
+- [83] No | Ruas Jalan | Hasil Validasi | Catatan/Status
+- [84] 1 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [85] 2 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [86] 3 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [87] No | Ruas Jalan | Hasil Validasi | Catatan/Status
+- [88] 1 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [89] 2 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [90] 3 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [91] No | Jembatan | Hasil Validasi | Catatan/Status
+- [95] No | Ruas Jalan | Status Verifikasi | Catatan/Status
+- [96] 1 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [97] 2 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [98] 3 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [99] No | Ruas Jalan | Status Verifikasi | Catatan/Status
+- [100] 1 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [101] 2 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [102] 3 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [103] No | Jembatan | Status Verifikasi | Catatan/Status
+- [104] 1 | [Jembatan] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [105] 2 | [Jembatan] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+
+## Lampiran Format Berita Acara/FORMAT BERITA ACARA KALIBRASI DAN VALIDASI.docx
+Paragraf=56, tabel baris=24, hit=25
+- [0] FORMAT BERITA ACARA KALIBRASI DAN VALIDASI
+- [1] No. Dokumen: [Diisi nomor dokumen]
+Tanggal: [dd/mm/yyyy]
+Lokasi: [Lokasi pelaksanaan kalibrasi dan validasi]
+- [4] Berita acara ini disusun untuk mendokumentasikan proses kalibrasi dan validasi alat survei yang digunakan dalam kegiatan inspeksi kondisi jalan. Kalibrasi dan validasi ini dilakukan untuk memastikan alat yang digunakan memenuhi standar teknis dan pedoman yang berlaku.
+- [6] Memastikan alat survei dalam kondisi terkalibrasi dan berfungsi optimal
+- [8] Mendokumentasikan proses kalibrasi dan validasi sebagai bagian dari QA/QC
+- [13] 2.1 Tim Kalibrasi dan Validasi
+- [21] 4.1 Metode Kalibrasi
+- [22] [Jelaskan metode kalibrasi yang digunakan, termasuk standar referensi yang digunakan]
+- [29] 5. PROSES VALIDASI
+- [30] 5.1 Metode Validasi
+- [31] [Jelaskan metode validasi yang digunakan, termasuk lokasi dan syarat validasi]
+- [32] 5.2 Lokasi Validasi
+- [33] 5.3 Hasil Pengukuran Validasi
+- [34] [Tampilkan tabel hasil pengukuran validasi yang mencakup nilai pengukuran, nilai referensi, dan persentase penyimpangan]
+- [40] 6. HASIL KALIBRASI DAN VALIDASI
+- [42] 6.2 Hasil Validasi
+- [44] [Berikan kesimpulan dari hasil kalibrasi dan validasi, apakah alat memenuhi persyaratan atau tidak]
+- [45] 7. JADWAL KALIBRASI DAN VALIDASI BERIKUTNYA
+- [46] Kalibrasi dan validasi berikutnya dijadwalkan pada: [dd/mm/yyyy]
+- [48] Demikian berita acara kalibrasi dan validasi ini dibuat dengan sebenarnya untuk digunakan sebagaimana mestinya.
+- [51] LAMPIRAN
+- [53] Dokumentasi foto proses kalibrasi dan validasi
+- [54] Data mentah hasil pengukuran validasi
+- [55] Perhitungan statistik validasi
+- [72] No | Parameter | Status Validasi | Catatan
+
+## Lampiran Format Berita Acara/FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI BERTAHAP.docx
+Paragraf=96, tabel baris=68, hit=107
+- [0] FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI BERTAHAP
+- [1] No. Dokumen: [Diisi nomor dokumen]
+Tanggal: [dd/mm/yyyy]
+Lokasi: [Lokasi inspeksi/verifikasi]
+Tahap Verifikasi: [Tahap 1/Tahap 2/Tahap 3/Final]
+Progres Pekerjaan: [presentase progres, misalnya 30%]
+- [4] Verifikasi dan validasi bertahap ini dilaksanakan untuk memastikan setiap data hasil inspeksi kondisi jalan secara konsisten memenuhi standar teknis sesuai pedoman yang berlaku. Proses ini mencakup kolaborasi antara Pengguna Jasa sebagai pengawas, PPK Fisik, dan Penyedia Jasa sebagai pelaksana survei.
+- [9] Mendokumentasikan proses verifikasi dan validasi bertahap sebagai bagian dari QA/QC
+- [14] 2.1 Tim dari Pengguna Jasa
+- [16] 2.3 Tim dari Penyedia Jasa
+- [19] 3. RUANG LINGKUP VERIFIKASI DAN VALIDASI
+- [20] 3.1 Cakupan Data yang Diverifikasi dan Divalidasi
+- [21] 3.2 Parameter yang Diverifikasi dan Divalidasi
+- [22] [Sebutkan parameter yang diverifikasi dan divalidasi untuk setiap jenis survei]
+- [24] 4.1 Survei Pendahuluan
+- [26] Output: [Sebutkan output dari survei pendahuluan]
+- [27] Verifikasi: [Uraikan hasil verifikasi terhadap survei pendahuluan]
+- [31] Verifikasi: [Uraikan hasil verifikasi terhadap pengumpulan data lapangan]
+- [32] 4.3 Validasi Internal oleh Penyedia Jasa
+- [34] Output: [Sebutkan output dari validasi internal]
+- [35] Verifikasi: [Uraikan hasil verifikasi terhadap validasi internal]
+- [36] 4.4 Verifikasi Awal oleh Pengguna Jasa
+- [38] Output: [Sebutkan output dari verifikasi awal]
+- [39] Verifikasi: [Uraikan hasil verifikasi awal]
+- [40] 4.5 Validasi Tahap Lanjut oleh Penyedia Jasa
+- [42] Output: [Sebutkan output dari validasi tahap lanjut]
+- [43] Verifikasi: [Uraikan hasil verifikasi terhadap validasi tahap lanjut]
+- [44] 4.6 Verifikasi Final
+- [46] Output: [Sebutkan output dari verifikasi final]
+- [47] Verifikasi: [Uraikan hasil verifikasi final]
+- [48] 5. HASIL VERIFIKASI DAN VALIDASI BERTAHAP
+- [49] 5.1 Hasil Validasi Internal oleh Penyedia Jasa
+- [50] 5.1.1 Survei Profil Memanjang (Ketidakrataan - IRI)
+- [51] 5.1.2 Survei Kondisi Perkerasan Jalan (PCI)
+- [52] 5.1.3 Survei Jembatan
+- [53] 5.1.4 Survei Lainnya
+- [54] [Tampilkan hasil validasi untuk jenis survei lainnya dengan format yang sama]
+- [55] 5.2 Hasil Verifikasi Awal oleh Pengguna Jasa
+- [56] 5.2.1 Survei Profil Memanjang (Ketidakrataan - IRI)
+- [57] 5.2.2 Survei Kondisi Perkerasan Jalan (PCI)
+- [58] 5.2.3 Survei Jembatan
+- [59] 5.2.4 Survei Lainnya
+- [60] [Tampilkan hasil verifikasi untuk jenis survei lainnya dengan format yang sama]
+- [62] 5.3.1 Evaluasi Metode Survei
+- [63] 5.3.2 Pemeriksaan Data Sampling
+- [68] Penyedia Jasa: [Uraikan strategi mitigasi oleh Penyedia Jasa]
+- [69] Pengguna Jasa: [Uraikan strategi mitigasi oleh Pengguna Jasa]
+- [72] 7. TEMUAN DAN TINDAK LANJUT
+- [73] 7.1 Temuan
+- [76] 8.1 Status Validasi dan Verifikasi
+- [77] [Berikan kesimpulan status validasi dan verifikasi, misalnya: "Data telah divalidasi dan diverifikasi sebesar 90%, sisanya memerlukan perbaikan."]
+- [79] Penyedia Jasa telah melakukan [mitigasi tertentu]
+- [80] Pengguna Jasa telah memberikan rekomendasi [rekomendasi tertentu]
+- [81] PPK Fisik telah melakukan [tindakan tertentu]
+- [82] 8.3 Rekomendasi Tindak Lanjut
+- [83] Penyelesaian perbaikan data oleh Penyedia Jasa sebelum [tanggal]
+- [84] Penjadwalan survei ulang untuk data yang belum lengkap
+- [85] Rekomendasi lainnya [sebutkan]
+- [87] Berita acara ini dibuat sebagai dasar pelaksanaan tindak lanjut sesuai rekomendasi di atas.
+- [88] Tanggal: [dd/mm/yyyy]
+Lokasi: [Lokasi survei]
+- [90] LAMPIRAN
+- [91] Data hasil validasi dan verifikasi
+- [93] Dokumentasi kegiatan (foto, laporan detail)
+- [94] Hasil sampling data yang diverifikasi
+- [95] Catatan khusus atau persetujuan PPK Fisik
+- [108] No | Jenis Survei | Ruas Jalan | Panjang/Jumlah | Periode Pengambilan Data
+- [109] 1 | [Jenis Survei] | [Ruas] | [Panjang/Jumlah] | [Tanggal]
+- [110] 2 | [Jenis Survei] | [Ruas] | [Panjang/Jumlah] | [Tanggal]
+- [111] 3 | [Jenis Survei] | [Ruas] | [Panjang/Jumlah] | [Tanggal]
+- [112] No | Ruas Jalan | Hasil Validasi | Catatan/Status
+- [113] 1 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [114] 2 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [115] 3 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [116] No | Ruas Jalan | Hasil Validasi | Catatan/Status
+- [117] 1 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [118] 2 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [119] 3 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [120] No | Jembatan | Hasil Validasi | Catatan/Status
+- [124] No | Ruas Jalan | Hasil Verifikasi | Catatan/Status
+
+## Lampiran Format Berita Acara/FORMAT BERITA ACARA KONSISTENSI.docx
+Paragraf=77, tabel baris=32, hit=38
+- [0] FORMAT BERITA ACARA KONSISTENSI
+- [4] Berita acara ini disusun untuk mencatat proses pemeriksaan konsistensi alat, metode, dan hasil survei yang dilakukan selama kegiatan inspeksi jalan. Konsistensi dilakukan untuk memastikan data yang dihasilkan memenuhi standar teknis dan pedoman yang berlaku.
+- [6] Memastikan alat survei mempertahankan performa optimal selama pelaksanaan survei
+- [7] Memastikan metode pengumpulan data tetap konsisten dan sesuai dengan prosedur standar
+- [8] Memastikan hasil survei konsisten dan akurat di seluruh parameter
+- [20] Tujuan: Memastikan alat survei sesuai dengan standar teknis sebelum digunakan dalam kegiatan lapangan.
+- [22] Pemeriksaan fisik alat (keberfungsian sensor, kelengkapan perangkat)
+- [24] Verifikasi sertifikat kalibrasi alat dengan standar internasional
+- [25] Hasil Pemeriksaan: [Uraikan hasil pemeriksaan kalibrasi awal]
+- [27] Tujuan: Memastikan metode survei dan pengoperasian alat konsisten sebelum kegiatan lapangan.
+- [29] Uji coba pengoperasian alat di ruas uji kecil untuk memverifikasi hasil data
+- [30] Pengecekan parameter metode survei, seperti kecepatan kendaraan untuk IRI, jarak antar titik pengukuran untuk PCI, dll
+- [34] Tujuan: Memastikan alat tetap berfungsi optimal dan data yang dihasilkan konsisten selama periode survei.
+- [36] Pemeriksaan berkala alat selama kegiatan survei berlangsung
+- [37] Verifikasi data hasil survei dengan metode sampling di ruas jalan tertentu
+- [38] Pemeriksaan ulang prosedur survei untuk memastikan tidak ada deviasi dari metode standar
+- [42] Tujuan: Memastikan alat, metode, dan data survei telah memenuhi standar teknis sebelum penyampaian hasil survei ke SMD.
+- [44] Verifikasi akhir hasil kalibrasi dan konsistensi alat
+- [45] Pemeriksaan data lintas parameter untuk memastikan tidak ada inkonsistensi
+- [46] Dokumentasi hasil konsistensi alat dan prosedur survei
+- [58] 6. TEMUAN DAN TINDAK LANJUT
+- [59] 6.1 Temuan
+- [60] [Uraikan temuan-temuan penting selama proses konsistensi]
+- [62] [Uraikan tindak lanjut yang telah dilakukan untuk mengatasi temuan]
+- [64] 7.1 Status Konsistensi Alat dan Metode
+- [65] [Berikan kesimpulan status konsistensi alat dan metode survei]
+- [66] 7.2 Rekomendasi
+- [67] [Berikan rekomendasi untuk peningkatan konsistensi ke depan]
+- [69] Demikian berita acara konsistensi ini dibuat dengan sebenarnya untuk digunakan sebagaimana mestinya.
+- [72] LAMPIRAN
+- [74] Dokumentasi kegiatan (foto, video, laporan)
+- [81] No | Alat/Parameter | Status Kalibrasi | Catatan/Temuan
+- [85] No | Parameter | Status Konsistensi | Catatan/Temuan
+- [89] No | Parameter | Periode Konsistensi | Catatan/Temuan
+- [97] No | Ruas Jalan | Koordinat Awal | Koordinat Akhir | Panjang Segmen
+- [98] 1 | [Ruas] | [Koordinat] | [Koordinat] | [Panjang]
+- [99] 2 | [Ruas] | [Koordinat] | [Koordinat] | [Panjang]
+- [100] 3 | [Ruas] | [Koordinat] | [Koordinat] | [Panjang]
+
+## Lampiran Format Berita Acara/FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN.docx
+Paragraf=56, tabel baris=195, hit=64
+- [0] FORMAT CHECKLIST AUDIT DATA SURVEY KONDISI JALAN
+- [1] No. Dokumen: [Diisi nomor dokumen]
+Tanggal Audit: [dd/mm/yyyy]
+Lokasi: [Lokasi audit]
+Jenis Audit: [Internal/Pengguna Jasa/Direktorat]
+- [3] 1.1 Data Survey yang Diaudit
+- [4] 1.2 Tim Auditor
+- [5] 1.3 Perwakilan Penyedia Jasa
+- [6] 1.4 Metode Sampling
+- [7] Metode: [Jelaskan metode sampling yang digunakan]
+- [8] Persentase: [Persentase data yang diaudit]
+- [10] 2. CHECKLIST AUDIT SURVEY PROFIL MEMANJANG (KETIDAKRATAAN - IRI)
+- [13] 2.3 Verifikasi Lapangan (jika dilakukan)
+- [14] 3. CHECKLIST AUDIT SURVEY KONDISI PERKERASAN JALAN (PCI)
+- [17] 3.3 Verifikasi Lapangan (jika dilakukan)
+- [18] 4. CHECKLIST AUDIT SURVEY JEMBATAN
+- [21] 4.3 Verifikasi Lapangan (jika dilakukan)
+- [22] 5. CHECKLIST AUDIT SURVEY KEKUATAN STRUKTUR PERKERASAN JALAN (LENDUTAN)
+- [25] 5.3 Verifikasi Lapangan (jika dilakukan)
+- [26] 6. CHECKLIST AUDIT SURVEY LERENG JALAN
+- [29] 6.3 Verifikasi Lapangan (jika dilakukan)
+- [30] 7. CHECKLIST AUDIT SURVEY KONDISI DRAINASE JALAN
+- [33] 7.3 Verifikasi Lapangan (jika dilakukan)
+- [34] 8. CHECKLIST AUDIT SURVEY LALU LINTAS (7x24 JAM)
+- [37] 8.3 Verifikasi Lapangan (jika dilakukan)
+- [38] 9. CHECKLIST AUDIT SURVEY INVENTORI JARINGAN JALAN (RNI)
+- [41] 9.3 Verifikasi Lapangan (jika dilakukan)
+- [42] 10. RINGKASAN HASIL AUDIT
+- [43] 10.1 Ringkasan Temuan
+- [44] 10.2 Temuan Utama
+- [45] [Uraikan temuan utama hasil audit, termasuk pola ketidaksesuaian yang teridentifikasi]
+- [46] 10.3 Rekomendasi Tindak Lanjut
+- [47] [Uraikan rekomendasi tindak lanjut untuk masing-masing temuan]
+- [48] 11. KESIMPULAN AUDIT
+- [49] 11.1 Status Audit
+- [50] [Berikan kesimpulan status audit data, misalnya: "Data diterima", "Data diterima dengan perbaikan", atau "Data ditolak"]
+- [52] [Uraikan tindak lanjut yang diperlukan, termasuk jadwal perbaikan dan metode verifikasi ulang]
+- [54] 12.1 Tim Auditor
+- [55] 12.2 Perwakilan Penyedia Jasa
+- [56] Jenis Survey | Ruas/Lokasi | Periode Survey | Penyedia Jasa
+- [57] [Jenis Survey] | [Ruas/Lokasi] | [Periode] | [Penyedia Jasa]
+- [67] 2 | Berita acara validasi alat tersedia | □ | □ | □ | 
+- [72] 7 | Formulir verifikasi & validasi 2-mingguan tersedia | □ | □ | □ | 
+- [82] 1 | Hasil pengukuran ulang konsisten dengan data yang diaudit | □ | □ | □ | 
+- [88] 3 | Dokumentasi foto kerusakan tersedia | □ | □ | □ | 
+- [92] 7 | Formulir verifikasi & validasi 2-mingguan tersedia | □ | □ | □ | 
+- [93] 8 | Data video survei tersedia (khusus untuk PCI berbasis AI) | □ | □ | □ | 
+- [111] 3 | Dokumentasi foto komponen jembatan tersedia | □ | □ | □ | 
+- [114] 6 | Data pemeriksaan detail jembatan lengkap | □ | □ | □ | 
+- [115] 7 | Data pemeriksaan rutin jembatan lengkap | □ | □ | □ | 
+- [117] 9 | Laporan uji coba pemeriksaan jembatan tersedia | □ | □ | □ | 
+- [124] 6 | Rekomendasi penanganan sesuai dengan kondisi | □ | □ | □ | 
+- [135] 2 | Berita acara validasi alat tersedia | □ | □ | □ | 
+- [150] 1 | Hasil pengukuran ulang konsisten dengan data yang diaudit | □ | □ | □ | 
+- [156] 3 | Dokumentasi foto lereng tersedia | □ | □ | □ | 
+- [167] 6 | Rekomendasi penanganan sesuai dengan kondisi | □ | □ | □ | 
+- [177] 3 | Dokumentasi foto drainase tersedia | □ | □ | □ | 
+- [187] 6 | Rekomendasi penanganan sesuai dengan kondisi | □ | □ | □ | 
+- [196] 3 | Dokumentasi foto lokasi tersedia | □ | □ | □ | 
+- [200] 7 | Data kondisi cuaca saat survei tercatat | □ | □ | □ | 
+- [209] 1 | Hasil pencacahan ulang konsisten dengan data yang diaudit | □ | □ | □ | 
+- [210] 2 | Lokasi survei sesuai dengan koordinat yang dilaporkan | □ | □ | □ | 
+- [215] 3 | Dokumentasi foto jalan tersedia | □ | □ | □ | 
+- [219] 7 | Data objek referensi lengkap | □ | □ | □ | 
+- [227] 7 | Identifikasi objek referensi akurat | □ | □ | □ | 
+- [233] 5 | Objek referensi sesuai dengan yang dilaporkan | □ | □ | □ | 
+- [234] No | Jenis Survey | Jumlah Data yang Diaudit | Jumlah Temuan | Persentase Ketidaksesuaian
+
+## Lampiran Format Berita Acara/FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI INTERNAL PENYEDIA JASA.docx
+Paragraf=76, tabel baris=40, hit=79
+- [0] FORMAT BERITA ACARA VERIFIKASI DAN VALIDASI INTERNAL PENYEDIA JASA
+- [4] Berita acara ini disusun untuk mendokumentasikan hasil verifikasi dan validasi internal oleh Penyedia Jasa terkait hasil survei inspeksi kondisi jalan. Proses ini bertujuan untuk memastikan bahwa data hasil survei telah memenuhi standar teknis yang ditetapkan sebelum diserahkan kepada Pengguna Jasa.
+- [6] Memastikan keakuratan, kelengkapan, dan konsistensi data survei sebelum diserahkan ke Pengguna Jasa
+- [8] Mendokumentasikan proses verifikasi dan validasi internal sebagai bagian dari QA/QC
+- [13] 2.1 Tim Validasi dan Verifikasi Internal
+- [16] 3. RUANG LINGKUP VALIDASI DAN VERIFIKASI
+- [17] 3.1 Cakupan Data yang Divalidasi
+- [18] 3.2 Parameter yang Divalidasi dan Diverifikasi
+- [19] [Sebutkan parameter yang divalidasi dan diverifikasi untuk setiap jenis survei]
+- [20] 4. TAHAPAN KEGIATAN VALIDASI DAN VERIFIKASI INTERNAL
+- [22] Kegiatan: [Uraikan kegiatan persiapan validasi dan verifikasi]
+- [24] 4.2 Survei Lapangan oleh Tim Penyedia Jasa
+- [25] Kegiatan: [Uraikan kegiatan survei lapangan]
+- [26] Output: [Sebutkan output dari survei lapangan]
+- [27] 4.3 Validasi Internal oleh Tim Penyedia Jasa
+- [28] Kegiatan: [Uraikan kegiatan validasi internal]
+- [29] Output: [Sebutkan output dari validasi internal]
+- [30] 4.4 Verifikasi Internal oleh Tim Penyedia Jasa
+- [31] Kegiatan: [Uraikan kegiatan verifikasi internal]
+- [32] Output: [Sebutkan output dari verifikasi internal]
+- [33] 5. HASIL VALIDASI DAN VERIFIKASI INTERNAL
+- [34] 5.1 Hasil Validasi Internal
+- [35] 5.1.1 Survei Profil Memanjang (Ketidakrataan - IRI)
+- [36] 5.1.2 Survei Kondisi Perkerasan Jalan (PCI)
+- [37] 5.1.3 Survei Jembatan
+- [38] 5.1.4 Survei Lainnya
+- [39] [Tampilkan hasil validasi untuk jenis survei lainnya dengan format yang sama]
+- [40] 5.2 Hasil Verifikasi Internal
+- [41] 5.2.1 Survei Profil Memanjang (Ketidakrataan - IRI)
+- [42] 5.2.2 Survei Kondisi Perkerasan Jalan (PCI)
+- [43] 5.2.3 Survei Jembatan
+- [44] 5.2.4 Survei Lainnya
+- [45] [Tampilkan hasil verifikasi untuk jenis survei lainnya dengan format yang sama]
+- [52] 7. TEMUAN DAN TINDAK LANJUT
+- [53] 7.1 Temuan
+- [54] [Uraikan temuan-temuan penting selama proses validasi dan verifikasi internal]
+- [56] [Uraikan tindak lanjut yang telah dilakukan untuk mengatasi temuan]
+- [58] 8.1 Status Validasi dan Verifikasi
+- [59] [Berikan kesimpulan status validasi dan verifikasi, misalnya: "Data valid sebesar 95%, sisanya memerlukan perbaikan"]
+- [62] [Uraikan jadwal survei ulang untuk ruas dengan data tidak valid]
+- [63] 8.3 Rekomendasi Tindak Lanjut
+- [64] [Uraikan rekomendasi penyelesaian perbaikan data]
+- [65] [Uraikan rekomendasi tindak lanjut lainnya]
+- [67] Berita acara ini dibuat sebagai dokumen resmi untuk mendukung pelaksanaan verifikasi dan validasi internal sesuai pedoman teknis yang berlaku.
+- [70] LAMPIRAN
+- [71] Daftar data hasil validasi dan verifikasi internal
+- [72] Dokumentasi lapangan (foto, video, laporan catatan)
+- [74] Format data validasi dan verifikasi
+- [75] Data mentah hasil survei yang telah divalidasi
+- [80] No | Jenis Survei | Ruas Jalan | Panjang/Jumlah | Periode Survei
+- [81] 1 | [Jenis Survei] | [Ruas] | [Panjang/Jumlah] | [Tanggal]
+- [82] 2 | [Jenis Survei] | [Ruas] | [Panjang/Jumlah] | [Tanggal]
+- [83] 3 | [Jenis Survei] | [Ruas] | [Panjang/Jumlah] | [Tanggal]
+- [84] No | Ruas Jalan | Hasil Validasi | Catatan/Status
+- [85] 1 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [86] 2 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [87] 3 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [88] No | Ruas Jalan | Hasil Validasi | Catatan/Status
+- [89] 1 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [90] 2 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [91] 3 | [Ruas] | [Valid/Tidak Valid] | [Catatan]
+- [92] No | Jembatan | Hasil Validasi | Catatan/Status
+- [96] No | Ruas Jalan | Status Verifikasi | Catatan/Status
+- [97] 1 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [98] 2 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [99] 3 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [100] No | Ruas Jalan | Status Verifikasi | Catatan/Status
+- [101] 1 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [102] 2 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [103] 3 | [Ruas] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [104] No | Jembatan | Status Verifikasi | Catatan/Status
+- [105] 1 | [Jembatan] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [106] 2 | [Jembatan] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [107] 3 | [Jembatan] | [Terverifikasi/Tidak Terverifikasi] | [Catatan]
+- [108] No | Risiko yang Ditemukan | Dampak Potensial | Tindakan Mitigasi
+
+## Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx
+Paragraf=33, tabel baris=132, hit=81
+- [1] B. TIM PELAKSANA VERIFIKASI DAN VALIDASI BERTAHAP
+- [2] C. RUAS JALAN YANG DIVERIFIKASI
+- [3] *Metode Verifikasi: A = Pemeriksaan data dan dokumen, B = Sampling lapangan, C = Verifikasi silang dengan parameter lain, D = Kombinasi
+- [5] E. VALIDASI ALAT DAN METODE
+- [6] F. VERIFIKASI KUALITAS DATA
+- [7] G. VERIFIKASI KEWAJARAN DATA
+- [8] H. PEMERIKSAAN SILANG DENGAN DATA LAIN
+- [10] I. HASIL PEMERIKSAAN SAMPLING LAPANGAN
+- [11] *Status: Diterima (selisih ≤5%), Diperiksa Ulang (selisih 5-10%), Ditolak (selisih >10%)
+- [12] J. ANALISIS STATISTIK HASIL VERIFIKASI
+- [13] K. TEMUAN DAN TINDAKAN PERBAIKAN
+- [17] N. KESIMPULAN DAN REKOMENDASI
+- [18] N.1. Kesimpulan Verifikasi dan Validasi Bertahap
+- [19] N.2. Rekomendasi dari Tim Verifikasi
+- [20] [Cantumkan rekomendasi dari tim verifikasi, termasuk tindakan perbaikan, percepatan, atau penyesuaian yang diperlukan]
+- [21] N.3. Tanggapan Penyedia Jasa
+- [22] [Tanggapan dari penyedia jasa terhadap hasil verifikasi dan validasi bertahap]
+- [24] P. PERSETUJUAN
+- [25] Dengan ini menyatakan bahwa proses verifikasi dan validasi bertahap telah dilakukan sesuai dengan ketentuan dan prosedur yang berlaku.
+- [26] LAMPIRAN
+- [27] Peta sebaran nilai IRI hasil survei pada ruas yang diverifikasi
+- [28] Grafik perbandingan nilai IRI data survei vs data verifikasi
+- [29] Dokumentasi foto/video proses verifikasi lapangan
+- [30] Data statistik hasil verifikasi (grafik, histogram, dll)
+- [31] Dokumentasi temuan-temuan penting selama verifikasi
+- [32] Bukti tindakan perbaikan yang telah dilakukan (jika ada)
+- [36] Tahap Verifikasi | □ Tahap 1 (30%) □ Tahap 2 (60%) □ Tahap 3 (100%)
+- [37] Periode Verifikasi | Tanggal: ___________ s/d ___________
+- [39] Panjang Total yang Disurvei (km) | 
+- [40] Panjang yang Diverifikasi (km) | 
+- [41] Persentase yang Diverifikasi (%) | 
+- [42] Tanggal Verifikasi | 
+- [44] Koordinator Verifikasi |  |  | 
+- [45] Perwakilan Penyedia Jasa |  |  | 
+- [46] Perwakilan Pengguna Jasa |  |  | 
+- [50] No | Nomor Ruas | Nama Ruas | Panjang (km) | Tanggal Survei | Metode Verifikasi*
+- [56] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [58] D.2 | Berita acara kalibrasi lengkap dan valid |  |  |  | 
+- [59] D.3 | Berita acara konsistensi tersedia |  |  |  | 
+- [60] D.4 | Validasi internal Penyedia Jasa terdokumentasi |  |  |  | 
+- [61] D.5 | Validasi 2-mingguan tersedia dan lengkap |  |  |  | 
+- [62] D.6 | SOP Survei dijalankan dengan benar |  |  |  | 
+- [63] D.7 | Log harian operasional survei tersedia |  |  |  | 
+- [64] D.8 | Catatan kendala survei terdokumentasi |  |  |  | 
+- [65] D.9 | Survei ulang (jika ada) terdokumentasi dengan baik |  |  |  | 
+- [66] D.10 | Tindakan perbaikan hasil validasi 2-mingguan sudah dilaksanakan |  |  |  | 
+- [67] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [68] E.1 | Alat survei sesuai dengan spesifikasi dalam KAK |  |  |  | 
+- [69] E.2 | Alat survei dikalibrasi sesuai jadwal yang ditetapkan |  |  |  | 
+- [70] E.3 | Validasi alat dilakukan sesuai standar SNI/ASTM |  |  |  | 
+- [73] E.6 | Kecepatan survei berada dalam rentang yang ditentukan |  |  |  | 
+- [75] E.8 | Sensor alat berfungsi normal selama periode survei |  |  |  | 
+- [77] E.10 | Metode pengukuran sesuai dengan standar yang ditetapkan |  |  |  | 
+- [78] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [79] F.1 | Data tersedia untuk seluruh ruas yang ditargetkan |  |  |  | 
+- [87] F.9 | Metadata survei lengkap (tanggal, waktu, operator, dll) |  |  |  | 
+- [89] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [106] No | Lokasi Sampling | Nilai IRI Data Penyedia Jasa | Nilai IRI Verifikasi Lapangan | Selisih (%) | Status*
+- [118] Jumlah ruas yang diverifikasi |  | 
+- [119] Total panjang yang diverifikasi (km) |  | 
+- [120] Persentase dari total survei (%) |  | 
+- [121] Nilai IRI rata-rata hasil survei |  | 
+- [122] Nilai IRI rata-rata hasil verifikasi |  | 
+- [127] Persentase data yang ditolak (%) |  | 
+- [128] No | Temuan | Lokasi | Dampak | Tindakan Perbaikan | PIC | Target Penyelesaian | Status
+- [136] Panjang sudah disurvei tahap ini (km) |  |  |  | 
+- [137] Panjang sudah disurvei kumulatif (km) |  |  |  | 
+- [138] Panjang sudah diverifikasi (km) |  |  |  | 
+- [139] Panjang yang perlu survei ulang (km) |  |  |  | 
+- [140] Sisa panjang yang belum disurvei (km) |  |  |  | 
+- [141] Target penyelesaian seluruh survei |  |  |  | 
+- [143] Format Data | Sesuai   Perlu perbaikan   Tidak sesuai | 
+- [144] Kelengkapan Data | Lengkap   Perlu perbaikan   Tidak lengkap | 
+- [145] Ketelitian Data | Teliti   Perlu perbaikan   Tidak teliti | 
+- [146] Kewajaran Data | Wajar   Perlu perbaikan   Tidak wajar | 
+
+## Lampiran Checklist/checklist Survey IRI/CHECKLIST KALIBRASI DAN VALIDASI.docx
+Paragraf=17, tabel baris=114, hit=36
+- [0] A. CHECKLIST KALIBRASI DAN VALIDASI ALAT
+- [3] 3. Validasi Alat
+- [6] 6. Hasil Validasi
+- [15] 8. Tindakan Perbaikan
+- [16] Persetujuan
+- [24] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [35] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [36] 3.1 | Validasi dilakukan pada minimal 3 lokasi (300 m/lokasi) | ☐ | ☐ | 
+- [37] 3.2 | Validasi mencakup nilai ketidakrataan <4, 4-6, dan >6 | ☐ | ☐ | 
+- [39] 3.4 | Pengukuran dengan alat yang divalidasi dilakukan 5 kali pada 3 kecepatan berbeda | ☐ | ☐ | 
+- [40] 3.5 | Kecepatan validasi mencakup 40 km/jam, 50 km/jam, dan >60 km/jam | ☐ | ☐ | 
+- [46] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [52] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [54] 5.2 | Foto saat kalibrasi tersedia | ☐ | ☐ | 
+- [55] 5.3 | Berita acara kalibrasi tersedia | ☐ | ☐ | 
+- [58] Lokasi | Nilai IRI Alat Referensi | Nilai IRI Alat yang Divalidasi | Selisih | Status
+- [67] Tanggal Pemeriksaan | 
+- [70] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [71] 2.1 | Survei ulang dilakukan pada ruas yang sama (min. 5 km) setiap 14 hari | ☐ | ☐ | 
+- [72] 2.2 | Survei ulang dilakukan sebanyak 3 lintasan | ☐ | ☐ | 
+- [76] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [77] 3.1 | Kendaraan survei dalam kondisi baik | ☐ | ☐ | 
+- [79] 3.3 | Kecepatan kendaraan sesuai rekomendasi pabrik | ☐ | ☐ | 
+- [80] 3.4 | Pemeriksaan terhadap sistem sensor dilakukan | ☐ | ☐ | 
+- [81] 3.5 | Pemeriksaan terhadap peralatan perekam data dilakukan | ☐ | ☐ | 
+- [82] 3.6 | Kondisi ban kendaraan survei baik | ☐ | ☐ | 
+- [83] 3.7 | Tekanan ban sesuai rekomendasi | ☐ | ☐ | 
+- [85] 3.9 | Survei dilakukan pada cuaca kering | ☐ | ☐ | 
+- [87] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [94] 4.7 | Nama ruas dan sta (chainage) terekam dengan benar | ☐ | ☐ | 
+- [97] 4.10 | Kecepatan kendaraan saat survei terekam | ☐ | ☐ | 
+- [98] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [102] 5.4 | Berita acara konsistensi tersedia | ☐ | ☐ | 
+- [103] 5.5 | Dokumentasi foto/video saat survei tersedia | ☐ | ☐ | 
+- [122] No | Temuan | Tindakan Perbaikan | Status | Tanggal Penyelesaian
+- [127] Petugas Survei |  |  | 
+
+## Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx
+Paragraf=29, tabel baris=128, hit=68
+- [1] B. TIM PELAKSANA VERIFIKASI DAN VALIDASI
+- [2] C. RUAS JALAN YANG DIEVALUASI (PERIODE 2 MINGGUAN)
+- [3] D. VERIFIKASI DAN VALIDASI ALAT
+- [4] E. VERIFIKASI PROSEDUR SURVEI
+- [5] F. VERIFIKASI KELENGKAPAN DAN KUALITAS DATA
+- [6] G. VALIDASI KEWAJARAN DATA
+- [7] H. HASIL SAMPLING VERIFIKASI (MIN 5% DARI TOTAL PANJANG)
+- [10] J. DOKUMENTASI MASALAH DAN TINDAKAN PERBAIKAN
+- [12] L. EVALUASI PROGRESS SURVEI
+- [13] M. KESIMPULAN DAN REKOMENDASI
+- [14] Kesimpulan Verifikasi
+- [16] Rekomendasi
+- [18] [Cantumkan rekomendasi untuk perbaikan proses survei, tindak lanjut atas temuan, atau hal lain yang perlu diperhatikan untuk periode survei berikutnya]
+- [20] O. PERSETUJUAN
+- [21] Dengan ini menyatakan bahwa proses verifikasi dan validasi 2-mingguan telah dilakukan sesuai dengan ketentuan dan prosedur yang berlaku.
+- [22] LAMPIRAN
+- [23] Peta lokasi ruas jalan yang disurvei pada periode 2 mingguan
+- [24] Grafik distribusi nilai IRI hasil survei
+- [25] Foto dokumentasi proses verifikasi
+- [27] Catatan lapangan selama survei
+- [28] Dokumentasi kendala dan solusi selama periode survei
+- [32] Periode Verifikasi | Tanggal: ___ s/d ___
+- [33] Tahap Survei | Minggu ke: ___ s/d ___
+- [35] Ruas Jalan yang Disurvei | 
+- [36] Panjang Total yang Disurvei (km) | 
+- [37] Tanggal Verifikasi | 
+- [38] Penyedia Jasa | 
+- [39] Pengguna Jasa | 
+- [41] Koordinator Verifikasi |  |  | 
+- [42] Perwakilan Penyedia Jasa |  |  | 
+- [43] Perwakilan Pengguna Jasa |  |  | 
+- [46] No | Nomor Ruas | Nama Ruas | Panjang (km) | Tanggal Survei | Status Verifikasi
+- [52] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [56] D.4 | Pengujian konsistensi dilakukan pada minimal 5 km ruas jalan |  |  | 
+- [59] D.7 | Alat GPS berfungsi dengan baik selama periode survei |  |  | 
+- [63] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [64] E.1 | Survei dilakukan sesuai dengan metode standar (SNI 3426:2022) |  |  | 
+- [65] E.2 | Kecepatan kendaraan selama survei berada pada rentang yang ditetapkan |  |  | 
+- [66] E.3 | Survei dilakukan pada cuaca yang sesuai (tidak hujan) |  |  | 
+- [67] E.4 | Permukaan jalan dalam kondisi kering saat survei |  |  | 
+- [74] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [75] F.1 | Data untuk seluruh ruas jalan target periode 2 mingguan tersedia |  |  | 
+- [83] F.9 | Catatan operator selama survei tersedia |  |  | 
+- [84] F.10 | Metadata survei lengkap (tanggal, waktu, operator, alat, dll.) |  |  | 
+- [87] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [91] G.4 | Segmen dengan nilai ekstrem telah diidentifikasi dan diverifikasi |  |  | 
+- [93] G.6 | Nilai IRI konsisten dengan hasil survei parameter lain (misal: PCI) |  |  | 
+- [97] G.10 | Pola distribusi nilai IRI sesuai dengan karakteristik geografis ruas |  |  | 
+- [98] No | Lokasi (Ruas/STA) | Nilai IRI Data Asli | Nilai IRI Verifikasi | Selisih (%) | Status
+- [114] No | Masalah/Temuan | Lokasi (Ruas/STA) | Tindakan Perbaikan | Penanggung Jawab | Target Penyelesaian | Status
+- [120] No | Faktor | Frekuensi Kejadian | Lokasi | Dampak pada Data | Tindakan Mitigasi
+- [128] Panjang total ruas (km) |  |  |  | 
+- [129] Panjang survei selesai s.d periode sebelumnya (km) |  |  |  | 
+- [130] Panjang survei periode 2 mingguan ini (km) |  |  |  | 
+- [131] Total panjang survei s.d saat ini (km) |  |  |  | 
+- [132] Panjang yang memerlukan survei ulang (km) |  |  |  | 
+- [133] Sisa panjang yang belum disurvei (km) |  |  |  | 
+- [135] Alat & Kalibrasi | Sesuai    Perlu Perbaikan    Tidak Sesuai | 
+- [136] Prosedur Survei | Sesuai    Perlu Perbaikan    Tidak Sesuai | 
+- [137] Kelengkapan Data | Lengkap    Perlu Perbaikan    Tidak Lengkap | 
+- [138] Kualitas Data | Baik    Perlu Perbaikan    Tidak Baik | 
+- [139] Kewajaran Data | Wajar    Perlu Perbaikan    Tidak Wajar | 
+- [140] Progress Survei | Sesuai Target    Perlu Percepatan    Tertinggal | 
+- [144] Perlu perbaikan sebelum diterima |  | 
+- [145] Ditolak |  | 
+- [153] Koordinator Verifikasi |  |  | 
+- [154] Quality Control Penyedia Jasa |  |  | 
+- [155] Perwakilan Pengguna Jasa |  |  | 
+
+## Lampiran Checklist/checklist Survey IRI/CHECKLIST AUDIT DATA.docx
+Paragraf=30, tabel baris=144, hit=88
+- [1] B. INFORMASI DATA YANG DIAUDIT
+- [2] C. AUDIT KELENGKAPAN DOKUMENTASI PENDUKUNG
+- [3] D. AUDIT KESESUAIAN METODE DAN PROSEDUR
+- [4] E. AUDIT FORMAT DATA
+- [5] F. AUDIT KELENGKAPAN DATA
+- [6] G. AUDIT KETELITIAN DATA
+- [7] H. AUDIT KEWAJARAN DATA
+- [8] I. HASIL SAMPLING AUDIT LAPANGAN
+- [9] Kriteria Status: Diterima (selisih ≤5%), Perlu Verifikasi Ulang (selisih 5-10%), Ditolak (selisih >10%)
+- [10] J. ANALISIS STATISTIK DATA AUDIT
+- [12] L. TEMUAN AUDIT
+- [14] M. REKOMENDASI TINDAKAN PERBAIKAN
+- [15] N. KESIMPULAN AUDIT
+- [20] [Uraikan kesimpulan umum hasil audit, termasuk temuan utama, kekuatan dan kelemahan data yang diaudit, serta rekomendasi strategis]
+- [21] O. RENCANA TINDAK LANJUT AUDIT
+- [22] P. PERSETUJUAN HASIL AUDIT
+- [23] LAMPIRAN
+- [24] Grafik distribusi nilai IRI data yang diaudit
+- [25] Peta sebaran nilai IRI dengan indikasi lokasi temuan audit
+- [26] Dokumentasi foto/video proses audit lapangan
+- [27] Analisis statistik lengkap hasil audit
+- [28] Bukti temuan-temuan penting
+- [29] Ringkasan data hasil audit per ruas jalan
+- [33] Periode Audit | 
+- [35] Tanggal Audit | 
+- [36] Auditor | 
+- [37] Jabatan Auditor | 
+- [38] Instansi Auditor | 
+- [39] Pihak yang Diaudit | 
+- [41] Jumlah Ruas Jalan | 
+- [42] Total Panjang Ruas Jalan (km) | 
+- [43] Jumlah Ruas yang Diaudit | 
+- [44] Total Panjang yang Diaudit (km) | 
+- [45] Persentase Data yang Diaudit (%) | 
+- [46] Kriteria Pemilihan Sampel Audit | 
+- [47] Metode Audit yang Digunakan | 
+- [48] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [50] C.2 | Berita Acara Kalibrasi Alat tersedia |  |  |  | 
+- [51] C.3 | Sertifikat Validasi Alat masih berlaku |  |  |  | 
+- [52] C.4 | Berita Acara Konsistensi tersedia |  |  |  | 
+- [53] C.5 | Laporan Validasi Internal Penyedia Jasa tersedia |  |  |  | 
+- [54] C.6 | Berita Acara Verifikasi 2-Mingguan tersedia |  |  |  | 
+- [55] C.7 | Berita Acara Verifikasi Bertahap tersedia |  |  |  | 
+- [56] C.8 | Log harian survei tersedia dan lengkap |  |  |  | 
+- [57] C.9 | Dokumentasi foto/video proses survei tersedia |  |  |  | 
+- [58] C.10 | Dokumentasi tindakan perbaikan (jika ada) tersedia |  |  |  | 
+- [59] C.11 | Metadata survei lengkap dan konsisten |  |  |  | 
+- [60] C.12 | Laporan permasalahan dan solusi selama survei tersedia |  |  |  | 
+- [61] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [62] D.1 | Metode survei sesuai dengan SNI 3426:2022 |  |  |  | 
+- [64] D.3 | Validasi alat dilakukan sesuai prosedur |  |  |  | 
+- [67] D.6 | SOP survei dijalankan dengan konsisten |  |  |  | 
+- [68] D.7 | Kondisi survei (kecepatan, cuaca, dll) sesuai pedoman |  |  |  | 
+- [70] D.9 | Prosedur validasi internal dijalankan dengan baik |  |  |  | 
+- [71] D.10 | Tindakan perbaikan dilakukan sesuai prosedur |  |  |  | 
+- [72] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [74] E.2 | Struktur data konsisten untuk semua ruas |  |  |  | 
+- [77] E.5 | Kode ruas dan segmen konsisten dengan database SMD |  |  |  | 
+- [83] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [84] F.1 | Data tersedia untuk seluruh ruas yang ditargetkan |  |  |  | 
+- [90] F.7 | Data kecepatan kendaraan saat survei tersedia |  |  |  | 
+- [95] F.12 | Batas awal dan akhir ruas jalan tercatat dengan jelas |  |  |  | 
+- [96] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [98] G.2 | Koefisien determinasi (R²) hasil validasi alat ≥ 0,95 |  |  |  | 
+- [102] G.6 | Hasil sampling audit lapangan konsisten dengan data survei (selisih ≤5%) |  |  |  | 
+- [104] G.8 | Data IRI pada area overlap antarruas konsisten |  |  |  | 
+- [105] G.9 | Data hasil validasi 2-mingguan memenuhi kriteria ketelitian |  |  |  | 
+- [106] G.10 | Data hasil verifikasi bertahap memenuhi kriteria ketelitian |  |  |  | 
+- [107] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [118] No | Lokasi (Ruas/STA) | Nilai IRI Data Penyedia Jasa | Nilai IRI Hasil Audit | Selisih (%) | Status
+- [125] Jumlah total segmen yang diaudit |  | 
+- [127] Nilai IRI rata-rata dari data Penyedia Jasa |  | 
+- [128] Nilai IRI rata-rata dari hasil audit |  | 
+- [134] Persentase data yang perlu verifikasi ulang (%) |  | 
+- [135] Persentase data yang ditolak (%) |  | 
+
+## Lampiran Checklist/checklist Survey IRI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx
+Paragraf=20, tabel baris=105, hit=55
+- [1] B. PERSIAPAN VERIFIKASI DAN VALIDASI
+- [2] C. VERIFIKASI KELENGKAPAN DATA
+- [3] D. VERIFIKASI KEWAJARAN DATA
+- [4] E. VALIDASI KEAKURATAN DATA
+- [5] F. VALIDASI FORMAT DATA
+- [7] Kriteria Status: Diterima (selisih ≤5%), Diperiksa Kembali (selisih 5-10%), Ditolak (selisih >10%)
+- [8] H. STATISTIK VALIDASI DATA
+- [9] I. TEMUAN DAN TINDAKAN PERBAIKAN
+- [10] J. KESIMPULAN VERIFIKASI DAN VALIDASI
+- [11] K. CATATAN DAN REKOMENDASI
+- [12] [Cantumkan catatan penting dan rekomendasi terkait hasil verifikasi dan validasi data]
+- [13] PERSETUJUAN
+- [14] LAMPIRAN
+- [15] Peta lokasi dengan indikasi segmen yang diverifikasi
+- [16] Foto dokumentasi verifikasi lapangan (jika dilakukan)
+- [17] Data statistik hasil verifikasi
+- [18] Grafik perbandingan nilai IRI data asli vs verifikasi
+- [19] Log perubahan data (jika dilakukan perbaikan)
+- [23] Periode Verifikasi | 
+- [24] Nomor Ruas | 
+- [25] Nama Ruas | 
+- [26] Panjang Ruas | 
+- [27] Tanggal Verifikasi | 
+- [31] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [32] B.1 | Data survei tersedia dalam format yang sesuai |  |  | 
+- [33] B.2 | Dokumentasi survei tersedia (foto, video, catatan) |  |  | 
+- [36] B.5 | Peralatan verifikasi telah disiapkan |  |  | 
+- [37] B.6 | Tim verifikasi lengkap |  |  | 
+- [38] B.7 | Metode sampling untuk verifikasi telah ditentukan |  |  | 
+- [39] B.8 | Data referensi untuk validasi tersedia |  |  | 
+- [40] B.9 | Peta ruas jalan tersedia |  |  | 
+- [42] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [43] C.1 | Semua segmen ruas jalan terukur lengkap |  |  | 
+- [49] C.7 | Kecepatan kendaraan saat survei tercatat |  |  | 
+- [50] C.8 | Tanggal dan waktu survei tercatat |  |  | 
+- [53] C.11 | Dokumentasi foto kondisi permukaan jalan tersedia |  |  | 
+- [55] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [61] D.6 | Data koordinat GPS konsisten dengan rute jalan yang disurvei |  |  | 
+- [63] D.8 | Kecepatan survei sesuai rentang yang disarankan (40-80 km/jam) |  |  | 
+- [65] D.10 | Hubungan antara nilai IRI dengan kecepatan survei konsisten |  |  | 
+- [66] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [67] E.1 | Sampel minimal 5% dari total panjang ruas telah diverifikasi |  |  | 
+- [68] E.2 | Nilai IRI hasil survei konvergen dengan nilai referensi (jika ada) |  |  | 
+- [70] E.4 | Nilai IRI untuk bagian jalan yang diperbaiki menunjukkan perbaikan dari data historis |  |  | 
+- [72] E.6 | Perbandingan cross-check dengan metode manual menunjukkan konsistensi |  |  | 
+- [73] E.7 | Validasi dengan pengukuran ulang pada lokasi sampling menunjukkan konsistensi |  |  | 
+- [75] E.9 | Nilai IRI pada titik overlap antar ruas konsisten |  |  | 
+- [76] E.10 | Data telah divalidasi terhadap pengukuran independen (jika tersedia) |  |  | 
+- [77] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [81] F.4 | Penomoran ruas konsisten dengan basis data SMD Jalan |  |  | 
+- [88] No | Lokasi (STA) | Nilai IRI Data Asli | Nilai IRI Verifikasi | Selisih (%) | Status
+- [108] No | Temuan/Permasalahan | Lokasi (STA) | Tindakan Perbaikan yang Diusulkan | Status | Target Penyelesaian
+- [119] Status Akhir Data | Diterima   Diterima dengan Catatan   Perlu Perbaikan   Ditolak
+- [121] Petugas Verifikasi |  |  | 
+- [124] Pimpinan Penyedia Jasa |  |  | 
+
+## Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEY RNI.docx
+Paragraf=74, tabel baris=227, hit=172
+- [0] A. PERSIAPAN VERIFIKASI DAN VALIDASI BERTAHAP
+- [1] 1. Koordinasi Tim Verifikasi
+- [6] 2. Evaluasi Hasil Verifikasi 2-Mingguan
+- [8] C. PEMERIKSAAN SAMPLING MENYELURUH
+- [10] 2. Verifikasi Data Lapangan
+- [11] 3. Verifikasi Data Terolah
+- [13] 1. Kesesuaian Metode Survei
+- [18] 2. Efektivitas Validasi Internal
+- [19] 3. Efektivitas Tindakan Perbaikan
+- [24] G. TINDAK LANJUT DAN REKOMENDASI
+- [25] 1. Identifikasi Temuan Utama
+- [26] 2. Rekomendasi Tindakan Perbaikan
+- [27] 3. Rekomendasi Peningkatan Proses
+- [28] KESIMPULAN DAN REKOMENDASI
+- [29] KESIMPULAN DAN REKOMENDASI
+- [30] Status Verifikasi dan Validasi Bertahap:
+- [32] □ Disetujui dengan catatan (perbaikan minor)
+- [33] □ Ditolak (memerlukan perbaikan mayor)
+- [34] Rekomendasi:
+- [35] PERSETUJUAN
+- [36] Tanggal Verifikasi: _______________________________
+- [37] Tim Verifikasi dan Validasi Bertahap:
+- [39] Lampiran:
+- [40] Daftar ruas dan segmen yang diverifikasi
+- [41] Rangkuman temuan ketidaksesuaian
+- [42] Status tindak lanjut temuan dari verifikasi sebelumnya
+- [44] Dokumentasi visual verifikasi lapangan (jika ada)
+- [46] LAMPIRAN TEKNIS: PARAMETER VERIFIKASI DAN VALIDASI BERTAHAP
+- [47] 1. Kriteria Penerimaan Verifikasi Bertahap
+- [48] 2. Metode Sampling Verifikasi Bertahap
+- [49] 3. Kategorisasi Temuan
+- [50] Temuan Kritis: Temuan yang berdampak signifikan pada kegunaan dan keakuratan data, menyebabkan kesalahan interpretasi, atau bertentangan dengan persyaratan utama.
+- [57] Temuan Mayor: Temuan yang berdampak pada kualitas data namun tidak sampai menyebabkan kesalahan interpretasi, atau penyimpangan dari persyaratan penting.
+- [64] Temuan Minor: Temuan yang berdampak kecil pada kualitas data, atau penyimpangan dari persyaratan yang tidak mendasar.
+- [72] 5. Metode Verifikasi Tindak Lanjut
+- [73] 6. Jadwal Verifikasi Bertahap untuk Proyek 10 Bulan
+- [77] Penyedia Jasa | : __________________________________
+- [78] Tahap Verifikasi | : □ 25-30% □ 50-60% □ 70-80% □ >90%
+- [80] Lokasi Survei | : __________________________________
+- [83] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [84] 1.1 | Tim verifikasi dan validasi bertahap telah dibentuk | □ | □ | □ | 
+- [85] 1.2 | Tim mencakup personil dari Pengguna Jasa dan Penyedia Jasa | □ | □ | □ | 
+- [86] 1.3 | PPK Fisik dilibatkan dalam tim verifikasi bertahap | □ | □ | □ | 
+- [87] 1.4 | Wakil Direktorat terlibat dalam verifikasi (sesuai kebutuhan) | □ | □ | □ | 
+- [88] 1.5 | Pertemuan koordinasi awal telah dilaksanakan | □ | □ | □ | 
+- [90] 1.7 | Jadwal dan agenda verifikasi telah disepakati | □ | □ | □ | 
+- [91] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [92] 2.1 | Laporan progres survei hingga tahap saat ini tersedia | □ | □ | □ | 
+- [93] 2.2 | Hasil verifikasi dan validasi 2-mingguan tersedia | □ | □ | □ | 
+- [94] 2.3 | Data survei untuk sampel verifikasi bertahap tersedia | □ | □ | □ | 
+- [96] 2.5 | Laporan tindak lanjut temuan verifikasi sebelumnya tersedia | □ | □ | □ | 
+- [99] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [100] 3.1 | Tahap verifikasi bertahap ditetapkan (25-30%, 50-60%, 70-80%, >90%) | □ | □ | □ | 
+- [101] 3.2 | Klaster wilayah yang diverifikasi ditetapkan | □ | □ | □ | 
+- [102] 3.3 | Parameter RNI yang diverifikasi ditetapkan | □ | □ | □ | 
+- [104] 3.5 | Volume data yang diverifikasi ditetapkan | □ | □ | □ | 
+- [105] 3.6 | Metode verifikasi ditetapkan (desktop/lapangan) | □ | □ | □ | 
+- [106] 3.7 | Fokus area khusus berdasarkan hasil verifikasi sebelumnya ditetapkan | □ | □ | □ | 
+- [107] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [109] 1.2 | Volume survei mencapai target untuk tahap saat ini | □ | □ | □ | 
+- [111] 1.4 | Tidak ada ruas prioritas yang tertinggal | □ | □ | □ | 
+- [115] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [116] 2.1 | Laporan verifikasi 2-mingguan konsisten dilaksanakan | □ | □ | □ | 
+- [117] 2.2 | Temuan verifikasi 2-mingguan ditindaklanjuti dengan baik | □ | □ | □ | 
+- [118] 2.3 | Tren temuan verifikasi 2-mingguan menunjukkan perbaikan | □ | □ | □ | 
+- [119] 2.4 | Metode verifikasi 2-mingguan dilaksanakan sesuai ketentuan | □ | □ | □ | 
+- [120] 2.5 | Dokumentasi hasil verifikasi 2-mingguan lengkap | □ | □ | □ | 
+- [121] 2.6 | Keterlibatan personil dalam verifikasi 2-mingguan memadai | □ | □ | □ | 
+- [122] 2.7 | Komunikasi tindak lanjut verifikasi 2-mingguan efektif | □ | □ | □ | 
+- [123] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [129] 3.6 | Tindakan perbaikan menghasilkan peningkatan kualitas | □ | □ | □ | 
+- [130] 3.7 | Tindakan pencegahan mengurangi terulangnya masalah | □ | □ | □ | 
+- [131] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [133] 1.2 | Metode sampling menggunakan stratifikasi yang tepat | □ | □ | □ | 
+- [136] 1.5 | Sampel mewakili semua tim survei | □ | □ | □ | 
+
+## Lampiran Checklist/checklist Survey RNI/CHECKLIST KALIBRASI DAN VALIDASI SURVEY RNI.docx
+Paragraf=32, tabel baris=149, hit=76
+- [5] B. VALIDASI METODE SURVEI
+- [7] 2. Validasi Lokasi dan Ruas Survei
+- [8] 3. Uji Coba Survei (Validasi Produksi Data)
+- [9] C. PELAKSANAAN KALIBRASI DAN VALIDASI BERKALA
+- [11] 2. Validasi Konsistensi Data
+- [12] 3. Verifikasi dan Validasi Internal
+- [14] 1. Pemeriksaan Format Data
+- [15] 2. Pemeriksaan Kelengkapan Data
+- [16] 3. Pemeriksaan Ketelitian dan Kewajaran Data
+- [21] KESIMPULAN DAN REKOMENDASI
+- [22] Rekomendasi:
+- [23] PERSETUJUAN
+- [24] Tanggal Verifikasi: _______________________________
+- [27] Lampiran:
+- [31] Berita Acara Validasi Internal
+- [35] Penyedia Jasa | : __________________________________
+- [36] Periode Survei | : __________________________________
+- [37] Lokasi Survei | : __________________________________
+- [39] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [41] 1.2 | Kalibrasi awal dilakukan sebelum survei dimulai | □ | □ | □ | 
+- [47] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [55] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [60] 3.5 | Kapasitas penyimpanan memadai untuk seluruh survei | □ | □ | □ | 
+- [62] 3.7 | Pemasangan kamera pada kendaraan survei sudah sesuai standar | □ | □ | □ | 
+- [63] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [70] 4.7 | Perangkat lunak survei sudah terinstal dan diuji | □ | □ | □ | 
+- [71] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [76] 1.5 | Pembagian tugas dan jadwal tim survei sudah jelas | □ | □ | □ | 
+- [78] 1.7 | Panduan pemberian kode objek referensi lokasi tersedia | □ | □ | □ | 
+- [79] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [80] 2.1 | Daftar ruas jalan telah divalidasi dengan data Bina Marga | □ | □ | □ | 
+- [82] 2.3 | Titik awal-akhir ruas dan rute geometrik jalan sudah divalidasi | □ | □ | □ | 
+- [86] 2.7 | Rencana rute survei telah disusun dengan pertimbangan efisiensi | □ | □ | □ | 
+- [87] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [88] 3.1 | Uji coba survei sudah dilakukan pada ruas minimal 5 km | □ | □ | □ | 
+- [89] 3.2 | Hasil uji coba sudah divalidasi dan memenuhi standar | □ | □ | □ | 
+- [94] 3.7 | Berita acara uji coba telah dibuat dan disahkan | □ | □ | □ | 
+- [95] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [98] 1.3 | Pemeriksaan kamera dokumentasi dilakukan setiap hari | □ | □ | □ | 
+- [101] 1.6 | Tindakan koreksi dilakukan bila terjadi penyimpangan | □ | □ | □ | 
+- [102] 1.7 | Berita acara kalibrasi berkala dibuat dan ditandatangani | □ | □ | □ | 
+- [103] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [104] 2.1 | Survei ulang 5 km telah dilakukan setiap 14 hari | □ | □ | □ | 
+- [105] 2.2 | Hasil survei ulang konsisten dengan hasil semula (standar deviasi < 5%) | □ | □ | □ | 
+- [107] 2.4 | Bounce test dilakukan setiap hari sebelum survei | □ | □ | □ | 
+- [108] 2.5 | Pemeriksaan sinkronisasi data GPS dengan data pengukuran jarak | □ | □ | □ | 
+- [109] 2.6 | Pemeriksaan kewajaran data (nilai ekstrim) telah dilakukan | □ | □ | □ | 
+- [110] 2.7 | Laporan validasi konsistensi data disusun | □ | □ | □ | 
+- [111] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [112] 3.1 | Verifikasi internal dilakukan setiap akhir hari survei | □ | □ | □ | 
+- [113] 3.2 | Validasi internal dilakukan setiap 2 minggu | □ | □ | □ | 
+- [119] 3.8 | Berita acara validasi internal telah dibuat | □ | □ | □ | 
+- [120] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [128] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [129] 2.1 | Semua ruas jalan telah disurvei | □ | □ | □ | 
+- [132] 2.4 | Semua objek referensi lokasi terekam | □ | □ | □ | 
+- [136] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [142] 3.6 | Pemeriksaan silang antara data koordinat dan jarak | □ | □ | □ | 
+- [143] 3.7 | Pemeriksaan silang antara data inventori dan dokumentasi | □ | □ | □ | 
+- [144] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [145] 1.1 | Risiko cuaca buruk selama survei telah diidentifikasi | □ | □ | □ | 
+- [146] 1.2 | Risiko kerusakan alat survei telah diidentifikasi | □ | □ | □ | 
+- [152] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [153] 2.1 | Tindakan mitigasi cuaca buruk telah disiapkan | □ | □ | □ | 
+- [154] 2.2 | Tindakan mitigasi kerusakan alat survei telah disiapkan | □ | □ | □ | 
+- [155] 2.3 | Tindakan mitigasi kesalahan pengumpulan data telah disiapkan | □ | □ | □ | 
+- [156] 2.4 | Tindakan mitigasi data tidak konsisten telah disiapkan | □ | □ | □ | 
+- [157] 2.5 | Tindakan mitigasi kehilangan data telah disiapkan | □ | □ | □ | 
+- [158] 2.6 | Tindakan mitigasi hambatan lalu lintas telah disiapkan | □ | □ | □ | 
+- [159] 2.7 | Tindakan mitigasi K3L telah disiapkan | □ | □ | □ | 
+- [160] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [162] 3.2 | Tindak lanjut terhadap hasil validasi yang tidak memenuhi standar | □ | □ | □ | 
+- [170] B. Validasi Metode Survei | □ Memenuhi □ Tidak Memenuhi | 
+- [171] C. Pelaksanaan Kalibrasi dan Validasi Berkala | □ Memenuhi □ Tidak Memenuhi | 
+- [179] Penyedia Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx
+Paragraf=40, tabel baris=192, hit=136
+- [0] A. PERSIAPAN VERIFIKASI DAN VALIDASI 2-MINGGUAN
+- [4] B. VERIFIKASI HASIL VALIDASI INTERNAL PENYEDIA JASA
+- [5] 1. Kelengkapan Laporan Validasi Internal
+- [6] 2. Kesesuaian Kriteria Validasi Internal
+- [7] 3. Tindak Lanjut Temuan Internal
+- [8] C. PEMERIKSAAN SAMPLING DATA TEKNIS
+- [10] 2. Pemeriksaan Parameter Kunci
+- [12] D. VERIFIKASI KESESUAIAN DENGAN STANDAR TEKNIS
+- [16] E. VALIDASI PROGRES SURVEI
+- [19] 3. Kualitas Hasil Survei
+- [20] F. TINDAK LANJUT DAN REKOMENDASI
+- [21] 1. Identifikasi Temuan
+- [22] 2. Rekomendasi Tindakan Perbaikan
+- [25] 1. Penerbitan Berita Acara
+- [28] KESIMPULAN DAN REKOMENDASI
+- [29] Rekomendasi:
+- [30] PERSETUJUAN
+- [31] Tanggal Verifikasi: _______________________________
+- [32] Tim Verifikasi dan Validasi:
+- [34] Lampiran:
+- [35] Daftar ruas dan segmen yang diverifikasi
+- [36] Rangkuman temuan ketidaksesuaian
+- [38] Analisis tren verifikasi dan validasi
+- [39] Dokumentasi visual verifikasi lapangan (jika ada)
+- [43] Penyedia Jasa | : __________________________________
+- [44] Periode Verifikasi | : __________________________________
+- [45] Lokasi Survei | : __________________________________
+- [48] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [49] 1.1 | Jadwal verifikasi dan validasi 2-mingguan telah ditetapkan | □ | □ | □ | 
+- [50] 1.2 | Tim verifikator dari Pengguna Jasa telah ditetapkan | □ | □ | □ | 
+- [51] 1.3 | Tim dari Penyedia Jasa hadir dalam verifikasi | □ | □ | □ | 
+- [52] 1.4 | Wakil PPK Fisik dilibatkan dalam proses verifikasi | □ | □ | □ | 
+- [56] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [57] 2.1 | Laporan validasi internal Penyedia Jasa periode 2 minggu tersedia | □ | □ | □ | 
+- [58] 2.2 | Data mentah survei 2 minggu terakhir tersedia | □ | □ | □ | 
+- [60] 2.4 | Hasil pemeriksaan konsistensi 2 minggu terakhir tersedia | □ | □ | □ | 
+- [62] 2.6 | Berita acara verifikasi dan validasi periode sebelumnya tersedia | □ | □ | □ | 
+- [64] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [65] 3.1 | Ruas jalan yang diverifikasi dan divalidasi ditetapkan | □ | □ | □ | 
+- [66] 3.2 | Metode sampling data untuk verifikasi ditetapkan | □ | □ | □ | 
+- [67] 3.3 | Parameter RNI yang diverifikasi ditetapkan | □ | □ | □ | 
+- [71] 3.7 | Alokasi waktu untuk setiap kegiatan verifikasi ditetapkan | □ | □ | □ | 
+- [72] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [73] 1.1 | Laporan validasi internal mencakup seluruh ruas yang disurvei | □ | □ | □ | 
+- [74] 1.2 | Laporan mencakup validasi harian selama 2 minggu | □ | □ | □ | 
+- [76] 1.4 | Dokumentasi pendukung validasi internal tersedia | □ | □ | □ | 
+- [77] 1.5 | Data statistik hasil validasi internal tersedia | □ | □ | □ | 
+- [78] 1.6 | Temuan dan ketidaksesuaian didokumentasikan dengan jelas | □ | □ | □ | 
+- [80] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [81] 2.1 | Kriteria validasi format data sesuai standar | □ | □ | □ | 
+- [82] 2.2 | Kriteria validasi kelengkapan data sesuai standar | □ | □ | □ | 
+- [83] 2.3 | Kriteria validasi ketelitian data sesuai standar | □ | □ | □ | 
+- [84] 2.4 | Kriteria validasi kewajaran data sesuai standar | □ | □ | □ | 
+- [86] 2.6 | Metode sampling internal sesuai dengan standar | □ | □ | □ | 
+- [87] 2.7 | Proses validasi internal dilakukan secara konsisten | □ | □ | □ | 
+- [88] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [89] 3.1 | Semua temuan dari validasi internal telah ditindaklanjuti | □ | □ | □ | 
+- [90] 3.2 | Tindakan perbaikan untuk ketidaksesuaian didokumentasikan | □ | □ | □ | 
+- [91] 3.3 | Tindakan pencegahan untuk menghindari pengulangan ditetapkan | □ | □ | □ | 
+- [92] 3.4 | Hasil perbaikan data telah diverifikasi ulang secara internal | □ | □ | □ | 
+- [94] 3.6 | Status tindak lanjut setiap temuan jelas | □ | □ | □ | 
+- [95] 3.7 | Efektivitas tindakan perbaikan dievaluasi | □ | □ | □ | 
+- [96] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [98] 1.2 | Sampel mewakili berbagai karakteristik ruas jalan | □ | □ | □ | 
+- [100] 1.4 | Metode pengambilan sampel terdokumentasi | □ | □ | □ | 
+- [104] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [105] 2.1 | Verifikasi data koordinat dari sampel | □ | □ | □ | 
+- [106] 2.2 | Verifikasi data jarak dari sampel | □ | □ | □ | 
+- [107] 2.3 | Verifikasi data penampang melintang dari sampel | □ | □ | □ | 
+- [108] 2.4 | Verifikasi data drainase dari sampel | □ | □ | □ | 
+- [109] 2.5 | Verifikasi objek referensi dari sampel | □ | □ | □ | 
+- [110] 2.6 | Verifikasi data atribut (tipe jalan, kondisi) dari sampel | □ | □ | □ | 
+- [112] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [116] 3.4 | Konsistensi metode pengukuran antar tim survei | □ | □ | □ | 
+- [120] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+
+## Lampiran Checklist/checklist Survey RNI/CHECKLIST AUDIT DATA.docx
+Paragraf=31, tabel baris=148, hit=88
+- [0] CHECKLIST AUDIT DATA SURVEI INVENTORI JARINGAN JALAN (RNI)
+- [1] KEGIATAN QA/QC SURVEI RNI
+- [3] B. INFORMASI DATA YANG DIAUDIT
+- [4] C. AUDIT KELENGKAPAN DOKUMENTASI PENDUKUNG
+- [5] D. AUDIT KESESUAIAN METODE DAN PROSEDUR
+- [6] E. AUDIT FORMAT DATA
+- [7] F. AUDIT KELENGKAPAN DATA
+- [8] G. AUDIT KETELITIAN DATA
+- [9] H. AUDIT KEWAJARAN DATA
+- [10] I. HASIL SAMPLING AUDIT LAPANGAN
+- [11] Kriteria Status: Diterima (selisih ≤5%), Perlu Verifikasi Ulang (selisih 5-10%), Ditolak (selisih >10%)
+- [12] J. ANALISIS STATISTIK DATA AUDIT
+- [14] L. TEMUAN AUDIT
+- [16] M. REKOMENDASI TINDAKAN PERBAIKAN
+- [17] N. KESIMPULAN AUDIT
+- [22] [Uraikan kesimpulan umum hasil audit, termasuk temuan utama, kekuatan dan kelemahan data yang diaudit, serta rekomendasi strategis]
+- [23] O. RENCANA TINDAK LANJUT AUDIT
+- [24] P. PERSETUJUAN HASIL AUDIT
+- [25] LAMPIRAN
+- [26] Peta sebaran titik-titik LRP yang diaudit
+- [27] Dokumentasi foto/video proses audit lapangan
+- [28] Analisis statistik lengkap hasil audit
+- [29] Bukti temuan-temuan penting
+- [30] Ringkasan data hasil audit per ruas jalan
+- [34] Periode Audit | 
+- [36] Tanggal Audit | 
+- [37] Auditor | 
+- [38] Jabatan Auditor | 
+- [39] Instansi Auditor | 
+- [40] Pihak yang Diaudit | 
+- [42] Jumlah Ruas Jalan | 
+- [43] Total Panjang Ruas Jalan (km) | 
+- [44] Jumlah Ruas yang Diaudit | 
+- [45] Total Panjang yang Diaudit (km) | 
+- [46] Persentase Data yang Diaudit (%) | 
+- [47] Kriteria Pemilihan Sampel Audit | 
+- [48] Metode Audit yang Digunakan | 
+- [49] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [51] C.2 | Berita Acara Kalibrasi Alat tersedia | ☐ | ☐ | ☐ | 
+- [52] C.3 | Sertifikat Validasi Alat masih berlaku | ☐ | ☐ | ☐ | 
+- [53] C.4 | Berita Acara Konsistensi tersedia | ☐ | ☐ | ☐ | 
+- [54] C.5 | Laporan Validasi Internal Penyedia Jasa tersedia | ☐ | ☐ | ☐ | 
+- [55] C.6 | Berita Acara Verifikasi 2-Mingguan tersedia | ☐ | ☐ | ☐ | 
+- [56] C.7 | Berita Acara Verifikasi Bertahap tersedia | ☐ | ☐ | ☐ | 
+- [57] C.8 | Log harian survei tersedia dan lengkap | ☐ | ☐ | ☐ | 
+- [58] C.9 | Dokumentasi foto/video proses survei tersedia | ☐ | ☐ | ☐ | 
+- [59] C.10 | Dokumentasi tindakan perbaikan (jika ada) tersedia | ☐ | ☐ | ☐ | 
+- [60] C.11 | Metadata survei lengkap dan konsisten | ☐ | ☐ | ☐ | 
+- [61] C.12 | Laporan permasalahan dan solusi selama survei tersedia | ☐ | ☐ | ☐ | 
+- [62] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [63] D.1 | Metode survei sesuai dengan standar teknis yang berlaku | ☐ | ☐ | ☐ | 
+- [67] D.5 | Kalibrasi dan validasi alat dilakukan sesuai standar | ☐ | ☐ | ☐ | 
+- [68] D.6 | SOP survei dijalankan dengan konsisten | ☐ | ☐ | ☐ | 
+- [70] D.8 | Prosedur validasi internal dijalankan dengan baik | ☐ | ☐ | ☐ | 
+- [71] D.9 | Tindakan perbaikan dilakukan sesuai prosedur | ☐ | ☐ | ☐ | 
+- [72] D.10 | Dokumentasi proses survei memadai | ☐ | ☐ | ☐ | 
+- [73] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [75] E.2 | Struktur data konsisten untuk semua ruas | ☐ | ☐ | ☐ | 
+- [78] E.5 | Kode ruas dan segmen konsisten dengan database | ☐ | ☐ | ☐ | 
+- [84] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [85] F.1 | Data tersedia untuk seluruh ruas yang ditargetkan | ☐ | ☐ | ☐ | 
+- [86] F.2 | Data deskripsi ruas lengkap | ☐ | ☐ | ☐ | 
+- [93] F.9 | Dokumentasi foto LRP dan objek-objek penting lengkap | ☐ | ☐ | ☐ | 
+- [96] F.12 | Batas awal dan akhir ruas jalan tercatat dengan jelas | ☐ | ☐ | ☐ | 
+- [97] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [98] G.1 | Titik awal dan akhir ruas jalan akurat | ☐ | ☐ | ☐ | 
+- [106] G.9 | Hasil sampling audit lapangan konsisten dengan data survei | ☐ | ☐ | ☐ | 
+- [107] G.10 | Data hasil validasi memenuhi kriteria ketelitian | ☐ | ☐ | ☐ | 
+- [108] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [118] H.10 | Objek-objek referensi lokasi sesuai dengan kondisi lapangan | ☐ | ☐ | ☐ | 
+- [119] No | Lokasi (Ruas/STA) | Data Penyedia Jasa | Hasil Audit Lapangan | Selisih (%) | Status
+- [126] Jumlah total ruas yang diaudit |  | 
+- [128] Panjang rata-rata ruas (km) |  | 
+- [135] Persentase data yang perlu verifikasi ulang (%) |  | 
+- [136] Persentase data yang ditolak (%) |  | 
+
+## Lampiran Checklist/checklist Survey RNI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx
+Paragraf=35, tabel baris=181, hit=107
+- [0] A. PERSIAPAN VERIFIKASI DAN VALIDASI INTERNAL
+- [1] 1. Tim Verifikasi dan Validasi Internal
+- [2] 2. Perencanaan Verifikasi dan Validasi
+- [4] B. VERIFIKASI DATA HARIAN
+- [5] 1. Kelengkapan Data Survei
+- [8] C. VALIDASI DATA BERKALA (2 MINGGUAN)
+- [12] D. PEMERIKSAAN SILANG DATA
+- [13] 1. Pemeriksaan Silang Antar Parameter
+- [14] 2. Pemeriksaan Silang Antar Segmen
+- [15] 3. Pemeriksaan Silang dengan Data Sebelumnya
+- [18] 2. Tindakan Perbaikan
+- [19] 3. Verifikasi Hasil Perbaikan
+- [21] 1. Berita Acara Verifikasi dan Validasi Internal
+- [22] 2. Statistik Verifikasi dan Validasi
+- [23] 3. Manajemen Data Verifikasi dan Validasi
+- [24] KESIMPULAN DAN REKOMENDASI
+- [25] Rekomendasi:
+- [26] PERSETUJUAN
+- [27] Tanggal Verifikasi: _______________________________
+- [28] Tim Verifikasi dan Validasi Internal:
+- [30] Lampiran:
+- [31] Laporan statistik verifikasi dan validasi
+- [33] Catatan tindakan perbaikan
+- [34] Hasil analisis tren verifikasi dan validasi
+- [38] Penyedia Jasa | : __________________________________
+- [39] Periode Survei | : __________________________________
+- [40] Lokasi Survei | : __________________________________
+- [43] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [44] 1.1 | Tim verifikasi dan validasi internal telah dibentuk | □ | □ | □ | 
+- [48] 1.5 | Tim telah mendapatkan pelatihan tentang prosedur verifikasi dan validasi | □ | □ | □ | 
+- [50] 1.7 | Koordinator verifikasi dan validasi internal telah ditunjuk | □ | □ | □ | 
+- [51] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [52] 2.1 | Rencana verifikasi dan validasi internal telah disusun | □ | □ | □ | 
+- [53] 2.2 | Jadwal verifikasi harian telah ditetapkan | □ | □ | □ | 
+- [54] 2.3 | Jadwal validasi 2 mingguan telah ditetapkan | □ | □ | □ | 
+- [55] 2.4 | Metode sampling data untuk validasi telah ditentukan | □ | □ | □ | 
+- [56] 2.5 | Alokasi sumber daya untuk verifikasi dan validasi mencukupi | □ | □ | □ | 
+- [57] 2.6 | Prosedur verifikasi dan validasi didokumentasikan | □ | □ | □ | 
+- [59] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [67] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [68] 1.1 | Semua segmen yang disurvei pada hari tersebut terdata | □ | □ | □ | 
+- [73] 1.6 | Data objek referensi tersedia | □ | □ | □ | 
+- [74] 1.7 | Dokumentasi visual (foto/video) tersedia | □ | □ | □ | 
+- [75] 1.8 | Metadata survei lengkap (tanggal, waktu, operator, alat) | □ | □ | □ | 
+- [76] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [85] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [94] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [95] 1.1 | Semua ruas yang disurvei dalam periode 2 minggu terdata | □ | □ | □ | 
+- [96] 1.2 | Semua data harian dalam periode 2 minggu telah diverifikasi | □ | □ | □ | 
+- [98] 1.4 | Semua objek referensi tercatat dengan lengkap | □ | □ | □ | 
+- [100] 1.6 | Data survei konsistensi berkala tersedia | □ | □ | □ | 
+- [102] 1.8 | Dokumentasi visual mencakup semua ruas yang disurvei | □ | □ | □ | 
+- [103] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [112] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [117] 3.5 | Kodifikasi objek referensi sesuai dengan standar | □ | □ | □ | 
+- [121] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [125] 1.4 | Kesesuaian antara objek referensi dan koordinat | □ | □ | □ | 
+- [129] 1.8 | Kesesuaian antara data LRP dan objek referensi lapangan | □ | □ | □ | 
+- [130] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [139] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [141] 3.2 | Perubahan signifikan dari data terdahulu diverifikasi | □ | □ | □ | 
+- [142] 3.3 | Perubahan geometri sejak survei terakhir logis | □ | □ | □ | 
+- [143] 3.4 | Perubahan penampang melintang sejak survei terakhir logis | □ | □ | □ | 
+- [144] 3.5 | Perubahan drainase sejak survei terakhir logis | □ | □ | □ | 
+- [145] 3.6 | Perubahan objek referensi sejak survei terakhir logis | □ | □ | □ | 
+- [146] 3.7 | Perubahan tata guna lahan sejak survei terakhir logis | □ | □ | □ | 
+- [147] 3.8 | Perubahan kondisi jalan sejak survei terakhir logis | □ | □ | □ | 
+- [148] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [155] 1.7 | Ketidaksesuaian dikomunikasikan kepada tim survei | □ | □ | □ | 
+- [157] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [158] 2.1 | Tindakan perbaikan ditetapkan untuk setiap ketidaksesuaian | □ | □ | □ | 
+- [159] 2.2 | Jadwal tindakan perbaikan ditetapkan | □ | □ | □ | 
+- [160] 2.3 | Penanggung jawab tindakan perbaikan ditetapkan | □ | □ | □ | 
+- [161] 2.4 | Survei ulang dilakukan jika diperlukan | □ | □ | □ | 
+- [165] 2.8 | Tindakan pencegahan ditetapkan untuk menghindari pengulangan | □ | □ | □ | 
+
+## Lampiran Checklist/checklist Survey RNI/CHECKLIST KONSISTENSI SURVEY RNI.docx
+Paragraf=31, tabel baris=141, hit=78
+- [1] 1. Penetapan Ruas Uji Konsistensi
+- [2] 2. Metode Pengujian Konsistensi Awal
+- [6] 2. Metode Pengujian Konsistensi Berkala
+- [7] 3. Pemeriksaan Parameter Konsistensi
+- [16] E. TINDAKAN KOREKSI DAN PENCEGAHAN
+- [19] 3. Evaluasi Efektivitas Tindakan
+- [20] KESIMPULAN DAN REKOMENDASI
+- [21] Rekomendasi:
+- [22] PERSETUJUAN
+- [23] Tanggal Verifikasi: _______________________________
+- [26] Lampiran:
+- [30] Catatan Tindakan Koreksi
+- [34] Penyedia Jasa | : __________________________________
+- [35] Periode Survei | : __________________________________
+- [36] Lokasi Survei | : __________________________________
+- [39] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [40] 1.1 | Ruas uji konsistensi awal minimal sepanjang 5 km telah ditetapkan | □ | □ | □ | 
+- [41] 1.2 | Ruas uji mewakili karakteristik tipikal jalan (lurus, tikungan, tanjakan) | □ | □ | □ | 
+- [42] 1.3 | Ruas uji memiliki referensi titik yang jelas (patok km, jembatan) | □ | □ | □ | 
+- [43] 1.4 | Koordinat awal dan akhir ruas uji telah direkam dengan akurat | □ | □ | □ | 
+- [44] 1.5 | Ruas uji telah dikoordinasikan dengan Pengguna Jasa | □ | □ | □ | 
+- [45] 1.6 | Dokumentasi visual ruas uji konsistensi tersedia | □ | □ | □ | 
+- [46] 1.7 | Data referensi ruas uji sudah disiapkan (jika ada data survei sebelumnya) | □ | □ | □ | 
+- [47] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [48] 2.1 | Pengukuran jarak dilakukan minimal 3 kali lintasan di ruas uji | □ | □ | □ | 
+- [49] 2.2 | Pengukuran koordinat dengan GPS dilakukan 3 kali lintasan di ruas uji | □ | □ | □ | 
+- [50] 2.3 | Pengukuran inventori jalan dilakukan minimal 2 kali di ruas uji | □ | □ | □ | 
+- [51] 2.4 | Pengukuran dilakukan oleh minimal 2 tim survei berbeda | □ | □ | □ | 
+- [52] 2.5 | Pengukuran dilakukan pada kecepatan survei 40, 50, dan >60 km/jam | □ | □ | □ | 
+- [55] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [59] 3.4 | Pengamat yang melakukan survei sudah terlatih dan tersertifikasi | □ | □ | □ | 
+- [61] 3.6 | Metode analisis statistik konsistensi sudah ditetapkan | □ | □ | □ | 
+- [63] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [69] 1.6 | Pengujian dilakukan setiap pergantian wilayah/area survei | □ | □ | □ | 
+- [71] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [73] 2.2 | Ruas pengujian berkala minimal sepanjang 5 km | □ | □ | □ | 
+- [76] 2.5 | Metode analisis data konsisten dengan pengujian awal | □ | □ | □ | 
+- [77] 2.6 | Bounce test pada alat dilakukan setiap hari survei | □ | □ | □ | 
+- [79] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [83] 3.4 | Konsistensi identifikasi objek referensi lokasi | □ | □ | □ | 
+- [86] 3.7 | Konsistensi dokumentasi foto/video | □ | □ | □ | 
+- [87] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [88] 1.1 | Standar deviasi pengukuran jarak < 0.1% panjang ruas | □ | □ | □ | 
+- [90] 1.3 | Kesalahan pengukuran jarak total < 30m per ruas jalan | □ | □ | □ | 
+- [95] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [98] 2.3 | Koordinat awal/akhir ruas konsisten | □ | □ | □ | 
+- [99] 2.4 | Koordinat objek referensi konsisten | □ | □ | □ | 
+- [103] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [109] 3.6 | Identifikasi objek referensi konsisten | □ | □ | □ | 
+- [111] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [112] 1.1 | Berita acara pengujian konsistensi dibuat | □ | □ | □ | 
+- [113] 1.2 | Format berita acara konsistensi sesuai standar | □ | □ | □ | 
+- [117] 1.6 | Metode analisis dijelaskan dalam laporan | □ | □ | □ | 
+- [118] 1.7 | Rekomendasi tindak lanjut dicantumkan | □ | □ | □ | 
+- [119] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [123] 2.4 | Perbandingan konsistensi antar ruas uji dilakukan | □ | □ | □ | 
+- [124] 2.5 | Perbandingan konsistensi antar tim survei dilakukan | □ | □ | □ | 
+- [125] 2.6 | Perbandingan konsistensi antar alat survei dilakukan | □ | □ | □ | 
+- [127] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [132] 3.5 | Data konsistensi tersedia untuk audit | □ | □ | □ | 
+- [133] 3.6 | Data konsistensi disinkronkan dengan data survei | □ | □ | □ | 
+- [135] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [139] 1.4 | Dampak penyimpangan terhadap data survei dianalisis | □ | □ | □ | 
+- [143] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [144] 2.1 | Tindakan koreksi untuk setiap penyimpangan ditetapkan | □ | □ | □ | 
+- [145] 2.2 | Tindakan koreksi dilaksanakan sesuai jadwal | □ | □ | □ | 
+- [146] 2.3 | Tindakan pencegahan untuk menghindari pengulangan ditetapkan | □ | □ | □ | 
+- [147] 2.4 | Survei ulang dilakukan jika diperlukan | □ | □ | □ | 
+- [150] 2.7 | Pembaruan prosedur survei dilakukan jika diperlukan | □ | □ | □ | 
+- [151] No. | Kriteria Pemeriksaan | Ya | Tidak | N/A | Catatan
+- [152] 3.1 | Pengujian konsistensi diulang setelah tindakan koreksi | □ | □ | □ | 
+- [153] 3.2 | Hasil pengujian menunjukkan perbaikan konsistensi | □ | □ | □ | 
+- [154] 3.3 | Efektivitas tindakan diukur dan didokumentasikan | □ | □ | □ | 
+- [155] 3.4 | Pembelajaran dari tindakan koreksi didokumentasikan | □ | □ | □ | 
+- [156] 3.5 | Prosedur survei diperbarui berdasarkan pembelajaran | □ | □ | □ | 
+
+## Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx
+Paragraf=33, tabel baris=158, hit=78
+- [1] B. RINGKASAN PEMERIKSAAN JEMBATAN
+- [2] C. SAMPLING JEMBATAN YANG DIVERIFIKASI
+- [3] *Jenis Pemeriksaan: Inventarisasi (INV), Detail (DTL), Rutin (RTN), Khusus (KHS) **Metode Verifikasi: Pemeriksaan Dokumen (PD), Verifikasi Lapangan (VL), Kedua-duanya (KD)
+- [5] E. VERIFIKASI DATA PEMERIKSAAN INVENTARISASI
+- [6] F. VERIFIKASI DATA PEMERIKSAAN DETAIL
+- [7] G. VERIFIKASI DATA PEMERIKSAAN RUTIN
+- [8] H. VERIFIKASI KUALITAS DOKUMENTASI VISUAL
+- [9] I. VERIFIKASI PENGUNGGAHAN DATA KE SISTEM
+- [10] J. HASIL SAMPLING VERIFIKASI LAPANGAN
+- [18] M. TEMUAN DAN TINDAKAN PERBAIKAN
+- [21] P. KESIMPULAN DAN REKOMENDASI
+- [22] P.1. Kesimpulan Verifikasi dan Validasi Bertahap
+- [23] P.2. Rekomendasi Tindak Lanjut
+- [24] [Tuliskan rekomendasi untuk tindak lanjut berdasarkan hasil verifikasi dan validasi bertahap]
+- [26] R. PERSETUJUAN
+- [27] LAMPIRAN
+- [29] Dokumentasi foto representatif jembatan yang diverifikasi
+- [30] Berita acara verifikasi lapangan
+- [32] Dokumentasi temuan utama dan rekomendasi tindakan perbaikan
+- [36] Tahap Verifikasi | □ Tahap 1 (30%) □ Tahap 2 (60%) □ Tahap 3 (100%)
+- [37] Periode Verifikasi | Tanggal: ___________ s/d ___________
+- [39] Tanggal Verifikasi | 
+- [40] Perwakilan Penyedia Jasa | 
+- [41] Perwakilan Pengguna Jasa | 
+- [43] Jenis Pemeriksaan | Target (unit) | Realisasi (unit) | Persentase | Keterangan
+- [49] No | Nomor Jembatan | Nama Jembatan | Ruas Jalan | Jenis Pemeriksaan* | NK | Nama Inspektor | Metode Verifikasi**
+- [55] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [56] D.1 | Hasil verifikasi dan validasi internal Penyedia Jasa tersedia |  |  |  | 
+- [57] D.2 | Hasil verifikasi dan validasi 2-mingguan tersedia |  |  |  | 
+- [58] D.3 | Berita acara uji coba pemeriksaan jembatan tersedia |  |  |  | 
+- [59] D.4 | Laporan permasalahan dan solusi selama pemeriksaan tersedia |  |  |  | 
+- [60] D.5 | Kalibrasi alat pemeriksaan terdokumentasi |  |  |  | 
+- [61] D.6 | Dokumentasi penanganan kendala pemeriksaan tersedia |  |  |  | 
+- [63] D.8 | Data berita acara pemeriksaan lapangan lengkap |  |  |  | 
+- [64] D.9 | Tim pemeriksaan lapangan sesuai dengan yang disetujui |  |  |  | 
+- [65] D.10 | SOP pemeriksaan dijalankan dengan benar |  |  |  | 
+- [66] No | Item Pemeriksaan | Sesuai | Perlu Perbaikan | N/A | Keterangan
+- [76] E.10 | Dokumentasi visual (foto) |  |  |  | 
+- [77] No | Item Pemeriksaan | Sesuai | Perlu Perbaikan | N/A | Keterangan
+- [88] F.11 | Rekomendasi penanganan |  |  |  | 
+- [89] F.12 | Identifikasi tindakan darurat |  |  |  | 
+- [90] F.13 | Identifikasi pemeriksaan khusus |  |  |  | 
+- [93] No | Item Pemeriksaan | Sesuai | Perlu Perbaikan | N/A | Keterangan
+- [100] G.7 | Identifikasi kebutuhan tindakan darurat |  |  |  | 
+- [101] G.8 | Identifikasi kebutuhan pemeriksaan khusus |  |  |  | 
+- [102] G.9 | Identifikasi kebutuhan perbaikan data inventarisasi |  |  |  | 
+- [104] No | Item Pemeriksaan | Sesuai | Perlu Perbaikan | N/A | Keterangan
+- [105] H.1 | Foto papan nama jembatan |  |  |  | 
+- [106] H.2 | Foto tampak keseluruhan jembatan |  |  |  | 
+- [107] H.3 | Foto bangunan bawah |  |  |  | 
+- [108] H.4 | Foto elemen-elemen jembatan |  |  |  | 
+- [109] H.5 | Foto kerusakan |  |  |  | 
+- [110] H.6 | Resolusi foto |  |  |  | 
+- [111] H.7 | Pencahayaan foto |  |  |  | 
+- [112] H.8 | Sudut pengambilan foto |  |  |  | 
+- [113] H.9 | Penggunaan alat ukur dalam foto kerusakan |  |  |  | 
+- [114] H.10 | Penamaan file foto |  |  |  | 
+- [115] No | Item Pemeriksaan | Sesuai | Perlu Perbaikan | N/A | Keterangan
+- [116] I.1 | Data pemeriksaan diunggah ke aplikasi INVI-J |  |  |  | 
+- [120] I.5 | Keberhasilan unggah foto kerusakan |  |  |  | 
+- [124] I.9 | Rekomendasi penanganan terekam dengan benar pada sistem |  |  |  | 
+- [126] No | Jembatan | Elemen | NK Penyedia Jasa | NK Verifikasi | Selisih | Status*
+- [133] Total elemen yang diverifikasi |  |  | 
+- [138] Jembatan yang memerlukan survei ulang |  |  | 
+- [140] 1 | Ketersediaan Dokumen Pemeriksaan | Tidak ada atau sangat minim dokumen pendukung | Dokumen pendukung ada namun tidak lengkap | Dokumen pendukung lengkap dan terorganisir |  | 
+- [148] No | Temuan | Jembatan Terkait | Dampak | Tindakan Perbaikan | PIC | Target Penyelesaian
+- [163] Kategori Risiko | Jumlah Jembatan | Persentase | Tindakan yang Direkomendasikan
+- [167] Memerlukan Tindakan Darurat |  |  | 
+- [168] Memerlukan Pemeriksaan Khusus |  |  | 
+- [170] Kelengkapan Dokumen | Lengkap   Perlu Perbaikan   Tidak Lengkap | 
+- [171] Data Pemeriksaan Inventarisasi | Sesuai   Perlu Perbaikan   Tidak Sesuai | 
+- [172] Data Pemeriksaan Detail | Sesuai   Perlu Perbaikan   Tidak Sesuai | 
+- [173] Data Pemeriksaan Rutin | Sesuai   Perlu Perbaikan   Tidak Sesuai | 
+- [174] Dokumentasi Visual | Memadai   Perlu Perbaikan   Tidak Memadai | 
+- [175] Pengunggahan Data | Berhasil   Perlu Perbaikan   Gagal | 
+
+## Lampiran Checklist/checklist Survey Jembatan/CHECKLIST KALIBRASI DAN VALIDASI.docx
+Paragraf=28, tabel baris=162, hit=97
+- [2] C. KALIBRASI PERALATAN PEMERIKSAAN
+- [3] D. VALIDASI KOMPETENSI PERSONIL PEMERIKSAAN
+- [4] E. VALIDASI DOKUMENTASI PENDUKUNG
+- [5] F. VALIDASI PROSEDUR UJI COBA PEMERIKSAAN
+- [6] G. VALIDASI KELENGKAPAN PEMERIKSAAN INVENTARISASI
+- [7] H. VALIDASI KELENGKAPAN PEMERIKSAAN DETAIL
+- [8] I. VALIDASI KELENGKAPAN PEMERIKSAAN RUTIN
+- [9] J. VALIDASI PROSEDUR PEMERIKSAAN
+- [10] K. VALIDASI DOKUMENTASI HASIL PEMERIKSAAN
+- [11] L. VALIDASI PENGUNGGAHAN DATA KE SISTEM
+- [12] M. HASIL UJI SAMPLING VALIDASI LAPANGAN
+- [14] N. KESIMPULAN DAN REKOMENDASI
+- [15] N.1. Kesimpulan Kalibrasi dan Validasi
+- [16] N.2. Status Pemeriksaan Jembatan
+- [17] □ Diterima
+□ Diterima dengan catatan perbaikan
+□ Perlu pemeriksaan ulang
+□ Ditolak
+- [18] N.3. Rekomendasi
+- [19] [Tuliskan rekomendasi untuk perbaikan atau tindak lanjut berdasarkan hasil kalibrasi dan validasi]
+- [20] O. PERSETUJUAN
+- [21] LAMPIRAN
+- [24] Sertifikat kompetensi personil pemeriksaan
+- [25] Berita acara uji coba pemeriksaan jembatan
+- [26] Dokumentasi hasil pemeriksaan jembatan
+- [27] Dokumentasi validasi lapangan
+- [32] Tanggal Pemeriksaan | 
+- [39] Nomor Ruas Jalan | 
+- [40] Nama Ruas Jalan | 
+- [47] Jenis Pemeriksaan | □ Inventarisasi □ Detail □ Rutin □ Khusus
+- [48] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [63] C.15 | Peralatan khusus untuk pemeriksaan khusus (jika diperlukan) tersedia dan terkalibrasi |  |  |  | 
+- [66] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [68] D.2 | Ahli Teknik Jembatan memiliki pengalaman pemeriksaan jembatan minimal 2 tahun |  |  |  | 
+- [71] D.5 | Asisten Tenaga Ahli Jembatan memiliki pengalaman pemeriksaan jembatan minimal 1 tahun |  |  |  | 
+- [73] D.7 | Tim pemeriksaan memiliki pemahaman yang baik tentang Pedoman Pemeriksaan Jembatan (Nomor 01/P/BM/2022) |  |  |  | 
+- [74] D.8 | Tim pemeriksaan memiliki pemahaman yang baik tentang aplikasi INVI-J |  |  |  | 
+- [75] D.9 | Tim pemeriksaan memiliki pemahaman yang baik tentang prosedur verifikasi dan validasi (Pedoman No. 01/P/BM/2023) |  |  |  | 
+- [76] D.10 | Tim pemeriksaan telah lulus uji coba pemeriksaan inventarisasi dan detail |  |  |  | 
+- [77] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [78] E.1 | Dokumentasi Laporan Pemeriksaan tahun sebelumnya tersedia |  |  |  | 
+- [80] E.3 | Laporan data lalu lintas dan ruas jalan terkait tersedia |  |  |  | 
+- [81] E.4 | Laporan pemeriksaan atau pengujian jembatan sebelumnya tersedia |  |  |  | 
+- [82] E.5 | Formulir Pemeriksaan Inventarisasi/Detail/Rutin/Khusus tersedia |  |  |  | 
+- [87] E.10 | Pedoman Pemeriksaan Kondisi Sungai (No. 04/P/BM/2021) tersedia |  |  |  | 
+- [88] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [89] F.1 | Uji coba pemeriksaan inventarisasi telah dilakukan pada 1 jembatan (minimal 2 bentang >6m) |  |  |  | 
+- [90] F.2 | Uji coba pemeriksaan detail telah dilakukan pada 1 jembatan rangka baja (bentang >40m) |  |  |  | 
+- [91] F.3 | Uji coba pemeriksaan detail telah dilakukan pada 1 jembatan beton bertulang (bentang >15m) |  |  |  | 
+- [92] F.4 | Laporan uji coba pemeriksaan inventarisasi telah dibuat |  |  |  | 
+- [93] F.5 | Laporan uji coba pemeriksaan detail telah dibuat |  |  |  | 
+- [94] F.6 | Laporan uji coba pemeriksaan telah disetujui oleh Pengguna Jasa |  |  |  | 
+- [95] F.7 | Isian format laporan pemeriksaan inventarisasi dan detail telah memperlihatkan dokumentasi foto |  |  |  | 
+- [96] F.8 | Isian format laporan pemeriksaan inventarisasi dan detail telah memperlihatkan sketsa |  |  |  | 
+- [98] F.10 | Berita acara/surat persetujuan izin pemeriksaan jembatan telah diterbitkan |  |  |  | 
+- [99] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [110] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [116] H.6 | Kebutuhan tindakan darurat diidentifikasi beserta alasannya |  |  |  | 
+- [117] H.7 | Kebutuhan pemeriksaan khusus diidentifikasi beserta alasannya |  |  |  | 
+- [118] H.8 | Kebutuhan perbaikan data Pemeriksaan Inventarisasi diidentifikasi |  |  |  | 
+- [119] H.9 | Format pengisian data sesuai dengan aplikasi INVI-J modul Pemeriksaan Detail |  |  |  | 
+- [120] H.10 | Semua jenis kerusakan didokumentasikan dengan foto yang jelas |  |  |  | 
+- [121] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [128] I.7 | Kebutuhan perbaikan data Pemeriksaan Inventarisasi diidentifikasi |  |  |  | 
+- [129] I.8 | Kebutuhan perbaikan data Pemeriksaan Detail diidentifikasi |  |  |  | 
+- [130] I.9 | Kebutuhan tindakan darurat diidentifikasi beserta alasannya |  |  |  | 
+- [131] I.10 | Kebutuhan pemeriksaan khusus diidentifikasi beserta alasannya |  |  |  | 
+- [132] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [133] J.1 | Jembatan diperiksa sesuai jenis pemeriksaan yang ditentukan |  |  |  | 
+- [135] J.3 | Foto dokumentasi diambil untuk setiap komponen dan kerusakan |  |  |  | 
+- [137] J.5 | Prosedur keselamatan diterapkan selama pemeriksaan |  |  |  | 
+- [138] J.6 | Pemeriksaan dilakukan pada kondisi cuaca yang memadai |  |  |  | 
+- [143] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [144] K.1 | Foto papan nama jembatan diambil dengan jelas |  |  |  | 
+- [145] K.2 | Foto tampak keseluruhan jembatan diambil |  |  |  | 
+- [146] K.3 | Foto bangunan bawah diambil dengan jelas |  |  |  | 
+- [147] K.4 | Foto sandaran diambil dengan jelas |  |  |  | 
+- [148] K.5 | Foto landasan diambil dengan jelas |  |  |  | 
+
+## Lampiran Checklist/checklist Survey Jembatan/Checklist Audit Data untuk Survei Jembatan.docx
+Paragraf=20, tabel baris=68, hit=53
+- [1] Nama Proyek: Survei Inspeksi Kondisi Jaringan Jalan Lokasi: _________________________ No. Kontrak: _________________________ Pelaksana Survei: _________________________ Periode Audit: _________________________
+- [2] 2. Data Jembatan yang Diaudit
+- [3] 3. Audit Persiapan dan Peralatan
+- [4] 4. Audit Pelaksanaan Pemeriksaan Inventarisasi Jembatan
+- [5] 5. Audit Pelaksanaan Pemeriksaan Detail Jembatan
+- [6] 6. Audit Pelaksanaan Pemeriksaan Rutin Jembatan
+- [7] 7. Audit Dokumentasi dan Pengolahan Data
+- [8] 8. Audit Verifikasi dan Validasi
+- [9] 9. Hasil Audit dan Rekomendasi
+- [10] 9.1 Temuan Utama:
+- [11] 9.2 Rekomendasi Perbaikan:
+- [13] 10. Persetujuan
+- [14] 11. Lampiran
+- [15] Dokumentasi foto audit
+- [16] Dokumen pendukung audit
+- [17] Berita acara verifikasi dan validasi
+- [18] Laporan penilaian tingkat kepercayaan data pemeriksaan
+- [20] No. | Nama Jembatan | Nomor Jembatan | Lokasi (Ruas Jalan) | Jenis Pemeriksaan (Inventarisasi/Detail/Rutin/Khusus)
+- [21] No. | Item Audit | Ya | Tidak | Catatan
+- [22] 1 | Apakah personil pelaksana survei memiliki kualifikasi yang memadai? |  |  | 
+- [23] 2 | Apakah personil telah mengikuti pelatihan/penyegaran tentang metode survei kondisi jembatan? |  |  | 
+- [24] 3 | Apakah peralatan survei telah lengkap sesuai ketentuan Pedoman No. 01/P/BM/2022? |  |  | 
+- [28] 7 | Apakah telah dilakukan uji coba pemeriksaan jembatan sesuai pedoman? |  |  | 
+- [29] No. | Item Audit | Ya | Tidak | Catatan
+- [39] 10 | Apakah dokumentasi foto jembatan lengkap dan jelas? |  |  | 
+- [40] No. | Item Audit | Ya | Tidak | Catatan
+- [44] 4 | Apakah nilai kondisi (NK) komponen, elemen utama, dan elemen jembatan telah ditetapkan secara objektif? |  |  | 
+- [46] 6 | Apakah kebutuhan tindakan darurat telah diidentifikasi (jika ada)? |  |  | 
+- [47] 7 | Apakah kebutuhan pemeriksaan khusus telah diidentifikasi (jika ada)? |  |  | 
+- [48] 8 | Apakah dokumentasi foto kerusakan lengkap dan jelas? |  |  | 
+- [51] No. | Item Audit | Ya | Tidak | Catatan
+- [58] 7 | Apakah perbaikan data pemeriksaan inventarisasi dan detail yang diperlukan telah diidentifikasi? |  |  | 
+- [59] 8 | Apakah kebutuhan tindakan darurat telah diidentifikasi (jika ada)? |  |  | 
+- [60] 9 | Apakah kebutuhan pemeriksaan khusus telah diidentifikasi (jika ada)? |  |  | 
+- [61] 10 | Apakah dokumentasi foto kondisi jembatan lengkap dan jelas? |  |  | 
+- [62] No. | Item Audit | Ya | Tidak | Catatan
+- [63] 1 | Apakah data pemeriksaan telah dimasukkan ke dalam aplikasi INVI-J? |  |  | 
+- [65] 3 | Apakah dokumentasi foto telah diorganisir secara sistematis? |  |  | 
+- [69] 7 | Apakah terdapat kesesuaian antara data tekstual dan visual (foto)? |  |  | 
+- [70] 8 | Apakah rekomendasi penanganan jembatan logis dan sesuai dengan kondisi? |  |  | 
+- [71] 9 | Apakah metadata (tanggal survei, waktu, personil, dsb) dicatat dengan lengkap? |  |  | 
+- [73] No. | Item Audit | Ya | Tidak | Catatan
+- [74] 1 | Apakah validasi data pokok telah dilakukan sesuai Pedoman No. 01/P/BM/2023? |  |  | 
+- [75] 2 | Apakah validasi data substansi telah dilakukan sesuai Pedoman No. 01/P/BM/2023? |  |  | 
+- [76] 3 | Apakah tahapan verifikasi pemeriksaan jembatan telah dilakukan dengan benar? |  |  | 
+- [77] 4 | Apakah tahapan validasi data pokok dan data substansi jembatan telah dilakukan? |  |  | 
+- [78] 5 | Apakah telah dibuat laporan Penilaian Tingkat Kepercayaan Data Pemeriksaan? |  |  | 
+- [79] 6 | Apakah telah dibuat Berita Acara Verifikasi dan Validasi Pemeriksaan Jembatan? |  |  | 
+- [80] 7 | Apakah validasi otomatis oleh sistem INVI-J telah dilakukan? |  |  | 
+- [81] 8 | Apakah terdapat kesesuaian nilai kondisi dengan penanganan jembatan yang direkomendasikan? |  |  | 
+- [85] Auditor |  |  |  | 
+- [86] Penyedia Jasa |  |  |  | 
+- [87] Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx
+Paragraf=28, tabel baris=149, hit=73
+- [2] *Jenis Pemeriksaan: Inventarisasi (INV), Detail (DTL), Rutin (RTN), Khusus (KHS)
+- [3] C. VERIFIKASI RENCANA VS REALISASI
+- [4] D. VERIFIKASI KELENGKAPAN DOKUMENTASI PENDUKUNG
+- [5] E. VERIFIKASI KELENGKAPAN DATA PEMERIKSAAN INVENTARISASI
+- [6] F. VERIFIKASI KELENGKAPAN DATA PEMERIKSAAN DETAIL
+- [7] G. VERIFIKASI KELENGKAPAN DATA PEMERIKSAAN RUTIN
+- [8] H. VALIDASI KUALITAS DATA
+- [9] I. HASIL SAMPLING VERIFIKASI
+- [11] J. EVALUASI METODE PEMERIKSAAN
+- [13] L. TEMUAN DAN TINDAKAN PERBAIKAN
+- [16] O. KESIMPULAN DAN REKOMENDASI
+- [17] O.1. Kesimpulan Verifikasi dan Validasi 2-Mingguan
+- [18] O.2. Rekomendasi
+- [19] [Tuliskan rekomendasi untuk perbaikan atau peningkatan kualitas pemeriksaan jembatan untuk periode berikutnya]
+- [21] Q. PERSETUJUAN
+- [22] LAMPIRAN
+- [24] Dokumentasi foto representatif jembatan yang diperiksa
+- [25] Foto-foto kerusakan utama yang ditemukan
+- [26] Log harian pemeriksaan
+- [27] Bukti penanganan kendala dan perbaikan
+- [31] Periode Verifikasi | Tanggal: ___________ s/d ___________
+- [33] Tanggal Verifikasi | 
+- [34] Petugas Verifikasi | 
+- [35] Perwakilan Penyedia Jasa | 
+- [36] Perwakilan Pengguna Jasa | 
+- [37] No | Nomor Jembatan | Nama Jembatan | Ruas Jalan | Jenis Pemeriksaan* | Tanggal Pemeriksaan | Tim Pemeriksa
+- [43] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [45] C.2 | Jenis pemeriksaan yang dilakukan sesuai dengan rencana |  |  |  | 
+- [48] C.5 | Durasi pemeriksaan per jembatan sesuai dengan standar |  |  |  | 
+- [49] C.6 | Jembatan prioritas (NK ≥ 3) diprioritaskan dalam pemeriksaan |  |  |  | 
+- [52] C.9 | Peralatan pemeriksaan yang digunakan sesuai dengan yang disyaratkan |  |  |  | 
+- [53] C.10 | Prosedur pemeriksaan sesuai dengan pedoman |  |  |  | 
+- [54] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [55] D.1 | Formulir pemeriksaan atau aplikasi INVI-J digunakan dengan benar |  |  |  | 
+- [56] D.2 | Berita acara pelaksanaan pemeriksaan tersedia |  |  |  | 
+- [57] D.3 | Log harian pemeriksaan tersedia |  |  |  | 
+- [58] D.4 | Dokumentasi foto jembatan (papan nama, tampak keseluruhan, dll) lengkap |  |  |  | 
+- [59] D.5 | Dokumentasi foto kerusakan jembatan lengkap |  |  |  | 
+- [61] D.7 | Kualitas foto memadai untuk identifikasi kerusakan |  |  |  | 
+- [62] D.8 | Catatan kendala pemeriksaan tersedia (jika ada) |  |  |  | 
+- [63] D.9 | Dokumentasi kondisi dan pembacaan alat pemeriksaan tersedia |  |  |  | 
+- [64] D.10 | Surat izin pemeriksaan jembatan tersedia (jika diperlukan) |  |  |  | 
+- [65] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [76] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [85] F.9 | Rekomendasi penanganan sesuai dengan tingkat kerusakan |  |  |  | 
+- [87] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [93] G.6 | Perubahan kondisi dibandingkan pemeriksaan sebelumnya diidentifikasi |  |  |  | 
+- [94] G.7 | Kebutuhan tindakan darurat diidentifikasi (jika ada) |  |  |  | 
+- [95] G.8 | Kebutuhan pemeriksaan khusus diidentifikasi (jika ada) |  |  |  | 
+- [96] G.9 | Kebutuhan perbaikan data inventarisasi diidentifikasi (jika ada) |  |  |  | 
+- [98] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [104] H.6 | Foto kerusakan jelas dan mampu menunjukkan kondisi sebenarnya |  |  |  | 
+- [105] H.7 | Rekomendasi penanganan sesuai dengan tingkat kerusakan |  |  |  | 
+- [106] H.8 | Data konsisten dengan hasil pemeriksaan sebelumnya (jika ada) |  |  |  | 
+- [109] No | Jembatan | Elemen | NK Pemeriksaan | NK Verifikasi | Selisih | Status*
+- [115] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [116] J.1 | Peralatan pemeriksaan digunakan dengan benar |  |  |  | 
+- [117] J.2 | Persiapan pemeriksaan dilakukan secara memadai |  |  |  | 
+- [118] J.3 | Tim pemeriksaan mengikuti prosedur keselamatan |  |  |  | 
+- [119] J.4 | Akses untuk pemeriksaan memadai dan aman |  |  |  | 
+- [121] J.6 | Kondisi saat pemeriksaan (cuaca, waktu, lalu lintas) sesuai |  |  |  | 
+- [132] No | Temuan | Jembatan Terkait | Dampak | Tindakan Perbaikan | PIC | Target Penyelesaian
+- [156] Jembatan yang perlu tindakan darurat |  |  | 
+- [157] Jembatan yang perlu pemeriksaan khusus |  |  | 
+- [160] Kelengkapan Dokumentasi | Lengkap   Perlu Perbaikan   Tidak Lengkap | 
+- [161] Kelengkapan Data | Lengkap   Perlu Perbaikan   Tidak Lengkap | 
+- [162] Kualitas Data | Baik   Perlu Perbaikan   Kurang | 
+- [163] Metode Pemeriksaan | Sesuai   Perlu Perbaikan Tidak Sesuai | 
+- [164] Penanganan Kendala | Baik   Perlu Perbaikan   Kurang | 
+- [165] Status Keseluruhan | Diterima   Diterima dengan catatan   Perlu perbaikan | 
+- [173] Perwakilan Penyedia Jasa |  |  | 
+- [174] Perwakilan Pengguna Jasa |  |  | 
+- [175] Koordinator Verifikasi |  |  | 
+
+## Lampiran Checklist/checklist Survey Jembatan/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx
+Paragraf=27, tabel baris=170, hit=87
+- [1] B. INFORMASI JEMBATAN YANG DIVERIFIKASI
+- [2] C. VERIFIKASI KELENGKAPAN DATA JEMBATAN
+- [3] D. VERIFIKASI DOKUMENTASI VISUAL
+- [4] E. VERIFIKASI KELENGKAPAN DATA PEMERIKSAAN INVENTARISASI
+- [5] F. VERIFIKASI KELENGKAPAN DATA PEMERIKSAAN DETAIL
+- [6] G. VERIFIKASI KELENGKAPAN DATA PEMERIKSAAN RUTIN
+- [7] H. VERIFIKASI KELENGKAPAN DATA PEMERIKSAAN KHUSUS (JIKA DILAKUKAN)
+- [8] I. VALIDASI KEWAJARAN DATA
+- [9] J. VALIDASI KONSISTENSI DATA
+- [10] K. VALIDASI FORMAT DATA
+- [11] L. VERIFIKASI PENGUNGGAHAN DATA KE SISTEM
+- [13] N. TEMUAN DAN PERBAIKAN YANG DIPERLUKAN
+- [14] O. KESIMPULAN DAN REKOMENDASI
+- [15] O.1. Kesimpulan Verifikasi dan Validasi Internal
+- [17] □ Disetujui untuk penyerahan ke Pengguna Jasa
+□ Disetujui dengan perbaikan minor
+□ Perlu perbaikan dan verifikasi ulang
+□ Ditolak, perlu survei ulang
+- [18] O.3. Rekomendasi
+- [19] [Tuliskan rekomendasi untuk perbaikan atau tindak lanjut berdasarkan hasil verifikasi dan validasi internal]
+- [20] P. PERSETUJUAN INTERNAL
+- [21] LAMPIRAN
+- [22] Dokumentasi foto jembatan
+- [23] Foto-foto kerusakan utama
+- [25] Catatan pemeriksaan lapangan
+- [26] Hasil validasi data di sistem INVI-J
+- [30] Periode Verifikasi Internal | 
+- [32] Tanggal Verifikasi | 
+- [33] Nama Petugas Verifikasi | 
+- [35] Tim Penyedia Jasa | 
+- [39] Nomor Ruas Jalan | 
+- [40] Nama Ruas Jalan | 
+- [47] Jenis Pemeriksaan | □ Inventarisasi □ Detail □ Rutin □ Khusus
+- [48] Tim Pelaksana Survei | 
+- [49] Tanggal Pelaksanaan Survei | 
+- [50] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [63] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [64] D.1 | Foto papan nama jembatan tersedia dan jelas |  |  |  | 
+- [65] D.2 | Foto tampak keseluruhan jembatan tersedia dan jelas |  |  |  | 
+- [66] D.3 | Foto bangunan bawah tersedia dan jelas |  |  |  | 
+- [67] D.4 | Foto sandaran tersedia dan jelas |  |  |  | 
+- [68] D.5 | Foto landasan tersedia dan jelas |  |  |  | 
+- [69] D.6 | Foto kendaraan yang melintas tersedia |  |  |  | 
+- [70] D.7 | Foto tampak situasi sekitar jembatan tersedia |  |  |  | 
+- [71] D.8 | Foto tampak masuk dan keluar jembatan tersedia |  |  |  | 
+- [72] D.9 | Foto tampak atas tersedia (jika memungkinkan) |  |  |  | 
+- [73] D.10 | Foto tampak samping kiri dan kanan tersedia |  |  |  | 
+- [74] D.11 | Foto seluruh kerusakan tersedia dan jelas |  |  |  | 
+- [75] D.12 | Resolusi foto memadai untuk evaluasi kerusakan |  |  |  | 
+- [76] D.13 | Pencahayaan foto memadai untuk evaluasi kerusakan |  |  |  | 
+- [77] D.14 | Sudut pengambilan foto sesuai untuk menunjukkan kerusakan |  |  |  | 
+- [78] D.15 | Nama file foto terstruktur dan mengikuti format yang ditentukan |  |  |  | 
+- [79] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [90] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [103] F.13 | Rekomendasi penanganan sesuai dengan tingkat kerusakan |  |  |  | 
+- [104] F.14 | Tindakan darurat diidentifikasi (jika diperlukan) |  |  |  | 
+- [105] F.15 | Kebutuhan pemeriksaan khusus diidentifikasi (jika diperlukan) |  |  |  | 
+- [106] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [112] G.6 | Perubahan kondisi jembatan dibandingkan dengan pemeriksaan sebelumnya diidentifikasi |  |  |  | 
+- [113] G.7 | Tindakan darurat diidentifikasi (jika diperlukan) |  |  |  | 
+- [114] G.8 | Kebutuhan pemeriksaan khusus diidentifikasi (jika diperlukan) |  |  |  | 
+- [115] G.9 | Kebutuhan perbaikan data inventarisasi diidentifikasi |  |  |  | 
+- [116] G.10 | Kebutuhan perbaikan data pemeriksaan detail diidentifikasi |  |  |  | 
+- [117] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [121] H.4 | Dimensi kerusakan yang tidak teridentifikasi melalui pemeriksaan detail diukur |  |  |  | 
+- [127] H.10 | Analisis kebutuhan tindakan darurat dilakukan |  |  |  | 
+- [128] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [135] I.7 | Rekomendasi penanganan sesuai dengan tingkat kerusakan |  |  |  | 
+- [139] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [143] J.4 | Data konsisten dengan hasil pemeriksaan sebelumnya (jika ada) |  |  |  | 
+- [147] J.8 | Rekomendasi penanganan konsisten dengan nilai kondisi |  |  |  | 
+- [150] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [155] K.5 | Format foto sesuai ketentuan (resolusi, ukuran file) |  |  |  | 
+- [156] K.6 | Penamaan file foto sesuai dengan ketentuan |  |  |  | 
+- [157] K.7 | Metadata foto terisi dengan benar |  |  |  | 
+- [161] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [163] L.2 | Semua foto kerusakan berhasil diunggah |  |  |  | 
+- [166] L.5 | Status pemeriksaan terupdate di sistem |  |  |  | 
+
+## Lampiran Checklist/checklist Survey Jembatan/CHECKLIST KONSISTENSI.docx
+Paragraf=30, tabel baris=170, hit=61
+- [2] *Jenis Pemeriksaan: Inventarisasi, Detail, Rutin, Khusus
+- [3] C. KONSISTENSI PERSONIL PEMERIKSAAN
+- [4] D. KONSISTENSI PERALATAN PEMERIKSAAN
+- [5] E. KONSISTENSI PROSEDUR PEMERIKSAAN INVENTARISASI
+- [6] F. KONSISTENSI PROSEDUR PEMERIKSAAN DETAIL
+- [7] G. KONSISTENSI PROSEDUR PEMERIKSAAN RUTIN
+- [18] P. TEMUAN DAN TINDAKAN PERBAIKAN
+- [19] Q. KESIMPULAN DAN REKOMENDASI
+- [21] Q.2. Rekomendasi Peningkatan Konsistensi
+- [22] [Tuliskan rekomendasi untuk meningkatkan konsistensi pemeriksaan jembatan]
+- [23] R. PERSETUJUAN
+- [24] LAMPIRAN
+- [29] Bukti tindakan perbaikan yang telah dilakukan
+- [39] No | Nomor Jembatan | Nama Jembatan | Tipe Bangunan Atas | Jenis Pemeriksaan* | Nama Inspektor
+- [45] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [46] C.1 | Tim pemeriksaan konsisten dengan yang telah disetujui |  |  |  | 
+- [50] C.5 | Beban kerja tim pemeriksaan terdistribusi secara wajar |  |  |  | 
+- [51] C.6 | Jumlah personil sesuai dengan kebutuhan pemeriksaan |  |  |  | 
+- [52] C.7 | Tim pemeriksaan memahami mekanisme pemeriksaan silang (cross-check) |  |  |  | 
+- [56] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [67] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [78] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [85] F.7 | Kebutuhan tindakan darurat diidentifikasi secara konsisten |  |  |  | 
+- [86] F.8 | Kebutuhan pemeriksaan khusus diidentifikasi secara konsisten |  |  |  | 
+- [88] F.10 | Dokumentasi foto kerusakan konsisten dalam sudut, pencahayaan dan jarak |  |  |  | 
+- [89] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [95] G.6 | Perubahan kondisi jembatan dibandingkan pemeriksaan sebelumnya dicatat secara konsisten |  |  |  | 
+- [96] G.7 | Kebutuhan tindakan darurat diidentifikasi secara konsisten |  |  |  | 
+- [97] G.8 | Kebutuhan pemeriksaan khusus diidentifikasi secara konsisten |  |  |  | 
+- [98] G.9 | Pengisian format laporan pemeriksaan rutin dilakukan secara konsisten |  |  |  | 
+- [100] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [101] H.1 | Pengambilan foto papan nama jembatan konsisten |  |  |  | 
+- [102] H.2 | Pengambilan foto tampak keseluruhan jembatan konsisten |  |  |  | 
+- [103] H.3 | Pengambilan foto bangunan bawah konsisten |  |  |  | 
+- [104] H.4 | Pengambilan foto elemen jembatan konsisten |  |  |  | 
+- [105] H.5 | Pengambilan foto kerusakan konsisten |  |  |  | 
+- [106] H.6 | Pencahayaan pada foto konsisten |  |  |  | 
+- [107] H.7 | Sudut pengambilan foto konsisten |  |  |  | 
+- [108] H.8 | Resolusi foto konsisten |  |  |  | 
+- [109] H.9 | Penamaan file foto konsisten |  |  |  | 
+- [110] H.10 | Metode pengambilan gambar drone (jika digunakan) konsisten |  |  |  | 
+- [111] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [122] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [133] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [142] K.9 | Rekomendasi penanganan sesuai dengan nilai SRKFP |  |  |  | 
+- [144] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [149] L.5 | Kualitas foto yang diunggah konsisten |  |  |  | 
+- [150] L.6 | Resolusi foto yang diunggah konsisten |  |  |  | 
+- [151] L.7 | Metadata foto yang diunggah konsisten |  |  |  | 
+- [152] L.8 | Proses verifikasi data setelah unggah dilakukan secara konsisten |  |  |  | 
+- [172] Persentase konsistensi prosedur pemeriksaan detail (%) |  | 
+- [173] Persentase konsistensi prosedur pemeriksaan rutin (%) |  | 
+- [181] No | Temuan Ketidakkonsistenan | Jembatan/Lokasi | Dampak | Tindakan Perbaikan | PIC | Target Waktu
+- [188] Konsistensi Personil | Konsisten  Perlu Perbaikan  Tidak Konsisten | 
+- [189] Konsistensi Peralatan | Konsisten  Perlu Perbaikan  Tidak Konsisten | 
+- [190] Konsistensi Prosedur | Konsisten  Perlu Perbaikan  Tidak Konsisten | 
+- [191] Konsistensi Dokumentasi | Konsisten  Perlu Perbaikan  Tidak Konsisten | 
+- [192] Konsistensi Penilaian | Konsisten  Perlu Perbaikan  Tidak Konsisten | 
+- [193] Konsistensi Pengunggahan | Konsisten  Perlu Perbaikan  Tidak Konsisten | 
+- [194] Status Keseluruhan | Konsisten  Perlu Perbaikan  Tidak Konsisten | 
+- [198] Pengguna Jasa |  |  | 
+
+## Lampiran Checklist/checklist Survey Lendutan/CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx
+Paragraf=114, tabel baris=336, hit=177
+- [6] VII. VALIDASI SISTEM
+- [9] X. KESIMPULAN DAN REKOMENDASI
+- [10] Catatan dan Rekomendasi:
+- [13] LAMPIRAN
+- [17] BERITA ACARA VALIDASI BERJALAN (ON-GOING VALIDATION)
+- [18] SURVEI LENDUTAN
+- [22] III. PELAKSANAAN VALIDASI BERJALAN
+- [25] VI. DOKUMENTASI HASIL VALIDASI BERJALAN
+- [26] VII. KESIMPULAN DAN REKOMENDASI
+- [27] Catatan dan Rekomendasi Tindakan Perbaikan (jika ada):
+- [30] LAMPIRAN
+- [31] Data Hasil Validasi Berjalan
+- [32] Dokumentasi Validasi Berjalan
+- [33] BERITA ACARA AUDIT INTERNAL PENYEDIA JASA
+- [34] SURVEI LENDUTAN
+- [38] III. AUDIT PERSIAPAN DAN PELAKSANAAN SURVEI
+- [39] IV. AUDIT PENGUMPULAN DAN PENGOLAHAN DATA
+- [40] V. AUDIT PENCATATAN DAN DOKUMENTASI
+- [41] VI. AUDIT HASIL SURVEI
+- [42] VII. TEMUAN DAN TINDAKAN PERBAIKAN
+- [43] VIII. KESIMPULAN DAN REKOMENDASI
+- [46] Rekomendasi:
+- [49] LAMPIRAN
+- [50] Data Hasil Survei yang Diaudit
+- [51] Dokumentasi Pelaksanaan Audit Internal
+- [52] Bukti Tindakan Perbaikan (jika ada)
+- [53] BERITA ACARA AUDIT PENGGUNA JASA
+- [54] SURVEI LENDUTAN
+- [58] III. AUDIT DOKUMEN MANAJEMEN MUTU
+- [59] IV. AUDIT PENGAMBILAN SAMPEL DATA (5% DARI TOTAL DATA)
+- [60] V. AUDIT PELAKSANAAN SURVEI
+- [61] VI. AUDIT HASIL SURVEI
+- [62] VII. PERBANDINGAN HASIL AUDIT DENGAN DATA PENYEDIA JASA
+- [63] VIII. TEMUAN DAN TINDAKAN PERBAIKAN YANG DISARANKAN
+- [64] IX. KESIMPULAN DAN REKOMENDASI
+- [67] Rekomendasi:
+- [71] LAMPIRAN
+- [72] Data Hasil Survei
+- [73] Data Hasil Audit
+- [74] Dokumentasi Pelaksanaan Audit
+- [75] Bukti Temuan (jika ada)
+- [76] BERITA ACARA AUDIT DIREKTORAT
+- [77] SURVEI LENDUTAN
+- [81] III. AUDIT DOKUMEN MANAJEMEN MUTU
+- [82] IV. AUDIT PENGAMBILAN SAMPEL DATA (1% DARI TOTAL DATA)
+- [83] V. AUDIT HASIL SURVEI
+- [84] VI. TEMUAN DAN TINDAKAN PERBAIKAN YANG DISARANKAN
+- [85] VII. KESIMPULAN DAN REKOMENDASI
+- [88] Rekomendasi:
+- [92] LAMPIRAN
+- [93] Data Hasil Survei yang Diaudit
+- [94] Data Hasil Audit
+- [95] Dokumentasi Pelaksanaan Audit
+- [96] Bukti Temuan (jika ada)
+- [97] BERITA ACARA PENERIMAAN DATA
+- [98] SURVEI LENDUTAN
+- [103] IV. VERIFIKASI PROSES AUDIT
+- [104] V. VERIFIKASI KUALITAS DATA
+- [106] VII. CATATAN DAN REKOMENDASI
+- [109] LAMPIRAN
+- [112] Berita Acara Audit (Internal, Pengguna Jasa, Direktorat)
+- [113] Bukti Tindakan Perbaikan (jika ada)
+- [114] Jenis Pemeriksaan | : Kalibrasi dan Validasi Survei Lendutan
+- [118] Penyedia Jasa | :
+- [119] Penanggung Jawab Penyedia Jasa | :
+- [120] Pengguna Jasa | :
+- [121] Penanggung Jawab Pengguna Jasa | :
+- [130] 1. | FWD: Load cell dan deflection sensors tervalidasi (AASHTO 2009, R32) |  | □ Ada   □ Tidak Ada | 
+- [131] 2. | FWD: Temperature measurement sensors tervalidasi (sesuai spesifikasi pabrik) |  | □ Ada   □ Tidak Ada | 
+- [132] 3. | LWD: Geophone dan Level Beban tervalidasi (ASTM E2835-11 2015) |  | □ Ada   □ Tidak Ada | 
+- [133] 4. | LWD: Temperature measurement sensors tervalidasi (sesuai spesifikasi pabrik) |  | □ Ada   □ Tidak Ada | 
+- [137] 1. | FWD: Deflection sensors tervalidasi (AASHTO 2009, R32 / COST 336 U4) |  | □ Ada   □ Tidak Ada | 
+- [138] 2. | LWD: Deflection sensors tervalidasi (ASTM E2835-11 2015) |  | □ Ada   □ Tidak Ada | 
+- [151] 1. | Validasi pengukur jarak dilaksanakan sesuai AG:AM/T005 | □ Ya   □ Tidak | 
+- [152] 2. | Validasi konsistensi (repeatability) sensor lendutan dilaksanakan sesuai standar | □ Ya   □ Tidak | 
+
+## Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL SURVEI PCI BERBASIS AI.docx
+Paragraf=40, tabel baris=166, hit=46
+- [0] CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL SURVEI PCI BERBASIS AI
+- [2] II. VERIFIKASI PERANGKAT DAN LINGKUNGAN
+- [3] A. Verifikasi Perangkat Pengambilan Data
+- [4] B. Verifikasi Aplikasi Smartphone
+- [5] C. Verifikasi Kondisi Lingkungan
+- [6] III. VALIDASI PROSEDUR PENGAMBILAN DATA
+- [10] IV. VALIDASI KUALITAS DATA VIDEO
+- [14] V. VALIDASI PENGOLAHAN DATA AI
+- [16] B. Validasi Deteksi Kerusakan
+- [17] C. Validasi Pengukuran Dimensi
+- [18] VI. VALIDASI HASIL DAN METRIK MODEL AI
+- [19] A. Validasi Sampling Internal
+- [20] B. Validasi Per Jenis Kerusakan
+- [21] C. Validasi Hasil PCI
+- [22] VII. VERIFIKASI OUTPUT DATA
+- [25] C. Validasi Data
+- [26] VIII. TINDAKAN PERBAIKAN
+- [27] A. Temuan Masalah dan Solusi
+- [29] IX. KESIMPULAN VERIFIKASI DAN VALIDASI INTERNAL
+- [31] B. Hasil Verifikasi dan Validasi Internal
+- [36] BERITA ACARA VERIFIKASI DAN VALIDASI INTERNAL
+- [37] Pada hari ini ........................ tanggal ........................... bulan ........................... tahun .................., telah dilakukan verifikasi dan validasi internal terhadap survei PCI berbasis AI pada kegiatan ............................................................
+- [38] Berdasarkan hasil verifikasi dan validasi internal tersebut, maka disimpulkan bahwa hasil survei PCI berbasis AI DITERIMA / DITERIMA DENGAN CATATAN / TIDAK DITERIMA.
+- [44] Nama Penyedia Jasa | 
+- [45] Lokasi Ruas Jalan | 
+- [46] Nomor Ruas | 
+- [47] Panjang Ruas (km) | 
+- [48] Tanggal Verifikasi & Validasi | 
+- [49] Nama Petugas Verifikasi | 
+- [76] 2 | Pre-test aplikasi telah dilakukan sebelum survei | ☐ Ya  ☐ Tidak | 
+- [77] 3 | Input informasi ruas jalan dilakukan dengan benar | ☐ Ya  ☐ Tidak | 
+- [80] 6 | Komposisi pengambilan gambar (70% objek jalan) telah diatur | ☐ Ya  ☐ Tidak | 
+- [109] 1 | Video mencakup seluruh panjang ruas yang disurvei | ☐ Ya  ☐ Tidak | 
+- [150] 10 | Pelapukan/Pelepasan Butir (Weathering/Ravelling) |  | ≥ 0,9 | ☐ Memenuhi  ☐ Tidak Memenuhi
+- [169] 5 | Metadata lengkap (tanggal pengambilan, ruas, operator, dll.) | ☐ Ya  ☐ Tidak | 
+- [171] 1 | Seluruh ruas jalan terekam dan terproses | ☐ Ya  ☐ Tidak | 
+- [182] No. | Temuan | Kategori | Solusi | Status
+- [190] 2 | Perlu perbaikan metode pengambilan data | ☐ Ya  ☐ Tidak | 
+- [191] 3 | Perlu perbaikan model AI | ☐ Ya  ☐ Tidak | 
+- [193] 5 | Perlu perbaikan aplikasi | ☐ Ya  ☐ Tidak | 
+- [195] 1 | Perangkat dan Lingkungan | ☐ Baik  ☐ Perlu Perbaikan | 
+- [196] 2 | Prosedur Pengambilan Data | ☐ Baik  ☐ Perlu Perbaikan | 
+- [197] 3 | Kualitas Data Video | ☐ Baik  ☐ Perlu Perbaikan | 
+- [198] 4 | Pengolahan Data AI | ☐ Baik  ☐ Perlu Perbaikan | 
+- [199] 5 | Hasil dan Metrik Model AI | ☐ Baik  ☐ Perlu Perbaikan | 
+- [200] 6 | Output Data | ☐ Baik  ☐ Perlu Perbaikan | 
+
+## Lampiran Checklist/checklist Survey PCI AI/CHECKLIST AUDIT SURVEI PCI BERBASIS AI.docx
+Paragraf=48, tabel baris=139, hit=55
+- [1] 1. AUDIT KUALIFIKASI PERANGKAT DAN SISTEM
+- [5] 2. AUDIT PROSEDUR AKUISISI VIDEO
+- [8] 3. AUDIT KUALITAS DATA HASIL OLAHAN AI
+- [12] 4. AUDIT KUALITAS METRIK AI
+- [14] 4.2 Evaluasi Validasi Lintas Pengujian
+- [15] 5. AUDIT HASIL DETEKSI DAN PELAPORAN
+- [18] 6. PENGAMBILAN SAMPEL VALIDASI
+- [19] 6.1 Sampel Validasi (Sampling 5% Panjang Jalan)
+- [21] 7. CATATAN AUDIT
+- [22] 7.1 Temuan
+- [28] 7.2 Rekomendasi
+- [41] Tindakan yang diperlukan:
+- [51] Penyedia Jasa | ___________________________________
+- [52] Pengguna Jasa | ___________________________________
+- [53] Periode Audit | ___________________________________
+- [54] Ruas Jalan | ___________________________________
+- [55] Nomor Ruas | ___________________________________
+- [56] Panjang Ruas | ___________________ Km
+- [57] Tanggal Pelaksanaan Audit | //______
+- [58] Lokasi Audit | ___________________________________
+- [59] Auditor | ___________________________________
+- [60] Perwakilan Penyedia Jasa | ___________________________________
+- [61] Perwakilan Pengguna Jasa | ___________________________________
+- [62] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [70] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [79] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [83] 1.3.4 | Model AI telah melalui proses uji coba dan kliring oleh Direktorat Bina Teknik Jalan dan Jembatan dan BPLJ | □ | □ | 
+- [87] 1.3.8 | Aplikasi memiliki fitur akuisisi video berdasarkan informasi ruas jalan | □ | □ | 
+- [90] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [93] 2.1.3 | Area of Interest (AOI) mendapat proporsi 70% objek jalan | □ | □ | 
+- [96] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [97] 2.2.1 | Survei dilakukan pada cuaca cerah | □ | □ | 
+- [98] 2.2.2 | Permukaan jalan kering saat survei | □ | □ | 
+- [99] 2.2.3 | Gambar jelas dan tidak terganggu (debu, butir air, serangga) | □ | □ | 
+- [100] 2.2.4 | Kendaraan survei tidak berjalan menghadap sinar matahari | □ | □ | 
+- [102] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [112] 3.1.10 | Pelapukan/Pelepasan Butir (Weathering/Ravelling) terdeteksi dengan akurat | □ | □ | 
+- [115] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [128] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [136] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [142] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [147] 4.2.5 | Metode ensemble diterapkan untuk meningkatkan akurasi prediksi | □ | □ | 
+- [149] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [155] 5.1.6 | Data mencatat nama petugas yang memvalidasi | □ | □ | 
+- [156] 5.1.7 | Cakupan penilaian kondisi mencakup 100% ruas jalan | □ | □ | 
+- [157] No | Item Pemeriksaan | Ya | Tidak | Keterangan
+- [159] 5.2.2 | Nilai PCI memiliki pola yang wajar sepanjang ruas jalan | □ | □ | 
+- [165] No | Chainage/Lokasi | Jenis Kerusakan | Deteksi AI | Validasi Manual | Kesesuaian (%)
+- [177] Rekomendasi perbaikan model AI |  | 
+- [178] Status Audit | Keterangan
+- [181] □ Ditolak | 
+- [183] Auditor |  |  |  | 
+- [184] Perwakilan Penyedia Jasa |  |  |  | 
+- [185] Perwakilan Pengguna Jasa |  |  |  | 
+- [186] Perwakilan Direktorat (bila diperlukan) |  |  |  | 
+
+## Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEI PCI BERBASIS AI.docx
+Paragraf=43, tabel baris=152, hit=54
+- [0] CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEI PCI BERBASIS AI
+- [2] DIREKTORAT JENDERAL BINA MARGA
+- [7] III. VERIFIKASI KONSISTENSI ANTAR PERIODE
+- [9] B. Konsistensi Perangkat dan Metode
+- [11] IV. VALIDASI KUALITAS DATA
+- [12] A. Sampling untuk Validasi Bertahap
+- [14] C. Validasi Akurasi Deteksi Kerusakan
+- [15] V. VALIDASI METRIK MODEL AI
+- [19] VI. VERIFIKASI INTEGRASI DENGAN SISTEM MASUKAN DATA
+- [20] A. Verifikasi Format Data
+- [22] C. Verifikasi Kelengkapan Data Berdasarkan Referensi Lokasi
+- [23] VII. VALIDASI DAMPAK TERHADAP MANAJEMEN ASET JALAN
+- [26] C. Perbandingan dengan Hasil Survei Lain
+- [27] VIII. TEMUAN DAN REKOMENDASI
+- [28] A. Ringkasan Temuan
+- [29] B. Rekomendasi Tindakan Perbaikan
+- [30] C. Evaluasi Tindak Lanjut Temuan Sebelumnya
+- [31] IX. KESIMPULAN DAN REKOMENDASI
+- [32] A. Kesimpulan Verifikasi dan Validasi Bertahap
+- [33] [Tuliskan kesimpulan dari hasil verifikasi dan validasi bertahap survei PCI berbasis AI]
+- [34] B. Rekomendasi untuk Tahapan Berikutnya
+- [35] [Tuliskan rekomendasi untuk meningkatkan kualitas survei dan hasil pengolahan data pada tahapan berikutnya]
+- [36] LAMPIRAN
+- [40] BERITA ACARA VERIFIKASI DAN VALIDASI BERTAHAP
+- [41] Pada hari ini ........................ tanggal ........................... bulan ........................... tahun .................., telah dilakukan verifikasi dan validasi bertahap tahap ......... terhadap survei PCI berbasis AI pada kegiatan .......................................................
+- [42] Berdasarkan hasil verifikasi dan validasi bertahap tersebut, maka disimpulkan bahwa hasil survei PCI berbasis AI untuk tahap ini DITERIMA / DITERIMA DENGAN CATATAN / TIDAK DITERIMA.
+- [47] Nama Penyedia Jasa | 
+- [48] Tahap Verifikasi & Validasi | ☐ Tahap I (0-30% progres)   ☐ Tahap II (30-70% progres)   ☐ Tahap III (70-100% progres)
+- [53] 1 | Jumlah ruas jalan |  |  |  | ☐ Sesuai   ☐ Deviasi Minor   ☐ Deviasi Major
+- [54] 2 | Panjang ruas jalan (km) |  |  |  | ☐ Sesuai   ☐ Deviasi Minor   ☐ Deviasi Major
+- [73] 3 | Metode kalibrasi | ☐ Konsisten   ☐ Berubah |  | 
+- [75] 5 | Metode pengolahan data | ☐ Konsisten   ☐ Berubah |  | 
+- [84] 1 | Jumlah ruas jalan dalam sampel |  |  | 
+- [85] 2 | Panjang total ruas jalan dalam sampel (km) |  |  | 
+- [97] No. | Jenis Validasi | Metode Validasi | Hasil | Standar | Status
+- [98] 1 | Validasi lapangan | Pemeriksaan langsung minimal 5% data |  | ≥ 90% akurat | ☐ Memenuhi   ☐ Tidak Memenuhi
+- [99] 2 | Validasi oleh ahli | Penilaian visual oleh ahli perkerasan |  | ≥ 90% akurat | ☐ Memenuhi   ☐ Tidak Memenuhi
+- [100] 3 | Validasi silang | Perbandingan hasil model dengan metode konvensional |  | ≥ 85% kecocokan | ☐ Memenuhi   ☐ Tidak Memenuhi
+- [101] 4 | Validasi statistik | Analisis distribusi hasil deteksi |  | Distribusi normal | ☐ Memenuhi   ☐ Tidak Memenuhi
+- [102] 5 | Validasi temporal | Konsistensi hasil pada lokasi sama dalam periode berbeda |  | CV ≤ 10% | ☐ Memenuhi   ☐ Tidak Memenuhi
+- [123] No. | Kategori | Jumlah | % dari Total | Analisis Penyebab | Tindakan Perbaikan
+- [138] 4 | Validasi sistem SMD Jalan berhasil dilewati | ☐ Ya   ☐ Tidak | 
+- [139] 5 | Data dapat diintegrasikan dengan data survei lainnya | ☐ Ya   ☐ Tidak | 
+- [145] 5 | Batas awal dan akhir ruas sesuai dengan referensi | ☐ Ya   ☐ Tidak | 
+- [165] No. | Kategori Temuan | Deskripsi Temuan | Analisis Dampak | Tingkat Keparahan
+- [172] No. | Terkait Temuan | Rekomendasi Tindakan | Prioritas | Target Penyelesaian | Penanggung Jawab
+- [178] No. | Temuan Sebelumnya | Rekomendasi Sebelumnya | Status Penyelesaian | Evaluasi Efektivitas
+- [184] No. | Lokasi | Foto/Gambar Asli | Hasil Deteksi AI | Keterangan
+- [185] 1 |  | [Foto] | [Foto] | 
+- [186] 2 |  | [Foto] | [Foto] | 
+- [187] 3 |  | [Foto] | [Foto] | 
+- [188] 4 |  | [Foto] | [Foto] | 
+- [189] 5 |  | [Foto] | [Foto] | 
+- [190] Pihak | Penyedia Jasa | Pengguna Jasa | PPK Fisik
+
+## Lampiran Checklist/checklist Survey PCI AI/CHECKLIST KONSISTENSI SURVEI PCI BERBASIS AI.docx
+Paragraf=32, tabel baris=124, hit=43
+- [0] CHECKLIST KONSISTENSI SURVEI PCI BERBASIS AI
+- [4] B. Konsistensi Metode Akuisisi
+- [11] V. VERIFIKASI KONSISTENSI HASIL
+- [12] A. Verifikasi Internal (Penyedia Jasa)
+- [13] B. Verifikasi Eksternal (Pengguna Jasa)
+- [18] VII. TINDAKAN KOREKSI UNTUK MENJAGA KONSISTENSI
+- [20] B. Implementasi Tindakan Koreksi
+- [22] A. Hasil Uji Konsistensi pada Ruas Referensi
+- [24] IX. KESIMPULAN DAN REKOMENDASI
+- [26] [Tuliskan kesimpulan dari hasil evaluasi konsistensi survei PCI berbasis AI]
+- [27] B. Rekomendasi untuk Peningkatan Konsistensi
+- [28] [Tuliskan rekomendasi untuk meningkatkan konsistensi pada survei PCI berbasis AI]
+- [29] BERITA ACARA UJI KONSISTENSI
+- [30] Pada hari ini ............... tanggal ............... bulan ............... tahun ............... telah dilakukan uji konsistensi terhadap survei PCI berbasis AI pada kegiatan ............... dengan hasil sebagaimana tercantum dalam dokumen ini.
+- [31] Berdasarkan hasil uji konsistensi tersebut, maka disimpulkan bahwa hasil survei PCI berbasis AI MEMENUHI / TIDAK MEMENUHI standar konsistensi yang dipersyaratkan.
+- [36] Nama Penyedia Jasa | 
+- [37] Lokasi Ruas Jalan | 
+- [38] Nomor Ruas | 
+- [39] Panjang Ruas (km) | 
+- [50] 1 | Versi aplikasi smartphone konsisten selama seluruh periode survei |  |  | 
+- [59] 1 | Model AI yang digunakan konsisten selama seluruh periode survei |  |  | 
+- [62] 4 | Waktu pengolahan data konsisten (±10%) untuk panjang ruas yang sebanding |  |  | 
+- [71] 1 | Uji konsistensi dilakukan setiap 14 hari pada ruas referensi |  |  | 
+- [72] 2 | Panjang ruas referensi minimal 5 km |  |  | 
+- [73] 3 | Ruas referensi direkam sebanyak 3 kali untuk menguji konsistensi |  |  | 
+- [83] 1 | Dilakukan verifikasi konsistensi internal pada minimal 10% dari total data |  |  | 
+- [84] 2 | Verifikasi dilakukan dengan membandingkan hasil dari beberapa kali pengambilan data |  |  | 
+- [85] 3 | Koefisien variasi hasil verifikasi internal ≤ 5% |  |  | 
+- [86] 4 | Dilakukan dokumentasi lengkap hasil verifikasi konsistensi internal |  |  | 
+- [87] 5 | Hasil verifikasi konsistensi internal memenuhi standar yang ditetapkan |  |  | 
+- [89] 1 | Dilakukan verifikasi konsistensi oleh Pengguna Jasa pada minimal 5% dari total data |  |  | 
+- [90] 2 | Verifikasi dilakukan dengan membandingkan hasil AI dengan penilaian visual manual |  |  | 
+- [91] 3 | Perbedaan nilai PCI hasil verifikasi ≤ 10 poin |  |  | 
+- [92] 4 | Dilakukan dokumentasi lengkap hasil verifikasi konsistensi eksternal |  |  | 
+- [93] 5 | Hasil verifikasi konsistensi eksternal memenuhi standar yang ditetapkan |  |  | 
+- [105] 10 | Pelapukan/Pelepasan Butir (Weathering/Ravelling) |  | ≥90% | 
+- [135] No. | Tindakan Koreksi | Status Implementasi | Hasil | Keterangan
+- [141] No. | Tanggal Uji | Lokasi Ruas | Panjang (km) | CV Deteksi (%) | CV Nilai PCI (%) | Keterangan
+- [147] No. | Uji Ke- | Tangkapan Layar/Foto | Keterangan
+- [148] 1 | 1 | [Tambahkan gambar/foto] | 
+- [149] 2 | 2 | [Tambahkan gambar/foto] | 
+- [150] 3 | 3 | [Tambahkan gambar/foto] | 
+- [151] Pihak | Penyedia Jasa | Pengguna Jasa | Direktorat
+
+## Lampiran Checklist/checklist Survey PCI AI/CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN.docx
+Paragraf=40, tabel baris=148, hit=51
+- [0] CHECKLIST VERIFIKASI DAN VALIDASI 2-MINGGUAN SURVEI PCI BERBASIS AI
+- [2] II. HASIL VERIFIKASI & VALIDASI 2-MINGGUAN SEBELUMNYA
+- [3] A. Status Tindak Lanjut Temuan Sebelumnya
+- [4] B. Perkembangan Tindakan Perbaikan
+- [5] III. VERIFIKASI KONDISI PERANGKAT
+- [6] A. Pemeriksaan Rutin Perangkat
+- [7] B. Pemeriksaan Kalibrasi
+- [8] IV. VALIDASI UJI KONSISTENSI
+- [11] V. VALIDASI PROGRES SURVEI 2-MINGGUAN
+- [15] VI. VALIDASI SAMPLING DATA PERIODE INI
+- [17] B. Validasi Sampling oleh Tim QA/QC
+- [18] C. Hasil Validasi Sampling
+- [19] VII. VALIDASI KINERJA MODEL AI PERIODE INI
+- [23] VIII. VERIFIKASI KESIAPAN DATA UNTUK PENGUNGGAHAN
+- [27] IX. TEMUAN DAN REKOMENDASI
+- [28] A. Temuan Utama
+- [29] B. Rekomendasi Tindakan Perbaikan
+- [30] X. KESIMPULAN VERIFIKASI DAN VALIDASI 2-MINGGUAN
+- [32] B. Hasil Verifikasi dan Validasi 2-Mingguan
+- [37] BERITA ACARA VERIFIKASI DAN VALIDASI 2-MINGGUAN
+- [38] Pada hari ini ........................ tanggal ........................... bulan ........................... tahun .................., telah dilakukan verifikasi dan validasi 2-mingguan terhadap survei PCI berbasis AI pada kegiatan ............................................................ untuk periode ........................... s.d. ...........................
+- [39] Berdasarkan hasil verifikasi dan validasi 2-mingguan tersebut, maka disimpulkan bahwa hasil survei PCI berbasis AI untuk periode ini DITERIMA / DITERIMA DENGAN CATATAN / TIDAK DITERIMA.
+- [43] Periode Verifikasi & Validasi | //_____ s.d. //_____
+- [44] Nama Penyedia Jasa | 
+- [45] Petugas Verifikasi & Validasi | 
+- [46] Lokasi Ruas Jalan Sampling | 
+- [47] Nomor Ruas | 
+- [48] Panjang Ruas Sampling (km) | 
+- [50] No. | Temuan Periode Sebelumnya | Tindak Lanjut yang Disarankan | Status Penyelesaian | Keterangan
+- [56] No. | Tindakan Perbaikan | Perkembangan | Target Penyelesaian | Status
+- [77] 1 | Ruas jalan sampling dengan panjang minimal 5 km telah ditentukan | ☐ Ya   ☐ Tidak | 
+- [78] 2 | Pengambilan data ulang dilakukan pada ruas sampling | ☐ Ya   ☐ Tidak | 
+- [79] 3 | Pengambilan data dilakukan sebanyak 3 kali pada ruas yang sama | ☐ Ya   ☐ Tidak | 
+- [90] 1 | Jumlah ruas jalan |  |  |  |  | 
+- [91] 2 | Panjang ruas jalan (km) |  |  |  |  | 
+- [96] 1 | Jumlah ruas jalan yang diproses |  |  |  |  | 
+- [97] 2 | Panjang ruas jalan yang diproses (km) |  |  |  |  | 
+- [104] 3 | Progres verifikasi internal sesuai jadwal | ☐ Ya   ☐ Tidak | 
+- [109] 2 | Sampel mencakup minimal 3 ruas jalan berbeda | ☐ Ya   ☐ Tidak | 
+- [114] 1 | Video sampel diverifikasi kualitasnya | ☐ Ya   ☐ Tidak | 
+- [115] 2 | Hasil deteksi kerusakan diverifikasi akurasinya | ☐ Ya   ☐ Tidak | 
+- [116] 3 | Perhitungan nilai PCI diverifikasi | ☐ Ya   ☐ Tidak | 
+- [117] 4 | Koordinat lokasi kerusakan diverifikasi | ☐ Ya   ☐ Tidak | 
+- [118] 5 | Kategori kondisi jalan diverifikasi | ☐ Ya   ☐ Tidak | 
+- [145] 1 | Data video semua ruas telah diunggah ke cloud | ☐ Ya   ☐ Tidak | 
+- [162] 5 | Validasi otomatis SMD Jalan berhasil dilewati | ☐ Ya   ☐ Tidak | 
+- [163] No. | Jenis Temuan | Deskripsi | Dampak | Tingkat Keparahan
+- [169] No. | Temuan Terkait | Rekomendasi | Prioritas | Target Penyelesaian
+- [179] 4 | Progres Survei | ☐ Baik   ☐ Perlu Perhatian | 
+- [180] 5 | Hasil Validasi Sampling | ☐ Baik   ☐ Perlu Perhatian | 
+- [183] Pihak | Penyedia Jasa | Pengguna Jasa
+
+## Lampiran Checklist/checklist Survey PCI AI/CHECKLIST KALIBRASI DAN VALIDASI SURVEI PCI BERBASIS AI.docx
+Paragraf=29, tabel baris=141, hit=31
+- [7] IV. VALIDASI MODEL AI
+- [8] A. Verifikasi Model AI
+- [14] VI. VALIDASI BERKELANJUTAN
+- [15] A. Validasi Internal (Penyedia Jasa)
+- [16] B. Validasi Eksternal (Pengguna Jasa)
+- [17] C. Tindakan Perbaikan
+- [22] VIII. BERITA ACARA KALIBRASI DAN VALIDASI
+- [23] A. Hasil Kegiatan Kalibrasi dan Validasi
+- [24] B. Kesimpulan dan Rekomendasi
+- [25] [Tuliskan kesimpulan dari hasil kalibrasi dan validasi serta rekomendasi untuk pelaksanaan survei]
+- [27] [Tuliskan catatan dan komentar tambahan terkait proses kalibrasi dan validasi]
+- [33] Nama Penyedia Jasa | 
+- [34] Lokasi Ruas Jalan | 
+- [35] Nomor Ruas | 
+- [36] Panjang Ruas (km) | 
+- [37] Tanggal Kalibrasi/Validasi | 
+- [58] 4 | Aplikasi memiliki fitur akuisisi video berdasarkan informasi ruas jalan |  | 
+- [63] 3 | Komposisi pengambilan gambar: 70% objek jalan |  | 
+- [67] 1 | Model AI telah melalui proses uji coba dan kliring teknologi melalui Direktorat Bina Teknik Jalan dan Jembatan |  | 
+- [69] 3 | Model AI memiliki akurasi (F1 score) minimal 0,8 sebelum perbaikan (QA) |  | 
+- [70] 4 | Model AI memiliki akurasi (F1 score) minimal 0,9 setelah perbaikan (QA) |  | 
+- [83] 10 | Pelapukan/Pelepasan Butir (Weathering/Ravelling), (m²) |  | 
+- [124] 1 | Dilakukan validasi mandiri setiap 14 hari |  | 
+- [125] 2 | Validasi dilakukan pada minimal 5 km jalan yang sama |  | 
+- [126] 3 | Hasil validasi mandiri didokumentasikan dengan baik |  | 
+- [130] 1 | Dilakukan pemeriksaan acak terhadap minimal 5% panjang jalan |  | 
+- [137] 2 | Dilakukan pelabelan manual untuk perbaikan akurasi |  | 
+- [140] 5 | Dilakukan survei ulang pada segmen dengan hasil tidak akurat |  | 
+- [161] 2 | Validasi aplikasi dan sistem pengambilan video telah dilakukan |  | 
+- [162] 3 | Validasi model AI telah dilakukan |  | 
+- [165] Pihak | Penyedia Jasa | Pengguna Jasa | Direktorat Bina Teknik
+
+## Lampiran Checklist/checklist Lereng/CHECKLIST VALIDASI BERTAHAP SURVEI LERENG.docx
+Paragraf=44, tabel baris=176, hit=84
+- [0] Dokumen No.: SLOPE-VALID-PHASE-001
+Revisi: 00
+Tanggal: [DD/MM/YYYY]
+Periode Validasi: [DD/MM/YYYY] s.d. [DD/MM/YYYY]
+- [3] BAGIAN 3: VALIDASI KELENGKAPAN DOKUMEN DAN PERSONIL
+- [6] BAGIAN 4: VALIDASI PERALATAN DAN METODE
+- [8] 4.2 Verifikasi Metode
+- [9] BAGIAN 5: VALIDASI SAMPLING DATA (MINIMAL 20% DARI DATA TAHAP TERKINI)
+- [10] 5.1 Pemilihan Sampel Validasi
+- [11] 5.2 Validasi Data Administrasi
+- [12] 5.3 Validasi Data Geometri Lereng
+- [13] 5.4 Validasi Data Material dan Kondisi Lereng
+- [14] 5.5 Validasi Data Gejala Keruntuhan
+- [15] 5.6 Validasi Penilaian Risiko
+- [16] 5.7 Validasi Dokumentasi Visual
+- [17] BAGIAN 6: VALIDASI PENGUNGGAHAN DATA KE INSLOPE
+- [19] 6.2 Validasi Data dalam Sistem InSlope
+- [20] BAGIAN 7: VALIDASI ANALISIS DAN REKOMENDASI
+- [21] 7.1 Validasi Analisis Risiko
+- [22] 7.2 Validasi Rekomendasi Penanganan
+- [23] BAGIAN 8: TEMUAN VALIDASI DAN TINDAKAN PERBAIKAN
+- [24] 8.1 Ringkasan Temuan
+- [25] 8.2 Daftar Temuan dan Tindakan Perbaikan
+- [27] 8.3 Tindak Lanjut Temuan Validasi Sebelumnya
+- [31] BAGIAN 10: KESIMPULAN DAN REKOMENDASI
+- [32] 10.1 Status Validasi Bertahap
+- [33] 10.2 Rekomendasi Tindak Lanjut
+- [34] [Isi dengan rekomendasi spesifik untuk tindak lanjut validasi bertahap ini]
+- [35] 10.3 Jadwal Validasi Bertahap Berikutnya
+- [36] BAGIAN 11: TANDA TANGAN PERSETUJUAN
+- [37] BAGIAN 12: LAMPIRAN
+- [38] Peta lokasi sampel validasi
+- [39] Dokumentasi kegiatan validasi lapangan
+- [40] Dokumentasi temuan ketidaksesuaian
+- [41] Data hasil validasi terperinci
+- [42] Rekaman validasi data dalam sistem InSlope
+- [43] Berita acara pertemuan validasi bertahap
+- [44]  | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN
+- [45]  | PETUNJUK PELAKSANAAN QUALITY ASSURANCE DAN QUALITY CONTROL PADA KEGIATAN SURVEY KONDISI JALAN; CHECKLIST VALIDASI BERTAHAP SURVEI LERENG | PETUNJUK PELAKSANAAN QUALITY ASSURANCE DAN QUALITY CONTROL PADA KEGIATAN SURVEY KONDISI JALAN; CHECKLIST VALIDASI BERTAHAP SURVEI LERENG | PETUNJUK PELAKSANAAN QUALITY ASSURANCE DAN QUALITY CONTROL PADA KEGIATAN SURVEY KONDISI JALAN; CHECKLIST VALIDASI BERTAHAP SURVEI LERENG
+- [50] Penyedia Jasa | 
+- [51] Pengguna Jasa | 
+- [52] Tahap Validasi | □ Tahap 1 (25%) □ Tahap 2 (50%) □ Tahap 3 (75%) □ Tahap Final (100%)
+- [53] Lokasi Validasi | 
+- [54] Tim Validasi | 
+- [55] Tim Penyedia Jasa | 
+- [57] 1 | Jumlah lokasi lereng tersurvei |  |  |  | 
+- [58] 2 | Panjang ruas jalan tersurvei (km) |  |  |  | 
+- [63] 7 | Rekomendasi penanganan teridentifikasi |  |  |  | 
+- [66] 2 | Rencana Kerja Survei | □ | □ | 
+- [69] 5 | Hasil Validasi Internal | □ | □ | 
+- [70] 6 | Hasil Validasi 2 Mingguan | □ | □ | 
+- [71] 7 | Dokumentasi Survei | □ | □ | 
+- [73] 9 | Berita Acara Validasi Sebelumnya | □ | □ | 
+- [74] 10 | Tindak Lanjut Temuan Sebelumnya | □ | □ | 
+- [90] No | Aspek Metode | Sesuai Pedoman | Tidak Sesuai | Keterangan
+- [91] 1 | Metode pemilihan lokasi survei | □ | □ | 
+- [92] 2 | Metode inventarisasi lereng | □ | □ | 
+- [93] 3 | Metode inspeksi berkala lereng | □ | □ | 
+- [94] 4 | Metode pengukuran geometri lereng | □ | □ | 
+- [95] 5 | Metode identifikasi material | □ | □ | 
+- [96] 6 | Metode identifikasi gejala keruntuhan | □ | □ | 
+- [97] 7 | Metode penilaian risiko lereng | □ | □ | 
+- [98] 8 | Metode dokumentasi visual | □ | □ | 
+- [99] 9 | Metode penentuan rekomendasi penanganan | □ | □ | 
+- [109] Total Sampel Validasi |  |  |  | 
+- [110] No | Lokasi Sampel | Nomor Ruas | Nama Ruas | Koordinat | Status | Keterangan
+- [140] No | Lokasi Sampel | Kelengkapan Foto | Kualitas Foto | Sketsa | Status | Keterangan
+- [149] 3 | Semua data tervalidasi telah diunggah | □ | □ | 
+- [151] 5 | Foto terhubung dengan data spasial | □ | □ | 
+- [154] No | Aspek Validasi | Ya | Tidak | Keterangan
+- [158] 4 | Foto dokumentasi dapat diakses melalui sistem | □ | □ | 
+- [169] No | Lokasi Sampel | Tingkat Risiko | Rekomendasi Penanganan | Status | Keterangan
+- [175] Kategori | Jumlah Temuan | % dari Sampel
+- [178] Perlu perbaikan |  | 
+- [181] No | Deskripsi Temuan | Kategori* | Tindakan Perbaikan | PIC | Target Penyelesaian
+- [187] No | Temuan Validasi Sebelumnya | Status Penyelesaian | Keterangan
+- [194] 3 | Konsistensi metode survei | □ | □ | □ | 
+- [195] 4 | Validasi internal oleh Penyedia Jasa | □ | □ | □ | 
+
+## Lampiran Checklist/checklist Lereng/CHECKLIST VALIDASI DAN VERIFIKASI INTERNAL SURVEI LERENG.docx
+Paragraf=46, tabel baris=181, hit=96
+- [2] BAGIAN 2: VALIDASI PERSIAPAN DAN PERENCANAAN
+- [5] BAGIAN 3: VERIFIKASI PERALATAN
+- [7] 3.2 Verifikasi Hasil Kalibrasi Peralatan
+- [8] BAGIAN 4: VALIDASI PELAKSANAAN SURVEI
+- [9] 4.1 Kesesuaian Metode Survei
+- [11] BAGIAN 5: VALIDASI DATA SURVEI
+- [12] 5.1 Validasi Sampling Data (Minimum 10%)
+- [13] 5.2 Validasi Kelengkapan Data Administrasi
+- [14] 5.3 Validasi Kelengkapan Data Geometri Lereng
+- [15] 5.4 Validasi Kelengkapan Data Material Penyusun
+- [16] 5.5 Validasi Kelengkapan Data Gejala Keruntuhan
+- [17] 5.6 Validasi Kelengkapan Penilaian Risiko
+- [18] 5.7 Validasi Dokumentasi Visual
+- [19] BAGIAN 6: VERIFIKASI PENGOLAHAN DATA
+- [20] 6.1 Verifikasi Input Data
+- [21] 6.2 Verifikasi Perhitungan dan Analisis
+- [22] 6.3 Verifikasi Format Data untuk Sistem InSlope
+- [23] BAGIAN 7: VERIFIKASI LAPORAN DAN DOKUMENTASI
+- [24] 7.1 Verifikasi Kelengkapan Laporan
+- [25] 7.2 Verifikasi Dokumentasi Pendukung
+- [26] BAGIAN 8: TEMUAN DAN TINDAKAN PERBAIKAN
+- [27] 8.1 Daftar Temuan Internal
+- [29] 8.2 Tindakan Perbaikan dan Pencegahan
+- [30] BAGIAN 9: RINGKASAN HASIL VALIDASI DAN VERIFIKASI INTERNAL
+- [31] 9.1 Status Validasi Data
+- [33] BAGIAN 10: KESIMPULAN DAN REKOMENDASI
+- [35] [Isi dengan kesimpulan ringkas tentang hasil validasi dan verifikasi internal]
+- [36] 10.2 Rekomendasi Internal
+- [37] [Isi dengan rekomendasi untuk peningkatan kualitas survei dan data]
+- [38] 10.3 Rencana Validasi dan Verifikasi Selanjutnya
+- [39] BAGIAN 11: TANDA TANGAN PERSETUJUAN INTERNAL
+- [40] BAGIAN 12: LAMPIRAN
+- [41] Data sampling validasi dan verifikasi
+- [42] Dokumentasi temuan
+- [43] Bukti tindakan perbaikan
+- [44] Checklist verifikasi per lokasi sampel
+- [45] Dokumentasi kegiatan validasi internal
+- [49] Penyedia Jasa | 
+- [50] Penanggung Jawab Validasi Internal | 
+- [51] Tim Validasi Internal | 
+- [52] Lokasi Validasi | 
+- [53] Periode Data yang Divalidasi | 
+- [54] Jumlah Lereng yang Divalidasi | 
+- [57] 2 | Rencana Kerja Survei | □ Lengkap     □ Belum Lengkap | 
+- [60] 5 | Prosedur Standar Operasional Survei | □ Lengkap     □ Belum Lengkap | 
+- [61] 6 | Formulir Survei Lereng | □ Lengkap     □ Belum Lengkap | 
+- [63] 8 | Peta Lokasi dan Rute Survei | □ Lengkap     □ Belum Lengkap | 
+- [64] 9 | Daftar Peralatan Survei | □ Lengkap     □ Belum Lengkap | 
+- [68] 3 | Tim surveyor memahami prosedur survei lereng | □ Ya     □ Tidak | 
+- [73] No | Peralatan | Kondisi | Terkalibrasi | Status Verifikasi | Keterangan
+- [74] 1 | GPS | □ Baik     □ Rusak | □ Ya     □ Tidak | □ Terverifikasi     □ Tidak | 
+- [75] 2 | Clinometer | □ Baik     □ Rusak | □ Ya     □ Tidak | □ Terverifikasi     □ Tidak | 
+- [76] 3 | Distance Meter/Roll Meter | □ Baik     □ Rusak | □ Ya     □ Tidak | □ Terverifikasi     □ Tidak | 
+- [77] 4 | Drone (jika ada) | □ Baik     □ Rusak | □ Ya     □ Tidak | □ Terverifikasi     □ Tidak | 
+- [78] 5 | Kompas Geologi | □ Baik     □ Rusak | □ Ya     □ Tidak | □ Terverifikasi     □ Tidak | 
+- [79] 6 | Palu Geologi | □ Baik     □ Rusak | □ Ya     □ Tidak | □ Terverifikasi     □ Tidak | 
+- [80] 7 | Kamera | □ Baik     □ Rusak | □ Ya     □ Tidak | □ Terverifikasi     □ Tidak | 
+- [81] 8 | Tablet/Perangkat Data | □ Baik     □ Rusak | □ Ya     □ Tidak | □ Terverifikasi     □ Tidak | 
+- [82] 9 | APD (Helm, Rompi, dll) | □ Baik     □ Rusak | □ Ya     □ Tidak | □ Terverifikasi     □ Tidak | 
+- [90] 1 | Metode penentuan lokasi survei | □ | □ | 
+- [91] 2 | Metode inventarisasi lereng | □ | □ | 
+- [92] 3 | Metode pengukuran geometri lereng | □ | □ | 
+- [93] 4 | Metode identifikasi material penyusun | □ | □ | 
+- [94] 5 | Metode identifikasi gejala keruntuhan | □ | □ | 
+- [95] 6 | Metode penilaian risiko | □ | □ | 
+- [96] 7 | Metode dokumentasi visual | □ | □ | 
+- [113] 1 | Nomor dan nama ruas jalan | □ | □ | 
+- [116] 4 | Tanggal dan waktu survei | □ | □ | 
+- [118] 6 | Kondisi cuaca saat survei | □ | □ | 
+- [134] 6 | Foto material penyusun | □ | □ | 
+- [139] 4 | Foto gejala keruntuhan | □ | □ | 
+- [147] 5 | Rekomendasi penanganan | □ | □ | 
+- [149] 1 | Foto tampak keseluruhan lereng | □ | □ | 
+- [150] 2 | Foto material penyusun | □ | □ | 
+- [151] 3 | Foto gejala keruntuhan (jika ada) | □ | □ | 
+
+## Lampiran Checklist/checklist Lereng/CHECKLIST KONSISTENSI SURVEI LERENG.docx
+Paragraf=36, tabel baris=147, hit=29
+- [0] Dokumen No.: SLOPE-CONS-001
+Revisi: 00
+Tanggal: [DD/MM/YYYY]
+Lokasi Uji Konsistensi: [Nama Ruas/Segmen Jalan]
+- [19] BAGIAN 7: KONSISTENSI METODE KERJA
+- [23] 8.3 Temuan Ketidakkonsistenan dan Tindakan Perbaikan
+- [24] BAGIAN 9: KESIMPULAN DAN REKOMENDASI
+- [27] 9.2 Rekomendasi
+- [28] [Isi dengan rekomendasi untuk mempertahankan atau meningkatkan konsistensi survei]
+- [31] BAGIAN 11: LAMPIRAN
+- [34] Foto-foto pendukung
+- [35] Berita acara uji konsistensi
+- [36]  | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN
+- [37]  | PETUNJUK PELAKSANAAN QUALITY ASSURANCE DAN QUALITY CONTROL PADA KEGIATAN SURVEY KONDISI JALAN; CHECKLIST KONSISTENSI SURVEI LERENG | PETUNJUK PELAKSANAAN QUALITY ASSURANCE DAN QUALITY CONTROL PADA KEGIATAN SURVEY KONDISI JALAN; CHECKLIST KONSISTENSI SURVEI LERENG | PETUNJUK PELAKSANAAN QUALITY ASSURANCE DAN QUALITY CONTROL PADA KEGIATAN SURVEY KONDISI JALAN; CHECKLIST KONSISTENSI SURVEI LERENG
+- [42] Penyedia Jasa | 
+- [43] Pengguna Jasa | 
+- [46] Periode Survei | 
+- [120] 4 | Rekomendasi Penanganan |  |  |  | □ Konsisten  □ Tidak Konsisten | 
+- [128] 1 | Foto diambil dari sudut pandang konsisten | □ | □ | 
+- [129] 2 | Kualitas foto konsisten (pencahayaan, fokus) | □ | □ | 
+- [130] 3 | Skala foto konsisten (penggunaan alat ukur) | □ | □ | 
+- [131] 4 | Jumlah foto sesuai standar minimum | □ | □ | 
+- [132] 5 | Orientasi foto (tampak atas, samping, dll) konsisten | □ | □ | 
+- [146] 7 | Tautan antara data spasial dan foto konsisten | □ | □ | 
+- [149] 1 | Alur kerja survei konsisten antar lokasi | □ | □ | 
+- [151] 3 | Metode penilaian material penyusun konsisten | □ | □ | 
+- [152] 4 | Metode identifikasi gejala keruntuhan konsisten | □ | □ | 
+- [153] 5 | Metode penentuan tingkat risiko konsisten | □ | □ | 
+- [156] 8 | Metode pengunggahan data konsisten | □ | □ | 
+- [163] Konsistensi Metode Kerja |  |  |  | 
+- [169] No | Temuan Ketidakkonsistenan | Kategori | Penyebab | Tindakan Perbaikan | PIC | Target Penyelesaian
+- [182] Wakil Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Lereng/CHECKLIST KALIBRASI DAN VALIDASI SURVEY LERENG.docx
+Paragraf=36, tabel baris=160, hit=52
+- [0] Dokumen No.: SLOPE-QA/QC-001
+Revisi: 00
+Tanggal: [DD/MM/YYYY]
+Lokasi Survey: [Nama Ruas Jalan/Lokasi]
+- [8] BAGIAN 3: VALIDASI METODE DAN PROSEDUR
+- [10] 3.2 Validasi Metode Pengukuran
+- [11] 3.3 Validasi Survei Awal
+- [12] BAGIAN 4: VALIDASI DATA DAN KINERJA
+- [13] 4.1 Validasi Data Pengukuran Geometri Lereng
+- [14] 4.2 Validasi Data Material Penyusun Lereng
+- [15] 4.3 Validasi Data Kondisi Lereng dan Gejala Keruntuhan
+- [16] 4.4 Validasi Data Penilaian Risiko
+- [17] BAGIAN 5: VALIDASI PELAPORAN DAN PENGUNGGAHAN DATA
+- [18] 5.1 Validasi Kelengkapan Data
+- [19] 5.2 Validasi Format Data untuk InSlope
+- [20] 5.3 Validasi Proses Pengunggahan
+- [24] 6.2 Kesimpulan dan Rekomendasi
+- [26] [Isi dengan catatan evaluasi, temuan, dan rekomendasi perbaikan]
+- [27] Rekomendasi Tindak Lanjut:
+- [28] [Isi dengan rekomendasi tindak lanjut yang perlu dilakukan]
+- [29] TANDA TANGAN VERIFIKASI
+- [30] LAMPIRAN
+- [32] Dokumentasi proses validasi
+- [34] Foto-foto pendukung
+- [36]  | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN
+- [42] Nomor Ruas Jalan | 
+- [43] Nama Ruas Jalan | 
+- [44] Koordinat Awal Survei | Lat: Long:
+- [45] Koordinat Akhir Survei | Lat: Long:
+- [46] Penyedia Jasa | 
+- [69] 3 | Validasi pengukuran dengan standar referensi telah dilakukan | □ | □ | 
+- [92] 2 | Pedoman Survei Lereng Jalan telah dipahami tim | □ | □ | 
+- [101] 1 | Metode pengukuran ketinggian lereng sesuai pedoman | □ | □ | 
+- [102] 2 | Metode pengukuran kemiringan lereng sesuai pedoman | □ | □ | 
+- [103] 3 | Metode pengambilan titik referensi sesuai pedoman | □ | □ | 
+- [104] 4 | Metode identifikasi material penyusun sesuai pedoman | □ | □ | 
+- [105] 5 | Metode penilaian kondisi lereng sesuai pedoman | □ | □ | 
+- [106] 6 | Metode pendokumentasian visual lereng sesuai pedoman | □ | □ | 
+- [107] 7 | Metode penentuan koordinat sesuai pedoman | □ | □ | 
+- [108] 8 | Metode identifikasi potensi longsor sesuai pedoman | □ | □ | 
+- [109] 9 | Metode penilaian risiko lereng sesuai pedoman | □ | □ | 
+- [111] 1 | Lokasi sampel uji validasi telah ditentukan | □ | □ | 
+- [114] 4 | Foto dokumentasi sampel uji diambil | □ | □ | 
+- [134] 7 | Foto material penyusun telah diambil | □ | □ | 
+- [148] 5 | Rekomendasi penanganan sesuai dengan tingkat risiko | □ | □ | 
+- [150] 7 | Validasi ulang penilaian risiko telah dilakukan | □ | □ | 
+- [152] 1 | Formulir survei terisi lengkap untuk semua lokasi | □ | □ | 
+- [158] 7 | Foto dokumentasi lengkap | □ | □ | 
+- [166] 5 | Data foto terhubung dengan metadata lokasi | □ | □ | 
+- [173] 4 | Verifikasi data yang diunggah telah dilakukan | □ | □ | 
+- [175] 6 | Data yang diunggah telah diverifikasi di sistem | □ | □ | 
+- [186] Status Validasi | Keputusan
+- [189] □ Data valid dengan perbaikan | 
+- [190] □ Data tidak valid, perlu survei ulang | 
+- [195] Pengguna Jasa/Pengawas |  |  | 
+
+## Lampiran Checklist/checklist Lereng/CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN SURVEI LERENG.docx
+Paragraf=29, tabel baris=110, hit=54
+- [0] Dokumen No.: SLOPE-VV-2W-001
+Revisi: 00
+Periode: [DD/MM/YYYY] s.d. [DD/MM/YYYY]
+Wilayah Survei: [Nama Ruas/Wilayah]
+- [3] BAGIAN 3: VERIFIKASI PERSONIL DAN PERALATAN
+- [4] 3.1 Verifikasi Personil
+- [5] 3.2 Verifikasi Peralatan
+- [6] BAGIAN 4: VERIFIKASI METODE DAN PROSEDUR
+- [7] BAGIAN 5: VALIDASI DATA SAMPLING (MINIMAL 10% DARI DATA 2 MINGGU)
+- [8] 5.1 Validasi Kelengkapan Data
+- [9] 5.2 Validasi Akurasi Data (Cek Silang dengan Data Lapangan)
+- [10] 5.3 Validasi Konsistensi Data (Perbandingan Antar Surveyor)
+- [11] BAGIAN 6: VALIDASI PENGUNGGAHAN DATA
+- [12] BAGIAN 7: EVALUASI TEMUAN DAN MITIGASI RISIKO
+- [13] 7.1 Temuan dan Deviasi
+- [14] *Kategori: Major (mempengaruhi kualitas data secara signifikan), Minor (tidak mempengaruhi kualitas data secara signifikan), Observasi (catatan untuk perbaikan)
+- [16] BAGIAN 8: KESIMPULAN DAN REKOMENDASI
+- [17] 8.1 Status Verifikasi dan Validasi
+- [18] 8.2 Rekomendasi Tindak Lanjut
+- [19] [Isi dengan rekomendasi tindak lanjut yang jelas dan spesifik]
+- [20] 8.3 Rencana Verifikasi Berikutnya
+- [22] BAGIAN 10: LAMPIRAN
+- [23] Dokumentasi kegiatan verifikasi dan validasi
+- [24] Sampel data yang diverifikasi
+- [25] Bukti temuan (foto, screenshot, dll.)
+- [26] Bukti tindakan perbaikan dari verifikasi sebelumnya
+- [28] Berita acara pertemuan verifikasi dan validasi
+- [29]  | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN | KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT; DIREKTORAT JENDERAL BINA MARGA; DIREKTORAT BINA TEKNIK JALAN DAN JEMBATAN
+- [30]  | PETUNJUK PELAKSANAAN QUALITY ASSURANCE DAN QUALITY CONTROL PADA KEGIATAN SURVEY KONDISI JALAN; CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN SURVEI LERENG | PETUNJUK PELAKSANAAN QUALITY ASSURANCE DAN QUALITY CONTROL PADA KEGIATAN SURVEY KONDISI JALAN; CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN SURVEI LERENG | PETUNJUK PELAKSANAAN QUALITY ASSURANCE DAN QUALITY CONTROL PADA KEGIATAN SURVEY KONDISI JALAN; CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN SURVEI LERENG
+- [35] Penyedia Jasa | 
+- [36] Pengguna Jasa | 
+- [37] Penanggung Jawab Verifikasi | 
+- [38] Tim Verifikasi | 
+- [39] Tanggal Verifikasi | 
+- [40] Lokasi Pertemuan | 
+- [42] 1 | Jumlah lereng tersurvei |  |  |  | 
+- [43] 2 | Panjang ruas jalan tersurvei (km) |  |  |  | 
+- [48] No | Aspek Verifikasi | Ya | Tidak | Keterangan
+- [55] 7 | Personil memahami prosedur standar survei lereng | □ | □ | 
+- [57] No | Aspek Verifikasi | Ya | Tidak | Keterangan
+- [58] 1 | Peralatan lengkap sesuai kebutuhan survei | □ | □ | 
+- [69] No | Aspek Verifikasi | Ya | Tidak | Keterangan
+- [70] 1 | Metode survei sesuai dengan Pedoman Survei Lereng Jalan | □ | □ | 
+- [80] No | Aspek Validasi | Sesuai | Tidak Sesuai | Keterangan
+- [81] 1 | Data administrasi (nomor dan nama ruas, koordinat) lengkap | □ | □ | 
+- [89] 9 | Foto dokumentasi lengkap | □ | □ | 
+- [92] No | Aspek Validasi | Sesuai | Tidak Sesuai | Keterangan
+- [99] 7 | Dokumentasi foto representatif dan jelas | □ | □ | 
+- [101] No | Aspek Validasi | Tinggi | Sedang | Rendah | Keterangan
+- [108] No | Aspek Validasi | Ya | Tidak | Keterangan
+- [114] 6 | Foto telah terhubung dengan data spasial | □ | □ | 
+- [116] No | Deskripsi Temuan | Kategori* | Tindakan Perbaikan | PIC | Target Penyelesaian
+- [120] No | Risiko Teridentifikasi | Dampak | Kemungkinan | Level Risiko | Tindakan Mitigasi | PIC
+- [126] □ Diterima dengan catatan | Data dapat diterima dengan beberapa perbaikan minor
+- [128] □ Ditolak | Data tidak memenuhi persyaratan kualitas dan perlu survei ulang
+- [135] Perwakilan Penyedia Jasa |  |  |  | 
+- [136] Perwakilan Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI 2 MINGGUAN SURVEI KONDISI DRAINASE.docx
+Paragraf=22, tabel baris=125, hit=46
+- [1] B. INFORMASI PROGRESS SURVEI
+- [2] C. VERIFIKASI KELENGKAPAN DATA
+- [3] D. VALIDASI KONSISTENSI PELAKSANAAN SURVEI
+- [4] E. VALIDASI SAMPLING ULANG
+- [5] F. VALIDASI KUALITAS DATA
+- [6] G. VERIFIKASI KONSISTENSI PERALATAN
+- [7] H. VERIFIKASI PROSES UNGGAH DATA
+- [9] Kriteria Status: Sesuai (selisih ≤10%), Perlu Perbaikan (selisih 10-20%), Tidak Sesuai (selisih >20%)
+- [11] K. ANALISIS TEMUAN DAN TINDAKAN PERBAIKAN
+- [13] M. KESIMPULAN VERIFIKASI DAN VALIDASI 2-MINGGUAN
+- [14] N. REKOMENDASI UNTUK 2 MINGGU MENDATANG
+- [15] O. PERSETUJUAN HASIL VERIFIKASI DAN VALIDASI 2-MINGGUAN
+- [16] LAMPIRAN
+- [17] Peta sebaran lokasi survei 2 minggu terakhir
+- [19] Dokumentasi foto kegiatan verifikasi dan validasi
+- [20] Grafik progress kumulatif survei
+- [25] Periode Verifikasi & Validasi | 
+- [33] Total Target Survei (km) | 
+- [40] Ruas-ruas yang Telah Disurvei | 
+- [41] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [42] C.1 | Data tersedia untuk semua ruas yang disurvei 2 minggu terakhir | ☐ | ☐ | ☐ | 
+- [43] C.2 | Data informasi umum ruas jalan 2 minggu terakhir lengkap | ☐ | ☐ | ☐ | 
+- [50] C.9 | Dokumentasi foto 2 minggu terakhir lengkap | ☐ | ☐ | ☐ | 
+- [51] C.10 | Log harian survei 2 minggu terakhir lengkap | ☐ | ☐ | ☐ | 
+- [54] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [55] D.1 | Metode survei konsisten dengan verifikasi 2 minggu sebelumnya | ☐ | ☐ | ☐ | 
+- [56] D.2 | Pemilihan lokasi survei sesuai dengan rencana | ☐ | ☐ | ☐ | 
+- [58] D.4 | Pengambilan titik koordinat konsisten dengan metode standar | ☐ | ☐ | ☐ | 
+- [59] D.5 | SOP survei dijalankan dengan konsisten | ☐ | ☐ | ☐ | 
+- [63] D.9 | Dokumentasi foto konsisten dalam kualitas dan sudut pengambilan | ☐ | ☐ | ☐ | 
+- [65] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [75] E.10 | Dokumentasi foto pada sampling ulang sesuai dengan data awal | ☐ | ☐ | ☐ | 
+- [76] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [78] F.2 | Resolusi foto memenuhi standar minimum | ☐ | ☐ | ☐ | 
+- [87] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [98] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [102] H.4 | Semua foto berhasil diunggah dengan kualitas baik | ☐ | ☐ | ☐ | 
+- [105] H.7 | Kode ruas dan segmen di sistem sesuai dengan data lapangan | ☐ | ☐ | ☐ | 
+- [106] H.8 | Proses perbaikan data (jika ada) dilakukan dengan benar | ☐ | ☐ | ☐ | 
+- [109] No | Lokasi (Ruas/STA) | Parameter | Data Awal | Sampling Ulang | Selisih | Status
+- [122] No | Kategori Temuan | Deskripsi Temuan | Dampak | Tindakan Perbaikan | Status
+- [141] Status Akhir | ☐ DITERIMA   ☐ DITERIMA DENGAN CATATAN   ☐ PERLU PERBAIKAN | 
+- [143] Penanggung Jawab Verifikasi & Validasi |  |  |  | 
+- [144] Ketua Tim Survei |  |  |  | 
+- [145] Perwakilan Penyedia Jasa |  |  |  | 
+- [146] Perwakilan Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Survey Drainase/AUDIT DATA SURVEI KONDISI DRAINASE.docx
+Paragraf=29, tabel baris=147, hit=82
+- [1] B. INFORMASI DATA YANG DIAUDIT
+- [2] C. AUDIT KELENGKAPAN DOKUMENTASI PENDUKUNG
+- [3] D. AUDIT KESESUAIAN METODE DAN PROSEDUR
+- [4] E. AUDIT FORMAT DATA
+- [5] F. AUDIT KELENGKAPAN DATA
+- [6] G. AUDIT KETELITIAN DATA
+- [7] H. AUDIT KEWAJARAN DATA
+- [8] I. HASIL SAMPLING AUDIT LAPANGAN
+- [9] Kriteria Status: Diterima (selisih ≤10%), Perlu Verifikasi Ulang (selisih 10-20%), Ditolak (selisih >20%)
+- [10] J. ANALISIS STATISTIK DATA AUDIT
+- [12] L. TEMUAN AUDIT
+- [14] M. REKOMENDASI TINDAKAN PERBAIKAN
+- [15] N. KESIMPULAN AUDIT
+- [20] [Uraikan kesimpulan umum hasil audit, termasuk temuan utama, kekuatan dan kelemahan data yang diaudit, serta rekomendasi strategis]
+- [21] O. RENCANA TINDAK LANJUT AUDIT
+- [22] P. PERSETUJUAN HASIL AUDIT
+- [23] LAMPIRAN
+- [24] Peta sebaran kondisi drainase hasil audit
+- [25] Dokumentasi foto sampel audit lapangan
+- [26] Analisis statistik lengkap hasil audit
+- [27] Bukti temuan-temuan penting
+- [28] Ringkasan data hasil audit per ruas jalan
+- [32] Periode Audit | 
+- [34] Tanggal Audit | 
+- [35] Auditor | 
+- [36] Jabatan Auditor | 
+- [37] Instansi Auditor | 
+- [38] Pihak yang Diaudit | 
+- [40] Jumlah Ruas Jalan | 
+- [42] Jumlah Ruas yang Diaudit | 
+- [43] Total Panjang yang Diaudit (km) | 
+- [44] Persentase Data yang Diaudit (%) | 
+- [45] Kriteria Pemilihan Sampel Audit | 
+- [46] Metode Audit yang Digunakan | 
+- [47] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [49] C.2 | Berita Acara Kalibrasi Alat tersedia | ☐ | ☐ | ☐ | 
+- [50] C.3 | Berita Acara Konsistensi tersedia | ☐ | ☐ | ☐ | 
+- [51] C.4 | Laporan Validasi Internal Penyedia Jasa tersedia | ☐ | ☐ | ☐ | 
+- [52] C.5 | Berita Acara Verifikasi 2-Mingguan tersedia | ☐ | ☐ | ☐ | 
+- [53] C.6 | Berita Acara Verifikasi Bertahap tersedia | ☐ | ☐ | ☐ | 
+- [54] C.7 | Log harian survei tersedia dan lengkap | ☐ | ☐ | ☐ | 
+- [55] C.8 | Dokumentasi foto saluran drainase tersedia | ☐ | ☐ | ☐ | 
+- [56] C.9 | Dokumentasi tindakan perbaikan (jika ada) tersedia | ☐ | ☐ | ☐ | 
+- [57] C.10 | Metadata survei lengkap dan konsisten | ☐ | ☐ | ☐ | 
+- [58] C.11 | Laporan permasalahan dan solusi selama survei tersedia | ☐ | ☐ | ☐ | 
+- [60] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [61] D.1 | Metode survei sesuai dengan SE Direktur Jenderal Bina Marga No. 04/SE/Db/2021 | ☐ | ☐ | ☐ | 
+- [63] D.3 | Pemilihan lokasi survei sesuai dengan KAK | ☐ | ☐ | ☐ | 
+- [66] D.6 | SOP survei dijalankan dengan konsisten | ☐ | ☐ | ☐ | 
+- [69] D.9 | Tindakan perbaikan dilakukan sesuai prosedur | ☐ | ☐ | ☐ | 
+- [71] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [73] E.2 | Struktur data konsisten untuk semua ruas | ☐ | ☐ | ☐ | 
+- [75] E.4 | Penamaan file foto sesuai dengan ketentuan | ☐ | ☐ | ☐ | 
+- [76] E.5 | Kode ruas dan segmen konsisten dengan database | ☐ | ☐ | ☐ | 
+- [82] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [83] F.1 | Data tersedia untuk seluruh ruas yang ditargetkan | ☐ | ☐ | ☐ | 
+- [84] F.2 | Data informasi umum ruas jalan lengkap | ☐ | ☐ | ☐ | 
+- [91] F.9 | Dokumentasi foto saluran lengkap | ☐ | ☐ | ☐ | 
+- [94] F.12 | Data rekomendasi penanganan drainase lengkap | ☐ | ☐ | ☐ | 
+- [95] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [104] G.9 | Hasil sampling audit lapangan konsisten dengan data survei | ☐ | ☐ | ☐ | 
+- [105] G.10 | Data hasil validasi memenuhi kriteria ketelitian | ☐ | ☐ | ☐ | 
+- [106] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [110] H.4 | Kondisi saluran sesuai dengan dokumentasi foto | ☐ | ☐ | ☐ | 
+- [114] H.8 | Rekomendasi penanganan sesuai dengan kondisi saluran | ☐ | ☐ | ☐ | 
+- [117] No | Lokasi (Ruas/STA) | Data Penyedia Jasa | Hasil Audit Lapangan | Selisih (%) | Status
+- [124] Jumlah total segmen yang diaudit |  | 
+- [134] Persentase data yang perlu verifikasi ulang (%) |  | 
+- [135] Persentase data yang ditolak (%) |  | 
+- [143] No | Kategori Temuan | Deskripsi Temuan | Lokasi | Dampak | Level Keparahan*
+- [149] No | Temuan | Rekomendasi Tindakan Perbaikan | Prioritas | Target Penyelesaian | PIC
+- [156] Format Data | ☐ Diterima ☐ Diterima dengan catatan ☐ Ditolak | 
+- [157] Kelengkapan Data | ☐ Diterima ☐ Diterima dengan catatan ☐ Ditolak | 
+- [158] Ketelitian Data | ☐ Diterima ☐ Diterima dengan catatan ☐ Ditolak | 
+- [159] Kewajaran Data | ☐ Diterima ☐ Diterima dengan catatan ☐ Ditolak | 
+
+## Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI INTERNAL SURVEI KONDISI DRAINASE.docx
+Paragraf=22, tabel baris=144, hit=64
+- [1] B. INFORMASI PROGRESS SURVEI
+- [2] C. VERIFIKASI PERSIAPAN SURVEI
+- [3] D. VERIFIKASI PELAKSANAAN SURVEI
+- [4] E. VALIDASI KELENGKAPAN DATA
+- [5] F. VALIDASI KUALITAS DATA
+- [6] G. VALIDASI KONSISTENSI DATA
+- [7] H. VALIDASI KEWAJARAN DATA
+- [8] I. VALIDASI PENGELOLAAN DATA
+- [10] Kriteria Status: Sesuai (selisih ≤10%), Perlu Perbaikan (selisih 10-20%), Tidak Sesuai (selisih >20%)
+- [12] L. TEMUAN DAN TINDAKAN PERBAIKAN
+- [13] M. KESIMPULAN VERIFIKASI DAN VALIDASI INTERNAL
+- [14] N. REKOMENDASI PENINGKATAN
+- [15] O. PERSETUJUAN HASIL VERIFIKASI DAN VALIDASI INTERNAL
+- [16] LAMPIRAN
+- [17] Dokumentasi foto kegiatan verifikasi dan validasi internal
+- [18] Contoh data hasil survei yang baik
+- [19] Contoh data yang memerlukan perbaikan
+- [21] Dokumentasi briefing dan tindakan perbaikan
+- [25] Periode Verifikasi & Validasi Internal | 
+- [31] Ruas Jalan yang Dievaluasi | 
+- [33] Total Target Survei (km) | 
+- [34] Volume Survei yang Dievaluasi (km) | 
+- [38] Kondisi Cuaca saat Survei | 
+- [39] Ruas-ruas yang Dievaluasi | 
+- [40] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [41] C.1 | Personil survei telah mendapatkan pelatihan yang memadai | ☐ | ☐ | ☐ | 
+- [42] C.2 | Peralatan survei telah dikalibrasi sesuai prosedur | ☐ | ☐ | ☐ | 
+- [47] C.7 | Kamera gawai menghasilkan foto berkualitas baik | ☐ | ☐ | ☐ | 
+- [52] C.12 | Rencana rute survei telah dipersiapkan dengan baik | ☐ | ☐ | ☐ | 
+- [53] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [54] D.1 | Survei dilaksanakan sesuai dengan SOP yang ditetapkan | ☐ | ☐ | ☐ | 
+- [55] D.2 | Waktu mulai dan selesai survei dicatat dengan baik | ☐ | ☐ | ☐ | 
+- [59] D.6 | Pengambilan foto saluran dari sudut yang tepat | ☐ | ☐ | ☐ | 
+- [63] D.10 | Prosedur keselamatan kerja dipatuhi selama survei | ☐ | ☐ | ☐ | 
+- [65] D.12 | Personil survei menunjukkan pemahaman yang baik | ☐ | ☐ | ☐ | 
+- [66] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [67] E.1 | Data administrasi ruas jalan lengkap | ☐ | ☐ | ☐ | 
+- [75] E.9 | Dokumentasi foto saluran lengkap | ☐ | ☐ | ☐ | 
+- [77] E.11 | Data rekomendasi penanganan saluran lengkap | ☐ | ☐ | ☐ | 
+- [79] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [85] F.6 | Foto saluran memiliki resolusi dan pencahayaan yang baik | ☐ | ☐ | ☐ | 
+- [87] F.8 | Rekomendasi penanganan sesuai dengan kondisi saluran | ☐ | ☐ | ☐ | 
+- [92] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [96] G.4 | Konsistensi pengambilan foto antar surveyor | ☐ | ☐ | ☐ | 
+- [97] G.5 | Konsistensi rekomendasi penanganan antar surveyor | ☐ | ☐ | ☐ | 
+- [101] G.9 | Konsistensi penamaan file foto | ☐ | ☐ | ☐ | 
+- [103] G.11 | Konsistensi pengukuran dengan hasil survei sebelumnya (jika ada) | ☐ | ☐ | ☐ | 
+- [105] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [108] H.3 | Tingkat sedimentasi masuk akal berdasarkan foto | ☐ | ☐ | ☐ | 
+- [109] H.4 | Penilaian kondisi saluran sesuai dengan foto | ☐ | ☐ | ☐ | 
+- [112] H.7 | Rekomendasi penanganan sesuai dengan kondisi saluran | ☐ | ☐ | ☐ | 
+- [113] H.8 | Koordinat GPS masuk akal sesuai dengan rute ruas jalan | ☐ | ☐ | ☐ | 
+- [118] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [119] I.1 | Data diunduh dari gawai segera setelah survei | ☐ | ☐ | ☐ | 
+- [123] I.5 | Foto dikelola dan dinamai sesuai standar | ☐ | ☐ | ☐ | 
+- [124] I.6 | Data terorganisir dengan baik berdasarkan ruas dan tanggal | ☐ | ☐ | ☐ | 
+- [125] I.7 | Data koreksi dan perbaikan didokumentasikan | ☐ | ☐ | ☐ | 
+- [128] I.10 | Proses perbaikan data (jika ada) dilakukan dengan benar | ☐ | ☐ | ☐ | 
+- [131] No | Lokasi (Ruas/STA) | Parameter | Data Tim Lapangan | Data Tim QA/QC | Selisih | Status
+- [144] No | Kategori Temuan | Deskripsi Temuan | Dampak | Tindakan Perbaikan | PIC | Tenggat Waktu
+- [151] Persiapan Survei | ☐ Baik☐ Cukup Baik☐ Kurang Baik | 
+- [152] Pelaksanaan Survei | ☐ Baik☐ Cukup Baik☐ Kurang Baik | 
+- [159] Status Final Data | ☐ SIAP DIUNGGAH☐ PERLU PERBAIKAN MINOR☐ PERLU SURVEI ULANG | 
+- [163] Ketua Tim Survei |  |  | 
+
+## Lampiran Checklist/checklist Survey Drainase/KONSISTENSI SURVEI KONDISI DRAINASE.docx
+Paragraf=22, tabel baris=115, hit=24
+- [0] KEGIATAN QA/QC KONSISTENSI SURVEI DRAINASE
+- [13] K. TEMUAN DAN REKOMENDASI
+- [15] M. PERSETUJUAN HASIL UJI KONSISTENSI
+- [16] LAMPIRAN
+- [17] Dokumentasi foto lokasi uji konsistensi
+- [33] Nomor Ruas Jalan | 
+- [34] Nama Ruas Jalan | 
+- [68] E.5 | Konsistensi dalam pengambilan dan penamaan foto | ☐ | ☐ | ☐ | 
+- [75] F.1 | Metode survei konsisten dengan SE Direktur Jenderal Bina Marga No. 04/SE/Db/2021 | ☐ | ☐ | ☐ | 
+- [79] F.5 | Pengukuran dimensi saluran konsisten dengan metode standar | ☐ | ☐ | ☐ | 
+- [80] F.6 | Dokumentasi foto konsisten dengan ketentuan pedoman | ☐ | ☐ | ☐ | 
+- [86] G.1 | Pengambilan foto konsisten dari segi sudut pandang | ☐ | ☐ | ☐ | 
+- [87] G.2 | Pengambilan foto konsisten dari segi pencahayaan | ☐ | ☐ | ☐ | 
+- [88] G.3 | Pengambilan foto konsisten dari segi jarak | ☐ | ☐ | ☐ | 
+- [89] G.4 | Foto menampilkan fitur drainase secara jelas dan konsisten | ☐ | ☐ | ☐ | 
+- [90] G.5 | Penamaan file foto konsisten sesuai standar | ☐ | ☐ | ☐ | 
+- [91] G.6 | Metadata foto (koordinat, waktu) konsisten | ☐ | ☐ | ☐ | 
+- [92] G.7 | Jumlah foto per lokasi konsisten | ☐ | ☐ | ☐ | 
+- [93] G.8 | Resolusi foto konsisten | ☐ | ☐ | ☐ | 
+- [95] G.10 | Dokumentasi tanggal dan waktu survei konsisten | ☐ | ☐ | ☐ | 
+- [119] No | Kategori Temuan | Deskripsi Temuan | Dampak | Rekomendasi Tindakan | Prioritas
+- [134] Ketua Tim Survei |  |  |  | 
+- [135] Perwakilan Penyedia Jasa |  |  |  | 
+- [136] Perwakilan Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Survey Drainase/KALIBRASI DAN VALIDASI SURVEI KONDISI DRAINASE.docx
+Paragraf=20, tabel baris=107, hit=39
+- [0] CHECKLIST KALIBRASI DAN VALIDASI SURVEI KONDISI DRAINASE JALAN
+- [2] B. INFORMASI PERALATAN SURVEI
+- [4] D. VALIDASI PEMAHAMAN PROSEDUR DAN STANDAR
+- [6] F. VALIDASI LOKASI UJI SAMPEL
+- [7] G. VALIDASI PENGOPERASIAN APLIKASI INDRAIN
+- [9] Kriteria Status: Diterima (selisih ≤10%), Perlu Verifikasi Ulang (selisih 10-20%), Ditolak (selisih >20%)
+- [10] I. ANALISIS HASIL KALIBRASI DAN VALIDASI
+- [11] J. TEMUAN DAN REKOMENDASI
+- [12] K. KESIMPULAN KALIBRASI DAN VALIDASI
+- [13] L. PERSETUJUAN HASIL KALIBRASI DAN VALIDASI
+- [14] LAMPIRAN
+- [15] Dokumentasi foto lokasi uji sampel
+- [19] Dokumentasi kegiatan kalibrasi dan validasi
+- [23] Periode Kalibrasi/Validasi | 
+- [38] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [49] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [51] D.2 | Tim surveyor memahami Petunjuk Teknis Direktorat Jenderal Bina Marga No. 01/JUKNIS/BM/2024 tentang Aplikasi Indrain | ☐ | ☐ | ☐ | 
+- [60] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [69] E.9 | Konsistensi pengambilan dokumentasi foto | ☐ | ☐ | ☐ | 
+- [70] E.10 | Konsistensi pengisian metadata survei | ☐ | ☐ | ☐ | 
+- [71] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [72] F.1 | Lokasi uji sampel mendapatkan persetujuan Pengguna Jasa | ☐ | ☐ | ☐ | 
+- [77] F.6 | Dokumentasi foto lokasi uji sampel lengkap | ☐ | ☐ | ☐ | 
+- [78] F.7 | Hasil uji sampel diverifikasi oleh Pengguna Jasa | ☐ | ☐ | ☐ | 
+- [82] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [85] G.3 | Pemilihan ruas jalan berfungsi dengan baik | ☐ | ☐ | ☐ | 
+- [88] G.6 | Pengambilan dan penyimpanan foto berfungsi dengan baik | ☐ | ☐ | ☐ | 
+- [89] G.7 | Penyimpanan data survei ke penyimpanan lokal berfungsi dengan baik | ☐ | ☐ | ☐ | 
+- [93] No | Lokasi (Ruas/STA) | Jenis Saluran | Penilai 1 | Penilai 2 | Selisih (%) | Status
+- [108] Persentase hasil uji sampel yang perlu verifikasi ulang (%) |  | 
+- [109] Persentase hasil uji sampel yang ditolak (%) |  | 
+- [110] No | Kategori Temuan | Deskripsi Temuan | Dampak | Rekomendasi Tindakan | Prioritas
+- [118] Validasi Pemahaman Prosedur | ☐ Memenuhi syarat   ; ☐ Memenuhi syarat dengan catatan   ; ☐ Tidak memenuhi syarat | 
+- [120] Validasi Pengoperasian Aplikasi | ☐ Memenuhi syarat  ;  ☐ Memenuhi syarat dengan catatan  ;  ☐ Tidak memenuhi syarat | 
+- [121] Status Akhir | ☐ SIAP MELAKSANAKAN SURVEI   ; ☐ PERLU PERBAIKAN MINOR  ;  ☐ PERLU KALIBRASI/VALIDASI ULANG | 
+- [123] Penanggung Jawab Kalibrasi dan Validasi |  |  |  | 
+- [124] Ketua Tim Survei |  |  |  | 
+- [125] Perwakilan Penyedia Jasa |  |  |  | 
+- [126] Perwakilan Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Survey Drainase/VERIVIKASI DAN VALIDASI BERTAHAP SURVEI KONDISI DRAINASE.docx
+Paragraf=22, tabel baris=135, hit=70
+- [1] B. INFORMASI PROGRESS SURVEI BERTAHAP
+- [2] C. VERIFIKASI KELENGKAPAN DOKUMEN PENDUKUNG
+- [3] D. VERIFIKASI KELENGKAPAN DATA YANG DIUNGGAH
+- [4] E. VALIDASI KUALITAS DATA YANG DIUNGGAH
+- [5] F. VALIDASI SAMPLING INDEPENDEN
+- [6] G. VALIDASI KONSISTENSI METODOLOGI
+- [7] H. VERIFIKASI KONSISTENSI DENGAN PEDOMAN
+- [8] I. VERIFIKASI PENANGANAN TEMUAN TAHAP SEBELUMNYA
+- [10] Kriteria Status: Sesuai (selisih ≤10%), Perlu Perbaikan (selisih 10-20%), Tidak Sesuai (selisih >20%)
+- [12] L. ANALISIS TEMUAN DAN TINDAKAN PERBAIKAN
+- [13] M. KESIMPULAN VERIFIKASI DAN VALIDASI BERTAHAP
+- [14] N. REKOMENDASI UNTUK TAHAP BERIKUTNYA
+- [15] O. PERSETUJUAN HASIL VERIFIKASI DAN VALIDASI BERTAHAP
+- [16] LAMPIRAN
+- [19] Dokumentasi foto kegiatan verifikasi dan validasi
+- [20] Grafik progress kumulatif survei
+- [21] Dokumentasi penanganan temuan tahap sebelumnya
+- [25] Tahap Verifikasi & Validasi | 
+- [31] Penyedia Jasa | 
+- [33] Total Target Survei (km) | 
+- [38] Ruas-ruas yang Diverifikasi Tahap Ini | 
+- [42] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [43] C.1 | Berita Acara Kalibrasi Alat tersedia | ☐ | ☐ | ☐ | 
+- [44] C.2 | Berita Acara Konsistensi tersedia | ☐ | ☐ | ☐ | 
+- [45] C.3 | Berita Acara Verifikasi 2-Mingguan tersedia untuk semua periode | ☐ | ☐ | ☐ | 
+- [46] C.4 | Laporan penanganan temuan verifikasi 2-mingguan tersedia | ☐ | ☐ | ☐ | 
+- [47] C.5 | Laporan Validasi Internal Penyedia Jasa tahap ini tersedia | ☐ | ☐ | ☐ | 
+- [48] C.6 | Log harian survei untuk tahap ini lengkap | ☐ | ☐ | ☐ | 
+- [49] C.7 | Dokumentasi foto proses survei tersedia | ☐ | ☐ | ☐ | 
+- [50] C.8 | Dokumentasi tindakan perbaikan (jika ada) tersedia | ☐ | ☐ | ☐ | 
+- [55] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [56] D.1 | Data tersedia untuk semua ruas yang diklaim dalam tahap ini | ☐ | ☐ | ☐ | 
+- [57] D.2 | Data informasi umum ruas jalan tahap ini lengkap | ☐ | ☐ | ☐ | 
+- [64] D.9 | Dokumentasi foto saluran tahap ini lengkap | ☐ | ☐ | ☐ | 
+- [66] D.11 | Data rekomendasi penanganan drainase tahap ini lengkap | ☐ | ☐ | ☐ | 
+- [68] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [70] E.2 | Struktur data konsisten untuk semua ruas | ☐ | ☐ | ☐ | 
+- [72] E.4 | Tidak ada kesalahan pengkodean ruas jalan | ☐ | ☐ | ☐ | 
+- [73] E.5 | Resolusi foto memenuhi standar minimum | ☐ | ☐ | ☐ | 
+- [77] E.9 | Rekomendasi penanganan sesuai dengan kondisi saluran | ☐ | ☐ | ☐ | 
+- [79] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [89] F.10 | Dokumentasi foto pada sampling konsisten dengan data | ☐ | ☐ | ☐ | 
+- [90] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [91] G.1 | Metode survei konsisten dengan tahap sebelumnya | ☐ | ☐ | ☐ | 
+- [96] G.6 | Dokumentasi foto konsisten dengan tahap sebelumnya | ☐ | ☐ | ☐ | 
+- [99] G.9 | Rekomendasi penanganan konsisten dengan tahap sebelumnya | ☐ | ☐ | ☐ | 
+- [101] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [102] H.1 | Metode survei sesuai dengan SE Direktur Jenderal Bina Marga No. 04/SE/Db/2021 | ☐ | ☐ | ☐ | 
+- [106] H.5 | Pengukuran dimensi saluran sesuai dengan metode standar | ☐ | ☐ | ☐ | 
+- [107] H.6 | Dokumentasi foto sesuai dengan ketentuan pedoman | ☐ | ☐ | ☐ | 
+- [112] No | Item Pemeriksaan | Ya | Tidak | N/A | Keterangan
+- [113] I.1 | Semua temuan tahap sebelumnya telah ditindaklanjuti | ☐ | ☐ | ☐ | 
+- [114] I.2 | Tindakan perbaikan data telah dilakukan dengan benar | ☐ | ☐ | ☐ | 
+- [115] I.3 | Perbaikan metode survei (jika disarankan) telah dilakukan | ☐ | ☐ | ☐ | 
+- [116] I.4 | Perbaikan penggunaan aplikasi (jika disarankan) telah dilakukan | ☐ | ☐ | ☐ | 
+- [117] I.5 | Perbaikan dokumentasi (jika disarankan) telah dilakukan | ☐ | ☐ | ☐ | 
+- [118] I.6 | Perbaikan penilaian kondisi (jika disarankan) telah dilakukan | ☐ | ☐ | ☐ | 
+- [119] I.7 | Perbaikan pengelolaan data (jika disarankan) telah dilakukan | ☐ | ☐ | ☐ | 
+- [120] I.8 | Perbaikan kinerja tim (jika disarankan) telah dilakukan | ☐ | ☐ | ☐ | 
+- [121] I.9 | Perbaikan konsistensi (jika disarankan) telah dilakukan | ☐ | ☐ | ☐ | 
+- [122] I.10 | Bukti penanganan temuan telah didokumentasikan | ☐ | ☐ | ☐ | 
+- [123] No | Lokasi (Ruas/STA) | Parameter | Data yang Diunggah | Hasil Sampling | Selisih | Status
+- [136] No | Kategori Temuan | Deskripsi Temuan | Dampak | Tindakan Perbaikan yang Diperlukan | Tenggat Waktu
+- [149] Penanganan Temuan Sebelumnya | ☐ Baik   ☐ Cukup Baik   ☐ Kurang Baik | 
+- [150] Status Akhir Data Tahap Ini | ☐ DITERIMA   ☐ DITERIMA DENGAN CATATAN   ☐ DITOLAK | 
+- [152] Penanggung Jawab Verifikasi & Validasi |  |  |  | 
+- [153] Ketua Tim Verifikasi & Validasi |  |  |  | 
+- [154] Perwakilan Penyedia Jasa |  |  |  | 
+- [155] Perwakilan Pengguna Jasa |  |  |  | 
+- [156] Perwakilan Direktorat (jika diperlukan) |  |  |  | 
+
+## Lampiran Checklist/checklist Lalu Lintas/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx
+Paragraf=49, tabel baris=146, hit=52
+- [4] Tahap Verifikasi : □ Awal (25-30%) □ Pertengahan (50-70%) □ Akhir (>90%)
+- [5] A. INFORMASI PROGRES SURVEI
+- [8] B. VERIFIKASI BERTAHAP ADMINISTRASI DAN KESIAPAN
+- [11] C. VERIFIKASI BERTAHAP METODE PELAKSANAAN
+- [12] 1. Kesesuaian Metode dan Standar
+- [14] D. VALIDASI BERTAHAP SAMPLING DATA
+- [15] 1. Validasi Sampling Data Mentah
+- [16] 2. Parameter Validasi Teknis
+- [17] 3. Validasi Hasil Pencacahan Sampel
+- [18] E. VERIFIKASI BERTAHAP PENGOLAHAN DATA
+- [19] 1. Kesesuaian Metode Pengolahan
+- [20] 2. Validasi Format Data
+- [21] F. VERIFIKASI BERTAHAP HASIL DAN LAPORAN
+- [27] H. TINDAKAN PERBAIKAN DAN REKOMENDASI
+- [28] 1. Tindakan Perbaikan untuk Temuan
+- [29] 2. Rekomendasi Peningkatan
+- [32] 2. Koordinasi dengan Pengguna Jasa
+- [33] J. VALIDASI TAHAP
+- [41] K. PERSETUJUAN
+- [42] L. LAMPIRAN
+- [43] Dokumentasi sampling survei
+- [45] Berita acara sampling
+- [47] Dokumentasi permasalahan dan tindakan perbaikan
+- [53] Validasi data |  |  |  | □ Sesuai □ Terlambat
+- [62] No | Item Verifikasi | Status | Catatan
+- [64] 1.2 | Kelengkapan izin survei | □ Lengkap □ Tidak □ N/A | 
+- [68] 1.6 | Berita acara koordinasi | □ Lengkap □ Tidak | 
+- [69] No | Item Verifikasi | Status | Catatan
+- [77] No | Item Verifikasi | Status | Catatan
+- [78] 1.1 | Metode survei sesuai KAK | □ Sesuai □ Tidak | 
+- [81] 1.4 | Metode identifikasi jenis kendaraan | □ Sesuai □ Tidak | 
+- [82] 1.5 | Metode pencacahan | □ Sesuai □ Tidak | 
+- [83] 1.6 | Metode penanganan kondisi khusus | □ Sesuai □ Tidak | 
+- [84] 1.7 | Prosedur validasi internal | □ Diterapkan □ Tidak | 
+- [85] No | Item Verifikasi | Status | Catatan
+- [94] No | Lokasi Sampel | Tanggal | Hasil Validasi | Tindak Lanjut
+- [108] No | Item Validasi | Status | Catatan
+- [115] No | Item Verifikasi | Status | Catatan
+- [116] 1.1 | Metode perhitungan LHR | □ Sesuai □ Tidak | 
+- [119] 1.4 | Metode analisis jam puncak | □ Sesuai □ Tidak | 
+- [123] No | Item Validasi | Status | Catatan
+- [131] No | Item Verifikasi | Status | Catatan
+- [132] 1.1 | Kelengkapan data per titik survei | □ Lengkap □ Tidak | 
+- [139] No | Item Verifikasi | Status | Catatan
+- [144] 2.5 | Analisis hasil survei | □ Lengkap □ Tidak | 
+- [146] 2.7 | Rekomendasi berdasarkan hasil | □ Ada □ Tidak | 
+- [159] No | Temuan | Tindakan Perbaikan | PIC | Target Penyelesaian | Status
+- [165] No | Area Peningkatan | Rekomendasi | Prioritas | PIC
+- [185] Metode Pelaksanaan |  | □ Baik □ Sedang □ Kurang | □ Lanjut □ Perbaiki □ Ulang
+- [191] Penyedia Jasa |  |  |  | 
+- [192] Tim QA/QC Penyedia Jasa |  |  |  | 
+- [193] Pengawas Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Lalu Lintas/CHECKLIST KONSISTENSI SURVEY LALU LINTAS.docx
+Paragraf=39, tabel baris=116, hit=36
+- [10] C. KONSISTENSI METODE PENCACAHAN
+- [11] 1. Konsistensi Metode Manual
+- [12] 2. Konsistensi Metode Tidak Langsung (Rekaman)
+- [16] E. KONSISTENSI HASIL SURVEI (REPEATABILITY)
+- [30] 2. Temuan Inkonsistensi dan Mitigasi
+- [31] J. VALIDASI KONSISTENSI
+- [32] K. LAMPIRAN
+- [38] Dokumentasi tindakan mitigasi untuk inkonsistensi yang ditemukan
+- [39] No | Item Pemeriksaan | Status | Catatan
+- [48] No | Item Pemeriksaan | Status | Catatan
+- [49] 2.1 | Stabilitas sumber listrik selama survei | □ Stabil □ Tidak | 
+- [54] 2.6 | Konsistensi GPS tagging selama survei | □ Konsisten □ Tidak | 
+- [55] No | Item Pemeriksaan | Status | Catatan
+- [56] 1.1 | Konsistensi posisi titik survei selama 3x24 jam | □ Konsisten □ Tidak | 
+- [62] No | Item Pemeriksaan | Status | Catatan
+- [63] 2.1 | Konsistensi jam mulai survei setiap hari (00.00) | □ Konsisten □ Tidak | 
+- [69] No | Item Pemeriksaan | Status | Catatan
+- [73] 1.4 | Konsistensi metode perhitungan antar petugas | □ Konsisten □ Tidak | 
+- [76] No | Item Pemeriksaan | Status | Catatan
+- [78] 2.2 | Konsistensi metode pencacahan dari rekaman | □ Konsisten □ Tidak | 
+- [83] No | Item Pemeriksaan | Status | Catatan
+- [92] No | Item Pemeriksaan | Status | Catatan
+- [98] No | Item Pemeriksaan | Status | Catatan
+- [104] No | Item Pemeriksaan | Status | Catatan
+- [108] 2.4 | Konsistensi antar metode pencacahan (jika ada) | □ Konsisten □ Tidak | 
+- [109] No | Item Pemeriksaan | Status | Catatan
+- [116] No | Item Pemeriksaan | Status | Catatan
+- [117] 2.1 | Konsistensi metode penghitungan LHR | □ Konsisten □ Tidak | 
+- [123] No | Item Pemeriksaan | Status | Catatan
+- [127] No | Item Pemeriksaan | Status | Catatan
+- [131] No | Item Pemeriksaan | Status | Catatan
+- [135] No | Item Pemeriksaan | Status | Catatan
+- [138] 2.3 | Cross-check dengan metode analisis alternatif | □ Konsisten □ Tidak | 
+- [139] No | Item Pemeriksaan | Status | Catatan
+- [144] No | Temuan Inkonsistensi | Dampak | Tindakan Mitigasi | Status
+- [154] Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Lalu Lintas/CHECKLIST KALIBRASI DAN VALIDASI SURVEY LALU LINTAS.docx
+Paragraf=32, tabel baris=109, hit=35
+- [8] B. VALIDASI PROSEDUR SURVEI
+- [9] 1. Persiapan Survei
+- [11] 3. Validasi Pengambilan Data
+- [12] C. VALIDASI PENGOLAHAN DATA
+- [16] D. VALIDASI PELAPORAN
+- [23] F. TINDAK LANJUT DAN REKOMENDASI
+- [24] G. PERSETUJUAN
+- [25] H. LAMPIRAN
+- [26] Foto dokumentasi kalibrasi alat
+- [27] Foto lokasi penempatan peralatan
+- [29] Berita acara kalibrasi peralatan
+- [32] No | Item Pemeriksaan | Status | Catatan
+- [40] No | Item Pemeriksaan | Status | Catatan
+- [51] No | Item Pemeriksaan | Status | Catatan
+- [56] No | Item Pemeriksaan | Status | Catatan
+- [58] 1.2 | Kelengkapan data rencana survei | □ Lengkap □ Tidak | 
+- [61] 1.5 | Kelengkapan surat izin survei | □ Ada □ Tidak Ada | 
+- [63] No | Item Pemeriksaan | Status | Catatan
+- [70] No | Item Pemeriksaan | Status | Catatan
+- [71] 3.1 | Jadwal survei pada kondisi lalu lintas normal | □ Sesuai □ Tidak Sesuai | 
+- [75] 3.5 | Kondisi cuaca selama survei | □ Baik □ Buruk | 
+- [79] No | Item Pemeriksaan | Status | Catatan
+- [85] No | Item Pemeriksaan | Status | Catatan
+- [95] No | Item Pemeriksaan | Status | Catatan
+- [104] No | Item Pemeriksaan | Status | Catatan
+- [106] 1.2 | Kelengkapan dokumentasi survei | □ Lengkap □ Tidak | 
+- [110] No | Item Pemeriksaan | Status | Catatan
+- [113] 2.3 | Foto lokasi survei | □ Lengkap □ Tidak | 
+- [114] 2.4 | Sketsa lokasi titik survei | □ Lengkap □ Tidak | 
+- [115] 2.5 | Berita acara pelaksanaan survei | □ Ada □ Tidak Ada | 
+- [116] No | Item Pemeriksaan | Status | Catatan
+- [121] No | Item Pemeriksaan | Status | Catatan
+- [126] No | Item Pemeriksaan | Status | Catatan
+- [130] No | Temuan | Tindak Lanjut | Penanggung Jawab | Target Penyelesaian
+- [140] Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Lalu Lintas/CHECKLIST VALIDASI INTERNAL SURVEY LALU LINTAS.docx
+Paragraf=53, tabel baris=175, hit=72
+- [0] CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL
+- [1] SURVEI LALU LINTAS (3 x 24 JAM)
+- [8] A. PERSIAPAN PRA SURVEI
+- [10] 2. Persiapan Tim Survei
+- [12] 4. Survei Pendahuluan
+- [13] B. PELAKSANAAN SURVEI
+- [14] 1. Verifikasi Pemasangan Peralatan
+- [15] 2. Verifikasi Proses Pengambilan Data
+- [16] 3. Verifikasi Pengumpulan Data Harian
+- [17] C. VALIDASI DATA MENTAH
+- [18] 1. Validasi Kelengkapan Data
+- [19] 2. Validasi Kualitas Data Mentah
+- [21] 1. Verifikasi Metode Pencacahan
+- [22] 2. Validasi Hasil Pencacahan
+- [23] 3. Validasi Sampling Internal
+- [25] 1. Verifikasi Metode Pengolahan
+- [26] 2. Validasi Hasil Pengolahan
+- [28] 1. Verifikasi Format Data
+- [29] 2. Verifikasi Penyajian Laporan
+- [31] 1. Verifikasi Backup Data
+- [32] 2. Verifikasi Keamanan Data
+- [33] H. PERMASALAHAN DAN TINDAKAN PERBAIKAN
+- [35] 2. Tindakan Perbaikan
+- [36] I. VALIDASI AKHIR
+- [37] 1. Validasi Kelengkapan Final
+- [38] 2. Komentar dan Rekomendasi Internal
+- [44] J. PERSETUJUAN INTERNAL
+- [45] K. LAMPIRAN
+- [46] Dokumentasi survei (foto/video)
+- [49] Hasil validasi sampel
+- [50] Laporan permasalahan dan tindakan perbaikan
+- [53] No | Item Verifikasi | Status | Catatan
+- [54] 1.1 | Surat tugas tim survei | □ Lengkap □ Tidak | 
+- [55] 1.2 | Surat izin pelaksanaan survei | □ Lengkap □ Tidak □ N/A | 
+- [57] 1.4 | Jadwal pelaksanaan survei | □ Lengkap □ Tidak | 
+- [58] 1.5 | Form pencatatan survei | □ Lengkap □ Tidak | 
+- [60] No | Item Verifikasi | Status | Catatan
+- [61] 2.1 | Briefing tim survei | □ Dilakukan □ Belum | 
+- [63] 2.3 | Pelatihan metode pencatatan | □ Dilakukan □ Belum | 
+- [68] No | Item Verifikasi | Status | Catatan
+- [80] No | Item Verifikasi | Status | Catatan
+- [81] 4.1 | Survei lokasi titik pengamatan | □ Dilakukan □ Belum | 
+- [82] 4.2 | Pemeriksaan kondisi geometrik lokasi | □ Dilakukan □ Belum | 
+- [86] 4.6 | Dokumentasi lokasi survei | □ Lengkap □ Tidak | 
+- [87] 4.7 | Sketsa lokasi survei | □ Dibuat □ Belum | 
+- [88] No | Item Verifikasi | Status | Catatan
+- [97] No | Item Verifikasi | Status | Catatan
+- [98] 2.1 | Waktu mulai survei (00.00) | □ Tepat □ Tidak | 
+- [108] No | Item Verifikasi | Status | Catatan
+- [117] No | Item Validasi | Status | Catatan
+- [125] No | Item Validasi | Status | Catatan
+- [133] No | Item Verifikasi | Status | Catatan
+- [134] 1.1 | Metode pencacahan sesuai manual | □ Sesuai □ Tidak | 
+- [141] No | Item Validasi | Status | Catatan
+- [150] No | Item Validasi | Status | Catatan
+- [156] No | Item Verifikasi | Status | Catatan
+- [157] 1.1 | Metode perhitungan LHR sesuai pedoman | □ Sesuai □ Tidak | 
+- [164] 1.8 | Metode grafik/tabel sesuai standar | □ Sesuai □ Tidak | 
+- [165] No | Item Validasi | Status | Catatan
+- [171] 2.6 | Cross-check antar metode perhitungan | □ Konsisten □ Tidak | 
+- [172] 2.7 | Validasi perhitungan oleh analis kedua | □ Dilakukan □ Tidak | 
+- [173] No | Item Verifikasi | Status | Catatan
+- [180] No | Item Verifikasi | Status | Catatan
+- [183] 2.3 | Tabel hasil survei lengkap | □ Lengkap □ Tidak | 
+- [187] 2.7 | Kesimpulan dan rekomendasi disertakan | □ Disertakan □ Tidak | 
+- [189] No | Item Verifikasi | Status | Catatan
+- [196] No | Item Verifikasi | Status | Catatan
+- [208] No | Permasalahan | Tindakan Perbaikan | PIC | Target | Status
+- [214] No | Item Validasi | Status | Catatan
+- [215] 1.1 | Data survei lengkap 3x24 jam | □ Lengkap □ Tidak | 
+- [219] 1.5 | Dokumentasi survei lengkap | □ Lengkap □ Tidak | 
+- [221] 1.7 | Data survei valid dan akurat | □ Valid □ Tidak | 
+
+## Lampiran Checklist/checklist Lalu Lintas/CHECKLIST KONSISTENSI CHECKLIST VERIFIKASI DAN VALIDASI 2 MINGGUAN.docx
+Paragraf=42, tabel baris=125, hit=60
+- [5] A. INFORMASI UMUM SURVEI
+- [6] 1. Kegiatan Survei yang Dilakukan
+- [7] 2. Rekap Jumlah Survei 2 Mingguan
+- [8] B. VERIFIKASI KELENGKAPAN ADMINISTRASI
+- [10] 2. Verifikasi Administrasi Personil
+- [11] C. VERIFIKASI METODE PELAKSANAAN
+- [12] 1. Kesesuaian Metode
+- [13] 2. Verifikasi Peralatan Survei
+- [14] D. VALIDASI DATA SURVEI
+- [16] 2. Validasi Kualitas Data
+- [17] 3. Validasi Khusus Sampel Data
+- [18] E. VERIFIKASI PENGOLAHAN DATA
+- [20] 2. Metode Analisis
+- [21] F. VERIFIKASI PENYAJIAN DATA
+- [27] H. TINDAKAN PERBAIKAN DAN REKOMENDASI
+- [28] 1. Tindakan Perbaikan untuk Temuan
+- [29] 2. Rekomendasi untuk Peningkatan
+- [30] I. RENCANA SURVEI 2 MINGGU KEDEPAN
+- [31] 1. Jadwal Survei
+- [33] J. PERSETUJUAN VERIFIKASI DAN VALIDASI
+- [34] K. LAMPIRAN
+- [35] Dokumentasi kegiatan survei 2 mingguan
+- [37] Grafik hasil analisis survei lalu lintas
+- [39] Log perubahan/perbaikan yang dilakukan
+- [41] Berita acara koordinasi antara Penyedia Jasa dan Pengguna Jasa
+- [42] No | Lokasi Survei | Tanggal Pelaksanaan | Status Penyelesaian | Surveyor Penanggung Jawab
+- [52] Jumlah data yang telah divalidasi |  | 
+- [53] Jumlah data yang perlu disurvei ulang |  | 
+- [55] 1.1 | Surat izin survei | □ Lengkap □ Tidak □ N/A | 
+- [56] 1.2 | Berita acara pelaksanaan | □ Lengkap □ Tidak | 
+- [58] 1.4 | Dokumentasi pelaksanaan survei | □ Lengkap □ Tidak | 
+- [59] 1.5 | Log book kegiatan survei | □ Lengkap □ Tidak | 
+- [61] No | Item Verifikasi | Status | Catatan
+- [62] 2.1 | Kehadiran tim survei sesuai jadwal | □ Sesuai □ Tidak | 
+- [66] No | Item Verifikasi | Status | Catatan
+- [67] 1.1 | Metode survei sesuai dengan KAK | □ Sesuai □ Tidak | 
+- [69] 1.3 | Durasi survei sesuai ketentuan (3x24 jam) | □ Sesuai □ Tidak | 
+- [70] 1.4 | Waktu mulai survei sesuai standar (00.00) | □ Sesuai □ Tidak | 
+- [72] 1.6 | Metode pencatatan sesuai protokol | □ Sesuai □ Tidak | 
+- [73] No | Item Verifikasi | Status | Catatan
+- [80] No | Item Validasi | Status | Catatan
+- [87] No | Item Validasi | Status | Catatan
+- [94] No | Item Validasi | Status | Catatan
+- [98] 3.4 | Validasi metode pencacahan dengan pengamat kedua | □ Sesuai □ Tidak | 
+- [99] No | Item Verifikasi | Status | Catatan
+- [105] No | Item Verifikasi | Status | Catatan
+- [106] 2.1 | Metode perhitungan LHR sesuai standar | □ Sesuai □ Tidak | 
+- [109] 2.4 | Metode perhitungan derajat kejenuhan sesuai | □ Sesuai □ Tidak | 
+- [111] 2.6 | Metode pengelompokan data sudah benar | □ Benar □ Tidak | 
+- [112] No | Item Verifikasi | Status | Catatan
+- [113] 1.1 | Laporan hasil survei lengkap | □ Lengkap □ Tidak | 
+- [114] 1.2 | Dokumentasi foto dan video tersedia | □ Tersedia □ Tidak | 
+- [117] 1.5 | Sketsa lokasi survei tersedia | □ Tersedia □ Tidak | 
+- [119] No | Item Verifikasi | Status | Catatan
+- [124] 2.5 | Kualitas gambar/foto memadai | □ Memadai □ Tidak | 
+- [138] No | Temuan | Tindakan Perbaikan | Target Penyelesaian | PIC
+- [144] No | Area Peningkatan | Rekomendasi | Prioritas | PIC
+- [150] No | Lokasi | Tanggal Rencana | Metode | Tim Surveyor
+- [163] Tim QA/QC Penyedia Jasa |  |  |  | 
+- [165] Pengawas dari Pengguna Jasa |  |  |  | 
+
+## Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP.docx
+Paragraf=38, tabel baris=126, hit=48
+- [1] Nama Penyedia Jasa : _______________________________________________________________ Nomor Kontrak : _______________________________________________________________ Periode Pelaksanaan : _______________________________________________________________
+- [3] A. DATA RUAS JALAN
+- [5] II. PERSIAPAN SURVEI
+- [6] A. VERIFIKASI PERALATAN
+- [7] B. KALIBRASI DAN VALIDASI PERALATAN
+- [9] III. PELAKSANAAN SURVEI
+- [11] B. VERIFIKASI KUALITAS GAMBAR/VIDEO
+- [13] A. VERIFIKASI PENGOLAHAN DATA
+- [14] B. VALIDASI KONSISTENSI (REPEATABILITY)
+- [17] V. VALIDASI AKHIR DATA
+- [18] A. VALIDASI FORMAT, KELENGKAPAN, KETELITIAN, DAN KEWAJARAN DATA
+- [19] B. REKAPITULASI NILAI PCI PER RUAS
+- [20] C. AUDIT PENYEDIA JASA (INTERNAL)
+- [21] D. AUDIT PENGGUNA JASA (EKSTERNAL)
+- [22] VI. CATATAN TEMUAN DAN TINDAKAN PERBAIKAN
+- [23] VII. PERSETUJUAN CHECKLIST
+- [24] LAMPIRAN:
+- [25] Contoh Foto Kerusakan
+- [28] Berita Acara Validasi dan Verifikasi Data
+- [29] Dokumentasi Pelaksanaan Survei
+- [31] Checklist ini harus diisi untuk setiap periode validasi bertahap (minimal setiap 2 minggu) selama pelaksanaan survei PCI.
+- [35] Semua temuan ketidaksesuaian harus dicatat dan ditindaklanjuti dengan tindakan perbaikan.
+- [36] Checklist harus ditandatangani oleh pihak-pihak yang bertanggung jawab sesuai dengan bagian persetujuan.
+- [38] No. | Nomor Ruas | Nama Ruas | Panjang (km) | Awal Survei | Akhir Survei | Status
+- [62] 3. | Verifikasi Meteran | □ Sudah □ Belum |  |  | 
+- [63] 4. | Validasi Produksi Data | □ Sudah □ Belum |  |  | 
+- [64] 5. | Berita Acara Persetujuan Survey | □ Sudah □ Belum |  |  | 
+- [75] 2. | Pemeriksaan peralatan | □ Dilakukan □ Tidak | 
+- [76] 3. | Pemeriksaan kondisi cuaca | □ Dilakukan □ Tidak | 
+- [96] 10. | Cakupan gambar 100% ruas jalan | □ Ya □ Tidak | 
+- [123] 10. | Pelapukan/Pelepasan Butir (Weathering/Ravelling) | □ Ya □ Tidak |  |  | 
+- [128] 2. | Kelengkapan data (100% cakupan ruas) | □ Ya □ Tidak | 
+- [136] 10. | Data konsisten dengan survei validasi | □ Ya □ Tidak | 
+- [137] No. | Nomor Ruas | Nama Ruas | Panjang (km) | Nilai PCI | Kategori Kondisi | Keterangan
+- [142] No. | Item Audit | Status | Tanggal | Keterangan
+- [143] 1. | Audit format data | □ Sudah □ Belum |  | 
+- [144] 2. | Audit kelengkapan data | □ Sudah □ Belum |  | 
+- [145] 3. | Audit ketelitian data | □ Sudah □ Belum |  | 
+- [146] 4. | Audit kewajaran data | □ Sudah □ Belum |  | 
+- [147] 5. | Tindakan perbaikan | □ Sudah □ Belum |  | 
+- [148] No. | Item Audit | Status | Tanggal | Keterangan
+- [149] 1. | Audit format data | □ Sudah □ Belum |  | 
+- [150] 2. | Audit kelengkapan data | □ Sudah □ Belum |  | 
+- [151] 3. | Audit ketelitian data | □ Sudah □ Belum |  | 
+- [152] 4. | Audit kewajaran data | □ Sudah □ Belum |  | 
+- [153] 5. | Pemeriksaan sampling (max. 5% panjang jalan) | □ Sudah □ Belum |  | 
+- [154] 6. | Berita Acara Penerimaan Data | □ Sudah □ Belum |  | 
+- [155] No. | Tanggal | Temuan | Tindakan Perbaikan | Status | Keterangan
+
+## Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST KALIBRASI DAN VALIDASI.docx
+Paragraf=14, tabel baris=57, hit=19
+- [0] Nomor Dokumen: QA/QC-PCI-001
+Tanggal: _________________
+Lokasi Kalibrasi/Validasi: _________________
+Nama Penilai: _________________
+- [2] B. PERSIAPAN SURVEI
+- [3] C. VALIDASI UJI COBA SURVEI
+- [4] D. VALIDASI KONSISTENSI PENILAI
+- [7] G. KESIMPULAN DAN REKOMENDASI
+- [8] Hasil Validasi: □ Diterima tanpa catatan □ Diterima dengan catatan □ Perlu perbaikan □ Ditolak
+- [9] Catatan dan Rekomendasi:
+- [10] Petugas Validasi:
+- [14] No. | Item Pemeriksaan | Status | Catatan
+- [24] No. | Item Pemeriksaan | Status | Catatan
+- [25] 1 | Rute survei telah ditetapkan dan dikonfirmasi | □ Ya □ Tidak | 
+- [26] 2 | Peta jaringan jalan/informasi ruas yang akan disurvei tersedia | □ Ya □ Tidak | 
+- [28] 4 | Personil survei telah dilatih dalam identifikasi jenis kerusakan jalan | □ Ya □ Tidak | 
+- [30] 6 | Formulir survei tersedia dan sesuai format | □ Ya □ Tidak | 
+- [32] 8 | Kendaraan survei dalam kondisi baik dan telah diperiksa | □ Ya □ Tidak | 
+- [35] No. | Item Pemeriksaan | Status | Catatan
+- [46] No. | Item Pemeriksaan | Status | Catatan
+- [62] 10 | Pelapukan/Pelepasan Butir (Weathering/Ravelling) | □ Ya □ Tidak | □ Baik □ Sedang □ Kurang | 
+- [65] No. | Item Pemeriksaan | Status | Catatan
+
+## Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI 2.docx
+Paragraf=27, tabel baris=107, hit=65
+- [0] Nomor Dokumen: QA/QC-PCI-004
+Periode Verifikasi: _________________ s/d _________________
+Tanggal Verifikasi: _________________
+Tim QA/QC: _________________
+- [2] B. PERSONEL DAN PERALATAN YANG DIVERIFIKASI
+- [3] C. VERIFIKASI PROSES PENGAMBILAN DATA
+- [4] D. VALIDASI KONSISTENSI DATA ANTAR TIM
+- [9] E. VALIDASI KUALITAS DOKUMENTASI
+- [10] F. VALIDASI KEWAJARAN DATA 2-MINGGUAN
+- [11] G. VALIDASI BERDASARKAN JENIS KERUSAKAN
+- [12] H. EVALUASI TIM SURVEI
+- [13] I. TEMUAN VERIFIKASI DAN TINDAKAN PERBAIKAN
+- [14] J. RINGKASAN HASIL VERIFIKASI 2-MINGGUAN
+- [16] L. KESIMPULAN DAN REKOMENDASI
+- [17] Kesimpulan Hasil Verifikasi 2-Mingguan:
+- [20] □ Data Perlu Perbaikan (70-79% keberhasilan rata-rata)
+- [21] □ Data Ditolak (<70% keberhasilan rata-rata)
+- [22] Rekomendasi untuk Periode Berikutnya:
+- [23] Diverifikasi oleh:
+- [27] Data Verifikasi | Keterangan
+- [28] Periode Survei | _________________
+- [30] Jumlah Ruas yang Disurvei | _________________
+- [31] Total Panjang yang Disurvei | _________________ km
+- [32] Jumlah Tim Survei | _________________
+- [33] Jumlah Sampel yang Diverifikasi | _________________ segmen (minimum 1 km per tim)
+- [34] Metode Pengambilan Sampel | □ Random □ Sistematis □ Stratified Random □ Lainnya: ________
+- [35] No. | Tim Survei | Personel yang Dievaluasi | Peralatan yang Digunakan | Status Operasional
+- [36] 1 |  |  |  | □ Baik □ Perlu Perbaikan
+- [37] 2 |  |  |  | □ Baik □ Perlu Perbaikan
+- [38] 3 |  |  |  | □ Baik □ Perlu Perbaikan
+- [39] 4 |  |  |  | □ Baik □ Perlu Perbaikan
+- [40] 5 |  |  |  | □ Baik □ Perlu Perbaikan
+- [41] No. | Item Pemeriksaan | Status | Catatan
+- [47] 6 | Pengambilan data sesuai dengan prosedur survei | □ Ya □ Tidak □ Sebagian | 
+- [52] Tim Survei | Segmen Verifikasi | Nilai PCI Tim | Nilai PCI Verifikator | Selisih | Status (≤10%)
+- [59] Tim Survei | Jumlah Kerusakan Teridentifikasi | Jumlah Terverifikasi Benar | % Keberhasilan | Status (≥85%)
+- [66] Tim Survei | Jumlah Penilaian Tingkat Keparahan | Jumlah Terverifikasi Benar | % Keberhasilan | Status (≥85%)
+- [73] Tim Survei | Jumlah Pengukuran Dimensi | Jumlah Terverifikasi Benar | % Keberhasilan | Status (≥85%)
+- [80] No. | Tim Survei | Kualitas Foto | Kualitas Video | Kelengkapan | Status
+- [81] 1 |  | □ Baik □ Sedang □ Kurang | □ Baik □ Sedang □ Kurang | □ Lengkap □ Sebagian □ Kurang | □ Diterima □ Perlu Perbaikan
+- [82] 2 |  | □ Baik □ Sedang □ Kurang | □ Baik □ Sedang □ Kurang | □ Lengkap □ Sebagian □ Kurang | □ Diterima □ Perlu Perbaikan
+- [83] 3 |  | □ Baik □ Sedang □ Kurang | □ Baik □ Sedang □ Kurang | □ Lengkap □ Sebagian □ Kurang | □ Diterima □ Perlu Perbaikan
+- [84] 4 |  | □ Baik □ Sedang □ Kurang | □ Baik □ Sedang □ Kurang | □ Lengkap □ Sebagian □ Kurang | □ Diterima □ Perlu Perbaikan
+- [85] 5 |  | □ Baik □ Sedang □ Kurang | □ Baik □ Sedang □ Kurang | □ Lengkap □ Sebagian □ Kurang | □ Diterima □ Perlu Perbaikan
+- [86] No. | Item Pemeriksaan | Status | Catatan
+- [94] 8 | Produktivitas survei konsisten dengan kapasitas tim | □ Ya □ Tidak □ Meragukan | 
+- [95] 9 | Konsistensi data antar tim survei pada kondisi jalan serupa | □ Ya □ Tidak □ Meragukan | 
+- [98] Retak Buaya (Crocodile Cracking) |  |  |  | □ Baik □ Perlu Perbaikan
+- [99] Retak Tepi (Edge Cracking) |  |  |  | □ Baik □ Perlu Perbaikan
+- [100] Retak Melintang (Transverse Cracking) |  |  |  | □ Baik □ Perlu Perbaikan
+- [101] Retak lainnya (Other Cracking) |  |  |  | □ Baik □ Perlu Perbaikan
+- [102] Lubang (Pothole) |  |  |  | □ Baik □ Perlu Perbaikan
+- [103] Tambalan (Patching) |  |  |  | □ Baik □ Perlu Perbaikan
+- [104] Alur (Rutting) |  |  |  | □ Baik □ Perlu Perbaikan
+- [105] Keriting (Corrugations) |  |  |  | □ Baik □ Perlu Perbaikan
+- [106] Sungkur/Amblas (Shoving/Depression) |  |  |  | □ Baik □ Perlu Perbaikan
+- [107] Pelapukan/Pelepasan Butir |  |  |  | □ Baik □ Perlu Perbaikan
+- [108] Kegemukan/Licin |  |  |  | □ Baik □ Perlu Perbaikan
+- [109] Penurunan Bahu (Drop off) |  |  |  | □ Baik □ Perlu Perbaikan
+- [110] Tim Survei | Kepatuhan Prosedur (%) | Akurasi Data (%) | Kualitas Dokumentasi (%) | Produktivitas | Penilaian Keseluruhan
+- [116] No. | Temuan | Tim yang Terlibat | Tingkat Keparahan | Tindakan Perbaikan | Tenggat Waktu | PIC | Status
+- [123] Akurasi Nilai PCI |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [124] Identifikasi Jenis Kerusakan |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [125] Penilaian Tingkat Keparahan |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [126] Pengukuran Dimensi |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [127] Kualitas Dokumentasi |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [128] Kewajaran Data |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [129] Rata-rata Keseluruhan |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+
+## Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST AUDIT DATA.docx
+Paragraf=50, tabel baris=97, hit=52
+- [1] Nama Penyedia Jasa : _______________________________________________________________ Nomor Kontrak : _______________________________________________________________ Periode Audit : _______________________________________________________________ Petugas Audit : _______________________________________________________________
+- [2] I. INFORMASI RUAS JALAN YANG DIAUDIT
+- [3] II. AUDIT FORMAT DATA
+- [6] Temuan:
+- [7] Rekomendasi:
+- [8] III. AUDIT KELENGKAPAN DATA
+- [12] Temuan:
+- [13] Rekomendasi:
+- [14] IV. AUDIT KETELITIAN DATA
+- [16] B. VERIFIKASI KETELITIAN DENGAN SAMPLING (MINIMAL 5%)
+- [19] Temuan:
+- [20] Rekomendasi:
+- [21] V. AUDIT KEWAJARAN DATA
+- [26] Temuan:
+- [27] Rekomendasi:
+- [28] VI. AUDIT KONSISTENSI DATA
+- [31] Temuan:
+- [32] Rekomendasi:
+- [33] VII. VERIFIKASI DOKUMENTASI QA/QC PENYEDIA JASA
+- [34] VIII. REKAPITULASI TEMUAN AUDIT
+- [35] IX. KESIMPULAN AUDIT
+- [37] B. REKOMENDASI TINDAKAN PERBAIKAN
+- [38] C. BATAS WAKTU TINDAKAN PERBAIKAN
+- [40] X. PERSETUJUAN
+- [42] Checklist ini digunakan untuk mengaudit data hasil survei PCI metode manual yang telah diserahkan oleh Penyedia Jasa.
+- [43] Audit dilakukan dengan metode sampling minimal 5% dari total panjang ruas jalan yang disurvei.
+- [46] Pada bagian analisis, dokumentasikan semua temuan dan berikan rekomendasi yang jelas dan terukur.
+- [47] Untuk kesimpulan audit, pilih "Diterima" jika tidak ada temuan mayor, "Perlu Perbaikan" jika ada temuan yang dapat diperbaiki, atau "Ditolak" jika temuan bersifat fatal.
+- [48] Semua pihak yang terlibat dalam audit harus menandatangani checklist ini.
+- [49] Lampirkan dokumentasi pendukung seperti foto, screenshot, atau dokumen relevan lainnya.
+- [50] No. | Nomor Ruas | Nama Ruas | Panjang (km) | Sta. Awal | Sta. Akhir | Tanggal Survei
+- [65] 1. | Cakupan survei 100% panjang ruas | □ Ya □ Tidak | 
+- [68] 4. | Foto/gambar kerusakan tersedia | □ Ya □ Tidak | 
+- [89] No. | Segmen | Jenis Kerusakan | Dimensi Data | Dimensi Audit | Selisih (%) | Status
+- [103] 9. | Dokumentasi foto menunjukkan kerusakan yang sesuai | □ Ya □ Tidak | 
+- [105] No. | Segmen (Sta.) | Nilai PCI Data | Nilai PCI Audit | Selisih | Kategori Kondisi | Status
+- [118] 8. | Konsistensi dengan data survei terdahulu (jika ada) | □ Ya □ Tidak □ N/A | 
+- [120] 1. | Checklist persiapan survei | □ Ada □ Tidak | 
+- [122] 3. | Dokumentasi validasi prosedur survei | □ Ada □ Tidak | 
+- [123] 4. | Dokumentasi validasi konsistensi (repeatability) | □ Ada □ Tidak | 
+- [124] 5. | Catatan verifikasi internal | □ Ada □ Tidak | 
+- [125] 6. | Dokumentasi tindakan perbaikan | □ Ada □ Tidak | 
+- [127] 8. | Berita acara validasi prosedur | □ Ada □ Tidak | 
+- [128] No. | Kategori Audit | Jumlah Temuan | Status Tindakan Perbaikan | Keterangan
+- [136] Format Data | □ Diterima □ Perlu Perbaikan □ Ditolak | 
+- [137] Kelengkapan Data | □ Diterima □ Perlu Perbaikan □ Ditolak | 
+- [138] Ketelitian Data | □ Diterima □ Perlu Perbaikan □ Ditolak | 
+- [139] Kewajaran Data | □ Diterima □ Perlu Perbaikan □ Ditolak | 
+- [140] Konsistensi Data | □ Diterima □ Perlu Perbaikan □ Ditolak | 
+- [141] Dokumentasi QA/QC | □ Diterima □ Perlu Perbaikan □ Ditolak | 
+- [142] Kesimpulan Akhir | □ DITERIMA □ PERLU PERBAIKAN □ DITOLAK | 
+- [144] Auditor Data | Ketua Tim Audit | Pejabat Pembuat Komitmen
+
+## Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST VERIFIKASI DAN VALIDASI INTERNAL.docx
+Paragraf=21, tabel baris=87, hit=38
+- [0] Nomor Dokumen: QA/QC-PCI-003
+Tanggal Verifikasi: _________________
+Periode Data yang Diverifikasi: _________________
+Lokasi/Ruas Jalan: _________________
+- [2] B. VERIFIKASI KELENGKAPAN DATA
+- [3] C. VERIFIKASI KUALITAS DATA DOKUMENTASI
+- [4] D. VALIDASI AKURASI DATA PENGUKURAN
+- [5] E. VALIDASI KEWAJARAN DATA
+- [6] F. VERIFIKASI KEPATUHAN TERHADAP PROSEDUR
+- [7] G. VERIFIKASI FORMAT PELAPORAN
+- [8] H. TEMUAN DAN REKOMENDASI
+- [9] I. RINGKASAN HASIL VERIFIKASI DAN VALIDASI
+- [11] Hasil Verifikasi dan Validasi Internal:
+- [14] □ Data Perlu Perbaikan (60-79% kesesuaian)
+- [15] □ Data Ditolak (<60% kesesuaian)
+- [21] Data Verifikasi | Keterangan
+- [22] Verifikasi oleh | _________________
+- [24] Tim Survei yang Diverifikasi | _________________
+- [25] Jenis Dokumen yang Diverifikasi | □ Data Mentah □ Data Terproses □ Foto Dokumentasi □ Video Dokumentasi □ Laporan
+- [26] Jumlah Data/Sampel yang Diverifikasi | _________________
+- [27] Metode Pengambilan Sampel | □ Random □ Sistematis □ Terstruktur
+- [28] No. | Item Pemeriksaan | Status | Catatan
+- [30] 2 | Semua segmen jalan tersurvei | □ Ya □ Tidak □ Sebagian | 
+- [31] 3 | Dokumentasi foto untuk setiap segmen tersedia | □ Ya □ Tidak □ Sebagian | 
+- [39] No. | Item Pemeriksaan | Status | Catatan
+- [40] 1 | Foto/video diambil dalam kondisi cuaca cerah | □ Ya □ Tidak □ Sebagian | 
+- [50] No. | Item Pemeriksaan | Jumlah Sampel | Jumlah Sesuai | % Kesesuaian | Status (≥85%)
+- [61] No. | Item Pemeriksaan | Status | Catatan
+- [66] 5 | Hasil penilaian konsisten dengan hasil survei sebelumnya pada lokasi yang sama | □ Ya □ Tidak □ Meragukan | 
+- [69] 8 | Data sesuai dengan beban lalu lintas pada ruas jalan | □ Ya □ Tidak □ Meragukan | 
+- [72] No. | Item Pemeriksaan | Status | Catatan
+- [83] No. | Item Pemeriksaan | Status | Catatan
+- [91] 8 | Tabel, grafik, dan lampiran lengkap | □ Ya □ Tidak □ Sebagian | 
+- [94] No. | Temuan | Tingkat Keparahan | Rekomendasi Tindakan | Tenggat Waktu | Status
+- [101] Kelengkapan Data | 10 |  |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [102] Kualitas Dokumentasi | 10 |  |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [103] Akurasi Data | 10 |  |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [104] Kewajaran Data | 10 |  |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [105] Kepatuhan Prosedur | 10 |  |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [106] Format Pelaporan | 10 |  |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+- [107] TOTAL | 60 |  |  | □ Diterima □ Perlu Perbaikan □ Ditolak
+
+## Lampiran Checklist/checklist Survey PCI Manual/CHECKLIST PENGUJIAN KONSISTENSI.docx
+Paragraf=20, tabel baris=56, hit=8
+- [12] Rekomendasi Tindak Lanjut: □ Data Dapat Diterima □ Perlu Penilaian Ulang Sebagian Segmen □ Perlu Penilaian Ulang Seluruh Segmen □ Perlu Pelatihan Ulang Personil Penilai □ Lainnya: ______________________________________
+- [16] Diverifikasi oleh:
+- [24] Kode Ruas Jalan | _________________
+- [25] Nama Ruas Jalan | _________________
+- [28] No. | Item Pemeriksaan | Status | Catatan
+- [32] 4 | Peralatan survei dalam kondisi baik | □ Ya □ Tidak | 
+- [52] Pelapukan/Pelepasan Butir |  |  |  | □ Ya □ Tidak
+- [71] Nama Penilai | Tingkat Konsistensi (%) | Evaluasi | Rekomendasi

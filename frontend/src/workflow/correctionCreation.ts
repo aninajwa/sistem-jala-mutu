@@ -26,10 +26,5 @@ export function correctionCreationError(state: OperationalWorkflowState, n: Corr
   if (n.linkedRecordId && !record) return 'Rekaman sumber tidak sesuai ruas atau jenis survei.';
   if (record && n.cyclePeriod !== undefined && periodForDate(state,record.date) !== n.cyclePeriod) return 'Periode kasus tidak sesuai rekaman sumber.';
   if (n.calibrationFinding && cases.some(c => c.id !== n.id && c.status !== 'Ditutup' && c.calibrationFinding?.surveyType === n.calibrationFinding?.surveyType && c.calibrationFinding?.subject === n.calibrationFinding?.subject)) return 'Sudah ada kasus perbaikan aktif untuk bagian kalibrasi ini.';
-  const norm = (s?: string) => s?.trim().replace(/\s+/g,' ').toLowerCase() || '';
-  const duplicate = cases.some(c => c.id !== n.id && c.status !== 'Ditutup' && c.source === n.source && c.blockedStage === n.blockedStage && c.road === n.road && c.surveyType === n.surveyType && c.cyclePeriod === n.cyclePeriod && (
-    n.linkedRecordId ? c.linkedRecordId === n.linkedRecordId : !c.linkedRecordId && !!norm(n.originReference) && norm(c.originReference) === norm(n.originReference) && norm(c.stationing) === norm(n.stationing) && norm(c.rejectionReason) === norm(n.rejectionReason)
-  ));
-  if (duplicate) return 'Kasus aktif untuk temuan sumber tersebut sudah ada.';
   return undefined;
 }

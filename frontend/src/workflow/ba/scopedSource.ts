@@ -1,3 +1,4 @@
+import { validDate } from '../operationalCalendar';
 import type {OperationalWorkflowState,DailySurveyRecord} from '../model';
 import type {BaIdentity} from './documentIdentity';
 /** Explicit source selection. A term number or a document revision is not evidence of volume. */
@@ -10,7 +11,7 @@ export function scopedSourceRecords(state:OperationalWorkflowState,id:BaIdentity
  const records:DailySurveyRecord[]=[];
  for(const key of selection.recordIds){
   const matches=state.dailyRecords.filter(r=>r.id===key);
-  if(matches.length!==1||matches[0].surveyType!==id.survey||matches[0].state!=='Tercatat')errors.push(`Rekaman sumber tidak tersedia atau tidak sesuai: ${key}`);
+  if(matches.length!==1||matches[0].surveyType!==id.survey||matches[0].state!=='Tercatat'||(id.kind==='penerimaan'&&!validDate(matches[0].date))||!state.project.routes.includes(matches[0].road))errors.push(`Rekaman sumber tidak tersedia atau tidak sesuai: ${key}`);
   else records.push(matches[0]);
  }
  return {records:errors.length?[]:records,errors};

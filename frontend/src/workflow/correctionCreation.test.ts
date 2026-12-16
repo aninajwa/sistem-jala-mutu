@@ -11,7 +11,7 @@ test('temuan baru tanpa keputusan dapat dibuka',()=>assert.equal(check(c),undefi
 test('temuan baru tidak dapat membawa hasil atau pengesahan',()=>{assert.ok(check({...c,retest:'Lulus'}));assert.ok(check({...c,verification:{surveyor:true,teamLeader:false,balai:false}}));assert.ok(check({...c,executionReference:'lama'}));});
 test('temuan audit tidak dapat dibuat melalui pembukaan manual',()=>{assert.ok(check({...c,blockedStage:'Audit tingkat 3',returnStage:'Audit tingkat 3'}));assert.ok(check({...c,source:'Penolakan audit tingkat 2'}));});
 test('rekaman tidak sah ditolak pada transaksi domain',()=>assert.ok(check({...c,linkedRecordId:'tidak-ada'})));
-test('dua temuan identik pada transaksi yang sama ditolak, periode berbeda diperbolehkan',()=>{assert.ok(check(c,{...c,id:'NEW2'}));assert.equal(check({...c,cyclePeriod:1},{...c,id:'NEW2',cyclePeriod:2}),undefined);});
+test('dua temuan dengan redaksi sama tetap dapat dibuka bila identitas butir belum tersedia',()=>{assert.equal(check(c,{...c,id:'NEW2'}),undefined);assert.equal(check({...c,cyclePeriod:1},{...c,id:'NEW2',cyclePeriod:2}),undefined);});
 test('linked source cannot be assigned to an unrelated period',()=>{
  const record=state.dailyRecords[0];assert.ok(record);
  const linked={...c,road:record.road,surveyType:record.surveyType,linkedRecordId:record.id,cyclePeriod:999};
@@ -39,13 +39,13 @@ test('PCI production finding must capture the actual source method',()=>{
  assert.match(checkMethod({...valid,source:'Validasi produksi'})??'',/uji produksi/);
 });
 
- test('draft relinking cannot duplicate an active source finding',()=>{
+ test('draft relinking may share a record when finding identity is unavailable',()=>{
  const record=state.dailyRecords[0];assert.ok(record);
  const draft={...c,road:record.road,surveyType:record.surveyType};
  const existing={...draft,id:'EXISTING',linkedRecordId:record.id};
  const before={...state,corrections:[draft,existing]};
  const relinked={...draft,linkedRecordId:record.id};
- assert.match(correctionMutationError(before,{...before,corrections:[relinked,existing]})??'',/Kasus aktif/);
+ assert.equal(correctionMutationError(before,{...before,corrections:[relinked,existing]}),undefined);
  const closed={...existing,status:'Ditutup' as const};
  const withClosed={...before,corrections:[draft,closed]};
  assert.equal(correctionMutationError(withClosed,{...withClosed,corrections:[relinked,closed]}),undefined);

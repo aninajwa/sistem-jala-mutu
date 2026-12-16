@@ -1,3 +1,4 @@
+import {periodicConsistency,periodicHoldIds} from '../p3Consistency';
 import {bridgePeriodSampling,bridgePeriodValidationIssues} from '../bridgePeriodSampling';
 import { canEditPeriodicProvider, periodicCorrections, periodicCoverage, periodicHandoverTypes, submittedPeriodicRecords } from '../periodicRecords';
 import { Stage3BMonitoring } from './Stage3BMonitoring';
@@ -5,7 +6,7 @@ import { Stage3BRecordTable } from './Stage3BRecordTable';
 import { localPersistence } from '../repository/localPersistence';
 import { switchWorkflowCyclePeriod } from "../cyclePeriodTransition";
 import { PERIOD_SUBMISSION_ACTION, canSubmitPeriodicResults, periodicRecords, periodicSubmissionBlockers, submitPeriodicResults } from '../periodicSubmission';
-import {recordPeriodicBa} from '../periodicDecision';
+import {recordPeriodicBa,periodicSourceStatusReady} from '../periodicDecision';
 import {applyPeriodicFinding} from '../periodicFinding';
 import {periodicSurveyTypes} from '../reviewReadiness';
 import {evaluateStageGate} from '../workflowGate';
@@ -78,36 +79,7 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
   const surveyReview = state.cycle.surveyReviews?.[selectedReviewType];
   const pciAi = state.productionTests.PCI.pciManual === false;
   const pciMetric = pciAi ? 'pciAiStandardDeviation' : 'pciManualMaxDifferencePercent';
-  const pciLimit = pciAi ? 8 : 10;
-  const evaluateCycleConsistency = (
-    types: SurveyType[],
-    iriCv: number | null,
-    pciSd: number | null,
-    reRating: VervalCycle["reRatingStatus"],
-  ): VervalCycle["consistency"] => {
-    if (!types.length) return "Belum Diperiksa";
-    const iriPass =
-      !types.includes("IRI") ||
-      (iriCv !== null && Number.isFinite(iriCv) && iriCv >= 0 && iriCv <= 5);
-    const pciPass =
-      !types.includes("PCI") ||
-      (pciSd !== null && Number.isFinite(pciSd) && pciSd >= 0 && pciSd <= pciLimit);
-    if (
-      (types.includes("IRI") && iriCv !== null && iriCv > 5) ||
-      (types.includes("PCI") && pciSd !== null && pciSd > pciLimit) ||
-      reRating === "Tidak Sesuai"
-    )
-      return "Tidak Konsisten";
-    if (
-      reRating === "Belum Diperiksa" ||
-      (types.includes("IRI") && iriCv === null) ||
-      (types.includes("PCI") && pciSd === null)
-    )
-      return "Belum Diperiksa";
-    return iriPass && pciPass && reRating === "Sesuai"
-      ? "Konsisten"
-      : "Tidak Konsisten";
-  };
+  const evaluateCycleConsistency = (types:SurveyType[],iriCv:number|null,pciSd:number|null,reRating:VervalCycle['reRatingStatus']) => periodicConsistency(types,iriCv,pciSd,reRating,pciAi);
   const saveText = (key: string, value: string) =>
     setDraft((old) => ({ ...old, [key]: value }));
 
@@ -123,7 +95,7 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
   const periodScope=activeStage3BPeriod===1?state.project.id:`${state.project.id}::period-${activeStage3BPeriod}`;
   const snapshot = submittedPeriodicRecords(state);
   const reviewLocks=[...(state.cycle.periodCompleted && !snapshot.confirmed ? ['Daftar rekaman penyerahan tidak dapat dipastikan. Periksa arsip atau lakukan penyerahan ulang jika BA belum tercatat.'] : []),...(state.cycle.providerResubmissionRequired?['Menunggu pengajuan ulang dari Penyedia.']:[]),...(!reviewPrerequisites.readyToComplete?reviewPrerequisites.blockers:[]),...(!selectedCycleTypes.length?['Lingkup jenis survei belum ditetapkan.']:[])];
-  const sourceReady=(type:SurveyType,phase:string)=>{const result=sourceInspectionStatus(periodScope,type,phase,state.productionTests.PCI.pciManual!==false,{...state.project,periodStart:stage3bPeriodRange.start,periodEnd:stage3bPeriodRange.end});return result.complete&&(type!=='Lendutan'||!result.concerns.some(reason=>phase==='periodic14'||/CV ≤ 5%|Minimal 3 pengulangan/.test(reason)));};
+  const sourceReady=(type:SurveyType,phase:string)=>{const result=sourceInspectionStatus(periodScope,type,phase,state.productionTests.PCI.pciManual!==false,{...state.project,periodStart:stage3bPeriodRange.start,periodEnd:stage3bPeriodRange.end});return periodicSourceStatusReady(result,type,phase);};
   const sourceReviewReady=sourceReady(selectedReviewType,'periodic14');
   const conformityLock=!state.cycle.periodCompleted?'Menunggu penyerahan Penyedia':!sourceReviewReady?'Lengkapi pemeriksaan bersama':'';
   const coverage = periodicCoverage(state);
@@ -216,28 +188,11 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
   const holdLast14Days = () => {
     if(!canPrepareCycle){setNotice("Penyedia mencatat penahanan data sesuai hasil pemeriksaan.");return;}
     if(!stage3bPeriodRange.start||!stage3bPeriodRange.end){setNotice("Pilih rentang periode terlebih dahulu.");return;}
-    const holdScope = state.cycle.periodCompleted ? [selectedReviewType] : selectedCycleTypes;
-    const failedTypes = holdScope.filter(
-      (type) =>
-        (type === "IRI" && (state.cycle.iriCoefficientVariation ?? 0) > 5) ||
-        (type === "PCI" &&
-          (state.cycle[pciMetric] ?? 0) > pciLimit) ||
-        state.cycle.reRatingStatus === "Tidak Sesuai",
-    );
-    const heldIds = state.dailyRecords
-      .filter(
-        (record) =>
-          record.state === "Tercatat" &&
-          (failedTypes.length ? failedTypes : holdScope).includes(
-            record.surveyType,
-          ) &&
-          state.project.routes.includes(record.road) &&
-          (!state.cycle.affectedTool ||
-            record.tool === state.cycle.affectedTool) &&
-          record.date>=stage3bPeriodRange.start &&
-          record.date<=stage3bPeriodRange.end,
-      )
-      .map((record) => record.id);
+    if(!selectedCycleTypes.includes(selectedReviewType)||evaluateCycleConsistency([selectedReviewType],state.cycle.iriCoefficientVariation,state.cycle[pciMetric]??null,state.cycle.reRatingStatus)!=='Tidak Konsisten'){
+      setNotice('Pilih survei dengan hasil konsistensi tidak sesuai.');return;
+    }
+    const heldIds=periodicHoldIds(state.dailyRecords,selectedReviewType,state.project.routes,stage3bPeriodRange.start,stage3bPeriodRange.end,state.cycle.affectedTool??'');
+    if(!heldIds.length){setNotice('Tidak ada rekaman yang sesuai dengan survei, periode, dan alat atau petugas yang dipilih.');return;}
     commit(
       "Tahan data 14 hari terakhir",
       heldIds.join(", ") || state.project.packageName,
@@ -583,7 +538,7 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
                     "Identifikasi alat terkait HOLD",
                   )
                 }
-                placeholder="Nama alat, bila hanya satu alat yang terkait"
+                placeholder="Nama alat atau petugas yang terkait"
               />
             </Field>
             <div className="wf-toolbar" style={{ marginTop: 10 }}>
@@ -591,7 +546,7 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
                 id="button-cycle-hold"
                 kind="danger"
                 disabled={
-                  !canPrepareCycle || consistencyResult !== "Tidak Konsisten"
+                  !canPrepareCycle || evaluateCycleConsistency([selectedReviewType],state.cycle.iriCoefficientVariation,state.cycle[pciMetric]??null,state.cycle.reRatingStatus)!=="Tidak Konsisten"
                 }
                 onClick={holdLast14Days}
               >

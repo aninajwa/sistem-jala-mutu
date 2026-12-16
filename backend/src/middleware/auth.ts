@@ -23,7 +23,8 @@ declare global { namespace Express { interface Locals { identity: Identity; } } 
  * Short-lived per-token identity cache. One page load fires ~10 parallel API calls;
  * resolving identity for each cost two Supabase round trips and made pages slow.
  * Only accepted identities are cached, so a rejected token is re-checked every time.
- * Role or lock changes therefore take effect within IDENTITY_CACHE_MS.
+ * Ordinary reads may use the short cache; mutations and sensitive reads resolve a fresh identity.
+ * Database authorization remains mandatory on every sensitive RPC.
  */
 const IDENTITY_CACHE_MS = 15_000;
 const IDENTITY_CACHE_MAX = 500;
@@ -49,6 +50,15 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
     const match = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? '');
     if (!match) throw new ApiError(401, 'Login diperlukan');
     const token = match[1];
+    const path = req.originalUrl.split('?')[0].replace(/\/$/, '');
+    const sensitive = !['GET', 'HEAD', 'OPTIONS'].includes(req.method) ||
+      /\/me$/.test(path) || /\/admin(?:\/|$)/.test(path) ||
+      /\/(ruas-jalan\/assignment|lokasi-pekerjaan|objek-pekerjaan|kalibrasi-r28\/opsi-master)$/.test(path);
+    if (sensitive) {
+      res.locals.identity = await resolveIdentity(token, false);
+      next();
+      return;
+    }
     const cached = cachedIdentity(token);
     if (cached) { res.locals.identity = cached; next(); return; }
     let pending = pendingIdentity.get(token);
@@ -61,7 +71,7 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-async function resolveIdentity(token: string): Promise<Identity> {
+async function resolveIdentity(token: string, cache = true): Promise<Identity> {
   // Both lookups only need the token; run them together.
   const [user, records] = await Promise.all([
     supabaseRequest<{ id: string; email?: string | null }>('/auth/v1/user', token),
@@ -83,6 +93,6 @@ async function resolveIdentity(token: string): Promise<Identity> {
   const roles = Array.isArray(record.peran) ? record.peran : [];
   if (!assignments.length || !roles.length) throw new ApiError(403, 'Peran belum ditetapkan');
   const identity = { token, profile, assignments, roles };
-  rememberIdentity(identity);
+  if (cache) rememberIdentity(identity);
   return identity;
 }

@@ -251,9 +251,12 @@ async function visitBaSections(page: import('playwright').Page, visit: () => Pro
 const baHistoryOnly = process.argv.includes("--ba-history-only") || process.env.JALA_UI09_BA_HISTORY_ONLY === "1";
 const sourceCoverageOnly = process.argv.includes("--source-coverage-only") || process.env.JALA_UI09_SOURCE_COVERAGE_ONLY === "1";
 assert.ok(!(sourceCoverageOnly && baHistoryOnly), "Choose only one scoped suite");
-const runScope = sourceCoverageOnly ? "source-coverage-only" : baHistoryOnly ? "ba-decision-history-only" : "full";
+const selectedGroups = process.argv.find(arg => arg.startsWith("--groups="))?.slice(9).split(",");
+assert.ok(!(selectedGroups && (sourceCoverageOnly || baHistoryOnly)), "Choose only one scoped suite");
+const runScope = selectedGroups ? selectedGroups.join(",") : sourceCoverageOnly ? "source-coverage-only" : baHistoryOnly ? "ba-decision-history-only" : "full";
 const executedGroups:string[]=[];
 async function group(scope:string,run:()=>Promise<void>){
+ if(selectedGroups && !selectedGroups.includes(scope))return;
  if(baHistoryOnly && scope!=="ba-decision-history")return;
  if(sourceCoverageOnly && !scope.startsWith("source-"))return;
  executedGroups.push(scope);
@@ -719,9 +722,11 @@ try {
       });
     }
     const reached=results.filter(r=>r.sourceId).map(r=>r.sourceId);
-    const missing=ids.filter(id=>!reached.includes(id));
+    const expected = selectedGroups ? ids.filter(id=>selectedGroups.includes(`source-${id}`)) : ids;
+    assert.ok(expected.length > 0, 'Select at least one checklist identity when scoping this group');
+    const missing=expected.filter(id=>!reached.includes(id));
     if(missing.length)pending.push(`Unverified checklist IDs: ${missing.join(', ')}`);
-    assert.deepEqual([...reached].sort(),[...ids].sort(),'55 checklist identities must all be reached exactly once');
+    assert.deepEqual([...reached].sort(),[...expected].sort(),'Each selected checklist identity must be reached exactly once');
   });
   await group("seven-ba-drafts",async()=>{
   // All seven BA drafts survive reload and download through real buttons (no official signing).
@@ -791,6 +796,59 @@ try {
       });
     }
 
+  });
+  await group("ba-attachment-persistence", async () => {
+    const { page } = await setup(roles[0]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await navigate(page, "/documents:BA & dokumen workflow");
+    async function openCalibration() {
+      await page.getByText("Ganti konteks dokumen", { exact: true }).click();
+      await page.getByLabel("Format BA", { exact: true }).selectOption("kalibrasi");
+      await page.getByRole("button", { name: "Lengkapi isian template", exact: true }).click();
+    }
+    await openCalibration();
+    const area = page.getByRole("region", { name: "Unggah lampiran di dekat isian BA" });
+    const surveyPicker = page.getByLabel("Survei", { exact: true });
+    const formatPicker = page.getByLabel("Format BA", { exact: true });
+    const category = area.getByLabel("Unggah untuk");
+    const firstCategory = await category.inputValue();
+    assert.ok(firstCategory);
+    const name = "p5-kalibrasi-bukti.txt";
+    const content = "Bukti terisolasi untuk uji BA kalibrasi P5";
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      area.getByRole("button", { name: "Unggah berkas", exact: true }).click(),
+    ]);
+    await chooser.setFiles({ name, mimeType: "text/plain", buffer: Buffer.from(content) });
+    await area.getByText(name, { exact: true }).waitFor();
+    await reloadReady(page);
+    await openCalibration();
+    await area.getByText(name, { exact: true }).waitFor();
+    await area.locator("summary").filter({ hasText: "Kebutuhan dokumen" }).click();
+    const requirement = area.locator(".document-requirements li").filter({ hasText: firstCategory });
+    assert.match(await requirement.first().innerText(), /Tersedia/);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      area.getByRole("button", { name: "Unduh", exact: true }).click(),
+    ]);
+    assert.equal(download.suggestedFilename(), name);
+    assert.equal(fs.readFileSync((await download.path())!, "utf8"), content);
+    await noOverflow(page, "BA inline attachment");
+    const editContext = page.getByText("Ganti konteks dokumen", { exact: true });
+    if (!(await formatPicker.isVisible())) await editContext.click();
+    if (await surveyPicker.isVisible()) {
+      const current = await surveyPicker.inputValue();
+      const surveys = await surveyPicker.locator("option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
+      const other = surveys.find(survey => survey && survey !== current);
+      if (other) {
+        await surveyPicker.selectOption(other);
+        await page.getByRole("button", { name: "Lengkapi isian template", exact: true }).click();
+        assert.equal(await area.getByText(name, { exact: true }).count(), 0);
+      }
+    }
+    await formatPicker.selectOption("internal");
+    assert.equal(await page.getByText(name, { exact: true }).count(), 0);
+    results.push({ result: "pass", check: "BA inline file picker, category, reload, original file bytes, scope and mobile layout" });
   });
   await group("ba-decision-history",async()=>{
   // BA decision history follows real UI; empty source blocks approval even if legacy technical flags pass.
@@ -1022,6 +1080,113 @@ try {
   }
 
   });
+  await group("correction-execution-evidence", async () => {
+    const custom = structuredClone(fixture);
+    const initial = createDemoWorkflow("verval-finding").corrections[0];
+    custom.corrections = [{
+      ...initial, id: "UI09-EXECUTION", status: "Disetujui", approval: "Disetujui",
+      surveyType: "IRI", blockedStage: "Audit tingkat 3", returnStage: "Audit tingkat 3",
+      source: "Penolakan audit tingkat 3", ruleScenario: undefined, actionType: "Survei ulang sebagian ruas",
+      verification: { surveyor: true, teamLeader: true, balai: true },
+    }];
+    const { page } = await setup(roles[0], custom);
+    await navigateReady(page, `${baseUrl}/actions?testRoles=1`);
+    await openCase(page, roles[0], "UI09-EXECUTION", "Tugas Saya");
+    const submit = page.getByRole("button", { name: "Kirim hasil pelaksanaan", exact: true });
+    await submit.waitFor();
+    const form = page.locator("section").filter({ has: page.getByRole("heading", { name: "Pelaksanaan perbaikan", exact: true }) }).last();
+    const fields = form.locator('input[id^="correction-action-"]:enabled, input[id^="execution-"]:enabled:not([type=date]), textarea[id^="execution-"]:enabled');
+    for (const field of await fields.all()) if (!(await field.inputValue())) await field.fill("IRI-001 / STA 1+000");
+    await form.getByLabel("Tanggal pelaksanaan *", { exact: true }).fill("2027-01-16");
+    await submit.click();
+    await form.getByText("Hasil belum dapat dikirim", { exact: true }).waitFor();
+    const name = "p5-bukti-pelaksanaan.pdf";
+    const content = "%PDF-1.4\nBukti terisolasi P5\n%%EOF";
+    await form.locator('input[type="file"]').setInputFiles({name,mimeType:"application/pdf",buffer:Buffer.from(content)});
+    await form.getByText(name, { exact: true }).waitFor();
+    await submit.click();
+    await page.waitForFunction(({key}) =>
+      JSON.parse(localStorage.getItem(key)!).packages["CP09-TEST"].corrections[0].status === "Dilaksanakan",
+      { key: PACKAGE_STORE_KEY });
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).packages["CP09-TEST"].corrections[0], PACKAGE_STORE_KEY);
+    assert.equal(saved.executionResult.evidenceKeys.length, 1);
+    assert.equal(Object.values(saved.executionResult.evidenceDigests).length, 1);
+    results.push({ result: "pass", check: "approved provider execution rejects missing evidence, uploads actual file and stores submitted evidence digest" });
+  });
+  await group("monitoring-p6a", async () => {
+    for (const role of roles) {
+      const custom = structuredClone(fixture);
+      custom.project.surveyTypes = ["IRI", "Jembatan"];
+      const iri = sourceDocument("IRI", "staged")!;
+      const bridge = sourceDocument("Jembatan", "staged")!;
+      const { page, context } = await setup(role, custom, Object.fromEntries([iri, bridge].map(document => [
+        sourceDocumentKey(custom.project.id, document.id), JSON.stringify(sourceFormFixture(document)),
+      ])));
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await navigateReady(page, `${baseUrl}/?testRoles=1`);
+        const panel = page.locator(".p6-monitoring");
+        await panel.getByRole("heading", { name: "Monitoring paket dan pekerjaan" }).waitFor();
+        const select = panel.getByLabel("Paket monitoring");
+        const values = await select.locator("option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value).filter(Boolean));
+        assert.ok(values.length > 0, "Assigned package fixture missing");
+        await select.selectOption(values[0]);
+        assert.equal(await panel.locator("table").first().locator("tbody tr").count(), 1);
+        const analysis = panel.getByText("Kepatuhan dan tren mutu", { exact: true });
+        assert.equal(await analysis.count(), role === roles[1] || role === roles[2] ? 1 : 0);
+        if (await analysis.count()) {
+          await analysis.click();
+          await panel.getByText("Indikator butir checklist", {exact:true}).click();
+          await panel.getByText(/Sumber indikator/).waitFor();
+          await panel.getByLabel("Survei monitoring").selectOption("Jembatan");
+          assert.ok(await panel.getByText("Jembatan", {exact:true}).count());
+          await panel.getByLabel("Survei monitoring").selectOption("");
+        }
+        assert.equal(await panel.getByText("Lokasi dan objek survei", { exact: true }).count(), role === roles[3] ? 0 : 1);
+        if (role !== roles[3]) {
+          await panel.getByText("Laporan dalam cakupan", { exact: true }).click();
+          await panel.getByLabel("Jenis laporan monitoring").selectOption("stages");
+          const [download] = await Promise.all([
+            page.waitForEvent("download"),
+            panel.getByRole("button", { name: "Unduh CSV monitoring", exact: true }).click(),
+          ]);
+          const csv = fs.readFileSync((await download.path())!, "utf8");
+          assert.ok(csv.includes(values[0]) && csv.includes("Audit Tingkat"));
+          for (const id of values.slice(1)) assert.ok(!csv.includes(id));
+          if (role === roles[1] || role === roles[2]) {
+            await panel.getByLabel("Jenis laporan monitoring").selectOption("criteria");
+            const counts = panel.getByText(/entri tercatat dalam filter monitoring/);
+            assert.match(await counts.innerText(), /^[1-9]\d* entri/);
+          }
+        }
+        await noOverflow(page, `monitoring-${role}-${width}`);
+        results.push({ role, width, result: "pass", check: "monitoring role, filter, and responsive table" });
+      }
+      await context.close();
+    }
+  });
+  await group("master-filters", async () => {
+    for (const width of [1440, 390]) {
+      const {page, context} = await setup(roles[3]);
+      await page.setViewportSize({width, height: 844});
+      await navigateReady(page, `${baseUrl}/data-master?testRoles=1`);
+      const table = page.getByTestId("table-master");
+      await table.waitFor();
+      const filter = page.locator("details[data-filter-panel]").filter({hasText:"Pencarian referensi"});
+      if (await filter.getAttribute("open") === null) await filter.locator("summary").click();
+      const status = page.getByLabel("Status referensi", {exact:true});
+      await status.waitFor();
+      const all = await table.locator("tbody tr").count();
+      const value = await status.locator("option").nth(1).getAttribute("value") || await status.locator("option").nth(1).innerText();
+      await status.selectOption(value);
+      assert.ok(await table.locator("tbody tr").count() <= all);
+      await page.getByRole("button", {name:"Hapus filter",exact:true}).click();
+      assert.equal(await table.locator("tbody tr").count(), all);
+      await noOverflow(page, `master-filter-${width}`);
+      results.push({role:roles[3],width,result:"pass",check:"filter status dan pulihkan katalog"});
+      await context.close();
+    }
+  });
   await group("directorate-retest",async()=>{
   // Regression: Directorate can now retest its own audit-3 correction through the actual detail screen.
   for (const result of ["Lulus", "Gagal"]) {
@@ -1100,6 +1265,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual(failures, []);
   assert.deepEqual(pending, [], "Unverified replacement coverage remains");
+  if(selectedGroups) assert.deepEqual([...executedGroups].sort(), [...selectedGroups].sort());
   if(baHistoryOnly){assert.deepEqual(executedGroups,["ba-decision-history"]);assert.ok(results.some(r=>r.check?.includes("immutable unsigned history")));}
   if(sourceCoverageOnly){assert.equal(executedGroups.length,56);assert.equal(results.filter(r=>r.sourceId).length,55);}
 } finally {

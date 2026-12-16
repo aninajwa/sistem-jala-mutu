@@ -1,3 +1,4 @@
+import { auditLevelPassed, uniqueAuditLevel } from './auditCompletion';
 import type {OperationalWorkflowState} from './model';
 import {balaiReviewQueue} from './balaiReviewQueue';
 import {auditPackagePrepared,auditReviewEligibility} from './auditReviewEligibility';
@@ -13,19 +14,20 @@ export type DirectorateAuditRow = {
 /** Pure read-only projections. Never modify workflow state or synthesize decisions. */
 export function directorateAuditRows(packages:Record<string,OperationalWorkflowState>):DirectorateAuditRow[]{
  return Object.values(packages).map(state=>{
-  const internal=state.audits[0], balai=state.audits[1], central=state.audits[2];
+  const central=uniqueAuditLevel(state.audits,3);
   const prepared=auditPackagePrepared(state);
-  const ready= auditReviewEligibility(state,3,prepared).canStart && internal.status==='Lulus'&&!internal.requiresReview&&balai.status==='Lulus'&&!balai.requiresReview&&state.submission.validationStatus==='VALID';
-  const complete=central.status==='Lulus'&&!central.requiresReview;
-  const rejected=central.status==='Ditolak'||Boolean(central.requiresReview)||central.status==='Klarifikasi';
-  const ongoing=central.status==='Dalam Review';
+  const ready= auditReviewEligibility(state,3,prepared).canStart && auditLevelPassed(state.audits,1)&&auditLevelPassed(state.audits,2)&&state.submission.validationStatus==='VALID';
+  const complete=auditLevelPassed(state.audits,3);
+  const rejected=central?.status==='Ditolak'||Boolean(central?.requiresReview)||central?.status==='Klarifikasi';
+  const ongoing=central?.status==='Dalam Review';
   const status:AuditBucket=complete?'riwayat':rejected||!ready?'tertahan':ongoing?'berjalan':'siap';
   const blockers:string[]=[];
   if(!prepared)blockers.push('Prasyarat operasional paket belum lengkap');
-  if(internal.status!=='Lulus'||internal.requiresReview)blockers.push('Audit tingkat 1 belum sesuai');
-  if(balai.status!=='Lulus'||balai.requiresReview)blockers.push('Audit tingkat 2 Balai belum sesuai');
+  if(!auditLevelPassed(state.audits,1))blockers.push('Audit tingkat 1 belum sesuai');
+  if(!auditLevelPassed(state.audits,2))blockers.push('Audit tingkat 2 Balai belum sesuai');
   if(state.submission.validationStatus!=='VALID')blockers.push('Penyerahan belum VALID');
-  const reason=(!complete&&blockers.length?blockers.join(' · '):'')||central.reviewReason||central.decisionNote||(
+  if(!central)blockers.push('Identitas Audit Tingkat 3 belum terkonfirmasi');
+  const reason=(!complete&&blockers.length?blockers.join(' · '):'')||central?.reviewReason||central?.decisionNote||(
    rejected?'Ada temuan atau klarifikasi audit tingkat 3 yang perlu ditindaklanjuti.':
    blockers.length?blockers.join(' · '):ongoing?'Pemeriksaan tingkat 3 sedang berlangsung.':complete?'Hasil audit tingkat 3 tercatat.':'Prasyarat audit tingkat 3 terpenuhi.'
   );
@@ -46,7 +48,7 @@ export function adminReviewRows(packages:Record<string,OperationalWorkflowState>
 }
 
 export function adminAuditRows(packages:Record<string,OperationalWorkflowState>){
- return Object.values(packages).flatMap(state=>state.audits.map((audit,index)=>({state,level:index+1,audit})));
+ return Object.values(packages).flatMap(state=>state.audits.map(audit=>({state,level:audit.level,audit})));
 }
 
 /** Recorded states only. An audit snapshot is not automatically a signed decision or a BA. */
@@ -59,8 +61,9 @@ export type DirectorateHistoryEntry = {
  baNumber: string;
 };
 export function directorateAuditHistory(state:OperationalWorkflowState):DirectorateHistoryEntry[]{
- const current=state.audits[2];
- const convert=(record:typeof current,source:'current'|'snapshot'):DirectorateHistoryEntry=>({
+ const current=uniqueAuditLevel(state.audits,3);
+ if(!current)return [];
+ const convert=(record:NonNullable<typeof current>,source:'current'|'snapshot'):DirectorateHistoryEntry=>({
   source,status:record.status,note:record.decisionNote||'',reason:record.reviewReason||'',
   requiresReview:!!record.requiresReview,baNumber:record.baNumber||''
  });

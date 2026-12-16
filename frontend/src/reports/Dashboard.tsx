@@ -206,7 +206,7 @@ export default function Dashboard({
   filter,
   open,
 }: {
-  data: Record<Exclude<ReportKind, "stages">, ReportRow[]>;
+  data: Record<Extract<ReportKind, "activities" | "reviews" | "corrections">, ReportRow[]>;
   role: string;
   packages: ReportSnapshot["packages"];
   filter: ReportFilter;

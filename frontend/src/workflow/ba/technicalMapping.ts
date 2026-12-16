@@ -164,20 +164,15 @@ export function technicalFields(template:BaTemplate,state:OperationalWorkflowSta
    if(record&&/3\.1/.test(section)){
     if(label==='jenis')value=record.equipment;
     if(label==='nomor seri')value=record.serialNumber;
-    if(label==='tahun'&&record.year)value=String(record.year);
+    // record.year is tahun perolehan, not the template's Tahun Pembuatan. Leave for verified entry.
    }
    if(/6\.1 Hasil Kalibrasi/.test(section)&&record){
     if(label==='jenis')value=record.equipment;
-    if(label==='status')value=state.calibrationChecklist[survey]?'Sesuai bukti kalibrasi':'Belum lengkap';
+    if(label==='status')value=undefined; // Survey checklist is not a per-tool calibration decision.
     if(label==='catatan')value=record.certificateReference||record.standardReference;
    }
-   if(survey==='IRI'&&production.evidenceReference?.trim()&&/5\.4/.test(section)){
-    if(/Nilai A\s*\(/i.test(context))value=finite(production.coefficientA);
-    else if(/Nilai B\s*\(/i.test(context))value=finite(production.coefficientB);
-    else if(/Nilai R[²2]/i.test(context))value=finite(production.rSquared);
-    else if(/Koefisien variasi/i.test(context))value=finite(production.coefficientVariation);
-   }
-   if(/6\.3 Kesimpulan/.test(section)&&state.productionApproval!=='Draft')value=`Status pemeriksaan validasi produksi: ${state.productionApproval}${state.productionApprovalNote?` — ${state.productionApprovalNote}`:''}`;
+   // Hasil uji produksi bukan otomatis hasil pengukuran kalibrasi; isi dari bukti kalibrasi yang diperiksa.
+   // Package-level method approval is not a survey-specific calibration conclusion.
   }
 
   if(template.id==='konsistensi'){

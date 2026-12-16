@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { denyAdminWorkflowWrites } from '../middleware/workflow-write';
 import { paketIdSchema } from '../schemas/paket';
 import { ApiError, supabaseRequest } from '../services/supabase';
+import { workObjectsEnabled } from '../schemas/p1-work-objects';
 
 /**
  * R28 Tahap 3A "Survei harian": each R28 daily record is a sesi_survei row plus its R28 fields
@@ -55,6 +56,12 @@ const save: RequestHandler = async (req, res) => {
   const parsed = dailySchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: 'Kegiatan harian tidak valid', details: parsed.error.flatten() }); return; }
   const d = parsed.data;
+  const hasLocation = Object.hasOwn(d.data, 'locationId');
+  const hasObject = Object.hasOwn(d.data, 'objectId');
+  const validId = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2147483647;
+  if (hasLocation !== hasObject || (hasLocation && (!validId(d.data.locationId) || !validId(d.data.objectId)))) throw new ApiError(400, 'ID lokasi dan objek harus dipilih bersama.');
+  if (!workObjectsEnabled() && hasLocation) throw new ApiError(503, 'Identitas objek pekerjaan belum diaktifkan.');
+  if (workObjectsEnabled() && sesiId === null && !hasLocation) throw new ApiError(400, 'Pilih lokasi dan objek pekerjaan.');
   const data = await rpc('simpan_harian_r28', res.locals.identity.token, {
     p_paket_id: packageId, p_sesi_id: sesiId, p_expected_version: d.expected_version,
     p_jenis_survei_kode: d.jenis_survei_kode, p_ruas_id: d.ruas_id, p_data: d.data,

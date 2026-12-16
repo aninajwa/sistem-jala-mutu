@@ -1,7 +1,7 @@
 /** Tahap 5: rencana sampel deterministik pada unit titik/segmen/objek, bukan jumlah rekaman harian. */
 import {samplingRule,type AuditSampleUnit,type DailySurveyRecord,type SurveyType} from './model';
 import {buildAuditPopulation} from './auditSampleUnits';
-import {bridgeAuditPopulation,bridgeInspectionKinds,requiredBridgeSamples,type BridgeCoverage} from './bridgeAuditSampling';
+import {uniqueBridgeObjects,bridgeAuditPopulation,bridgeInspectionKinds,requiredBridgeSamples,type BridgeCoverage} from './bridgeAuditSampling';
 
 export type AuditSampleInput={packageId:string;auditLevel:1|2|3;surveyTypes:readonly SurveyType[];routes:readonly string[];records:readonly DailySurveyRecord[];};
 export type AuditSamplePlan={sampleIds:string[];sampleUnits:AuditSampleUnit[];issues:string[];coverage:Partial<Record<SurveyType,{sourceCount:number;sampleCount:number;sourceKm:number;sampleKm:number;sourceUnits:number;sampleUnits:number;bridgeGroups?:BridgeCoverage}>>};
@@ -19,7 +19,9 @@ export function buildAuditSamplePlan(input:AuditSampleInput):AuditSamplePlan {
  const population=buildAuditPopulation(input.records,input.surveyTypes,input.routes);issues.push(...population.issues);
  for(const type of input.surveyTypes){
   const rows=input.records.filter(r=>r.surveyType===type&&input.routes.includes(r.road)&&r.state==='Tercatat');
-  const units=population.units.filter(unit=>unit.surveyType===type),chosen:AuditSampleUnit[]=[];const seed=`${input.packageId}:${input.auditLevel}:${type}`,rule=samplingRule(type,input.auditLevel);
+  const available=population.units.filter(unit=>unit.surveyType===type);
+  const units=input.auditLevel===3&&type==='Jembatan'?uniqueBridgeObjects(available):available;
+  const chosen:AuditSampleUnit[]=[];const seed=`${input.packageId}:${input.auditLevel}:${type}`,rule=samplingRule(type,input.auditLevel);
   if(!units.length){issues.push(`Belum ada unit titik/segmen/objek ter-normalisasi untuk ${type}.`);continue;}
   if(input.auditLevel===2&&type==='Jembatan'){
    const bridge=bridgeAuditPopulation(units,rows);issues.push(...bridge.issues);
@@ -41,7 +43,7 @@ export function buildAuditSamplePlan(input:AuditSampleInput):AuditSamplePlan {
    const missing=units.filter(unit=>!unit.groupKey?.trim());if(missing.length)issues.push(`Lereng: ${missing.length} unit belum memiliki jenis keruntuhan.`);
    for(const category of [...new Set(units.map(unit=>unit.groupKey).filter((v):v is string=>!!v?.trim()))].sort()){const group=units.filter(unit=>unit.groupKey===category);chosen.push(...stable(group,seed+':'+category).slice(0,Math.max(1,Math.ceil(group.length*.1))));}
   } else if(lengthBased(type,input.auditLevel)){
-   const invalid=units.filter(unit=>!Number.isFinite(unit.lengthKm)||!(unit.lengthKm!>0));if(invalid.length){issues.push(`${type}: ${invalid.length} unit belum memiliki panjang individual; denominator 5% tidak boleh dihitung dari jumlah rekaman.`);}
+   const invalid=units.filter(unit=>unit.unitType!=='segment'||!Number.isFinite(unit.lengthKm)||!(unit.lengthKm!>0));if(invalid.length){issues.push(`${type}: ${invalid.length} unit belum memiliki panjang individual; denominator 5% tidak boleh dihitung dari jumlah rekaman.`);}
    else {const total=units.reduce((n,unit)=>n+(unit.lengthKm??0),0),cap=total*rule.rate/100;let km=0;for(const unit of stable(units,seed)){const length=unit.lengthKm??0;if(length>0&&km+length<=cap+1e-8){chosen.push(unit);km+=length;}}
     if(!chosen.length)issues.push(`${type}: unit terkecil melebihi batas ${rule.rate}% (${cap.toFixed(3)} km). Sumber perlu menyediakan segmen sampling yang lebih rinci.`);
    }
@@ -71,7 +73,8 @@ export function buildDirectorateScopePlan(input:Omit<AuditSampleInput,'auditLeve
  issues.push(...population.issues);
  const units:AuditSampleUnit[]=[],coverage:AuditSamplePlan['coverage']={};
  for(const type of input.surveyTypes){
-  const candidates=population.units.filter(unit=>unit.surveyType===type);
+  const available=population.units.filter(unit=>unit.surveyType===type);
+  const candidates=type==='Jembatan'?uniqueBridgeObjects(available):available;
   const sourceCount=input.records.filter(r=>r.surveyType===type&&input.routes.includes(r.road)&&r.state==='Tercatat').length;
   const amount=type==='Jembatan'?Math.max(1,Math.ceil(candidates.length*0.01)):input.counts[type];
   if(!candidates.length){issues.push(`${type}: tidak ada unit data sumber yang layak disampel.`);continue;}

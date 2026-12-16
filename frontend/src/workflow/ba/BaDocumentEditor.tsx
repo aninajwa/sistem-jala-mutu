@@ -48,8 +48,7 @@ import {
 } from "./documentService";
 import { BaTemplateFields } from "./BaTemplateFields";
 import { periodRange } from "../stages/periodSchedule";
-const fieldLabelForAttachment = (field: { label: string; section?: string }) =>
-  field.label;
+import { attachmentCategories, historicalFields } from "./p5EditorPolicy";
 export function saveBlob(bytes: Uint8Array, name: string) {
   const url = URL.createObjectURL(
     new Blob([new Uint8Array(bytes)], {
@@ -182,6 +181,7 @@ function AuthorizedBaDocumentEditor({
       identity.survey as SurveyType,
       values,
     );
+  const categories = attachmentCategories(template, identity.survey, fields);
   const fingerprint = documentFingerprint(context, identity);
   const stale =
     !!latest?.sourceFingerprint && latest.sourceFingerprint !== fingerprint;
@@ -243,10 +243,11 @@ function AuthorizedBaDocumentEditor({
     setNotice("");
     try {
       if (!download) preview.current?.replaceChildren();
+      const exportFields = historicalFields(template.sha256, values, version);
       const bytes = fillDocx(
         await loadTemplate(template),
         template,
-        version?.fields ?? values,
+        exportFields,
         identity.survey as SurveyType,
       );
       if (download) {
@@ -330,8 +331,9 @@ function AuthorizedBaDocumentEditor({
                 : "Pemeriksa: "}
               {actors.reviewer}
             </span>
-            <span>Belum disahkan resmi</span>
+            <span>Belum disahkan resmi · bukan tanda tangan elektronik</span>
           </div>
+          <p className="wf-note">Sumber otomatis hanya digunakan bila ada rekaman yang sesuai; isian yang belum memiliki sumber harus dilengkapi pemegang kewenangan. Perubahan data sumber dapat membuat pemeriksaan versi lama perlu diulang.</p>
           {stale && (
             <p role="alert" className="wf-callout warn">
               Data pemeriksaan berubah. Perbarui BA sebelum pengajuan berikutnya.
@@ -469,29 +471,27 @@ function AuthorizedBaDocumentEditor({
               }}
             />
           )}
+          {editable && section === "isi" && <section aria-label="Unggah lampiran di dekat isian BA">
+            <p className="wf-note"><strong>Lampiran BA ini</strong> · unggah bukti langsung setelah mengisi format, tanpa berpindah menu. Cakupan hanya paket, survei, periode, dan kegiatan dokumen yang sedang dipilih. Periksa kebutuhan lampiran sebelum pengajuan.</p>
+            <DocumentAttachments
+              title="Unggah bukti untuk BA yang sedang disiapkan"
+              scope={baAttachmentScope(identity)}
+              categories={categories}
+              onChanged={() => refreshAttachments(old => old + 1)}
+              editable={editable}
+            />
+          </section>}
           </div>
         </div>
       </section>
       <div hidden={section !== "sumber"}><DocumentSourceEvidence state={context} identity={identity} /></div>
-      <div hidden={section !== "lampiran"}><DocumentAttachments
+      <div hidden={section !== "lampiran"}>{section === "lampiran" && <DocumentAttachments
         title="Lampiran khusus dokumen ini"
         scope={`${baAttachmentScope(identity)}`}
-        categories={
-          template.scopeAttachmentRequirements?.[identity.survey] ?? template.attachmentRequirements ?? [
-            ...new Set(
-              fields
-                .filter((field) =>
-                  /lampiran|dokumentasi|data mentah/i.test(
-                    `${field.section} ${field.label}`,
-                  ),
-                )
-                .map((field) => fieldLabelForAttachment(field)),
-            ),
-          ]
-        }
+        categories={categories}
         onChanged={() => refreshAttachments((old) => old + 1)}
         editable={editable}
-      /></div>
+      />}</div>
       <div hidden={section !== "pratinjau"}><section className="wf-panel">
         <div className="wf-panel-head"><h3>Pratinjau dokumen</h3><button type="button" className="wf-button" disabled={busy} onClick={()=>generate()}><Eye size={15}/> Muat pratinjau</button></div>
         <div ref={preview} className="ba-document-preview" aria-busy={busy}>
@@ -522,6 +522,9 @@ function AuthorizedBaDocumentEditor({
                 onClick={() => generate(true, version)}
               >
                 Unduh revisi {version.version}
+              </button>
+              <button type="button" className="wf-button" disabled={busy} onClick={() => generate(false, version)}>
+                Pratinjau revisi {version.version}
               </button>
             </div>
           ))}

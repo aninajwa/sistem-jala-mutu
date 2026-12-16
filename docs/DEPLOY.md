@@ -13,7 +13,7 @@ Jangan pernah menulis nilai rahasia ke file. Semua nilai diisi di dashboard.
 
 ## 1. Backend di Render (deploy pertama)
 1. Masuk ke render.com dengan akun GitHub.
-2. Pilih **New → Blueprint**, pilih repo ini. Render membaca `render.yaml` (branch `integrasi-backend`).
+2. Pilih **New → Blueprint**, pilih repo ini. Render membaca `render.yaml` (branch `main`).
 3. Isi tiga nilai yang diminta:
    - `SUPABASE_URL`: URL proyek Jala-Mutu (sama dengan `backend/.env`).
    - `SUPABASE_PUBLISHABLE_KEY`: publishable key (sama dengan `backend/.env`). Jangan pakai service-role atau secret key.
@@ -25,8 +25,8 @@ README, dan `backend/.env copy.example`.
 
 ## 2. Frontend di Vercel
 1. Masuk ke vercel.com dengan akun GitHub. Pilih **Add New → Project**, lalu pilih repo ini.
-2. **Root Directory:** `frontend`. Framework terbaca Vite. Production branch: `integrasi-backend`
-   (Settings → Git, kalau default-nya `main`).
+2. **Root Directory:** `frontend`. Framework terbaca Vite. Production branch: `main`
+   (periksa di Settings → Git).
 3. Environment Variables:
    - `VITE_SUPABASE_URL`: URL proyek Jala-Mutu. Frontend hanya menerima proyek ini.
    - `VITE_SUPABASE_PUBLISHABLE_KEY`: publishable key.
@@ -49,7 +49,7 @@ menyerah setelah 15 detik ("Backend tidak dapat dihubungi").
 - Supabase Free mem-pause proyek yang lama tidak dipakai. Ping ini tidak menyentuh database, jadi buka aplikasinya minimal sekali seminggu.
 
 ## 5. Setelah deploy
-- Setiap `git push` ke `integrasi-backend` men-deploy ulang Vercel dan Render secara otomatis.
+- Setiap merge atau push ke `main` men-deploy ulang Vercel dan Render secara otomatis.
 - Perubahan database tetap lewat migration SQL yang disetujui. Simpan sebagai `backend/db-reference/*-applied.sql`.
 - Cek cepat: login sebagai tiap peran, buka Dashboard dan satu paket, unggah satu lampiran kecil.
 

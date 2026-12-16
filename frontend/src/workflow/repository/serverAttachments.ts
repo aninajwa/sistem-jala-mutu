@@ -26,6 +26,7 @@ export function setServerAttachmentTransport(next: AttachmentTransport | null) {
   packages.clear(); loading.clear(); downloaded.clear();
 }
 export const serverAttachmentsOn = () => transport !== null;
+export const serverAttachmentIndexLoaded = (packageId: string) => packages.has(packageId);
 /** Where attachments live, for R28's notes: "server" when logged in, else "perangkat ini". */
 export const attachmentPlace = () => (transport ? 'server' : 'perangkat ini');
 
@@ -40,12 +41,13 @@ function required() {
   return transport;
 }
 
-export function ensureServerPackage(id: string): Promise<void> {
-  if (packages.has(id)) return Promise.resolve();
+export function ensureServerPackage(id: string, refresh = false): Promise<void> {
   const pending = loading.get(id);
   if (pending) return pending;
+  if (!refresh && packages.has(id)) return Promise.resolve();
   const api = required();
   const load = api.json<{ data: ServerPackage }>(`/paket/${id}/lampiran`).then(({ data }) => {
+    if (api !== transport || loading.get(id) !== load) throw new Error('Sesi lampiran berubah. Muat ulang paket.');
     if (!data || !Array.isArray(data.lampiran) || !Array.isArray(data.tautan)) throw new Error('Respons lampiran dari server tidak sesuai kontrak.');
     packages.set(id, {
       files: Object.fromEntries(data.lampiran.map(f => [f.kunci, meta(f)])),
@@ -53,7 +55,7 @@ export function ensureServerPackage(id: string): Promise<void> {
     });
     changed(`${id}:`);
     notify('jala-evidence-link-changed', { scope: `${id}:`, key: '' });
-  }).finally(() => loading.delete(id));
+  }).finally(() => { if (loading.get(id) === load) loading.delete(id); });
   loading.set(id, load);
   return load;
 }
@@ -112,15 +114,20 @@ export const serverAttachments = {
     return (id && packages.get(id)?.links[scope]) || {};
   },
   /** Shows the change at once and saves it; on failure the package is read again so the screen shows the server. */
-  async writeLinks(scope: string, data: Record<string, EvidenceLink>): Promise<void> {
+  async writeLinks(scope: string, data: Record<string, EvidenceLink>, optimistic = true): Promise<void> {
     const id = packageFor(scope);
     const cache = packages.get(id);
-    if (cache) cache.links[scope] = data;
+    const api = required();
+    if (cache && optimistic) cache.links[scope] = data;
     try {
-      await required().json(`/paket/${id}/lampiran-tautan`, { method: 'PUT', body: JSON.stringify({ lingkup: scope, data }) });
+      await api.json(`/paket/${id}/lampiran-tautan`, { method: 'PUT', body: JSON.stringify({ lingkup: scope, data }) });
+      if (api !== transport) throw new Error('Sesi lampiran berubah. Muat ulang paket.');
+      if (!optimistic) { const current=packages.get(id); if(current)current.links[scope]=data; }
     } catch (error) {
-      packages.delete(id);
-      void ensureServerPackage(id).catch(() => undefined);
+      if (api === transport) {
+        packages.delete(id);
+        void ensureServerPackage(id).catch(() => undefined);
+      }
       throw error;
     }
   },

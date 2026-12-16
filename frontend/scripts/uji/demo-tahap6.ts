@@ -77,7 +77,7 @@ await cek('PIC menandai penyerahan Jembatan telah diperiksa', async () => {
   await shot(b, '111', 'balai-tahap6-penyerahan-diperiksa');
   return (await b.locator('.stage6-handover-item-head').first().innerText()).replace(/\s+/g, ' ');
 });
-await cek('PIC menilai 5 kriteria penerimaan', async () => {
+await cek('PIC menilai seluruh kriteria penerimaan', async () => {
   await tab(b, 'Pemeriksaan Data');
   for (const c of ACCEPTANCE_CRITERIA) await centang(b, c);
   await shot(b, '112', 'balai-tahap6-kriteria');

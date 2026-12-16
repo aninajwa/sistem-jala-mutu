@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const manual=read('proposals/p1-manual-master-candidate.sql'), contract=read('proposals/p1-contract-details-candidate.sql'), route=read('src/routes/admin-master-manual.ts');
+test('manual routes gate before RPC and require authentication',()=>{for(const verb of ['get','post','patch'])assert.match(route,new RegExp(`router\\.${verb}\\('/admin/data-master/manual', requireAuth, manualGate`));assert.match(route,/role.nama === 'admin'/);});
+test('candidate wrappers restrict execution and recheck database actor',()=>{for(const signature of ['p1_admin_manual_master_read\\(\\)','p1_admin_manual_master_save\\(text,integer,integer,jsonb\\)'])assert.match(manual,new RegExp(`revoke all on function public\\.${signature} from public,anon`));assert.match(manual,/actor:=app_private\.p1_manual_admin_actor\(\)/);assert.match(manual,/auth\.uid\(\)/);});
+test('manual writes preserve immutable scope, version and history',()=>{assert.match(manual,/master_version is distinct from p_expected_version/);assert.match(manual,/alat\.penyedia_id is distinct from org/);assert.match(manual,/person\.penyedia_id is distinct from org/);assert.match(manual,/insert into public\.audit_trail/);assert.match(manual,/before insert or update of alat_id/);assert.match(manual,/before insert or update of personel_id/);});
+test('contract candidate is additive, owner scoped and compares snapshot',()=>{assert.match(contract,/add column durasi_hari_kalender integer/);assert.match(contract,/assert_persiapan_editable\(p_paket_id\)/);assert.match(contract,/for update/);assert.match(contract,/p_patch->'expected_contract' is distinct from jsonb_build_object/);assert.match(contract,/errcode='PT409'/);assert.doesNotMatch(contract,/\b(drop table|truncate|delete from)\b/i);});
+test('new routes documented and old routes preserved',()=>{const doc=read('openapi.yaml');assert.match(doc,/^  \/admin\/data-master\/manual:/m);assert.match(doc,/^  \/admin\/data-master:/m);assert.match(doc,/expected_contract:/);});
