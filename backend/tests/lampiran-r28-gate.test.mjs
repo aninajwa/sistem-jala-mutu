@@ -9,8 +9,8 @@ const envExample = await readFile(new URL('../.env copy.example', import.meta.ur
 test('R28 attachment routes are fail-closed behind LAMPIRAN_R28_RPC', () => {
   assert.match(route, /process\.env\.LAMPIRAN_R28_RPC !== 'true'/);
   const routes = route.split(/\r?\n/).filter(l => /^router\.(get|post|put|patch|delete)\(/.test(l));
-  assert.equal(routes.length, 5);
-  for (const line of routes) assert.match(line, /lampiranGate/, line);
+  assert.equal(routes.length, 7);
+  for (const line of routes) { assert.match(line, /lampiranGate/, line); if (line.includes('/riwayat')) assert.match(line, /riwayatGate/, line); }
   assert.match(route, /router\.use\(denyAdminWorkflowWrites\)/);
 });
 

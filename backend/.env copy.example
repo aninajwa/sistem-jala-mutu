@@ -100,3 +100,9 @@ P1_WORK_OBJECTS_ENABLED=true
 IMPOR_CSV_R28_RPC=false
 # Riwayat bukti BA per kegiatan. SQL terpasang 2026-12-16 (db-reference/r28-3-bukti-dan-celah-applied.sql).
 BUKTI_BA_R28_RPC=false
+# Formulir penerimaan Lendutan Tahap 6. SQL terpasang 2026-12-17 (db-reference/r28-9-formulir-lendutan-applied.sql).
+STAGE6_R28_FORMULIR_RPC=false
+# Riwayat berkas lampiran yang diganti. SQL terpasang 2026-12-17 (db-reference/r28-10-pengaman-bukti-applied.sql).
+RIWAYAT_LAMPIRAN_R28_RPC=false
+# Pengingat jatuh tempo dari jadwal R28. SQL terpasang 2026-12-17 (db-reference/r28-11-jatuh-tempo-applied.sql).
+JATUH_TEMPO_R28_RPC=false

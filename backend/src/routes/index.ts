@@ -8,6 +8,7 @@ import adminMasterManualRouter from "./admin-master-manual";
 import adminDataMasterRouter from "./admin-data-master";
 import adminKeamananAkunRouter from "./admin-keamanan-akun";
 import notifikasiR28Router from "./notifikasi-r28";
+import jatuhTempoR28Router from "./jatuh-tempo-r28";
 
 const router: IRouter = Router();
 
@@ -19,6 +20,7 @@ router.use(adminDataMasterRouter);
 router.use(adminMasterManualRouter);
 router.use(adminKeamananAkunRouter);
 router.use(notifikasiR28Router);
+router.use(jatuhTempoR28Router);
 router.use(paketRouter);
 
 export default router;
