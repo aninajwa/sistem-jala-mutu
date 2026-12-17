@@ -404,4 +404,4 @@ Belum:
 - Paket 44, delapan jenis survei, empat peran, Tahap 0–6 lewat layar lokal. Audit tingkat 1–3 lulus, T1–T4 selesai. Rincian: `docs/HANDOVER-INDUK-2026-12-16.md` bagian 4.
 - **Belum tuntas di layar:** "Diterima" tertahan untuk semua paket dengan PCI karena kunci penyimpanan di frontend (F7). Di paket 44 keputusan tersimpan setelah kunci itu ditiru di browser uji. Formulir penerimaan Lendutan tidak tersimpan di server (F8).
 - SQL terpasang: `r28-6` (`20261217042108`), `r28-7` (`20261217042113`), `r28-8` (`20261217043538`).
-- Kode backend yang belum online: V&V Internal Lendutan pada penyerahan 3B, dan batas kiriman 512 KB.
+- Kode backend yang online sejak PR 20: V&V Internal Lendutan pada penyerahan 3B, dan batas kiriman 512 KB.

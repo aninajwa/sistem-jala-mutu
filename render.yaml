@@ -65,3 +65,4 @@ services:
       - { key: P1_MASTER_MANUAL_ENABLED, value: "true" }
       - { key: P1_ASSIGNMENT_MASTER_IDS_ENABLED, value: "true" }
       - { key: P1_WORK_OBJECTS_ENABLED, value: "true" }
+      - { key: P1_CONTRACT_DETAILS_ENABLED, value: "true" }
