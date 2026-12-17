@@ -366,7 +366,7 @@ before(async () => {
     if (url.pathname === '/rest/v1/rpc/hapus_lampiran_r28') {
       let raw = ''; for await (const c of req) raw += c; lampiranRows.delete(JSON.parse(raw).p_kunci); res.statusCode = 204; return res.end();
     }
-    if (url.pathname === '/rest/v1/rpc/baca_lampiran_r28') return send({ lampiran: [...lampiranRows.values()].map(b => ({ kunci: b.p_kunci })), tautan: [] });
+    if (url.pathname === '/rest/v1/rpc/baca_lampiran_r28') return send({ lampiran: [...lampiranRows.values()].map(b => ({ kunci: b.p_kunci })), tautan: lampiranTautan });
     if (url.pathname === '/rest/v1/rpc/simpan_tautan_lampiran_r28') {
       let raw = ''; for await (const c of req) raw += c; const body = JSON.parse(raw);
       if (!('p_versi' in body)) { res.statusCode = 204; return res.end(); }
@@ -1137,6 +1137,7 @@ test('foreign template item rejected by database response', async () => assert.e
 
 const baRows = new Map(); const notifDibaca = new Map(); let notifSettings = null;
 const lampiranRows = new Map();
+let lampiranTautan = [];
 const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n');
 function uploadForm({ file = pdfBytes, filename = 'ujian.pdf', type = 'application/pdf', judul = 'Laporan Ujian', extra = false, includeFile = true, double = false } = {}) {
   const form = new FormData(); form.set('judul', judul); form.set('jenis_dokumen', 'LAPORAN_PENDAHULUAN');
@@ -1512,6 +1513,20 @@ test('R28 Tahap 3B verval: read, provider schedule, provider/PIC period save wit
  assert.equal((await request(t3b+'/periode/0','provider',period,'PUT')).status,400);
  assert.equal((await request(t3b+'/periode/2','provider',period,'PUT')).status,200);
  assert.deepEqual(lastRpc,{rpc:'simpan_verval_r28',p_paket_id:3,p_periode:2,p_expected_version:2,p_siklus:period.siklus,p_jawaban:period.jawaban});
+ // Lendutan V&V Internal is kept with the package links by the R28 screen; the submission must carry it.
+ const kirim={expected_version:2,siklus:{periodCompleted:true,selectedTypes:['Lendutan']},jawaban:{'Lendutan:consistency':{a:'Ya'}}};
+ lampiranTautan=[{lingkup:'3:lendutan-period:internal',data:{values:{x:'periode 1'}}},{lingkup:'3::period-2:lendutan-period:internal',data:{values:{'Data valid':'10',Kesimpulan:'Memenuhi',Rekomendasi:''},history:[]}}];
+ assert.equal((await request(t3b+'/periode/2','provider',kirim,'PUT')).status,200);
+ assert.deepEqual(lastRpc.p_jawaban,{'Lendutan:consistency':{a:'Ya'},'Lendutan:internal':{'Data valid':'10',Kesimpulan:'Memenuhi'}});
+ assert.equal((await request(t3b+'/periode/1','provider',kirim,'PUT')).status,200);
+ assert.deepEqual(lastRpc.p_jawaban['Lendutan:internal'],{x:'periode 1'});
+ assert.equal((await request(t3b+'/periode/2','provider',{...kirim,siklus:{selectedTypes:['Lendutan']}},'PUT')).status,200);
+ assert.deepEqual(lastRpc.p_jawaban,kirim.jawaban,'a draft save is sent as is');
+ assert.equal((await request(t3b+'/periode/2','reviewer',kirim,'PUT')).status,200);
+ assert.deepEqual(lastRpc.p_jawaban,kirim.jawaban,'the PIC never changes the Penyedia answers');
+ lampiranTautan=[];
+ assert.equal((await request(t3b+'/periode/2','provider',kirim,'PUT')).status,200);
+ assert.deepEqual(lastRpc.p_jawaban,kirim.jawaban,'nothing filled in: the RPC refuses the submission');
  assert.equal((await request(t3b+'/periode/2','reviewer',period,'PUT')).status,200);
  assert.equal((await request(t3b+'/periode/2','provider',{...period,expected_version:9},'PUT')).status,409);
 });
@@ -1543,7 +1558,13 @@ test('R28 Tahap 5 audit: read, provider/PIC save one level with version',async()
  // R28 keeps decision snapshots with every sample unit: an audit level may exceed the default 100 KB body limit.
  const big={...body,data:{...body.data,history:[{note:'x'.repeat(150000)}]}};
  assert.equal((await request(t5+'/1','provider',big,'PUT')).status,200);
- assert.equal((await request(t4,'provider',{expected_version:1,data:{videoLink:'x'.repeat(150000)},jawaban:{}},'PUT')).status,413);
+ assert.equal((await request('/paket/3/tahap6-r28','provider',{expected_version:1,data:{x:'x'.repeat(150000)}},'PUT')).status,413);
+ // One period / submission carries the source forms of all 8 surveys (about 170 KB); a BA may hold 400 KB.
+ const forms=Object.fromEntries(['IRI:consistency','PCI:consistency','RNI:consistency','IRI:internal'].map(k=>[k,Object.fromEntries(Array.from({length:100},(_,i)=>['q'+i,'x'.repeat(500)]))]));
+ assert.equal((await request(t3b+'/periode/2','provider',{expected_version:2,siklus:{},jawaban:forms},'PUT')).status,200);
+ assert.equal((await request(t4,'provider',{expected_version:1,data:{},jawaban:forms},'PUT')).status,200);
+ assert.notEqual((await request('/paket/3/ba','provider',{kunci:'x',data:{isi:'x'.repeat(200000)}},'PUT')).status,413);
+ assert.equal((await request(t3b+'/periode/2','provider',{expected_version:2,siklus:{},jawaban:{a:{q:'x'.repeat(600000)}}},'PUT')).status,413);
 });
 const kr='/paket/3/koreksi-r28';
 test('R28 koreksi: read, roles save one case with version',async()=>{

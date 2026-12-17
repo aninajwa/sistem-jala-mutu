@@ -398,3 +398,10 @@ Belum:
 - Terpasang terakhir: `p1-work-objects` (`20261216134410`), gate menyala di Render. Kegiatan harian baru wajib memakai objek dari PIC Balai. Uji online 18 dari 18.
 - Alur penuh lewat API di Supabase: paket 42, delapan jenis survei, empat peran, Tahap 0–6, koreksi, lalu diterima kembali. Belum lewat layar.
 - Celah: paket baru tidak dapat memakai semester, dan server menerima audit "Lulus" atau bertahap "Sesuai" dengan checklist kosong. Keduanya sudah ditutup.
+
+## 23. Uji layar 8 survei (2026-12-17)
+
+- Paket 44, delapan jenis survei, empat peran, Tahap 0–6 lewat layar lokal. Audit tingkat 1–3 lulus, T1–T4 selesai. Rincian: `docs/HANDOVER-INDUK-2026-12-16.md` bagian 4.
+- **Belum tuntas di layar:** "Diterima" tertahan untuk semua paket dengan PCI karena kunci penyimpanan di frontend (F7). Di paket 44 keputusan tersimpan setelah kunci itu ditiru di browser uji. Formulir penerimaan Lendutan tidak tersimpan di server (F8).
+- SQL terpasang: `r28-6` (`20261217042108`), `r28-7` (`20261217042113`), `r28-8` (`20261217043538`).
+- Kode backend yang belum online: V&V Internal Lendutan pada penyerahan 3B, dan batas kiriman 512 KB.
