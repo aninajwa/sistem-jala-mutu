@@ -71,7 +71,7 @@ Folder `frontend/` tidak disentuh.
 
 ## 3. SQL
 
-**Terpasang:** 132 migrasi, terakhir `20261216134410`. Sebelas dipasang 16 Desember setelah disetujui. Arsipnya di `backend/db-reference/*-applied.sql`.
+**Terpasang:** 135 migrasi, terakhir `20261217043538`. Sebelas dipasang 16 Desember dan tiga 17 Desember, semuanya setelah disetujui. Arsipnya di `backend/db-reference/*-applied.sql`.
 
 | No | Arsip | Migrasi | Gate | Pengaruh |
 |---|---|---|---|---|
@@ -86,6 +86,9 @@ Folder `frontend/` tidak disentuh.
 | 9 | `semester-lokasi-paket` | `20261216130504` | Tidak ada | Paket baru dapat memilih Semester 1 atau 2 |
 | 10 | `r28-4-checklist-terisi` | `20261216130508` | Tidak ada | Audit "Lulus" dan bertahap "Sesuai" ditolak bila checklist survei kosong |
 | 11 | `r28-5-checklist-tetap-terisi` | `20261216132547` | Tidak ada | Checklist tidak dapat dikosongkan setelah "Lulus" atau "Sesuai". Keputusan lama tetap sah |
+| 12 | `r28-6-pic-batal-valid` | `20261217042108` | Tidak ada | PIC dapat mengubah review bertahap setelah VALID; status kembali ke Draft beserta alasannya |
+| 13 | `r28-7-lendutan-tanpa-checklist-bertahap` | `20261217042113` | Tidak ada | Lendutan dapat diputuskan "Sesuai" di Tahap 4. Formulir bertahapnya memang tidak ada |
+| 14 | `r28-8-ajukan-ulang-setelah-ba` | `20261217043538` | Tidak ada | Rekaman harian yang berubah setelah BA 3B membuka pengajuan ulang. BA lama tetap tercatat; BA baru wajib bernomor baru |
 
 **Pengaruh nomor 6 selama gate mati:** menambah alat baru tetap bisa. Memasukkan ulang nomor seri yang sudah tercatat kini ditolak 409 ("Nomor seri sudah tercatat; gunakan ID referensi alat"); sebelumnya terbentuk data ganda. Kode yang online sudah mendukung ID, jadi cukup nyalakan `P1_ASSIGNMENT_MASTER_IDS_ENABLED` dan `P1_MASTER_MANUAL_ENABLED` di Render.
 
@@ -162,9 +165,26 @@ Setelah pemasangan, di Supabase:
 
 Sisa data uji di Supabase: satu objek dan satu kegiatan harian di paket 41, paket 43 "UJI DURASI DAN MASTER 16 DES (SIMULASI)" dengan dua lokasi, alat 33 dan personel 27 (nonaktif), 11 bukti BA dan satu tautan uji di paket 42.
 
+**Alur penuh lewat layar (17 Desember, paket 44 "UJI LAYAR 8 SURVEI 16 DES (SIMULASI)"):** delapan jenis survei, empat peran, Tahap 0 sampai penerimaan. Frontend dan backend lokal, database Supabase. Skripnya tidak ada di repo.
+
+| Bagian | Hasil |
+|---|---|
+| Tahap 0–3B, Tindakan Perbaikan, BA 3B | Selesai lewat layar |
+| Tahap 4: 7 formulir bertahap, 8 keputusan "Sesuai", VALID, PIC membatalkan VALID dengan mengubah formulir | Selesai lewat layar |
+| Rekaman susulan setelah BA 3B, pengajuan ulang, BA baru | Selesai lewat layar, sesudah SQL nomor 14 |
+| Audit tingkat 1, 2, 3 (152, 9, dan 8 unit sampel; 8 formulir tiap tingkat) | Lulus ketiganya |
+| Tahap 6: 8 penyerahan, Semester II, T1–T4, laporan akhir | Selesai lewat layar |
+| Keputusan "Diterima" | **Tertahan di layar oleh F7.** Tersimpan di server (`BA-LAYAR/44/T6/001`) hanya setelah kunci PCI yang benar ditiru di browser uji |
+| Baca ulang kedelapan tahap: Penyedia, PIC, Direktorat, Admin | Terbuka |
+| PIC mengunduh dokumen Tahap 0 | Lulus |
+| `npm test` backend, 17 Desember | 393 dari 393 dan 53 dari 53 |
+
+Dua perbaikan kode backend dari uji ini **belum online**: V&V Internal Lendutan dibaca dari lampiran saat 3B diserahkan (`stage3b-r28.ts`; dulu selalu 409), dan batas kiriman 512 KB untuk 3B, Tahap 4, dan BA (`app.ts`; dulu 100 KB).
+
 **Belum diuji:**
 
-- Alur penuh lewat **layar** baru pernah dengan Jembatan (paket 33 dan 35). Paket 42 diuji lewat API, bukan layar.
+- Alur penuh lewat layar di versi **online**. Paket 44 memakai frontend dan backend lokal.
+- Paket dengan PCI sampai "Diterima" tanpa tiruan di browser (menunggu F7).
 - Online, penulisan diuji sebagai Penyedia dan PIC Balai; belum sebagai Direktorat dan Admin.
 - Dua Balai dan dua Penyedia dengan login sungguhan.
 
@@ -235,6 +255,25 @@ Untuk setiap aksi: berhasil bila data tetap ada setelah refresh, atau tombolnya 
 - **API:** belum ada. Kontrak dibuat setelah rumus M6 diputuskan. Jangan memakai `GET /kepatuhan` yang membaca tabel lama.
 - **Berhasil bila:** dashboard, peringkat, dan ekspor menampilkan angka yang sama.
 
+### F7. Penerimaan akhir tertahan untuk paket dengan PCI (paling mendesak)
+- **Masalah:** tombol "Diterima" selalu ditolak: "PCI: isian kalibrasi belum lengkap", walau jawabannya lengkap di server.
+- **Penyebab:** `serverStage1Review.ts:57` menyimpan jawaban dengan `pciCalibrationFormKey` (akhiran `:pci-confirmed-v1`). `workflowReconciliation.ts` memeriksanya lewat `sourceInspectionStatus`, yang membaca kunci tanpa akhiran itu.
+- **Usul:** pada mode server, kirim `submittedCalibrationAnswers(state,type)` dan metode PCI yang diajukan ke `sourceInspectionStatus`, seperti di `reviewReadiness.ts`.
+- **Berhasil bila:** paket dengan PCI dapat disimpan "Diterima" tanpa peringatan itu.
+
+### F8. Formulir penerimaan Lendutan hanya ada di browser PIC
+- **Masalah:** layar menulis "Isian tersimpan", tetapi tidak ada kiriman ke server. Di browser lain formulirnya kosong, dan paket yang sudah Diterima tetap meminta pemeriksaan formulir.
+- **Server:** belum ada tempat khusus untuk jawaban ini. Bentuknya perlu disepakati bersama.
+- **Berhasil bila:** jawaban terbaca dari perangkat lain setelah refresh.
+
+### F9. Temuan layar lain
+| Temuan | Berkas |
+|---|---|
+| Penyerahan Tahap 6 berikutnya sering ditolak "Riwayat penyerahan berubah" walau hanya satu pengguna; klik kedua berhasil. Daftar di layar tidak sama dengan bacaan server terbaru | `stage6HandoverStore.ts:24` |
+| PIC tidak dapat menarik VALID lewat pilihan keputusan; mengubah isi formulir bisa | `workflowMutationPermissions.ts` |
+| Jawaban 3B dikirim sebelum syaratnya lengkap, muncul pesan 409 | `serverStage3Periodic.ts` |
+| Simpanan terasa lambat: median sekitar 2 detik, terlama sekitar 8 detik (jaringan lokal ke Supabase) | – |
+
 ## 6. Hambatan luar dan pertanyaan untuk mentor
 
 | No | Pertanyaan |
@@ -252,10 +291,12 @@ Untuk setiap aksi: berhasil bila data tetap ada setelah refresh, atau tombolnya 
 | M11 | Apakah gerbang RNI/LRS berlaku untuk survei yang tidak masuk SMD? Apa output jembatan khusus dan SMKK? |
 | M12 | Apakah sistem dipakai lebih dari satu perusahaan penyedia? Database sekarang hanya menerima satu organisasi. |
 | M13 | Bolehkah dua temuan berbeda pada satu rekaman dibuka bersamaan, dan apa identitas resmi satu temuan (butir, objek, periode)? |
+| M14 | BA 3B tertahan bila jembatan pada periode itu hanya berjenis Inventarisasi. Apakah itu memang aturannya? |
 
 ## 7. Branch dan deploy
 
-- `main` = `74bcf67` (PR 18, 16 Desember). Render dan Vercel sudah memakai versi itu.
+- `main` = `17343c1` (PR 19). Perbaikan kode 17 Desember belum ada di sana; SQL nomor 12–14 sudah berlaku karena database sama.
+- `P1_CONTRACT_DETAILS_ENABLED` masih mati di Render, jadi durasi kontrak belum dapat disimpan online.
 - Vercel dan Render mengikuti `main`. Keduanya menjawab 200 pada 16 Desember. Lokal dan online memakai database yang sama.
 - Publikasi: commit di `backend`, PR ke `main`, lalu ubah gate di Render sesuai bagian 3.
 - Batal pasang `r28-1` dan `r28-2`: langkahnya ada di baris awal tiap berkas.

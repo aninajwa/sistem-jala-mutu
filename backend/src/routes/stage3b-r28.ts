@@ -49,6 +49,24 @@ const periodSchema = z.object({
 const rpc = (name: string, token: string, body: Record<string, unknown>) =>
   supabaseRequest(`/rest/v1/rpc/${name}`, token, { method: 'POST', body: JSON.stringify(body) });
 
+type Answers = Record<string, Record<string, string>>;
+type Links = { tautan?: { lingkup: string; data: { values?: Record<string, unknown> } }[] };
+const LENDUTAN = 'Lendutan:internal';
+
+/**
+ * The R28 screen keeps the Lendutan V&V Internal answers with the package links (it has no source form), but
+ * simpan_verval_r28 expects them among the period answers. On submission, add what the Penyedia saved there.
+ */
+async function withLendutanInternal(packageId: number, periode: number | null, siklus: Record<string, unknown>, jawaban: Answers, token: string): Promise<Answers> {
+  const types = siklus.selectedTypes;
+  if (siklus.periodCompleted !== true || !Array.isArray(types) || !types.includes('Lendutan') || process.env.LAMPIRAN_R28_RPC !== 'true') return jawaban;
+  const lingkup = `${packageId}${periode === 1 ? '' : `::period-${periode}`}:lendutan-period:internal`;
+  const links = await rpc('baca_lampiran_r28', token, { p_paket_id: packageId }) as Links;
+  const values = Object.entries(links.tautan?.find(t => t.lingkup === lingkup)?.data.values ?? {})
+    .filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim() !== '');
+  return values.length ? { ...jawaban, [LENDUTAN]: Object.fromEntries(values) } : jawaban;
+}
+
 router.get('/paket/:id/tahap3b-r28', r28VervalGate, async (req, res) => {
   const { packageId } = params(req);
   res.setHeader('Cache-Control', 'private, no-store');
@@ -70,9 +88,12 @@ router.put('/paket/:id/tahap3b-r28/periode/:periode', r28VervalGate, providerOrP
   const { packageId, periode } = params(req);
   const parsed = periodSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: 'Data periode tidak valid', details: parsed.error.flatten() }); return; }
-  const data = await rpc('simpan_verval_r28', res.locals.identity.token, {
+  const { token } = res.locals.identity;
+  const jawaban = hasRole(res, 'penyedia_jasa')
+    ? await withLendutanInternal(packageId, periode, parsed.data.siklus, parsed.data.jawaban, token) : parsed.data.jawaban;
+  const data = await rpc('simpan_verval_r28', token, {
     p_paket_id: packageId, p_periode: periode, p_expected_version: parsed.data.expected_version,
-    p_siklus: parsed.data.siklus, p_jawaban: parsed.data.jawaban,
+    p_siklus: parsed.data.siklus, p_jawaban: jawaban,
   });
   res.setHeader('Cache-Control', 'private, no-store');
   res.json({ data });
