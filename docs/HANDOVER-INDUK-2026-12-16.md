@@ -1,5 +1,7 @@
 # Handover induk: rekonsiliasi backend (16 Desember 2026)
 
+> Digantikan oleh `HANDOVER-INDUK-2026-12-17.md`. Berkas ini disimpan untuk rincian bukti uji lama.
+
 Untuk Peserta B (Dirah), Anin, dan Afeeq. Dokumen ini menggantikan daftar kebutuhan di handover P1–P7 untuk urusan backend.
 
 **Kesimpulan:** backend belum dapat disebut selesai. Alur Tahap 0–6 berjalan dan tersimpan, semua SQL yang disetujui sudah terpasang, dan kode sudah online (PR 18). Tetapi beberapa layar belum tersambung (bagian 5), alur delapan survei belum diuji lewat layar, dan beberapa aturan menunggu mentor (bagian 6).
