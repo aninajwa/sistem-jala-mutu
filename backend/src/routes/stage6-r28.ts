@@ -39,10 +39,22 @@ const acceptanceSchema = z.object({
 const rpc = (name: string, token: string, body: Record<string, unknown>) =>
   supabaseRequest(`/rest/v1/rpc/${name}`, token, { method: 'POST', body: JSON.stringify(body) });
 
+/** R28 screens (Tahap 4 document list) read every field of the Semester II evidence; a partly filled one crashes them. */
+const BLANK_SEMESTER_TWO = {
+  calibrationDate: '', calibrationReference: '', validationDate: '', validationReference: '',
+  uploadDate: '', uploadValid: false, objectionsClosed: false, finalReportReference: '',
+};
+function withFullEvidence(data: Record<string, unknown>) {
+  const evidence = data.semesterTwoEvidence;
+  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) return data;
+  return { ...data, semesterTwoEvidence: { ...BLANK_SEMESTER_TWO, ...evidence } };
+}
+
 router.get('/paket/:id/tahap6-r28', r28AcceptanceGate, async (req, res) => {
   const id = packageId(req);
   res.setHeader('Cache-Control', 'private, no-store');
-  res.json({ data: await rpc('baca_penerimaan_r28', res.locals.identity.token, { p_paket_id: id }) });
+  const saved = await rpc('baca_penerimaan_r28', res.locals.identity.token, { p_paket_id: id }) as { data?: Record<string, unknown> };
+  res.json({ data: saved?.data ? { ...saved, data: withFullEvidence(saved.data) } : saved });
 });
 
 router.put('/paket/:id/tahap6-r28', r28AcceptanceGate, providerOrPic, async (req, res) => {
@@ -50,7 +62,7 @@ router.put('/paket/:id/tahap6-r28', r28AcceptanceGate, providerOrPic, async (req
   const parsed = acceptanceSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: 'Data penerimaan tidak valid', details: parsed.error.flatten() }); return; }
   const data = await rpc('simpan_penerimaan_r28', res.locals.identity.token, {
-    p_paket_id: id, p_expected_version: parsed.data.expected_version, p_data: parsed.data.data,
+    p_paket_id: id, p_expected_version: parsed.data.expected_version, p_data: withFullEvidence(parsed.data.data),
   });
   res.setHeader('Cache-Control', 'private, no-store');
   res.json({ data });
