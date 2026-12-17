@@ -286,7 +286,7 @@ Migrasi yang dipasang (`backend/db-reference/*-applied.sql`):
 - `20261203050000_eskalasi_kunci_alat`:
   - `aturan_notifikasi` diisi 6 aturan (verval dan kalibrasi: H-30 level 1, H-7 level 2, H+0 level 3 + kasus otomatis). Peran "Atasan" tidak ada: level 1 Penyedia + PIC, level 2 dan 3 juga Direktorat (Pusat).
   - `baca_notifikasi_saya`: notifikasi "Eskalasi Pusat" untuk Direktorat.
-  - `pg_cron` aktif; job `jm-eskalasi-harian` (18:00 UTC = 01:00 WIB) memanggil `app_private.eskalasi_harian()`: membuka kasus koreksi untuk verval lewat jatuh tempo (`tahap_tertahan = 'Verval terlambat'`, tidak memblokir pengajuan BA) dan kalibrasi kedaluwarsa (`'Kalibrasi alat'`). Idempoten lewat `sumber_tipe` + `sumber_id`.
+  - `pg_cron` aktif; job `jm-eskalasi-harian` (18:00 UTC = 01:00 WIB) memanggil `app_private.eskalasi_harian()`: membuka kasus koreksi untuk verval lewat jatuh tempo (`tahap_tertahan = 'Verval terlambat'`, tidak memblokir pengajuan BA) dan kalibrasi kedaluwarsa (`'Kalibrasi alat'`). Idempoten lewat `sumber_tipe` + `sumber_id`. **Diganti 2026-12-17** oleh SQL `r28-11-jatuh-tempo`: sumbernya jadwal R28 dan tugas ini tidak lagi membuka kasus.
   - Kunci alat: `simpan_sesi_survei` menolak (55000) alat tanpa kalibrasi berlaku pada tanggal sesi.
 
 Frontend: `CompliancePanels` menampilkan kartu ringkasan, kolom lulus validasi, tren bulanan dan skor Balai. Uji: `npm run typecheck`, `npm run test:domain` 849/849, backend `npm test` 43/43.

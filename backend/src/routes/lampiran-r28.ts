@@ -1,4 +1,4 @@
-import { Router, type Request, type RequestHandler } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
 import multer from 'multer';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -19,6 +19,12 @@ const BUCKET = 'lampiran-r28';
 const MAX = 10 * 1024 * 1024;
 const lampiranGate: RequestHandler = (_req, _res, next) => {
   if (process.env.LAMPIRAN_R28_RPC !== 'true') throw new ApiError(503, 'Lampiran server belum diaktifkan');
+  next();
+};
+
+/** Replaced and deleted files stay in Storage; package readers may open them as history (r28-10). */
+const riwayatGate: RequestHandler = (_req, _res, next) => {
+  if (process.env.RIWAYAT_LAMPIRAN_R28_RPC !== 'true') throw new ApiError(503, 'Riwayat lampiran belum diaktifkan');
   next();
 };
 
@@ -53,6 +59,16 @@ const rpcVoid = async (name: string, token: string, body: Record<string, unknown
   const response = await supabaseFetch(`/rest/v1/rpc/${name}`, token, { method: 'POST', body: JSON.stringify(body) });
   await response.arrayBuffer();
 };
+interface StoredFile { bucket_id: string; object_path: string; nama_file: string; mime: string; ukuran: number; sha256: string }
+/** Sends a registered file after its size and SHA-256 are checked. */
+async function sendFile(res: Response, id: number, file: StoredFile | undefined) {
+  if (!file || file.bucket_id !== BUCKET || !file.object_path.startsWith(`${id}/`)) throw new ApiError(404, 'Lampiran tidak ditemukan');
+  const bytes = await readPdfBytes({ bucket_id: file.bucket_id, object_path: file.object_path, nama_file: file.nama_file, ukuran_byte: file.ukuran, hash_file: file.sha256 }, res.locals.identity.token);
+  res.setHeader('Content-Type', file.mime);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.nama_file)}`);
+  res.send(bytes);
+}
 const noStore: RequestHandler = (_req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); };
 
 router.get('/paket/:id/lampiran', lampiranGate, noStore, async (req, res) => {
@@ -92,15 +108,22 @@ router.post('/paket/:id/lampiran', lampiranGate, noStore, upload, async (req, re
 router.get('/paket/:id/lampiran/berkas', lampiranGate, noStore, async (req, res) => {
   const id = packageId(req);
   const kunci = scopedText(req.query.kunci, id, 'Kunci lampiran');
-  const { token } = res.locals.identity;
-  const [file] = await rpc<Array<{ bucket_id: string; object_path: string; nama_file: string; mime: string; ukuran: number; sha256: string }>>(
-    'berkas_lampiran_r28', token, { p_paket_id: id, p_kunci: kunci });
-  if (!file || file.bucket_id !== BUCKET || !file.object_path.startsWith(`${id}/`)) throw new ApiError(404, 'Lampiran tidak ditemukan');
-  const bytes = await readPdfBytes({ bucket_id: file.bucket_id, object_path: file.object_path, nama_file: file.nama_file, ukuran_byte: file.ukuran, hash_file: file.sha256 }, token);
-  res.setHeader('Content-Type', file.mime);
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.nama_file)}`);
-  res.send(bytes);
+  const [file] = await rpc<StoredFile[]>('berkas_lampiran_r28', res.locals.identity.token, { p_paket_id: id, p_kunci: kunci });
+  await sendFile(res, id, file);
+});
+
+router.get('/paket/:id/lampiran/riwayat', lampiranGate, riwayatGate, noStore, async (req, res) => {
+  const id = packageId(req);
+  const kunci = req.query.kunci === undefined ? null : scopedText(req.query.kunci, id, 'Kunci lampiran');
+  res.json({ data: await rpc('riwayat_lampiran_r28', res.locals.identity.token, { p_paket_id: id, p_kunci: kunci }) });
+});
+
+router.get('/paket/:id/lampiran/riwayat/:lampiranId/berkas', lampiranGate, riwayatGate, noStore, async (req, res) => {
+  const id = packageId(req);
+  const lampiranId = z.string().regex(/^[1-9]\d{0,14}$/).safeParse(req.params.lampiranId);
+  if (!lampiranId.success) throw new ApiError(400, 'ID lampiran tidak valid');
+  const [file] = await rpc<StoredFile[]>('berkas_riwayat_lampiran_r28', res.locals.identity.token, { p_paket_id: id, p_lampiran_id: Number(lampiranId.data) });
+  await sendFile(res, id, file);
 });
 
 router.delete('/paket/:id/lampiran', lampiranGate, noStore, async (req, res) => {

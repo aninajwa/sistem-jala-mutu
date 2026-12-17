@@ -3176,6 +3176,17 @@ paths:
         "401":
           $ref: '#/components/responses/Unauthorized'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /jatuh-tempo:
+    get:
+      operationId: readJatuhTempoR28
+      tags: [notifikasi]
+      summary: "Pengingat jatuh tempo paket yang boleh dilihat pengguna"
+      description: "Route `jatuh-tempo-r28.ts`. Gate `JATUH_TEMPO_R28_RPC`. RPC `baca_jatuh_tempo_r28`. Baris: `{paket_id, nama_paket, jenis: VERVAL|KOREKSI|KALIBRASI, rujukan, judul, jatuh_tempo, sisa_hari, status: H-30|H-7|HARI_INI|TERLAMBAT}`. Tanggal memakai waktu Jakarta."
+      responses:
+        "200": { description: "Daftar jatuh tempo", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { type: object } } } } } } }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+        "503": { $ref: '#/components/responses/ServiceUnavailable' }
   /notifikasi/dibaca:
     get:
       operationId: readNotifikasiDibacaR28
@@ -3279,6 +3290,68 @@ paths:
         "403": { $ref: '#/components/responses/Forbidden' }
         "409": { $ref: '#/components/responses/Conflict' }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/tahap6-r28/formulir/LENDUTAN:
+    get:
+      operationId: readPaketFormulirLendutanR28
+      tags: [survei]
+      summary: "Baca semua formulir penerimaan Lendutan paket"
+      description: "Route `stage6-formulir-r28.ts`. Gate `STAGE6_R28_FORMULIR_RPC`. RPC `baca_formulir_lendutan_r28`. Setiap baris: `{formulir_id, dokumen_id, sha256, versi, jawaban, lengkap, belum_diisi, catatan_kurang, terkunci, dibuat_pada, diubah_pada}`."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+      responses:
+        "200": { description: "Daftar formulir", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { type: object } } } } } } }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/ServiceUnavailable' }
+  /paket/{id}/tahap6-r28/formulir/LENDUTAN/{formulirId}:
+    put:
+      operationId: savePaketFormulirLendutanR28
+      tags: [survei]
+      summary: "Simpan satu formulir penerimaan Lendutan (PIC Balai paket)"
+      description: "RPC `simpan_formulir_lendutan_r28`. UUID dibuat pengirim; `expected_version` 0 untuk formulir baru. Versi basi atau pengulangan setelah timeout -> 409, baca ulang. Paket sudah diterima -> 409. Kunci atau nilai di luar formulir -> 400. Draf sebagian diterima."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - { name: formulirId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, dokumen_id, sha256, jawaban]
+              additionalProperties: false
+              properties:
+                expected_version: { type: integer, minimum: 0 }
+                dokumen_id: { type: string, enum: [5e082f210ca6976a-acceptance] }
+                sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+                jawaban: { type: object, maxProperties: 100, additionalProperties: { type: string, maxLength: 4000 } }
+      responses:
+        "200": { description: "Formulir tersimpan", content: { application/json: { schema: { type: object, properties: { data: { type: object } } } } } }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "409": { $ref: '#/components/responses/Conflict' }
+        "503": { $ref: '#/components/responses/ServiceUnavailable' }
+    delete:
+      operationId: cancelPaketFormulirLendutanR28
+      tags: [survei]
+      summary: "Batalkan formulir yang salah dibuat (PIC Balai paket)"
+      description: "RPC `batalkan_formulir_lendutan_r28`. Formulir tidak tampil lagi; baris dan jejaknya tetap tersimpan."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - { name: formulirId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: versi, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: "Dibatalkan", content: { application/json: { schema: { type: object, properties: { data: { type: object } } } } } }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "409": { $ref: '#/components/responses/Conflict' }
+        "503": { $ref: '#/components/responses/ServiceUnavailable' }
   /paket/{id}/bukti-ba:
     get:
       operationId: readPaketBuktiBaR28
@@ -3416,6 +3489,38 @@ paths:
         "403":
           $ref: '#/components/responses/Forbidden'
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /paket/{id}/lampiran/riwayat:
+    get:
+      operationId: readPaketRiwayatLampiranR28
+      tags: [survei]
+      summary: "Riwayat lampiran yang diganti atau dihapus"
+      description: "Gate `LAMPIRAN_R28_RPC` dan `RIWAYAT_LAMPIRAN_R28_RPC`. RPC `riwayat_lampiran_r28`. `alasan` = DIGANTI (dengan `pengganti`) atau DIHAPUS."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - { name: kunci, in: query, required: false, schema: { type: string, minLength: 3, maxLength: 300 } }
+      responses:
+        "200": { description: "Daftar riwayat, terbaru dulu", content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { type: object } } } } } } }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/ServiceUnavailable' }
+  /paket/{id}/lampiran/riwayat/{lampiranId}/berkas:
+    get:
+      operationId: downloadPaketRiwayatLampiranR28
+      tags: [survei]
+      summary: "Unduh berkas lama dari riwayat"
+      description: "RPC `berkas_riwayat_lampiran_r28`. Ukuran dan SHA-256 dicek sebelum dikirim."
+      parameters:
+        - $ref: '#/components/parameters/PackageId'
+        - { name: lampiranId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: Berkas, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/ServiceUnavailable' }
   /paket/{id}/lampiran/berkas:
     get:
       operationId: getPaketIdLampiranBerkas
