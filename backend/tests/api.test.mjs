@@ -4,7 +4,7 @@ import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
-let mock, child, base, lastRpc;
+let mock, child, base, lastRpc, penerimaanData = null;
 let adminRoleRpcCalls = 0;
 let lastBalaiSelect = null;
 let adminRoleMutationRpcCalls = 0;
@@ -277,7 +277,7 @@ before(async () => {
       let raw='';for await(const c of req)raw+=c;lastRpc={...JSON.parse(raw),rpc:url.pathname.split('/').pop()};
       if(lastRpc.p_paket_id!==3)return send({code:'42501',message:'Akses ditolak'},403);
       if(lastRpc.p_expected_version===9)return send({code:'PT409',message:'Data penerimaan telah berubah'},409);
-      return send({data:{},versi:0,termin:[]});
+      return send({data:penerimaanData??{},versi:0,termin:[]});
     }
     if(['/rest/v1/rpc/baca_koreksi_r28','/rest/v1/rpc/simpan_koreksi_r28','/rest/v1/rpc/baca_riwayat_koreksi_r28'].includes(url.pathname)) {
       let raw='';for await(const c of req)raw+=c;lastRpc={...JSON.parse(raw),rpc:url.pathname.split('/').pop()};
@@ -1591,6 +1591,15 @@ test('R28 Tahap 6 acceptance: read, provider/PIC save with version',async()=>{
  assert.deepEqual(lastRpc,{rpc:'simpan_penerimaan_r28',p_paket_id:3,p_expected_version:1,p_data:body.data});
  assert.equal((await request(t6,'reviewer',body,'PUT')).status,200);
  assert.equal((await request(t6,'provider',{...body,expected_version:9},'PUT')).status,409);
+});
+test('R28 Tahap 6: a partly filled Semester II evidence is completed on read and save (the R28 screens need every field)',async()=>{
+ const penuh={calibrationDate:'',calibrationReference:'',validationDate:'',validationReference:'',uploadDate:'',uploadValid:false,objectionsClosed:false,finalReportReference:'LAP-1'};
+ penerimaanData={finalReport:true,semesterTwoEvidence:{finalReportReference:'LAP-1'}};
+ try { assert.deepEqual((await request(t6,'reviewer')).body.data.data,{finalReport:true,semesterTwoEvidence:penuh}); } finally { penerimaanData=null; }
+ assert.equal((await request(t6,'provider',{expected_version:1,data:{semesterTwoEvidence:{finalReportReference:'LAP-1'}}},'PUT')).status,200);
+ assert.deepEqual(lastRpc.p_data.semesterTwoEvidence,penuh);
+ assert.equal((await request(t6,'provider',{expected_version:1,data:{finalReport:true}},'PUT')).status,200);
+ assert.deepEqual(lastRpc.p_data,{finalReport:true});
 });
 const csv='/paket/3/impor-csv-r28';
 test('CSV import: server parses the file, checks first and stores only when every row is valid',async()=>{

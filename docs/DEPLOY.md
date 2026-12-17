@@ -23,6 +23,10 @@ Jangan pernah menulis nilai rahasia ke file. Semua nilai diisi di dashboard.
 Gate fitur sudah tertulis di `render.yaml` dan sama dengan `backend/.env` lokal. Gate baru: tambahkan ke `render.yaml`,
 README, dan `backend/.env copy.example`.
 
+**Server aktif sejak 2026-12-17:** `jalamutu-api-sg` (Singapura, satu region dengan Supabase), dibuat manual, bukan lewat Blueprint.
+`render.yaml` hanya mengatur server lama `jalamutu-api` (Oregon, ditangguhkan). Gate baru di `render.yaml` harus ditambahkan juga
+di dashboard `jalamutu-api-sg` → Environment. Region service Render tidak bisa diubah setelah dibuat; pilih Singapura sejak awal.
+
 ## 2. Frontend di Vercel
 1. Masuk ke vercel.com dengan akun GitHub. Pilih **Add New → Project**, lalu pilih repo ini.
 2. **Root Directory:** `frontend`. Framework terbaca Vite. Production branch: `main`

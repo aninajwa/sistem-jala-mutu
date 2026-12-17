@@ -77,7 +77,7 @@ Folder `frontend/` tidak disentuh.
 |---|---|---|---|---|
 | 1 | `r28-1-aturan-server` | `20261216082021` | Tidak ada, langsung berlaku | Isian yang ditolak layar kini ditolak server juga. Bukti terkunci setelah Diterima |
 | 2 | `p1-stage1-fingerprint-compatibility` | `20261216082125` | Tidak ada | Persetujuan Tahap 1 tetap berlaku saat kolom baru ditambah |
-| 3 | `p1-contract-details` | `20261216082129` | `P1_CONTRACT_DETAILS_ENABLED`, masih mati | Durasi kontrak |
+| 3 | `p1-contract-details` | `20261216082129` | `P1_CONTRACT_DETAILS_ENABLED`, menyala di Render | Durasi kontrak |
 | 4 | `p1-manual-master` | `20261216082258` | `P1_MASTER_MANUAL_ENABLED`, menyala di Render | Admin menambah alat dan personel |
 | 5 | `r28-2-impor-csv` | `20261216082303` | `IMPOR_CSV_R28_RPC`, masih mati | Impor CSV. Layar menunggu F1 |
 | 6 | `p1-assignment-master-ids` | `20261216125544` | `P1_ASSIGNMENT_MASTER_IDS_ENABLED`, menyala di Render | Pilih alat dan personel dengan ID. Lihat peringatan di bawah |
@@ -179,7 +179,7 @@ Sisa data uji di Supabase: satu objek dan satu kegiatan harian di paket 41, pake
 | PIC mengunduh dokumen Tahap 0 | Lulus |
 | `npm test` backend, 17 Desember | 393 dari 393 dan 53 dari 53 |
 
-Dua perbaikan kode backend dari uji ini **belum online**: V&V Internal Lendutan dibaca dari lampiran saat 3B diserahkan (`stage3b-r28.ts`; dulu selalu 409), dan batas kiriman 512 KB untuk 3B, Tahap 4, dan BA (`app.ts`; dulu 100 KB).
+Dua perbaikan kode backend dari uji ini online sejak PR 20 (17 Desember): V&V Internal Lendutan dibaca dari lampiran saat 3B diserahkan (`stage3b-r28.ts`; dulu selalu 409), dan batas kiriman 512 KB untuk 3B, Tahap 4, dan BA (`app.ts`; dulu 100 KB).
 
 **Belum diuji:**
 
@@ -295,8 +295,8 @@ Untuk setiap aksi: berhasil bila data tetap ada setelah refresh, atau tombolnya 
 
 ## 7. Branch dan deploy
 
-- `main` = `17343c1` (PR 19). Perbaikan kode 17 Desember belum ada di sana; SQL nomor 12–14 sudah berlaku karena database sama.
-- `P1_CONTRACT_DETAILS_ENABLED` masih mati di Render, jadi durasi kontrak belum dapat disimpan online.
+- `main` = `b85607e` (PR 20, 17 Desember). Render dan Vercel sudah memakai versi itu.
+- `P1_CONTRACT_DETAILS_ENABLED` menyala di Render sejak 17 Desember. Simpan, muat ulang, dan baca sebagai PIC lulus di layar online (paket 43).
 - Vercel dan Render mengikuti `main`. Keduanya menjawab 200 pada 16 Desember. Lokal dan online memakai database yang sama.
 - Publikasi: commit di `backend`, PR ke `main`, lalu ubah gate di Render sesuai bagian 3.
 - Batal pasang `r28-1` dan `r28-2`: langkahnya ada di baris awal tiap berkas.

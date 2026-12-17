@@ -381,6 +381,7 @@ Belum:
 
 - **Merge:** PR nomor 16 (`backend` ke `main`) digabung sebagai `2aabfc0`. CI di `main` lulus. Langkah CI `test:auth` diganti `test:server` karena skrip lamanya sudah tidak ada.
 - **Server:** Render `jalamutu-api` (`https://jalamutu-api.onrender.com/api`), branch layanan dan Blueprint sekarang `main`. Sebelumnya `integrasi-backend`.
+- **Pindah region (2026-12-17):** server aktif sekarang Render `jalamutu-api-sg` di Singapura (`https://jalamutu-api-sg.onrender.com/api`), satu region dengan Supabase. Simpan lalu baca ulang turun dari sekitar 2 detik menjadi 0,7–0,9 detik. `jalamutu-api` (Oregon) ditangguhkan sebagai cadangan. Vercel `VITE_API_BASE_URL` sudah diarahkan ke server baru.
 - **Tampilan:** Vercel `https://sistem-jala-mutu.vercel.app`, Production Branch sekarang `main`. Setiap perubahan yang masuk `main` langsung online.
 - **Cek online tanpa login:** `/api/healthz` 200, empat endpoint tanpa token 401, CORS menerima alamat Vercel.
 - **Cek online per peran (baca saja):** Penyedia, Balai, Direktorat, dan Admin bisa membuka halaman menu utama dan satu paket dengan data server. Notifikasi dibuka sebagai Direktorat dan Admin saja. Riwayat Backup (Admin) belum dicek.
@@ -404,4 +405,4 @@ Belum:
 - Paket 44, delapan jenis survei, empat peran, Tahap 0–6 lewat layar lokal. Audit tingkat 1–3 lulus, T1–T4 selesai. Rincian: `docs/HANDOVER-INDUK-2026-12-16.md` bagian 4.
 - **Belum tuntas di layar:** "Diterima" tertahan untuk semua paket dengan PCI karena kunci penyimpanan di frontend (F7). Di paket 44 keputusan tersimpan setelah kunci itu ditiru di browser uji. Formulir penerimaan Lendutan tidak tersimpan di server (F8).
 - SQL terpasang: `r28-6` (`20261217042108`), `r28-7` (`20261217042113`), `r28-8` (`20261217043538`).
-- Kode backend yang belum online: V&V Internal Lendutan pada penyerahan 3B, dan batas kiriman 512 KB.
+- Kode backend yang online sejak PR 20: V&V Internal Lendutan pada penyerahan 3B, dan batas kiriman 512 KB.
