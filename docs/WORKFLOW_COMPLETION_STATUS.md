@@ -406,3 +406,10 @@ Belum:
 - **Belum tuntas di layar:** "Diterima" tertahan untuk semua paket dengan PCI karena kunci penyimpanan di frontend (F7). Di paket 44 keputusan tersimpan setelah kunci itu ditiru di browser uji. Formulir penerimaan Lendutan tidak tersimpan di server (F8).
 - SQL terpasang: `r28-6` (`20261217042108`), `r28-7` (`20261217042113`), `r28-8` (`20261217043538`).
 - Kode backend yang online sejak PR 20: V&V Internal Lendutan pada penyerahan 3B, dan batas kiriman 512 KB.
+
+## 24. Integrasi frontend final dan uji delapan survei PCI AI (2026-12-22)
+
+- Frontend final Dirah (5fe55a4) digabung ke branch `backend` sebagai b984801. Belum di-push dan belum dideploy.
+- Paket 45 (PCI Manual, Lendutan) dan paket 46 (delapan survei, PCI AI) berstatus Diterima. PCI AI masih butuh bantuan API di Tahap 2 dan Tahap 4 karena dua kekurangan frontend.
+- Celah backend: server menerima paket yang belum lengkap, dan isian audit tidak terkunci setelah paket diterima. Ditutup oleh r28-13 (`20261221170517`, `backend/db-reference/r28-13-penerimaan-lengkap-applied.sql`) dan sudah diuji ulang.
+- Rincian dan bukti: `docs/LAPORAN-HASIL-INTEGRASI-2026-12-21.md`.

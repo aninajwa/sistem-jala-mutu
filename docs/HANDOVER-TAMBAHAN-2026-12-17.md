@@ -2,7 +2,7 @@
 
 Melengkapi `HANDOVER-INDUK-2026-12-17.md`. Bila berbeda, dokumen ini yang berlaku. Commit acuan: commit di branch `backend` yang memuat dokumen ini (sebelumnya `dd8dd57`).
 
-**Status: keempat SQL terpasang di Supabase Jala-Mutu pada 17 Desember 2026. Kode backend sudah diuji di laptop tetapi belum dinaikkan ke server online, dan ketiga gate baru mati.** Belum ada uji lewat browser untuk isi dokumen ini.
+**Status: keempat SQL terpasang di Supabase Jala-Mutu pada 17 Desember 2026. Kode backend sudah online sejak 17 Desember 2026, sedangkan ketiga gate baru di server online masih mati.** Hasil uji lewat browser: `docs/LAPORAN-HASIL-INTEGRASI-2026-12-21.md`.
 
 | Pekerjaan | SQL (`backend/db-reference/`) dan migrasi | Gate baru | Keadaan sekarang |
 |---|---|---|---|
