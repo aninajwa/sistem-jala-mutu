@@ -44,7 +44,7 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
     corrections: filterReport(snapshot.rows.corrections, filter),
   };
   const open = (k: ReportKind, patch?: Partial<ReportFilter>) => {
-    if (patch) setFilter((f) => ({ ...f, ...patch }));
+    setFilter((f) => ({ ...f, ...patch, road: k==="activities"||k==="corrections" ? patch?.road??f.road : undefined }));
     setSelected("");
     setKind(k);
     setPage(1);
@@ -55,15 +55,16 @@ export default function ReportsPage(p: PageProps & { principal: Principal }) {
   const error = filterError(filter);
   const detail = rows.find((r) => r.key === selected);
   const change = (name: keyof ReportFilter, value: string) => {
-    setFilter((f) => ({ ...f, [name]: value }));
+    setFilter((f) => ({ ...f, ...(["packageId","balai","survey"].includes(name)?{road:""}:{}), [name]: value }));
     setPage(1);
     setSelected("");
     setMessage("");
   };
-  const options = (name: "balai" | "survey" | "status" | "stage") =>
+  const options = (name: "balai" | "survey" | "status" | "stage" | "road") =>
     [
       ...new Set(
-        (dashboard ? Object.values(snapshot.rows).flat() : source).map(
+        (dashboard ? Object.values(snapshot.rows).flat() : source).filter(r=>name!=="road"||
+          (!filter.packageId||r.packageId===filter.packageId)&&(!filter.balai||r.balai===filter.balai)&&(!filter.survey||r.survey===filter.survey)).map(
           (r) => r[name],
         ),
       ),

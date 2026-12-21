@@ -4,6 +4,8 @@ import { submissionInputChanged } from './submissionRevisions';
 import { markAuditsForReview } from './workflowRevisions';
 import type { OperationalWorkflowState, SubmissionState } from './model';
 
+export const STAGED_REVIEW_INVALIDATION = 'Hasil review V&V bertahap berubah; status VALID perlu dicatat ulang.';
+
 export function applySubmissionEdit(s: OperationalWorkflowState, patch: Partial<SubmissionState>): OperationalWorkflowState {
   if (Object.keys(patch).length===1 && 'stagedReviews' in patch) {
     // VALID is recorded only after every survey is Sesuai: a review that is no longer Sesuai takes it back (the PIC may set Draft).
@@ -12,7 +14,7 @@ export function applySubmissionEdit(s: OperationalWorkflowState, patch: Partial<
     return {
       ...s,
       submission: { ...s.submission, ...patch, localReadinessConfirmed: false, reviewHandoverReference: '',
-        ...(dropValid ? { validationStatus: 'Draft' as const, validationMessage: 'Hasil review V&V bertahap berubah; status VALID perlu dicatat ulang.' } : {}) },
+        ...(dropValid ? { validationStatus: 'Draft' as const, validationMessage: STAGED_REVIEW_INVALIDATION } : {}) },
       audits: s.audits.map(audit =>
         audit.level > 1 && audit.status !== 'Belum Dimulai'
           ? { ...audit, requiresReview: true, reviewReason: 'V&V bertahap berubah; tinjau ulang audit.' }

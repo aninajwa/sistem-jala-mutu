@@ -1,3 +1,6 @@
+import { LendutanAcceptanceForms } from './LendutanAcceptanceForms';
+import { ScopedEvidencePanel } from '../ba/ScopedEvidencePanel';
+import { DocumentAttachments } from '../DocumentAttachments';
 import { validAuditLevels } from '../auditCompletion';
 import { pendingQualityCases } from '../productionReadiness';
 import { useEffect, useState } from 'react';
@@ -73,6 +76,10 @@ export function Stage6MonitoringOverview({state,onNavigate,principalId}:{state:O
         <div><span>Laporan akhir</span><strong>{acceptance.finalReport?'Tersedia':'Belum tersedia'}</strong></div>
         <div><span>Keputusan Balai</span><strong>{acceptance.acceptanceDecision||'Belum diperiksa'}</strong></div>
       </div>
+      {directorate&&<DocumentAttachments title="Laporan akhir · Penyedia" showLoadStatus scope={`${project.id}:stage6-report`} categories={['Laporan akhir']} legacyEvidenceIds={['stage6-final-report']} editable={false}/>}
+      {state.serverAcceptance&&project.surveyTypes.includes('Lendutan')&&<LendutanAcceptanceForms key={project.id} state={state}/>}
+      <ScopedEvidencePanel key={project.id} state={state} kind="penerimaan" editable={false} draftOnly={!!state.serverAcceptance}
+        onSave={()=>undefined} onOpen={()=>onNavigate('/documents:BA & dokumen workflow')}/>
       {acceptance.acceptanceRejectionReason && <div className="stage6-inline-warning">Penolakan: {acceptance.acceptanceRejectionReason}</div>}
       <div className="stage6-actions">{nav('Lihat dokumen mutu','/documents:BA & dokumen workflow')}{directorate&&nav('Lihat kasus perbaikan','/actions:Koreksi berbukti')}</div>
     </div>}

@@ -7,7 +7,7 @@ export function filterError(f:ReportFilter):string {
 }
 export function filterReport(rows:ReportRow[],f:ReportFilter):ReportRow[]{
  if(filterError(f))return [];
- return rows.filter(r=>(!f.packageId||r.packageId===f.packageId)&&(!f.balai||r.balai===f.balai)&&(!f.survey||r.survey===f.survey)&&(!f.status||r.status===f.status)&&(!f.stage||r.stage===f.stage)&&(!f.start||!!r.date&&r.date>=f.start)&&(!f.end||!!r.date&&r.date<=f.end));
+ return rows.filter(r=>(!f.packageId||r.packageId===f.packageId)&&(!f.balai||r.balai===f.balai)&&(!f.survey||r.survey===f.survey)&&(!f.status||r.status===f.status)&&(!f.stage||r.stage===f.stage)&&(!f.road||r.road===f.road)&&(!f.start||!!r.date&&r.date>=f.start)&&(!f.end||!!r.date&&r.date<=f.end));
 }
 export function summarizeReport(rows:ReportRow[]) {
  return {records:rows.length,packages:new Set(rows.map(r=>r.packageId)).size,undated:rows.filter(r=>!r.date).length,statuses:[...new Set(rows.map(r=>r.status))].sort().map(status=>({status,count:rows.filter(r=>r.status===status).length}))};

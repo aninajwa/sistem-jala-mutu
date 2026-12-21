@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {attachmentPlace} from './repository/serverAttachments';
 import { ATTACHMENT_CHANGED, attachmentRepository, downloadLocalFile, type LocalFile } from './repository/attachmentRepository';
-import { readEvidenceLinks, updateEvidenceLink } from './repository/evidenceLinks';
+import { EVIDENCE_LINK_CHANGED, readEvidenceLinks, saveEvidenceLinkEdits } from './repository/evidenceLinks';
 import './correctionEvidence.css';
 
 type EvidenceFile = { key: string; name: string; size: number; record: LocalFile | null };
@@ -43,7 +43,8 @@ allowNoFile = true}: Props) {
     void load();
     const changed = () => { void load(); };
     window.addEventListener(ATTACHMENT_CHANGED, changed);
-    return () => { live = false; window.removeEventListener(ATTACHMENT_CHANGED, changed); };
+    window.addEventListener(EVIDENCE_LINK_CHANGED,changed);
+    return () => { live = false; window.removeEventListener(ATTACHMENT_CHANGED, changed); window.removeEventListener(EVIDENCE_LINK_CHANGED,changed); };
   }, [scope, prefix]);
 
   async function upload(selected: FileList | null) {
@@ -59,7 +60,7 @@ allowNoFile = true}: Props) {
       for (const file of selectedFiles) {
         const key = prefix + crypto.randomUUID();
         await attachmentRepository.put(key, file);
-        updateEvidenceLink(scope, key, { category: 'Bukti foto/video', categories: ['Bukti foto/video'], status: 'Tersedia' }, 'Tambahkan bukti koreksi');
+        await saveEvidenceLinkEdits(scope,[{key,patch:{category:'Bukti foto/video',categories:['Bukti foto/video'],status:'Tersedia'},action:'Tambahkan bukti koreksi'}]);
       }
       setNotice(`Berkas tersimpan di ${attachmentPlace()}.`);
       onChanged?.();
@@ -68,13 +69,15 @@ allowNoFile = true}: Props) {
     } finally { setBusy(false); }
   }
 
-  function detach(key: string) {
+  async function detach(key: string) {
     if (!editable || busy) return;
+    setBusy(true);
     try {
-      updateEvidenceLink(scope, key, { detached: true }, 'Lepaskan bukti koreksi');
+      await saveEvidenceLinkEdits(scope,[{key,patch:{detached:true},action:'Lepaskan bukti koreksi'}]);
       setFiles(current => current.filter(item => item.key !== key));
       onChanged?.();
-    } catch { setNotice('Berkas belum berhasil dilepaskan.'); }
+    } catch(error) { setNotice(error instanceof Error?error.message:'Berkas belum berhasil dilepaskan.'); }
+    finally{setBusy(false);}
   }
 
   return <section className="corr-evidence" aria-label="Bukti pendukung">
@@ -89,7 +92,7 @@ allowNoFile = true}: Props) {
         <div className="corr-evidence-file"><strong>{file.name}</strong><small>{(file.size / 1024).toFixed(0)} KB · {file.record ? `Tersimpan di ${attachmentPlace()}` : 'Belum dapat dibuka'}</small></div>
         <div className="corr-evidence-buttons">
           <button type="button" className="wf-button" disabled={!file.record} onClick={() => { if (file.record) downloadLocalFile(file.record); }}>Unduh</button>
-          {editable && <button type="button" className="wf-button" onClick={() => detach(file.key)}>Hapus</button>}
+          {editable && <button type="button" className="wf-button" onClick={() => void detach(file.key)}>Lepaskan</button>}
         </div>
       </div>)}
     </div>}

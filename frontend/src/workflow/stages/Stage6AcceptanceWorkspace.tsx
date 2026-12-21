@@ -1,3 +1,4 @@
+import { LendutanAcceptanceForms } from './LendutanAcceptanceForms';
 import { Stage6TermReviewDraft } from './Stage6TermReviewDraft';
 import { termOutputChecklist } from '../termOutputChecklist';
 import { auditsComplete, auditLevelPassed } from '../auditCompletion';
@@ -492,7 +493,7 @@ export function Stage6AcceptanceWorkspace(props: WorkflowStageProps) {
         ))}
       </nav>
 
-      {(isProvider ? activeTab === 'documents' : activeTab === 'criteria') && state.project.surveyTypes.includes('Lendutan')&&<RoleWorkSection primary={state.role==='PIC Balai / Pengguna Jasa'} title="Pemeriksaan penerimaan Lendutan"><SourceDocumentChecklist packageId={state.project.id} phase="acceptance" surveyTypes={['Lendutan']} role={state.role} editableRoles={['PIC Balai / Pengguna Jasa']} projectInfo={state.project} hideSurveySelector/></RoleWorkSection>}
+      {(isProvider ? activeTab === 'documents' : activeTab === 'criteria') && state.project.surveyTypes.includes('Lendutan')&&((props.principal?.source==='server'||state.serverAcceptance)?<LendutanAcceptanceForms key={state.project.id} state={state}/>:<RoleWorkSection primary={state.role==='PIC Balai / Pengguna Jasa'} title="Pemeriksaan penerimaan Lendutan"><p className="wf-note">Isian formulir ini disimpan di perangkat ini. Penyimpanan bersama lintas perangkat masih menunggu kontrak formulir.</p><SourceDocumentChecklist packageId={state.project.id} phase="acceptance" surveyTypes={['Lendutan']} role={state.role} editableRoles={state.acceptance.finalAcceptance?[]:['PIC Balai / Pengguna Jasa']} projectInfo={state.project} hideSurveySelector/></RoleWorkSection>)}
       {activeTab === "documents" && isProvider && <Stage6HandoverWorkspace key={`${state.project.id}:${state.role}`} state={state} onNavigate={onNavigate} mode="provider" editable={assigned}/>}
       {activeTab === "overview" && isBalai && <Stage6HandoverWorkspace key={`${state.project.id}:${state.role}`} state={state} onNavigate={onNavigate} mode="balai" editable={assignedBalai}/>}
       {activeTab === "documents" && <Panel title="Lampiran penerimaan" icon={FileText}>

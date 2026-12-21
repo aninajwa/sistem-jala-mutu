@@ -1,0 +1,37 @@
+# Handover integrasi 18 Desember 2026 WIB
+
+## Baseline
+
+Repository aninajwa/sistem-jala-mutu. GitHub baca-saja menunjukkan frontend **6c340ad5c48439369de613e285a7a12b8653915e**, main **4fd99e5e72d0c2898b53114f6c275b3472bfb4dd**, backend **fe67fca25d3c20687ab7d51a7d4fe30df720e422**. Tree frontend main dan frontend tetap `a9d73075630fdb801183d895f4909725e2cb6469`. Baseline kerja dibentuk dari ZIP 49 payload yang checksum-nya diverifikasi. Installer tetap memerlukan clone branch frontend pada commit P7, bukan memasang delta pada working tree kandidat lama.
+
+Anin melaporkan backend telah online 17 Desember, menggantikan keterangan status di dokumen lama. Dira belum menerima staging terisolasi, paket uji PCI, akun empat peran atau bukti read-only migrasi/gate. Status SQL dan gate aktif mengikuti laporan Anin dan belum dibuktikan langsung. Riwayat QA Windows 49 payload sebelumnya tetap berlaku untuk versi itu.
+
+## Audit handler dan SQL
+
+| Area | Handler dan kontrak | Penyimpanan, izin, versi dan respons |
+|---|---|---|
+| Paket | `backend/src/routes/paket.ts` memasang requireAuth, denyAdminWorkflowWrites, lalu router tahap dan lampiran. | Token pengguna diteruskan ke PostgREST/RPC. Hak lihat paket dikendalikan `assert_survei_read`. Admin hanya baca bagi endpoint workflow. Cakupan empat role harus dites di staging, termasuk paket di luar penugasan. |
+| Lendutan | `stage6-formulir-r28.ts` dan OpenAPI 3293–3354. GET koleksi, PUT UUID, DELETE UUID query versi. PUT strict Zod, expected_version 0 untuk baru, dokumen/hash, jawaban utuh <=100 kunci/4000 karakter. DELETE query 1–9 digit. | SQL `r28-9-formulir-lendutan-applied.sql` 20261217142202 membuat tabel dengan RLS dan revoke akses langsung. SECURITY DEFINER membaca dalam scope; PUT/DELETE memeriksa PIC paket dan lock. Audit trail SIMPAN/BATALKAN versi lama dan baru. GET tanpa yang dibatalkan; 400 validasi, 403 role, 404 paket/UUID, 409 konflik/lock, 503 gate/beban. Server menghitung kelengkapan, tidak memblokir penerimaan. |
+| Bukti dan riwayat | `lampiran-r28.ts`, OpenAPI 3492–3525. GET daftar riwayat opsional kunci; GET /:lampiranId/berkas mengirim byte, memeriksa ukuran dan SHA. | SQL `r28-10-pengaman-bukti-applied.sql` 20261217142206. Riwayat menggunakan Storage privat `lampiran-r28` dan menampilkan peran pada metadata, tanpa nama/ID aktor dalam respons. Penggantian resmi memakai kunci berkas yang sama. Melepas tautan adalah operasi terpisah dan tidak diklaim sebagai penghapusan berkas. Kunci perubahan mengikuti scope kasus. Tutup kasus memulihkan status yang dibaca dari server, sehingga paket yang belum diterima ulang dapat dibuka. |
+| Jatuh tempo | `jatuh-tempo-r28.ts`, OpenAPI 3179; GET /jatuh-tempo, auth setelah gate. | SQL `r28-11-jatuh-tempo-applied.sql` 20261217142210. Jadwal server memakai tanggal Jakarta dan cakupan paket. Tugas malam tidak membuat kasus. Frontend mempertahankan inbox existing yang sudah menghitung tenggat dan menyimpan status baca, tanpa menambah feed paralel. |
+| Catatan | `stage3b-r28.ts`, `stage5-r28.ts`, `stage6-r28.ts`, trigger pada data yang sudah dimiliki. | `r28-12-catatan-wajib-applied.sql` 20261217142214 tanpa gate. Audit Lulus perlu catatan untuk jawaban bermasalah sesuai pengecualian sumber; draf masih boleh. Temuan 3B dan Diterima dengan Catatan butuh catatan. Divergensi minor potensial pada jawaban multi-choice JSON atau kolom catatan lama; server sumber akhir. |
+| CSV dan bukti BA | `impor-csv-r28.ts`, `bukti-ba-r28.ts`, OpenAPI 3044 dan 3355; adapter kandidat 49 payload dipertahankan. | Impor memeriksa cakupan dan duplikat; arsip batch tidak membuat sesi. Bukti BA menyimpan snapshot dan revisi append-only. CAS tautan memakai `BUKTI_BA_R28_RPC`; status gate produksi belum diverifikasi. |
+| Penerimaan resmi | `stage6-r28.ts` menerima PUT versi/keputusan; kode frontend memakai kalibrasi PCI resmi dari Tahap 1 dan metode konsisten. | Simpan resmi tetap lewat RPC penerimaan dengan gerbang audit dan validasi. Form Lendutan memiliki endpoint tersendiri. Tidak ada gate kelengkapan tambahan dari frontend pada mode server. |
+| Penahanan 3B | `stage3b-r28.ts` dan `tahap3a-r28` menyimpan lewat permintaan terpisah. | Frontend menjaga urutan periode dahulu, lalu sesi satu per satu. Jika sebagian sukses, baca ulang tanpa retry otomatis. Aksi pengguna berikutnya hanya akan memilih rekaman yang masih Tercatat dalam scope. Transaksi atomik lintas sesi akan memerlukan kontrak Anin. |
+
+Audit empat SQL menggunakan isi `backend/db-reference/*-applied.sql` dalam main. Nomor migrasi dan status pemasangan ada dalam laporan Anin. Tree yang diperiksa belum memberi ledger Supabase aktual untuk membuktikan deploy. Kirim bukti baca-saja berisi empat versi, keberadaan dan signature RPC, status RLS/grants serta status gate pada deployment; keluarkan nilai secret dan data pekerjaan.
+
+## Word Lendutan
+
+Dokumen asli `CHECKLIST KALIBRASI dan VALIDASI LENDUTAN.docx` dalam arsip semua sumber. ID `5e082f210ca6976a-acceptance` dan SHA `744ef5182ea246e0b6b8a68865cde6e4819a433f39be5700e46e05061dd76e8f`. Pemetaan p127 nomor/tanggal, T46 kontrak, T47 alat dan identitas, T48 lima ruas, T49 audit, T50 mutu, T51 penerimaan dan p135 catatan. T48 total berasal dari data dan T52 tanda tangan tetap bagian dokumen resmi; keduanya tidak termasuk jawaban yang diterima SQL. Backend mengembalikan satu baris lengkap minimum dan setiap baris yang mulai diisi diperiksa. Audit Direktorat wajib ketika applicable yes. Satu formulir per alat/periode; form berikutnya mempertahankan UUID terpisah. Draf lama browser tidak diimpor otomatis.
+
+## Urutan QA aktif dan aktivasi
+
+1. Gunakan lingkungan uji terisolasi yang disetujui Anin. Sediakan paket PCI Manual, PCI AI, satu paket gabungan dengan Lendutan, akun empat peran dan dua Balai/Penyedia jika tersedia. Ajukan kalibrasi resmi, uji mismatch metode yang harus tertahan, simpan keputusan penerimaan, lalu baca ulang dari perangkat kedua.
+2. Verifikasi tiga gate baru di staging, satu per satu: Lendutan, riwayat lampiran, daftar jatuh tempo. Untuk daftar jatuh tempo gunakan GET sebagai pembanding hasil inbox dan sumber tugas malam sebelum memutuskan adopsi UI, tanpa membuat notifikasi kedua. Berikutnya cek gate CSV dan bukti BA.
+3. Lendutan: dua UUID dengan alat/periode/ruas berbeda, lima dan lebih dari lima ruas, RLS, legacy draf, alasan kurang, race dua PIC, (PUT timeout + GET), (DELETE timeout + GET), stop pada 409 dan buka draf kembali sesudah koreksi yang sah.
+4. Bukti: unggah baru setelah Diterima pada BA oleh PIC, ganti kunci yang sama untuk membuat Riwayat, verifikasi byte dan SHA file lama, tolak ganti keterangan yang terkunci oleh seluruh role, lalu uji kasus dengan survei/sesi/periode berbeda. Uji laporan akhir Direktorat tanpa izin tulis.
+5. Tahan dua sesi, putuskan koneksi setelah satu PUT, lalu pastikan GET menunjukkan rekaman tersisa dan tidak ada permintaan simpan otomatis. Lanjutkan eksplisit hanya untuk rekaman yang belum ditahan.
+6. Uji CSV 422, hasil duplikat, baca ulang batch dan bukti BA revisi. Jangan anggap fixture sebagai bukti deployment. Aktifkan gate produksi hanya setelah persetujuan Anin dan room induk.
+
+Keputusan mentor di handover induk tetap terbuka, terutama #15 catatan positif, #16 hubungan keputusan Lendutan dan paket, urutan penerimaan parsial, satuan volume, rumus kepatuhan, dan referensi master resmi. Dokumen sumber, matriks historis dan hasil audit BA32 tetap ditelusuri lewat paket sebelumnya.

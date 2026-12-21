@@ -18,7 +18,7 @@ export default function ReportFilters({
   kind: ReportKind;
   dashboard: boolean;
   packages: ReportSnapshot["packages"];
-  options: (name: "balai" | "survey" | "status" | "stage") => string[];
+  options: (name: "balai" | "survey" | "status" | "stage" | "road") => string[];
   change: (name: keyof ReportFilter, value: string) => void;
   setKind: (kind: ReportKind) => void;
   reset: () => void;
@@ -33,6 +33,7 @@ export default function ReportFilters({
     survey: "Jenis survei",
     status: "Status sumber",
     stage: "Tahap",
+    road: "Ruas",
   };
   const entries = Object.entries(filter).filter(([, v]) => v) as [
     keyof ReportFilter,
@@ -111,12 +112,12 @@ export default function ReportFilters({
           <summary>
             Filter lainnya{" "}
             <span>
-              {[filter.balai, filter.survey, filter.status, filter.stage].filter(Boolean)
+              {[filter.balai, filter.survey, filter.status, filter.stage, filter.road].filter(Boolean)
                 .length || ""}
             </span>
           </summary>
           <div className="rv-advanced-grid">
-            {(["balai", "survey", "status", "stage"] as const).map((name) => (
+            {(["balai", "survey", "status", "stage", "road"] as const).filter(name=>name!=="road"||kind==="activities"||kind==="corrections").map((name) => (
               <div className="field" key={name}>
                 <label htmlFor={`report-${name}`}>{labels[name]}</label>
                 <select

@@ -91,7 +91,8 @@ test('a submission always sends the scope and the cleared Balai review', () => {
 
 test('a form-only edit (V&V Internal answers, cycle unchanged) is saved after typing', () => {
   memory.clear();
-  const prev = applyServerVerval(base(), server());
+  const initial=base();
+  const prev = applyServerVerval({...initial,serverStage2Production:{versions:{},submissionVersion:1,status:'DISETUJUI',efektif:true}}, server());
   assert.equal(vervalFormActions(prev), null, 'nothing typed: nothing to send');
   writeLocal(docKey('14::period-2', 'internal'), { i: 'Ya' });
   const actions = vervalFormActions(prev)!;

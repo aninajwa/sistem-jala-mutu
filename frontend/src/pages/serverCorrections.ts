@@ -4,7 +4,7 @@
  * case with the version it was read at. simpan_koreksi_r28 repeats who may do what; correctionMutationError keeps the
  * full R28 checks. The server's submission count (ajuan) numbers the attempts instead of this browser's events.
  */
-import { apiRequest } from '../auth/client';
+import { ApiError, apiRequest } from '../auth/client';
 import type { CorrectionCase, OperationalWorkflowState, WorkflowRole } from '../workflow/model';
 import type { CorrectionRevisionEntry } from '../workflow/correctionRevisionHistory';
 import { correctionNextStep, correctionReviewer } from '../workflow/checkpoint09Corrections';
@@ -83,10 +83,16 @@ export async function loadServerCorrections(state: OperationalWorkflowState, sig
     readServerCases(state.project.id, signal, request),
     // History is for reading only: if it fails, the cases still load and the Riwayat tab shows fewer records.
     request<{ data: ServerHistoryRow[] }>(`/paket/${state.project.id}/koreksi-r28/riwayat`, { signal })
-      .then(result => Array.isArray(result.data) ? result.data : [])
-      .catch(error => { if (signal?.aborted) throw error; return []; }),
+      .then(result => {
+        if (!Array.isArray(result.data)) throw new Error('Respons riwayat tidak sesuai kontrak.');
+        return { rows: result.data, status: 'loaded' as const };
+      })
+      .catch(error => {
+        if (signal?.aborted) throw error;
+        return { rows: [], status: error instanceof ApiError && [401,403,404].includes(error.status) ? 'denied' as const : 'failed' as const };
+      }),
   ]);
-  return applyServerHistory(applyServerCorrections(state, cases), history);
+  return { ...applyServerHistory(applyServerCorrections(state, cases), history.rows), serverCorrectionHistory: history.status };
 }
 
 export async function runCorrectionActions(packageId: string, actions: CorrectionAction[], request: ApiRequest = browserRequest) {

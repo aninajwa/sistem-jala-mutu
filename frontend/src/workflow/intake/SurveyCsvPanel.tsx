@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { GapmanCsvReview } from './GapmanCsvReview';
-import { apiRequest } from '../../auth/client';
+import { ApiError, MutationOutcomeUnknown, apiRequest } from '../../auth/client';
 import { parseWorkObjects, type WorkObjectsSnapshot } from '../../pages/serverWorkObjects';
+import { checkOrSaveSurveyCsv, readImportBatches, type ImportBatch, type ImportResult } from './serverSurveyCsv';
 import { gapmanCsvAdapter } from './gapmanCsv';
 import { downloadCsv } from '../../lib/csv';
 import {
@@ -9,10 +10,10 @@ import {
   type ColumnMapping, type CsvRecord, type CsvCheck, type SurveyCsv, type SurveyScope,
 } from './surveyCsv';
 
-type Preview = { file: string; csv: SurveyCsv; mapping: ColumnMapping };
+type Preview = { file: string; raw: string; csv: SurveyCsv; mapping: ColumnMapping };
 type HistoryItem = { at: string; total: number; issues: number };
 
-export function SurveyCsvPanel({ scope, openEvidence }: { scope: SurveyScope; openEvidence?: () => void }) {
+export function SurveyCsvPanel({ scope, openEvidence, serverWrite=false }: { scope: SurveyScope; openEvidence?: () => void; serverWrite?: boolean }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [gapman, setGapman] = useState<{file: string; rows: CsvRecord[]}>();
   const [objects, setObjects] = useState<WorkObjectsSnapshot>();
@@ -23,6 +24,46 @@ export function SurveyCsvPanel({ scope, openEvidence }: { scope: SurveyScope; op
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
   const attempt = useRef(0);
+  const [serverPanel, setServerPanel] = useState(false);
+  const [batches, setBatches] = useState<ImportBatch[]>();
+  const [serverError, setServerError] = useState('');
+  const [serverResult, setServerResult] = useState<ImportResult>();
+  const [serverBusy, setServerBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const inFlight = useRef(false);
+  useEffect(()=>{
+    if (!serverPanel) return;
+    const controller=new AbortController();
+    setBatches(undefined);
+    setServerError('');
+    void readImportBatches(scope.packageId,controller.signal)
+      .then(data=>{if(!controller.signal.aborted)setBatches(data);})
+      .catch(error=>{if(!controller.signal.aborted)setServerError(error instanceof ApiError && error.status===503&&error.message==='Impor CSV belum diaktifkan'
+        ? 'Impor resmi belum diaktifkan. Pemeriksaan lokal tetap tersedia.'
+        : error instanceof Error?error.message:'Riwayat impor gagal dimuat.');});
+    return ()=>controller.abort();
+  },[serverPanel,scope.packageId,refresh]);
+
+  async function checkServer(save:boolean) {
+    if (!serverWrite || !preview || !batches || inFlight.current || (save && (!serverResult || serverResult.disimpan || serverResult.jumlah_bermasalah))) return;
+    inFlight.current=true; setServerBusy(true); setServerError('');
+    try {
+      const result=await checkOrSaveSurveyCsv(scope.packageId,preview.file,preview.raw,preview.mapping,save);
+      setServerResult(result);
+      if(result.disimpan){
+        const history=await readImportBatches(scope.packageId);
+        setBatches(history);
+        if(!history.some(batch=>batch.impor_id===result.impor_id))setServerError('Server melaporkan impor tersimpan. Batch belum terlihat pada pembacaan ulang.');
+      }
+    } catch(error) {
+      setServerResult(undefined);
+      setServerError(error instanceof Error?error.message:'Hasil impor gagal diperiksa.');
+      if(error instanceof MutationOutcomeUnknown){
+        setBatches(undefined);
+        try {setBatches(await readImportBatches(scope.packageId));} catch { /* keep import disabled until history can be read */ }
+      }
+    } finally {inFlight.current=false; setServerBusy(false);}
+  }
 
   const selectFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -32,6 +73,7 @@ export function SurveyCsvPanel({ scope, openEvidence }: { scope: SurveyScope; op
     setGapman(undefined);
     setConfirmed(false);
     setChecks(null);
+    setServerResult(undefined);
     setError('');
     setReading(Boolean(file));
     if (!file) return;
@@ -47,7 +89,7 @@ export function SurveyCsvPanel({ scope, openEvidence }: { scope: SurveyScope; op
         return;
       }
       const csv = surveyCsvAdapter.parse(text);
-      setPreview({ file: file.name, csv, mapping: defaultColumnMapping(csv.headers) });
+      setPreview({ file: file.name, raw: text, csv, mapping: defaultColumnMapping(csv.headers) });
     } catch (failure) {
       if (current === attempt.current) setError(failure instanceof Error ? failure.message : 'Berkas tidak dapat dibaca.');
     } finally {
@@ -101,7 +143,7 @@ export function SurveyCsvPanel({ scope, openEvidence }: { scope: SurveyScope; op
           </table>
         </div>
       </details>
-      <label className="wf-field">Berkas CSV UTF-8<input type="file" accept=".csv,text/csv" onChange={selectFile}/></label>
+      <label className="wf-field">Berkas CSV UTF-8<input type="file" accept=".csv,text/csv" disabled={serverBusy} onChange={selectFile}/></label>
       {reading && <p role="status">Membaca berkas…</p>}
       {error && <p role="alert" className="wf-callout warn">{error}</p>}
       {gapman && <><p>{gapman.file}</p><GapmanCsvReview scope={scope} records={gapman.rows} openEvidence={openEvidence} /></>}
@@ -109,10 +151,11 @@ export function SurveyCsvPanel({ scope, openEvidence }: { scope: SurveyScope; op
         <p className="wf-note">{preview.file} · {preview.csv.records.length} baris</p>
         <div className="wf-fields">
           {surveyCsvFields.map(([field, label]) => <label key={field} className="wf-field">{label}
-            <select aria-label={label} value={preview.mapping[field]} onChange={event => {
+            <select aria-label={label} disabled={serverBusy} value={preview.mapping[field]} onChange={event => {
               const value = Number(event.target.value);
               setPreview({ ...preview, mapping: { ...preview.mapping, [field]: value } });
               setChecks(null);
+              setServerResult(undefined);
               setConfirmed(false);
             }}>
               <option value={-1}>Pilih kolom</option>
@@ -143,10 +186,48 @@ export function SurveyCsvPanel({ scope, openEvidence }: { scope: SurveyScope; op
           </table>
         </div>
       </>}
+      <details onToggle={event=>setServerPanel(event.currentTarget.open)}>
+        <summary>Impor resmi dan riwayat server</summary>
+        {!batches&&!serverError&&<p role="status">Memuat riwayat impor…</p>}
+        {serverError&&<p role="status">{serverError}</p>}
+        <button className="wf-button" type="button" disabled={serverBusy} onClick={()=>setRefresh(n=>n+1)}>Muat ulang riwayat</button>
+        {batches&&<><p>Impor menyimpan berkas sumber. Rekaman kegiatan survei dibuat melalui tahapan kerja yang berlaku.</p>
+          {batches.length?<ul>{batches.map(row=><li key={row.impor_id}>Batch {row.impor_id} · {row.nama_file} · {row.jumlah_baris} baris · {row.diimpor_pada.slice(0,10)}</li>)}</ul>:<p>Belum ada batch impor pada paket ini.</p>}
+          {serverWrite&&preview&&<button className="wf-button" type="button" disabled={!!problem||serverBusy} onClick={()=>void checkServer(false)}>Periksa di server</button>}
+          {serverResult&&<div role="status">
+            <p>{serverResult.disimpan?`Server mencatat batch ${serverResult.impor_id}.`:`Server memeriksa ${serverResult.jumlah_baris} baris; ${serverResult.jumlah_bermasalah} perlu diperbaiki.`}</p>
+            {serverResult.masalah.length>0&&<><ul>{serverResult.masalah.slice(0,10).map(row=><li key={row.baris}>Baris {row.baris} · {row.masalah.join(' ')}</li>)}</ul>
+              <button className="wf-button" type="button" onClick={()=>downloadCsv('masalah-impor-server.csv',[['Baris','Masalah'],...serverResult.masalah.map(row=>[String(row.baris),row.masalah.join(' ')])])}>Unduh masalah dari server</button></>}
+            {!serverResult.disimpan&&serverResult.jumlah_bermasalah===0&&<button className="wf-button primary" type="button" disabled={serverBusy} onClick={()=>void checkServer(true)}>Simpan berkas sebagai batch impor</button>}
+          </div>}
+        </>}
+      </details>
       {history.length > 0 && <details>
         <summary>Riwayat pemeriksaan selama halaman terbuka</summary>
         <ul>{history.map((item, index) => <li key={index}>{item.at} · {item.total} baris · {item.issues} perlu diperiksa</li>)}</ul>
       </details>}
     </div>
+  </details>;
+}
+
+
+export function SurveyCsvReadOnlyHistory({packageId}:{packageId:number}) {
+  const [open,setOpen]=useState(false);
+  const [rows,setRows]=useState<ImportBatch[]>();
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    if(!open)return;
+    const controller=new AbortController();
+    setRows(undefined);setError('');
+    void readImportBatches(packageId,controller.signal)
+      .then(data=>{if(!controller.signal.aborted)setRows(data);})
+      .catch(failure=>{if(!controller.signal.aborted)setError(failure instanceof Error?failure.message:'Riwayat impor belum dapat dibaca.');});
+    return ()=>controller.abort();
+  },[open,packageId]);
+  return <details className="wf-note" onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary>Riwayat impor resmi</summary>
+    {open&&(error?<p role="status">{error}</p>:!rows?<p role="status">Memuat riwayat impor…</p>:
+      rows.length?<ul>{rows.map(row=><li key={row.impor_id}>Batch {row.impor_id} · {row.nama_file} · {row.jumlah_baris} baris · {row.diimpor_pada.slice(0,10)}</li>)}</ul>:
+      <p>Belum ada batch impor pada paket ini.</p>)}
   </details>;
 }

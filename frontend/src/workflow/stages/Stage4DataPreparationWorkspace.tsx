@@ -472,6 +472,9 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
           </Panel>
           {packageEvidence(2,true)}
           {stagedResultsSummary}
+          {stagedSourceTypes.length>0&&<SourceAlignmentChecklist pciManual={pciManual} projectInfo={state.project}
+            packageId={state.project.id} phase="staged" surveyTypes={stagedSourceTypes} role={state.role}
+            defaultSurvey={sourceSurvey} onSurveyChange={setSourceSurvey} editableRoles={[]} title="Formulir dan lampiran pemeriksaan Balai"/>}
           {documentReview}
         </>}
         {canPrepare && tab==='penyerahan' && <>
@@ -531,7 +534,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
             <Panel title="Status Pemeriksaan" icon={ShieldCheck}>{summary('Status',auditGateItems)}</Panel>
           </details>
         </>}
-        {isBalaiReview && tab==='ba' && <ScopedEvidencePanel key={state.project.id} state={state} kind="bertahap" editable={props.principal?.role===state.role && props.principal.packageIds.includes(state.project.id)} draftOnly={props.principal?.source==="server" || !!state.serverSubmission} onSave={input=>commit("Catat bukti kegiatan",input.reference,current=>{try{if(!props.principal||props.principal.role!==current.role||!props.principal.id.trim()||!props.principal.packageIds.includes(current.project.id))throw new Error('Paket di luar penugasan.');return appendScopedEvidence(current,input);}catch(error){setNotice(error instanceof Error?error.message:String(error),'error');return current;}},"Bukti kegiatan tersimpan.")} onOpen={id=>goToBA(id.kind,0,{survey:id.survey,activityRef:id.activityRef,acceptanceScope:id.acceptanceScope})}/>}
+        {((isBalaiReview && tab==='ba') || (canPrepare && tab==='mutu') || (state.role==='Direktorat / Pusat' && tab==='monitor') || (state.role==='Admin' && tab==='administrasi')) && <ScopedEvidencePanel key={state.project.id} state={state} kind="bertahap" editable={isBalaiReview && props.principal?.role===state.role && props.principal.packageIds.includes(state.project.id)} draftOnly={props.principal?.source==="server" || !!state.serverSubmission} onSave={input=>commit("Catat bukti kegiatan",input.reference,current=>{try{if(!props.principal||props.principal.role!==current.role||!props.principal.id.trim()||!props.principal.packageIds.includes(current.project.id))throw new Error('Paket di luar penugasan.');return appendScopedEvidence(current,input);}catch(error){setNotice(error instanceof Error?error.message:String(error),'error');return current;}},"Bukti kegiatan tersimpan.")} onOpen={id=>goToBA(id.kind,0,{survey:id.survey,activityRef:id.activityRef,acceptanceScope:id.acceptanceScope})}/>}
         {isBalaiReview && tab==='ba' && <Panel title="Berita Acara V&V Bertahap" icon={FileText}>{baAccess('bertahap','Susun BA V&V Bertahap')}</Panel>}
         {state.role==='Direktorat / Pusat' && tab==='monitor' && <>
           {sourceStatus}

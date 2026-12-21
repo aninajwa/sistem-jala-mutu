@@ -479,6 +479,7 @@ export function PackageOverview({
       {serverMode && <PackageWorkObjectsPanel key={`objects:${state.project.id}:${state.role}`} packageId={state.project.id} canAssign={state.role === 'PIC Balai / Pengguna Jasa'} />}
       {serverMode && <PackageLocationPanel key={`${state.project.id}:${state.role}`} packageId={state.project.id} canAssign={state.role === 'PIC Balai / Pengguna Jasa'}
         openEvidence={state.role === 'Penyedia Jasa / Ketua Tim' ? () => onNavigate('/entry:Gerbang RNI/LRS') : undefined}
+        csvServerWrite={state.role === 'Penyedia Jasa / Ketua Tim'}
         csvBalaiId={state.role === 'Penyedia Jasa / Ketua Tim' || state.role === 'PIC Balai / Pengguna Jasa' ? state.project.serverBalaiId : undefined} />}
       {state.role === 'Admin' && !serverMode && <PackageMasterReferences state={state} />}
 
