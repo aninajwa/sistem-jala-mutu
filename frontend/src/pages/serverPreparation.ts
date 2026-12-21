@@ -2,7 +2,7 @@ import { apiRequest } from '../auth/client';
 import { parseContractDetails } from './serverContractDetails';
 import {
   PREPARATION_COORDINATION, PREPARATION_DOCUMENTS, PREPARATION_FIELD_PLAN, PREPARATION_SOURCE_REVIEWS,
-  type ApprovalState, type OperationalWorkflowState, type PreparationState,
+  type ApprovalState, type PreparationAnswer, type OperationalWorkflowState, type PreparationState,
 } from '../workflow/model';
 
 export type ServerChecklistItem = {
@@ -10,7 +10,7 @@ export type ServerChecklistItem = {
   kode?: string;
   bagian?: string;
   uraian?: string;
-  jawaban: 'Ya' | 'Tidak' | null;
+  jawaban: PreparationAnswer;
   bukti_dokumen_id?: number | null;
   keterangan?: string | null;
 };
@@ -63,7 +63,8 @@ export function applyServerPreparation(
       }
       itemIds[`${group.key}:${label}`] = item.item_id;
       answers[`${group.key}:${label}`] = { answer: item.jawaban, note: item.keterangan ?? "" };
-      values[label] = item.jawaban === 'Ya' && (!Object.values(SERVER_DOCUMENTS).some(target => target.kode === code) || !!item.bukti_dokumen_id);
+      values[label] = (item.jawaban === 'Ya' || (item.jawaban === 'Tidak Ada' || item.jawaban === 'Tidak Berlaku') && !!item.keterangan?.trim()) &&
+        (!Object.values(SERVER_DOCUMENTS).some(target => target.kode === code) || !!item.bukti_dokumen_id);
     });
     preparation[group.key] = values;
   }
@@ -82,7 +83,7 @@ export function applyServerPreparation(
 }
 
 export type PreparationAction =
-  | { kind: 'checklist'; expected_version: number; jawaban: Array<{ item_id: number; jawaban: 'Ya' | 'Tidak' | null; keterangan?: string }> }
+  | { kind: 'checklist'; expected_version: number; jawaban: Array<{ item_id: number; jawaban: PreparationAnswer; keterangan?: string }> }
   | { kind: 'submit'; expected_version: number }
   | { kind: 'review'; expected_version: number; keputusan: 'PERLU_REVISI' | 'DISETUJUI'; catatan: string };
 
@@ -97,15 +98,19 @@ export function preparationActions(prev: OperationalWorkflowState, next: Operati
   const after = next.project.preparation;
   const expected_version = meta.version;
 
-  const jawaban: Array<{ item_id: number; jawaban: 'Ya' | 'Tidak' | null; keterangan?: string }> = [];
+  const jawaban: Array<{ item_id: number; jawaban: PreparationAnswer; keterangan?: string }> = [];
   for (const group of GROUPS) {
     for (const label of group.labels) {
       const was = Boolean(before[group.key][label]);
       const now = Boolean(after[group.key][label]);
-      if (was === now) continue;
+      const key = `${group.key}:${label}`;
+      const oldAnswer = meta.answers?.[key], answer = next.serverPreparation?.answers?.[key];
+      const rawChanged = answer !== undefined && (oldAnswer?.answer !== answer.answer || oldAnswer?.note !== answer.note);
+      if (was === now && !rawChanged) continue;
       const item_id = meta.itemIds[`${group.key}:${label}`];
       if (!item_id) throw new Error(`Butir "${label}" belum tersedia di server.`);
-      jawaban.push({ item_id, jawaban: now ? 'Ya' : null });
+      if (rawChanged) jawaban.push({ item_id, jawaban: answer.answer, keterangan: answer.note });
+      else jawaban.push({ item_id, jawaban: now ? 'Ya' : null });
     }
   }
   if (jawaban.length) {
@@ -214,3 +219,28 @@ export async function savePreparationItemNote(state: OperationalWorkflowState, k
 
 /** Asks usePackageStore to re-read Tahap 0 of the package on screen. */
 export const PREPARATION_CHANGED = 'jala-server-preparation-changed';
+
+/** Mirrors the applied checklist contract; submission and evidence are still verified by the server. */
+export function preparationAnswerChoices(state: OperationalWorkflowState, group: MapKey, label: string): PreparationAnswer[] {
+  const spec = GROUPS.find(entry => entry.key === group);
+  const index = spec?.labels.indexOf(label) ?? -1;
+  if (!spec || index < 0) return [];
+  const code = `${spec.prefix}-${String(index + 1).padStart(2, '0')}`;
+  const choices: PreparationAnswer[] = [null, 'Ya', 'Tidak'];
+  if (['AWAL-01','AWAL-02','AWAL-03','AWAL-04'].includes(code)) choices.push('Tidak Ada');
+  const types = state.project.surveyTypes;
+  const covered = (types.includes('Jembatan') && ['AWAL-02','DOK-04'].includes(code)) ||
+    (types.includes('Lereng') && code === 'AWAL-04');
+  if (!covered && ['AWAL-02','AWAL-04','KOOR-04','DOK-04','DOK-11'].includes(code)) choices.push('Tidak Berlaku');
+  const evidence = state.serverPreparation?.evidence[code];
+  return evidence && !evidence.documentId ? choices.filter(choice => choice !== 'Ya') : choices;
+}
+
+export function editPreparationAnswer(state: OperationalWorkflowState, group: MapKey, label: string, answer: PreparationAnswer, note: string): OperationalWorkflowState {
+  const meta = state.serverPreparation;
+  const key = `${group}:${label}`;
+  if (!meta?.itemIds[key] || !preparationAnswerChoices(state, group, label).includes(answer))
+    throw new Error('Pilihan jawaban tidak tersedia untuk butir ini.');
+  if (answer !== null && answer !== 'Ya' && !note.trim()) throw new Error('Isi catatan alasan untuk jawaban ini.');
+  return { ...state, serverPreparation: { ...meta, answers: { ...meta.answers, [key]: { answer, note: note.trim() } } } };
+}

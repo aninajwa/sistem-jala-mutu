@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
@@ -24,7 +27,9 @@ createRoot(document.getElementById('root')).render(React.createElement(React.Fra
 ));
 `;
 
+const cacheDir=mkdtempSync(join(tmpdir(),'jala-survey-csv-vite-'));
 const server = await createServer({
+  cacheDir,
   server: { host: '127.0.0.1', port: Number(process.env.TEST_PORT || 5198), strictPort: true },
   optimizeDeps: { include: ['react', 'react-dom/client'] },
   plugins: [{ name: 'csv-qa-fixture',
@@ -54,6 +59,7 @@ try {
       await context.route(/\/src\/auth\/client\.ts(?:\?|$)/, route => route.fulfill({
         contentType: 'application/javascript',
         body: `export class ApiError extends Error {}
+        export class MutationOutcomeUnknown extends Error {}
         export const supabase = null;
         const iri = {
           lokasi_id: 81, paket_id: 32, ruas_id: 9, jenis_survei_id: 4, semester: 1,
@@ -161,4 +167,5 @@ try {
 } finally {
   await browser?.close();
   await server.close();
+  rmSync(cacheDir,{recursive:true,force:true});
 }

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import catalog from './sourceChecklistCatalog.json';
 import {documentQuestions,sourceDocument,type SourceDocument} from './sourceDocumentModel';
 import {auditNoteKey,auditEvidenceTarget,missingAuditNotes} from './auditItemReview';
-test('audit notes are required for answered applicable questions, not inactive questions or whitespace',()=>{
- const d=sourceDocument('PCI','audit')!, q=documentQuestions(d)[0], a={[q.id]:q.options[0]};
+test('audit notes are required for applicable problem answers, not inactive questions or whitespace',()=>{
+ const d=sourceDocument('PCI','audit')!, q=documentQuestions(d).find(q=>q.options.includes('Tidak')&& !/^t11:r[2-7]:c4$/.test(q.id))!, a={[q.id]:'Tidak'};
  assert.equal(missingAuditNotes(d,a,new Set([q.id])).length,1);
  assert.equal(missingAuditNotes(d,a,new Set()).length,0);
  a[auditNoteKey(d,q)]='  ';assert.equal(missingAuditNotes(d,a,new Set([q.id])).length,1);

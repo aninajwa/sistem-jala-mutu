@@ -11,8 +11,25 @@ export const supabase = authConfigurationError ? null : createClient(url!, key!,
 });
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public responseData?: unknown) { super(message); }
 }
+export class MutationOutcomeUnknown extends Error {
+  constructor() { super('Belum pasti tersimpan. Periksa data terbaru sebelum mencoba lagi.'); }
+}
+
+const isMutation = (method?: string) => !['GET','HEAD','OPTIONS'].includes((method ?? 'GET').toUpperCase());
+
+export async function fetchApiResponse(url:string, init:RequestInit, timeoutMs=15000):Promise<Response> {
+  const timeout=AbortSignal.timeout(timeoutMs);
+  try {
+    return await fetch(url,{...init,signal:init.signal?AbortSignal.any([init.signal,timeout]):timeout});
+  } catch(error) {
+    if(isMutation(init.method))throw new MutationOutcomeUnknown();
+    if(init.signal?.aborted)throw error;
+    throw new Error('Backend tidak dapat dihubungi. Pastikan backend berjalan dan alamat API benar.');
+  }
+}
+
 export async function apiRequest<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
   if (authConfigurationError) throw new Error(authConfigurationError);
   if (!token) {
@@ -25,17 +42,14 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, token?
   headers.set('Authorization', `Bearer ${token}`);
   if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   const base = (env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
-  let response: Response;
-  try { response = await fetch(base + path, { ...init, headers, signal: init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000) }); }
-  catch (error) {
-    if (init.signal?.aborted) throw error;
-    throw new Error('Backend tidak dapat dihubungi. Pastikan backend berjalan dan alamat API benar.');
-  }
+  const mutating = isMutation(init.method);
+  const response = await fetchApiResponse(base + path, { ...init, headers });
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     if (response.status === 401) window.dispatchEvent(new Event('jala-session-invalid'));
-    throw new ApiError(response.status, body?.error || `Permintaan gagal (${response.status}).`);
+    throw new ApiError(response.status, body?.error || `Permintaan gagal (${response.status}).`, body?.data);
   }
+  if (!body && mutating) throw new MutationOutcomeUnknown();
   if (!body) throw new Error('Respons backend bukan JSON. Periksa alamat API/proxy frontend.');
   return body as T;
 }

@@ -2,7 +2,7 @@
  * Server adapter for R28 Tahap 3B "Verifikasi dan Validasi Berkala". The package schedule and every 14-day period
  * (R28 VervalCycle + the period's source-form answers) come from /paket/:id/tahap3b-r28.
  * The active period is a browser choice (same key the R28 period hook writes); switching period sends nothing.
- * Not wired: holding daily records and findings that open correction cases.
+ * Holding records and associated corrective cases are orchestrated by serverWorkflow.
  */
 import { apiRequest } from '../auth/client';
 import { isExactCyclePeriodSwitch } from '../workflow/cyclePeriodTransition';
@@ -26,7 +26,12 @@ export type VervalAction =
 const PHASES = ['consistency', 'internal', 'periodic14'] as const;
 const activeKey = (packageId: string) => `jala-stage3b-active-period:${packageId}`;
 const scopeOf = (packageId: string, period: number) => period === 1 ? packageId : `${packageId}::period-${period}`;
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const same = (a: unknown, b: unknown) => {
+  const normalize = (value: unknown) => JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]))
+    : item);
+  return normalize(a) === normalize(b);
+};
 
 /** A period nobody has written yet: nothing checked, nothing reviewed (never the demo values). */
 export const blankCycle = (types: SurveyType[]): VervalCycle => ({
@@ -81,21 +86,29 @@ export function applyServerVerval(state: OperationalWorkflowState, data: ServerV
 }
 
 /** The period's answers to send: the server's, with this role's own forms taken from this browser. */
-function ownAnswers(state: OperationalWorkflowState, period: number, ownPhases: string[], stored: Answers | undefined): Answers {
+function ownAnswers(state: OperationalWorkflowState, period: number, ownPhases: string[], stored: Answers | undefined, includeDerived=false): Answers {
   const jawaban: Answers = { ...stored };
   for (const type of state.project.surveyTypes) for (const phase of PHASES) {
     if (!ownPhases.includes(phase)) continue;
     const form = formKey(state, period, type, phase);
     if (!form) continue;
-    const values = readLocal<Record<string, string>>(form.key, form.derived ? readLocal(form.derived, {}) : {});
+    const values = readLocal<Record<string, string> | null>(form.key, includeDerived && form.derived ? readLocal(form.derived, null) : null);
+    if (values === null) continue;
     if (Object.keys(values).length) jawaban[`${type}:${phase}`] = values; else delete jawaban[`${type}:${phase}`];
   }
   return jawaban;
 }
 
 /** Form drafts typed without a commit (e.g. V&V Internal): saved shortly after typing stops; null when nothing differs. */
+export function isActiveVervalFormEdit(state: OperationalWorkflowState, edit?: { scope: string; phase: string }): boolean {
+  const phases = state.role === 'PIC Balai / Pengguna Jasa' ? ['periodic14'] :
+    state.role === 'Penyedia Jasa / Ketua Tim' ? ['consistency', 'internal'] : [];
+  return !!edit && phases.includes(edit.phase) && edit.scope === scopeOf(state.project.id, state.activeCyclePeriod ?? 1);
+}
+
 export function vervalFormActions(state: OperationalWorkflowState): VervalAction[] | null {
-  if (!state.serverVerval) return null;
+  if (!state.serverVerval || !state.serverStage2Production?.efektif ||
+      !state.project.surveyStartDate || !state.project.surveyEndDate) return null;
   return vervalActions(state, { ...state, cycle: { ...state.cycle } });
 }
 
@@ -133,7 +146,7 @@ export function vervalActions(prev: OperationalWorkflowState, next: OperationalW
     const siklus = Object.fromEntries(Object.entries(plain).filter(([name, value]) =>
       storedCycle.has(name) || !same(value, blank[name as keyof VervalCycle]) ||
       (cycle.periodCompleted && (name === 'selectedTypes' || name === 'periodCompleted')) || (submitting && name === 'userReview'))) as Partial<VervalCycle>;
-    const jawaban = ownAnswers(next, period, ownPhases, meta.answers[period]);
+    const jawaban = ownAnswers(next, period, ownPhases, meta.answers[period], submitting);
     actions.push({ kind: 'period', periode: period, expected_version: meta.versions[period] ?? 0, siklus, jawaban });
   }
   return actions.length ? actions : null;

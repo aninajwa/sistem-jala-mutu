@@ -3,6 +3,7 @@ import '../stage0Workspace.css';
 import { canEditPreparationChecklist } from '../preparationChecklistLock';
 import {BalaiDecisionHistory} from '../BalaiDecisionHistory';
 import {DocumentAttachments} from '../DocumentAttachments';
+import {editPreparationAnswer} from '../../pages/serverPreparation';
 import {PreparationItemRows} from '../PreparationItemRows';
 import {ServerStage0Documents} from '../ServerStage0Documents';
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
@@ -20,6 +21,7 @@ import { useState } from "react";
 
 import {
   ApprovalState,
+  PreparationAnswer,
   CYCLE_PROTOCOLS,
   CYCLE_SHARED_PROTOCOLS,
   PREPARATION_COORDINATION,
@@ -42,6 +44,8 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
   const saveText = (key: string, value: string) =>
     setDraft((old) => ({ ...old, [key]: value }));
 
+  const saveAnswer = (group: Parameters<typeof editPreparationAnswer>[1], label:string, answer:PreparationAnswer, note:string) =>
+    onUpdate(current=>editPreparationAnswer(current,group,label,answer,note), "Simpan checklist persiapan",label);
   const prep = state.project.preparation;
   const canPrepareInput = state.role === "Penyedia Jasa / Ketua Tim";
   const canReviewPreparation = state.role === "PIC Balai / Pengguna Jasa";
@@ -261,7 +265,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
 
           {!canEditChecklist && <div className="stage0-status-message" role="status">{prep.reportApproval === 'Diajukan' ? 'Menunggu pemeriksaan Balai.' : 'Persiapan telah disetujui.'}</div>}
           <Stage0StepForm locked={!canEditChecklist} status={prep.reportApproval} steps={[
-              {id:'source',title:'Telaah data awal',complete:PREPARATION_SOURCE_REVIEWS.filter(item=>!!prep.sourceReviews[item]).length,total:PREPARATION_SOURCE_REVIEWS.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="sourceReviews" items={PREPARATION_SOURCE_REVIEWS} editable={canEditChecklist} onToggle={(k,v)=>setCheck("sourceReviews",k,v)}/> : renderChecklist(
+              {id:'source',title:'Telaah data awal',complete:PREPARATION_SOURCE_REVIEWS.filter(item=>!!prep.sourceReviews[item]).length,total:PREPARATION_SOURCE_REVIEWS.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="sourceReviews" items={PREPARATION_SOURCE_REVIEWS} editable={canEditChecklist} onSave={(k,v,n)=>saveAnswer("sourceReviews",k,v,n)}/> : renderChecklist(
               "Telaah data awal",
               BookOpen,
               PREPARATION_SOURCE_REVIEWS,
@@ -270,7 +274,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               !canEditChecklist,
               true,
             )},
-              {id:'plan',title:'Rencana survei lapangan',complete:PREPARATION_FIELD_PLAN.filter(item=>!!prep.fieldPlan[item]).length,total:PREPARATION_FIELD_PLAN.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="fieldPlan" items={PREPARATION_FIELD_PLAN} editable={canEditChecklist} onToggle={(k,v)=>setCheck("fieldPlan",k,v)}/> : renderChecklist(
+              {id:'plan',title:'Rencana survei lapangan',complete:PREPARATION_FIELD_PLAN.filter(item=>!!prep.fieldPlan[item]).length,total:PREPARATION_FIELD_PLAN.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="fieldPlan" items={PREPARATION_FIELD_PLAN} editable={canEditChecklist} onSave={(k,v,n)=>saveAnswer("fieldPlan",k,v,n)}/> : renderChecklist(
               "Rencana survei lapangan",
               MapPinned,
               PREPARATION_FIELD_PLAN,
@@ -279,7 +283,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               !canEditChecklist,
               true,
             )},
-              {id:'coordination',title:'Koordinasi & uji kesiapan',complete:PREPARATION_COORDINATION.filter(item=>!!prep.coordination[item]).length,total:PREPARATION_COORDINATION.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="coordination" items={PREPARATION_COORDINATION} editable={canEditChecklist} onToggle={(k,v)=>setCheck("coordination",k,v)}/> : renderChecklist(
+              {id:'coordination',title:'Koordinasi & uji kesiapan',complete:PREPARATION_COORDINATION.filter(item=>!!prep.coordination[item]).length,total:PREPARATION_COORDINATION.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="coordination" items={PREPARATION_COORDINATION} editable={canEditChecklist} onSave={(k,v,n)=>saveAnswer("coordination",k,v,n)}/> : renderChecklist(
               "Koordinasi & uji kesiapan",
               Activity,
               PREPARATION_COORDINATION,
@@ -288,7 +292,7 @@ export function Stage0PreparationWorkspace(props: WorkflowStageProps) {
               !canEditChecklist,
               true,
             )},
-              {id:'documents',title:'Dokumen pendahuluan',complete:PREPARATION_DOCUMENTS.filter(item=>!!prep.documents[item]).length,total:PREPARATION_DOCUMENTS.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="documents" items={PREPARATION_DOCUMENTS} editable={canEditChecklist} onToggle={(k,v)=>setCheck("documents",k,v)}/> : renderChecklist(
+              {id:'documents',title:'Dokumen pendahuluan',complete:PREPARATION_DOCUMENTS.filter(item=>!!prep.documents[item]).length,total:PREPARATION_DOCUMENTS.length,content:state.serverPreparation ? <PreparationItemRows key={state.project.id} state={state} group="documents" items={PREPARATION_DOCUMENTS} editable={canEditChecklist} onSave={(k,v,n)=>saveAnswer("documents",k,v,n)}/> : renderChecklist(
               "Dokumen pendahuluan",
               FileCheck2,
               PREPARATION_DOCUMENTS,

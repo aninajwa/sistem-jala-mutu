@@ -32,12 +32,12 @@ export default defineConfig(({ mode, command }) => {
     server: {
       port,
       strictPort: true,
-      host: localQa ? '127.0.0.1' : '0.0.0.0',
-      allowedHosts: localQa ? ['127.0.0.1', 'localhost'] : true,
+      host: '127.0.0.1',
+      allowedHosts: ['127.0.0.1', 'localhost'],
       proxy: {
         '/api': { target: apiTarget, changeOrigin: true },
       },
     },
-    preview: { port, host: '0.0.0.0', allowedHosts: true },
+    preview: { port, host: '127.0.0.1', allowedHosts: ['127.0.0.1', 'localhost'] },
   };
 });

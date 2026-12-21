@@ -17,17 +17,36 @@ export function readHandovers(packageId: string): HandoverRecord[] {
   return Array.isArray(data.records) ? data.records : [];
 }
 
-/** Compare against a fresh server read before writing. The links API does not have server-side CAS. */
+// jsonb changes object-key order. Array order remains significant for records and event history.
+function comparable(value: unknown): string {
+  return JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]))
+    : item);
+}
+
+const pending = new Set<string>();
+
+/** Compare against a fresh server read before writing; deployment currently has the version gate off. */
 export async function writeHandovers(packageId: string, records: HandoverRecord[], expected?: HandoverRecord[]): Promise<void> {
-  const onServer = serverAttachmentsOn();
-  if (onServer) await ensureServerPackage(packageId, true);
-  if (expected && JSON.stringify(readHandovers(packageId)) !== JSON.stringify(expected)) {
-    throw new Error('Riwayat penyerahan berubah. Periksa data terbaru sebelum menyimpan.');
+  if (pending.has(packageId)) throw new Error('Penyerahan sebelumnya masih diperiksa.');
+  pending.add(packageId);
+  try {
+    const onServer = serverAttachmentsOn();
+    const versioned = onServer && await serverAttachments.versioningAvailable(packageId);
+    if (onServer) await ensureServerPackage(packageId, true);
+    if (expected && comparable(readHandovers(packageId)) !== comparable(expected)) {
+      throw new Error('Riwayat penyerahan berubah. Periksa data terbaru sebelum menyimpan.');
+    }
+    if (onServer) {
+      await serverAttachments.writeLinks(scope(packageId), { records } as unknown as Record<string, EvidenceLink>, false, versioned);
+      await ensureServerPackage(packageId, true);
+      if (comparable(readHandovers(packageId)) !== comparable(records))
+        throw new Error('Penyerahan belum dapat dikonfirmasi. Periksa riwayat terbaru sebelum mencoba lagi.');
+    } else {
+      writeLocal(stage6HandoverKey(packageId), records);
+    }
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(HANDOVER_CHANGED));
+  } finally {
+    pending.delete(packageId);
   }
-  if (onServer) {
-    await serverAttachments.writeLinks(scope(packageId), { records } as unknown as Record<string, EvidenceLink>, false);
-  } else {
-    writeLocal(stage6HandoverKey(packageId), records);
-  }
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(HANDOVER_CHANGED));
 }
