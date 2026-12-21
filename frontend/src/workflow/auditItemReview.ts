@@ -1,4 +1,4 @@
-import {documentQuestions,sourceQuestionAnswered,type SourceDocument,type SourceQuestion} from './sourceDocumentModel';
+import {documentQuestions,type SourceDocument,type SourceQuestion} from './sourceDocumentModel';
 import {sourceCellEditable,sourceCellKey} from './sourceInputs';
 /** Keep original note cells where writable; otherwise use a stable question-specific key. */
 export function auditNoteKey(document:SourceDocument,q:SourceQuestion){
@@ -26,5 +26,15 @@ export function auditEvidenceTarget(document:SourceDocument,q:SourceQuestion){
 }
 export function missingAuditNotes(document:SourceDocument,answers:Record<string,string>,active:Set<string>){
  if(document.phase!=='audit')return [];
- return documentQuestions(document).filter(q=>active.has(q.id)&&sourceQuestionAnswered(q,answers[q.id]??'')&&!answers[auditNoteKey(document,q)]?.trim());
+ return documentQuestions(document).filter(q=>active.has(q.id)&&
+  auditAnswerNeedsNote(document.survey,q.id,answers[q.id]??'',answers)&&
+  !answers[auditNoteKey(document,q)]?.trim()&&!answers[`note:${q.id}`]?.trim());
+}
+
+
+export function auditAnswerNeedsNote(survey:string,key:string,answer:string,answers:Record<string,string>){
+ if(survey.startsWith('PCI')&&/^t11:r[2-7]:c4$/.test(key))return false;
+ const [table,row]=key.split(':');
+ if(answers[`applicable:${table}`]==='no'||row&&answers[`applicable:${table}:${row}`]==='no')return false;
+ return /^(?:tidak(?! ada data| relevan| diperlukan)|belum|rusak|terlambat|perlu perbaikan|ditolak|ada & tidak sesuai)\b/i.test(answer.trim());
 }

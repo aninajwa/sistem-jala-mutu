@@ -1,3 +1,4 @@
+import {useAttachmentLockReason} from './attachmentLock';
 import {AttachmentPreview} from './AttachmentPreview';
 import {useEffect,useState} from 'react';
 import {FileUploadButton} from './FileUploadButton';
@@ -6,7 +7,9 @@ import {EVIDENCE_LINK_CHANGED} from './repository/evidenceLinks';
 import {itemEvidenceFiles,pendingItemEvidenceFiles,linkExistingItemEvidence,unlinkItemEvidence,saveItemEvidence,type ItemEvidenceTarget} from './repository/itemEvidence';
 import {attachmentPlace} from './repository/serverAttachments';
 import './inlineItemEvidence.css';
-export function InlineItemEvidence({scope,target,editable,uploadAllowed=true,onChanged}:{scope:string;target:ItemEvidenceTarget;editable:boolean;uploadAllowed?:boolean;onChanged?:()=>void}){
+export function InlineItemEvidence({scope,target,editable:mayEdit,uploadAllowed=true,onChanged}:{scope:string;target:ItemEvidenceTarget;editable:boolean;uploadAllowed?:boolean;onChanged?:()=>void}){
+ const lock=useAttachmentLockReason(scope);
+ const editable=mayEdit&&!lock;
  const [,refresh]=useState(0),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[failed,setFailed]=useState(false);
  const files=itemEvidenceFiles(scope,target.id),pending=editable?pendingItemEvidenceFiles(scope,target.id):[];
  useEffect(()=>{const update=()=>refresh(v=>v+1);window.addEventListener(ATTACHMENT_CHANGED,update);window.addEventListener(EVIDENCE_LINK_CHANGED,update);return()=>{window.removeEventListener(ATTACHMENT_CHANGED,update);window.removeEventListener(EVIDENCE_LINK_CHANGED,update);};},[]);
@@ -17,6 +20,7 @@ export function InlineItemEvidence({scope,target,editable,uploadAllowed=true,onC
  return <div className="inline-item-evidence" aria-label={`Lampiran ${target.label}`}>
  {files.map(file=><span className="inline-evidence-entry" key={file.key}><button type="button" className="inline-evidence-file" onClick={()=>void download(file.key)} title={file.name}>{file.name}</button><AttachmentPreview fileKey={file.key}/>{editable&&<button type="button" className="wf-button" disabled={busy} aria-label={`Lepaskan ${file.name}`} onClick={()=>void change(file.key,true)}>Lepaskan</button>}</span>)}{pending.map(file=><span className="inline-evidence-entry" key={file.key}><small>{file.name} · Belum tertaut</small><button type="button" className="wf-button" disabled={busy} onClick={()=>void change(file.key,false)}>Tautkan kembali</button></span>)}
  {editable&&uploadAllowed?<FileUploadButton accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" label="Tambah lampiran" inputLabel={`Pilih lampiran ${target.label}`} disabled={busy} onFiles={selected=>void upload(selected)}/>:!files.length?<small>Belum ada lampiran</small>:null}
+ {mayEdit&&lock&&files.length>0&&<small>{lock}</small>}
  {notice&&<small role={failed?"alert":"status"}>{failed?"Lampiran belum lengkap: ":""}{notice}</small>}
  </div>;
 }

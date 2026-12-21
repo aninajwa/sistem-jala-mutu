@@ -1,3 +1,5 @@
+import { AttachmentHistory } from './AttachmentHistory';
+import { AttachmentLockContext } from './attachmentLock';
 import { PACKAGE_WORKFLOW_ITEMS } from "./roleNavigation";
 import { StageScene } from "../design/b/StageScene";
 import "./checkpoint09.css";
@@ -69,7 +71,7 @@ export function OperationalWorkflowWorkspace(
       : screens[props.selection];
   if (!Screen) return null;
   return (
-    <div className="wf" data-testid="operational-workflow-workspace">
+    <AttachmentLockContext.Provider value={props.state}><div className="wf" data-testid="operational-workflow-workspace">
       <StageActionContext
         state={props.state}
         selection={props.selection}
@@ -89,6 +91,7 @@ export function OperationalWorkflowWorkspace(
           {...props}
         />
       </StageScene>
-    </div>
+      {props.principal?.source==='server'&&<AttachmentHistory key={props.state.project.id} packageId={props.state.project.id}/>}
+    </div></AttachmentLockContext.Provider>
   );
 }

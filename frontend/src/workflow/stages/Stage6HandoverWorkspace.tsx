@@ -1,3 +1,4 @@
+import { MutationOutcomeUnknown } from '../../auth/client';
 import { auditLevelPassed } from '../auditCompletion';
 import { useEffect, useRef, useState } from 'react';
 import { HANDOVER_CHANGED, readHandovers, writeHandovers } from '../stage6HandoverStore';
@@ -42,7 +43,7 @@ export function Stage6HandoverWorkspace({state,onNavigate,mode,editable}:Props){
       setItems(readHandovers(pkg));
       return true;
     } catch (error) {
-      setFeedback(error instanceof Error ? `Gagal menyimpan: ${error.message}` : 'Gagal menyimpan penyerahan.');
+      setFeedback(error instanceof MutationOutcomeUnknown ? error.message : error instanceof Error ? `Gagal menyimpan: ${error.message}` : 'Gagal menyimpan penyerahan.');
       setItems(readHandovers(pkg));
       return false;
     } finally {

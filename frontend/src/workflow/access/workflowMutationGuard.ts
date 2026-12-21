@@ -75,6 +75,8 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
  if(after.events.length<before.events.length || (before.events.length>0&&differs(after.events.slice(-before.events.length),before.events)))return 'Jejak aktivitas lama tidak boleh dihapus atau diubah.';
  if((before.balaiDecisionHistory??[]).length>(after.balaiDecisionHistory??[]).length || (before.balaiDecisionHistory??[]).some((event,i)=>differs(event,(after.balaiDecisionHistory??[])[i])))return 'Riwayat keputusan Balai tidak boleh diubah.';
  if((before.reviewActivityHistory??[]).length>(after.reviewActivityHistory??[]).length || (before.reviewActivityHistory??[]).some((event,i)=>differs(event,(after.reviewActivityHistory??[])[i])))return 'Riwayat pemeriksaan tidak boleh diubah.';
+ if (differs(before.serverPreparation?.answers,after.serverPreparation?.answers) &&
+     (role!=='Penyedia Jasa / Ketua Tim' || !['Draft','Perlu Revisi'].includes(before.project.preparation.reportApproval))) return forbidden;
  if (preparationChecklistChanged(before, after)) {
    return isProviderChecklistCascade(before, after)
      ? undefined
@@ -109,6 +111,7 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
  }
  // A staged Balai review may invalidate later audits, but cannot decide them.
  if (role === B && differs(before.submission.stagedReviews, after.submission.stagedReviews)) {
+   if (before.acceptance.finalAcceptance && before.submission.validationStatus==='VALID') return 'Paket sudah diterima. Tinjau pembukaan kembali melalui Tindakan Perbaikan.';
    const old = before.submission.stagedReviews ?? {};
    const next = after.submission.stagedReviews ?? {};
    const keys = [...new Set([...Object.keys(old), ...Object.keys(next)])] as import('../model').SurveyType[];

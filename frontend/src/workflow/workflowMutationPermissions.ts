@@ -1,4 +1,4 @@
-import {sourceResultError} from './submissionEdit';
+import {sourceResultError,STAGED_REVIEW_INVALIDATION} from './submissionEdit';
 import {scopedEvidenceMutationError} from './ba/scopedEvidence';
 import {clarificationMutation} from './auditClarification';
 import {isAuditRejectionCascade} from "./access/auditRejectionCascade";
@@ -30,6 +30,8 @@ export function workflowMutationError(
   if (selection === "/audit:Peran & backup")
     return allow("administration.manage") ? undefined : denied;
   if (role === "Admin") return denied;
+  if (changed(before.serverPreparation?.answers, after.serverPreparation?.answers) &&
+      (!allow('preparation.edit') || !['Draft','Perlu Revisi'].includes(before.project.preparation.reportApproval))) return denied;
   const clarification=clarificationMutation(before,after);
   if(clarification.kind==='invalid')return 'Perubahan riwayat klarifikasi audit tidak sah.';
   if(clarification.kind==='response')return selection==='/verification:Audit tingkat 1–3'&&!changed(clarification.expected,after)?undefined:denied;
@@ -167,14 +169,19 @@ export function workflowMutationError(
       return "Persetujuan produksi belum tercatat.";
   }
   if (selection === '/entry:Gerbang RNI/LRS') {
-    const {stagedReviews:oldReviews,localReadinessConfirmed:oldReadiness,reviewHandoverReference:oldHandover,...oldInput}=before.submission;
-    const {stagedReviews:newReviews,localReadinessConfirmed:newReadiness,reviewHandoverReference:newHandover,...newInput}=after.submission;
+    const {stagedReviews:oldReviews,localReadinessConfirmed:oldReadiness,reviewHandoverReference:oldHandover,validationStatus:oldStatus,validationMessage:oldMessage,...oldInput}=before.submission;
+    const {stagedReviews:newReviews,localReadinessConfirmed:newReadiness,reviewHandoverReference:newHandover,validationStatus:newStatus,validationMessage:newMessage,...newInput}=after.submission;
     const reviewsChanged=changed(oldReviews,newReviews);
     // Balai can invalidate a *local* readiness acknowledgement as a side effect
     // of revising its own V&V, but cannot set it to true or edit provider data.
     const readinessInvalidated=reviewsChanged && newReadiness === false && oldReadiness !== false;
     const handoverInvalidated=reviewsChanged && !newHandover && !!oldHandover;
+    const validWithdrawn=role==='PIC Balai / Pengguna Jasa' && reviewsChanged &&
+      oldStatus==='VALID' && newStatus==='Draft' && newMessage===STAGED_REVIEW_INVALIDATION &&
+      !before.acceptance.finalAcceptance &&
+      before.project.surveyTypes.some(type=>oldReviews?.[type]?.decision==='Sesuai' && newReviews?.[type]?.decision!=='Sesuai');
     const providerInputsChanged=changed(oldInput,newInput) ||
+      ((oldStatus!==newStatus || oldMessage!==newMessage) && !validWithdrawn) ||
       (oldReadiness !== newReadiness && !readinessInvalidated) ||
       (changed(oldHandover ?? '',newHandover ?? '') && !handoverInvalidated);
     if(reviewsChanged&&!allow('submission.review'))return denied;

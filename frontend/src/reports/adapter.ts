@@ -23,7 +23,7 @@ export function readLocalReports(input:Record<string,OperationalWorkflowState>, 
     result.rows[kind].push(group[0]);
    }
   };
-  append('activities',p.dailyRecords.filter(r=>!!r.id).map(r=>({...base,key:JSON.stringify([id,'activity',r.id]),survey:r.surveyType,stage:'Tahap 3A',selection:'/entry:Survei harian',date:isValidReviewDate(r.date)?r.date:'',dateBasis:'Tanggal kegiatan',status:r.state,reference:r.id,context:r.road||'Ruas belum diisi'})));
+  append('activities',p.dailyRecords.filter(r=>!!r.id).map(r=>({...base,key:JSON.stringify([id,'activity',r.id]),survey:r.surveyType,stage:'Tahap 3A',selection:'/entry:Survei harian',date:isValidReviewDate(r.date)?r.date:'',dateBasis:'Tanggal kegiatan',status:r.state,reference:r.id,road:r.road,context:r.road||'Ruas belum diisi'})));
   const reviews:ReportRow[]=[];
   const addReview=(stage:string,source:typeof p.cycle.surveyReviews,pending:string[]=[])=>{
    for(const [survey,r] of Object.entries(source||{})) {
@@ -48,7 +48,7 @@ export function readLocalReports(input:Record<string,OperationalWorkflowState>, 
   for(const audit of p.audits.filter(audit => audit.level !== 3 || principal.role === 'Direktorat / Pusat')) addStage('Tahap 5',`Audit Tingkat ${audit.level}`,audit.requiresReview?'Perlu pemeriksaan ulang':audit.status,'—','',audit.baNumber||'Audit QA/QC');
   addStage('Tahap 6','Penerimaan akhir',p.acceptance.acceptanceDecision??'Belum Diperiksa','—','',p.acceptance.finalAcceptanceBa||'Penerimaan data');
   append('stages',stages);
-  append('corrections',p.corrections.filter(c=>!!c.id).map(c=>({...base,key:JSON.stringify([id,'correction',c.id]),survey:c.surveyType,date:isValidReviewDate(c.dueDate)?c.dueDate:'',dateBasis:'Tenggat tindakan (bukan tanggal temuan)',status:c.status,reference:c.id,context:c.blockedStage||c.source,evidence:c.evidence})));
+  append('corrections',p.corrections.filter(c=>!!c.id).map(c=>({...base,key:JSON.stringify([id,'correction',c.id]),survey:c.surveyType,date:isValidReviewDate(c.dueDate)?c.dueDate:'',dateBasis:'Tenggat tindakan (bukan tanggal temuan)',status:c.status,reference:c.id,road:c.road,context:c.blockedStage||c.source,evidence:c.evidence})));
   if (kind === "criteria") append('criteria', criteriaRows({[id]:p}, principal.role, principal.source === "server").map(row => ({
     ...base, key:row.id, survey:row.survey, stage:row.stage, period:row.period, auditLevel:row.auditLevel,
     date:"", dateBasis:"Tanggal penilaian butir belum tercatat", status:row.status,

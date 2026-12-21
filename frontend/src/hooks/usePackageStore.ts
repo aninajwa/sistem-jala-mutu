@@ -1,3 +1,4 @@
+import { ApiError, MutationOutcomeUnknown } from '../auth/client';
 import { retainCorrectionRevisionHistory } from "../workflow/correctionRevisionHistory";
 import {INITIAL_WORKFLOW} from '../workflow/model';
 import {workflowMutationError} from '../workflow/access/workflowMutationGuard';
@@ -9,9 +10,9 @@ import { addCorrectionDemoPackages } from "../workflow/testing/correctionDemoPac
 import { loadServerPackages, serverPrincipal } from "../pages/serverPackages";
 import { caseDraftActions, isCaseDraftEdit, keepTypedCases, loadOpenCorrections, readServerCases, runCorrectionActions } from "../pages/serverCorrections";
 import { PREPARATION_CHANGED } from "../pages/serverPreparation";
-import { loadServerWorkflowParts, runServerActions, savedParts, serverActions } from "../pages/serverWorkflow";
+import { loadServerWorkflowParts, runServerActions, savedParts, serverActions, PartialRecordHold } from "../pages/serverWorkflow";
 import { runSubmissionActions, stagedFormActions } from "../pages/serverStage4Submission";
-import { runVervalActions, vervalFormActions } from "../pages/serverStage3Periodic";
+import { runVervalActions, vervalFormActions, isActiveVervalFormEdit } from "../pages/serverStage3Periodic";
 import { auditFormActions, runAuditActions } from "../pages/serverStage5Audit";
 import { SOURCE_FORM_CHANGED } from "../workflow/repository/workflowReconciliation";
 
@@ -187,7 +188,9 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     const previous = shownServerPackage && authenticatedRole ? { ...shownServerPackage, role: authenticatedRole } : null;
     if (!previous) { setMutationError("Perubahan tidak disimpan. Buka paket yang tersedia dari Paket Saya."); return; }
     if (detailLoading === previous.project.id) { setMutationError("Perubahan tidak disimpan. Data paket masih dimuat dari server; coba lagi sebentar."); return; }
-    const proposed = update(previous);
+    let proposed: OperationalWorkflowState;
+    try { proposed = update(previous); }
+    catch (error) { setMutationError(error instanceof Error ? error.message : "Perubahan tidak dapat disiapkan."); return; }
     if (proposed === previous) return;
     const violation = workflowMutationError(previous, proposed, previous.role);
     if (violation) { setMutationError("Perubahan tidak disimpan. " + violation); return; }
@@ -207,19 +210,37 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     }
     if (saving.current) {
       if(actions.stage==="calibration"){setMutationError("Penugasan sebelumnya masih diproses. Periksa data server sebelum mengirim ulang.");return;}
-      queued.current.push(update); return;
+      const id=previous.project.id;
+      queued.current.push(current=>current.project.id===id ? update(current) : current); return;
     }
     saving.current = true;
     // Show the change at once; the server read below replaces it (or restores the old state on failure).
-    if(actions.stage!=="calibration")setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
+    if(actions.stage!=="calibration" && actions.stage!=="preparation")setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: proposed } }));
     let saveError = "";
+    let uncertain = false;
+    let partialHold = false;
     runServerActions(id, actions)
-      .catch(error => { saveError = "Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan."); setMutationError(saveError); })
+      .catch(error => {
+        uncertain = error instanceof MutationOutcomeUnknown;
+        partialHold = error instanceof PartialRecordHold;
+        saveError = partialHold ? error.message : uncertain ? "Belum pasti tersimpan. Memeriksa data terbaru…" :
+          "Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.");
+        if (partialHold || uncertain || (actions.stage==='preparation' && error instanceof ApiError && error.status===409)) queued.current.length = 0;
+        setMutationError(saveError);
+      })
       // More changes waiting: re-read only what this save wrote; the last save of the queue re-reads everything.
       .then(() => loadServerWorkflowParts(previous, undefined, undefined, undefined, queued.current.length ? savedParts(actions) : undefined))
       .then(({ state: next, issues }) => {
         setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } }));
-        if (issues.length) setMutationError([saveError, partialLoadNotice(issues)].filter(Boolean).join(" "));
+        if (partialHold && actions.stage==='daily') {
+          const pending=next.dailyRecords.filter(record=>next.cycle.heldRecordIds.includes(record.id)&&record.state==='Tercatat');
+          setMutationError(issues.length?'Penahanan mungkin tersimpan sebagian. Muat ulang paket sebelum melanjutkan.':
+           pending.length?`${pending.length} rekaman masih Tercatat. Periksa periode dan gunakan Tahan data periode untuk melanjutkan rekaman yang belum berubah.`:
+           'Periksa periode dan status penahanan yang terbaca kembali.');
+        }
+        else if (uncertain) setMutationError(issues.length ? "Belum pasti tersimpan. Sebagian data belum dapat diperiksa." :
+          "Data server telah dimuat ulang. Periksa status dan isian terakhir sebelum mencoba lagi.");
+        else if (issues.length) setMutationError([saveError, partialLoadNotice(issues)].filter(Boolean).join(" "));
       })
       .catch(() => {
         setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: previous } }));
@@ -244,7 +265,11 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   useEffect(() => {
     if (!authenticatedRole) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const sync = () => {
+    let vervalEdit: { scope: string; phase: string } | undefined;
+    const sync = (event?: Event) => {
+      const shown = latestShown.current;
+      const edit = (event as CustomEvent<typeof vervalEdit> | undefined)?.detail;
+      if (shown && isActiveVervalFormEdit({ ...shown, role: authenticatedRole }, edit)) vervalEdit = edit;
       clearTimeout(timer);
       timer = setTimeout(() => {
         const shown = latestShown.current;
@@ -262,7 +287,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
             .then(rows => setPackageStore(store => {
               const kept = keepTypedCases(store.packages[id] ?? shown, cases, rows);
               // Typed again while saving: save that too (sync is debounced, so a repeated call is harmless).
-              if (kept.pending) queueMicrotask(sync);
+              if (kept.pending) queueMicrotask(() => sync());
               return { ...store, packages: { ...store.packages, [id]: kept.state } };
             }))
             .catch(() => setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman."))
@@ -270,13 +295,24 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
           return;
         }
         let verval: ReturnType<typeof vervalFormActions> = null;
-        if (!staged && !audit && !cases) { try { verval = vervalFormActions(current); } catch { verval = null; } }
+        if (!staged && !audit && !cases) { try { verval = isActiveVervalFormEdit(current, vervalEdit) ? vervalFormActions(current) : null; } catch { verval = null; } }
+        if (!staged && !audit) vervalEdit = undefined;
         if (!staged && !audit && !verval) return;
         saving.current = true;
+        let uncertain = false;
         (staged ? runSubmissionActions(id, staged) : audit ? runAuditActions(id, audit) : runVervalActions(id, verval!))
-          .catch(error => setMutationError("Form checklist tidak tersimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.")))
+          .catch(error => {
+            uncertain = error instanceof MutationOutcomeUnknown;
+            if (uncertain) { queued.current.length = 0; vervalEdit = undefined; }
+            setMutationError(uncertain ? "Belum pasti tersimpan. Memeriksa data terbaru…" :
+              "Form checklist tidak tersimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan."));
+          })
           .then(() => loadServerWorkflowParts(shown))
-          .then(({ state: next }) => setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } })))
+          .then(({ state: next, issues }) => {
+            setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: next } }));
+            if (uncertain) setMutationError(issues.length ? "Belum pasti tersimpan. Sebagian data belum dapat diperiksa." :
+              "Data server telah dimuat ulang. Periksa formulir periode sebelum mencoba lagi.");
+          })
           .catch(() => setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman."))
           .finally(finishSave);
       }, 800);

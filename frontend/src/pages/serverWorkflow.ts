@@ -165,6 +165,19 @@ export async function runServerActions(packageId: string, actions: ServerActions
   if (actions.corrections) await runCorrectionActions(packageId, actions.corrections.updates, request);
 }
 
+export class PartialRecordHold extends Error {
+  constructor(readonly confirmed:number,readonly total:number){
+    super(`Periode tersimpan; ${confirmed}/${total} rekaman telah dikonfirmasi. Memeriksa ulang sebelum melanjutkan.`);
+  }
+}
+async function runRecordHold(packageId:string,hold:VervalAction[],daily:DailyAction[],request?:ApiRequest){
+ await runVervalActions(packageId,hold,request);
+ let confirmed=0;
+ try{
+  for(const action of daily){await runDailyActions(packageId,[action],request);confirmed++;}
+ }catch{throw new PartialRecordHold(confirmed,daily.length);}
+}
+
 function runStageActions(packageId: string, actions: ServerActions, request?: ApiRequest) {
   if (actions.stage === 'corrections') return Promise.resolve();
   if (actions.stage === 'preparation') return runPreparationActions(packageId, actions.actions, request);
@@ -176,8 +189,8 @@ function runStageActions(packageId: string, actions: ServerActions, request?: Ap
   if (actions.stage === 'audit') return runAuditActions(packageId, actions.actions, request);
   if (actions.stage === 'verval') return runVervalActions(packageId, actions.actions, request);
   // The period first: the daily saves bump its version (trigger), so the period's expected version must come first.
-  const hold = actions.hold ? runVervalActions(packageId, actions.hold, request) : Promise.resolve();
-  return hold.then(() => runDailyActions(packageId, actions.actions, request));
+  if(actions.hold)return runRecordHold(packageId,actions.hold,actions.actions,request);
+  return runDailyActions(packageId,actions.actions,request);
 }
 
 /**

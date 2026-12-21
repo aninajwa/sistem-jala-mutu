@@ -1404,12 +1404,15 @@ updateCurrent(
     <h3>Riwayat kasus</h3>
   </div>
     <div className="wf-body">
-      <CorrectionRevisionHistory state={state} caseId={selectedCase.id}/>
+      {state.serverCorrectionHistory==='failed' ? <p role="alert">Riwayat gagal dimuat. Muat ulang paket untuk mencoba lagi.</p> :
+       state.serverCorrectionHistory==='denied' ? <p role="alert">Riwayat tidak tersedia untuk sesi atau penugasan ini.</p> :
+       state.serverCorrections && !state.serverCorrectionHistory ? <p role="status">Riwayat sedang dimuat.</p> :
+       <CorrectionRevisionHistory state={state} caseId={selectedCase.id}/>}
       <p className="wf-note">Aktivitas terbaru lebih dahulu.</p>
       <div className="correction-review-summary">
         {state.events.filter(event => event.object === selectedCase.id).length === 0 ? (
           // Logged in, the cycle records above come from the server; this browser keeps no activity events.
-          !state.correctionRevisionHistory?.some(entry => entry.caseId === selectedCase.id) &&
+          (!state.serverCorrections || state.serverCorrectionHistory==="loaded") && !state.correctionRevisionHistory?.some(entry => entry.caseId === selectedCase.id) &&
           <div className="full"><small>Belum ada aktivitas kasus yang tercatat.</small></div>
         ) : state.events.filter(event => event.object === selectedCase.id).map(event => (
           <div className="full" key={event.id}>

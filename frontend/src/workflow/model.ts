@@ -14,6 +14,8 @@ export type WorkflowRole =
   | 'PIC Balai / Pengguna Jasa'
   | 'Direktorat / Pusat'
   | 'Admin';
+export type PreparationAnswer = "Ya" | "Tidak" | "Tidak Ada" | "Tidak Berlaku" | null;
+
 export type ApprovalState = 'Draft' | 'Diajukan' | 'Perlu Revisi' | 'Disetujui' | 'Ditolak';
 
 export type PreparationState = {
@@ -408,7 +410,8 @@ export type OperationalWorkflowState = {
   serverStage?: { tahap: string; keterangan: string; openCorrections: number };
   /** Set after Tahap 0 is read from the server: checklist version, R28 label to item_id, unmatched items. */
   /** itemIds key: "<group>:<label>" (one label can sit in two groups). */
-  serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[]; answers?: Record<string, { answer: "Ya" | "Tidak" | null; note: string }>; evidence: Record<string, { itemId: number; documentId: number | null }> };
+  serverCorrectionHistory?: "loaded" | "denied" | "failed";
+  serverPreparation?: { version: number; itemIds: Record<string, number>; gaps: string[]; answers?: Record<string, { answer: PreparationAnswer; note: string }>; evidence: Record<string, { itemId: number; documentId: number | null }> };
   /** Server mode only: kalibrasi_alat versi and status per CalibrationRecord id ("KAL-<kalibrasi_id>"). */
   serverCalibration?: { versions: Record<string, number>; statuses: Record<string, string>; identities?: Record<string, { alatId?: number; personelId?: number }> };
   /** Server mode only: Tahap 1 checklist/review versions and the derived package confirmation (opens Tahap 2). */

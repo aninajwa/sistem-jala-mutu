@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { MapPinned } from 'lucide-react';
 import { apiRequest } from '../auth/client';
-import { SurveyCsvPanel } from '../workflow/intake/SurveyCsvPanel';
+import { SurveyCsvPanel, SurveyCsvReadOnlyHistory } from '../workflow/intake/SurveyCsvPanel';
 import { PREPARATION_CHANGED } from './serverPreparation';
 import {
   assignmentPayload, emptyAssignment, hasAssignment, parseAssignmentOptions, parseLocationRows,
@@ -10,7 +10,7 @@ import {
 } from './serverPackageLocations';
 
 /** Server-only panel. No fake locations or implicit default semester. */
-export function PackageLocationPanel({ packageId, canAssign, csvBalaiId, openEvidence }: { packageId: string; canAssign: boolean; csvBalaiId?: number; openEvidence?: () => void }) {
+export function PackageLocationPanel({ packageId, canAssign, csvBalaiId, openEvidence, csvServerWrite=false }: { packageId: string; canAssign: boolean; csvBalaiId?: number; openEvidence?: () => void; csvServerWrite?: boolean }) {
   const [rows, setRows] = useState<LocationRow[] | null>(null);
   const [options, setOptions] = useState<AssignmentOptions | null>(null);
   const [selection, setSelection] = useState(emptyAssignment);
@@ -102,8 +102,9 @@ export function PackageLocationPanel({ packageId, canAssign, csvBalaiId, openEvi
         </tr>)}</tbody></table>
       </div> : <p className="wf-note">Belum ada lokasi pekerjaan yang tercatat.</p>)}
       {csvBalaiId !== undefined && !busy && (rows?.some(row => row.ruas_id !== null && row.jenis_survei_id !== null) ?
-        <SurveyCsvPanel openEvidence={openEvidence} scope={{ packageId: Number(packageId), balaiId: csvBalaiId, locations: rows }} /> :
-        <p className="wf-note">Pemeriksaan CSV memerlukan penugasan ruas dan jenis survei yang tercatat.</p>)}
+        <SurveyCsvPanel serverWrite={csvServerWrite} openEvidence={openEvidence} scope={{ packageId: Number(packageId), balaiId: csvBalaiId, locations: rows }} /> :
+        <><p className="wf-note">Pemeriksaan CSV memerlukan penugasan ruas dan jenis survei yang tercatat.</p><SurveyCsvReadOnlyHistory packageId={Number(packageId)}/></>)}
+      {csvBalaiId===undefined && <SurveyCsvReadOnlyHistory packageId={Number(packageId)}/>}
       {canAssign && optionError && <p role="status" className="wf-note">Penetapan ruas belum dapat digunakan. {optionError}</p>}
       {canAssign && options && rows !== null && !busy && (options.scope_version === null ?
         <p className="wf-note">Tetapkan lingkup survei dalam informasi kontrak sebelum menambah ruas.</p> :
