@@ -301,6 +301,8 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
         setNotice('Periode atau lingkup survei berubah. Periksa kembali sebelum menyimpan.', 'error');
         return current;
       }
+      if (!caseId && patch.userReview !== undefined && patch.userReview === current.cycle.surveyReviews?.[type]?.decision &&
+          !current.cycle.reviewPendingTypes?.includes(type)) return current;
       if (patch.userReview === 'Sesuai' && !periodSourceReady(current, type, 'periodic14')) {
         setNotice('Selesaikan pemeriksaan bersama dan tunggu hasil periode Penyedia sebelum mencatat Sesuai.', 'error');
         return current;
