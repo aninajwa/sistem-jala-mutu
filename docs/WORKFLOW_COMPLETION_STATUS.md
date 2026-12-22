@@ -414,3 +414,10 @@ Belum:
 - Paket 45 (PCI Manual, Lendutan) dan paket 46 (delapan survei, PCI AI) berstatus Diterima. PCI AI masih butuh bantuan API di Tahap 2 dan Tahap 4 karena dua kekurangan frontend.
 - Celah backend: server menerima paket yang belum lengkap, dan isian audit tidak terkunci setelah paket diterima. Ditutup oleh r28-13 (`20261221170517`, `backend/db-reference/r28-13-penerimaan-lengkap-applied.sql`) dan sudah diuji ulang.
 - Rincian dan bukti: `docs/LAPORAN-HASIL-INTEGRASI-2026-12-21.md`.
+
+## 25. Penerimaan akhir online (2026-12-23)
+
+- Frontend final Dirah (864d7a5) digabung ke `backend` (009ba91), lalu ke `main` lewat PR 25 (1931b39) dan online.
+- Paket 52 (PCI AI) dan 53 (PCI Manual) Diterima lewat layar di server lokal. Antrean simpan Tahap 3B, Tindakan Perbaikan, formulir Lendutan, riwayat berkas, dan bukti BA PASS lewat layar online.
+- Tetap BLOCKED: dua ruas, dua Balai, dua organisasi Penyedia, dan aturan yang menunggu 18 jawaban mentor. Status: siap pengujian terintegrasi, belum siap operasional.
+- Rincian dan bukti: `docs/LAPORAN-HASIL-INTEGRASI-2026-12-21.md`, bagian "Penerimaan akhir online".

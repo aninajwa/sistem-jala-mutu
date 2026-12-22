@@ -11,7 +11,8 @@ Diisi menurut format 08. Semua bukti berasal dari uji nyata dengan akun uji yang
 - **Putaran ketiga (22 Desember):** tiga perbaikan frontend terbukti di backend sebenarnya. SQL r28-14 lulus di database terpisah (terpasang malam harinya). Satu bug frontend baru ditemukan (masalah 5). Frontend f29375e sudah online lewat PR 24.
 - **Persiapan penutupan (22 Desember malam):** definisi aktif r28-13 cocok dengan arsip, delapan paket Diterima memenuhi syarat tambahan r28-14, kelima gate online terbukti masih mati, dan status paket saat kasus terbuka sudah diperiksa. Saat itu belum ada perubahan di database atau server online.
 - **Penutupan backend (22 Desember malam):** SQL r28-14 terpasang dan lulus uji. Kelima fitur online menyala satu per satu, dan simpan serta baca ulang di server online PASS. Satu celah kecil ditemukan (masalah 6) lalu ditutup dengan SQL r28-15 pada malam yang sama.
-- **Penerimaan akhir (22–23 Desember, server lokal):** frontend final 864d7a5 digabung (009ba91). Masalah 5 selesai. PCI AI dan PCI Manual diulang dari Tahap 0 sampai "Diterima" lewat layar dengan dua paket baru, dan Tindakan Perbaikan membuka lalu mengunci lagi bukti BA. Versi ini belum online; uji lewat website online dilakukan setelah penggabungan ke `main`.
+- **Penerimaan akhir (22–23 Desember, server lokal):** frontend final 864d7a5 digabung (009ba91). Masalah 1 sampai 6 selesai. PCI AI dan PCI Manual diulang dari Tahap 0 sampai "Diterima" lewat layar dengan dua paket baru, dan Tindakan Perbaikan membuka lalu mengunci lagi bukti BA. 
+- **Penerimaan akhir online (23 Desember):** versi itu digabung ke `main` lewat PR 25 (1931b39) dan online. Simpan, baca ulang, hak akses empat role, antrean Tahap 3B, Tindakan Perbaikan, formulir Lendutan, riwayat berkas, dan bukti BA PASS di website online. Rincian di "Penerimaan akhir online".
 
 ## Versi dan lingkungan
 
@@ -20,8 +21,8 @@ Diisi menurut format 08. Semua bukti berasal dari uji nyata dengan akun uji yang
 | Waktu WIB dan penguji | 21–23 Desember 2026, Anin dengan bantuan Claude |
 | Commit frontend | Terakhir 864d7a5595def15e7171af1f021a6466c9972a00. Putaran 3 memakai f29375e, putaran 1 dan 2 memakai 5fe55a4 |
 | Commit backend yang dipakai | 511f028. Kode backend tidak berubah sejak 1a46e1a, dan 1e2277e hanya menambah dokumen serta SQL usulan; SQL sampai r28-15 terpasang |
-| Commit dan branch integrasi | 009ba91 di branch `backend` (864d7a5 digabung dengan backend d83d299), belum di `main`. Sebelumnya d5aaa4c (f29375e), digabung ke `main` lewat PR 24 |
-| Commit build/deployment dan status | Online: `main` 1e75d06, digabung 22 Desember 19.30 WIB. Vercel berhasil, server menjawab 200. Lima gate baru menyala sejak 22 Desember malam, tanpa perubahan kode |
+| Commit dan branch integrasi | 009ba91 di branch `backend` (864d7a5 digabung dengan backend d83d299), digabung ke `main` lewat PR 25. Sebelumnya d5aaa4c (f29375e), digabung ke `main` lewat PR 24 |
+| Commit build/deployment dan status | Online: `main` 1931b39 (PR 25), digabung 23 Desember. Tes GitHub backend dan frontend serta Vercel berhasil, server menjawab 200. Sebelumnya 1e75d06 (PR 24). Lima gate baru menyala sejak 22 Desember malam, tanpa perubahan kode |
 | Lingkungan, versi runtime dan alias proyek Supabase | Frontend dan backend lokal, Node v24.19.0, proyek Supabase uji "Jala-Mutu" (dipakai juga oleh server online) |
 | Paket uji tersamar, survei, organisasi/Balai uji | Paket 45: PCI Manual dan Lendutan. Paket 46: delapan survei, PCI AI. Paket 49: delapan survei, uji API. Paket 47: uji konflik versi. Paket 48: uji simpan cepat 3B. Paket 50: PCI AI. Paket 51: PCI Manual. Paket 52 (PCI AI) dan 53 (PCI Manual): penerimaan akhir dengan 864d7a5. Satu organisasi Penyedia, satu Balai. |
 | Role, browser/perangkat dan tipe uji | Penyedia, PIC Balai, Direktorat, Admin. Chromium otomatis di satu laptop; "perangkat lain" berarti sesi browser terpisah. |
@@ -89,7 +90,7 @@ Tes pada penggabungan sebelumnya (5fe55a4):
 | I14 dua Balai dan dua organisasi Penyedia | – | Data tidak bocor antarorganisasi | Tidak dapat diuji | BLOCKED | – | Hanya ada satu organisasi Penyedia dan satu set akun uji | Anin menyediakan akun (pertanyaan mentor 12) |
 | I15 migration dan gate | Lihat tabel berikutnya | Terpasang dan aman saat mati | Sesuai | PASS | – | – | – |
 | I16 regresi Tahap 0–6, delapan survei | Tiga role, paket 46, layar dan API | Alur lengkap sampai diterima | Audit 1, 2 dan 3 Lulus, empat termin selesai, delapan survei diterima. Dibaca ulang empat role di semua tahap | PASS dengan bantuan API pada PCI AI | – | Putaran 1, sebelum f29375e. PCI AI tanpa API sudah lulus di paket 50 | – |
-| I17 kesiapan deployment | Online, empat role | Hasil integrasi berjalan di server online | `main` 1e75d06 online. Paket 50 dan 51 terbuka untuk empat role tanpa galat server. Lima fitur baru menyala; simpan dan baca ulang lewat API online berhasil, CSV juga lewat layar | PASS untuk 1e75d06. Versi 864d7a5 lulus di lokal dan belum online | – | Persetujuan penggabungan ke `main` | Anin |
+| I17 kesiapan deployment | Online, empat role | Hasil integrasi berjalan di server online | `main` 1931b39 online. Paket 52 dan 53 terbuka untuk empat role tanpa galat server. Simpan dan baca ulang lewat layar online berhasil | PASS | "Penerimaan akhir online" | – | – |
 
 ## Masalah yang ditemukan
 
@@ -185,11 +186,29 @@ Dinyalakan 22 Desember malam, satu per satu, dengan persetujuan Anin. Setelah se
 Uji layar di website online:
 
 - CSV: Penyedia memeriksa dan menyimpan berkas (batch 7). Batch itu terbaca lagi di sesi baru oleh Penyedia dan PIC.
-- Bukti BA: histori dua versi tampil untuk PIC di paket 49. Menyimpan bukti baru lewat layar online belum diuji, karena paket 49 sudah Diterima dan layar menguncinya. Simpan lewat layar sudah PASS di server lokal.
-- Formulir Lendutan, riwayat berkas, dan jatuh tempo: online baru diuji lewat API; lewat layar diuji di server lokal.
+- Bukti BA, formulir Lendutan, dan riwayat berkas: simpan dan baca ulang lewat layar online diuji 23 Desember, lihat "Penerimaan akhir online".
+- Jatuh tempo: hanya API. Frontend 864d7a5 tidak memiliki layar yang memanggil `/jatuh-tempo`, jadi tidak ada layar yang dapat diuji. Versi laporan sebelumnya menulis fitur ini sudah diuji lewat layar lokal; itu keliru.
 - Paket 50 dan 51: empat role membuka Tahap 2 dan Tahap 6 tanpa galat server, tetap Diterima.
 
 Percobaan pertama bukti BA memakai paket 48 dan gagal karena paket itu tidak punya kegiatan berstatus Tercatat. Itu kesalahan data uji, bukan fitur.
+
+### Penerimaan akhir online
+
+Dijalankan 23 Desember di https://sistem-jala-mutu.vercel.app dengan `main` 1931b39, setelah penggabungan. Penulisan hanya ke paket simulasi 48 dan 49.
+
+| Yang diuji | Cara | Hasil | PASS / FAIL |
+|---|---|---|---|
+| Baca paket 52 dan 53, Tahap 2 dan Tahap 6, empat role | Layar | Tahap 2 lengkap (16 dari 16 dan 11 dari 11), Tahap 6 Diterima, tanpa galat server. Pada percobaan pertama browser uji berhenti saat role Admin; diulang 12 dari 12 | PASS |
+| Antrean simpan Tahap 3B (masalah 5) | Layar, PIC, paket 48 | 6 dari 6: penolakan di tengah antrean (0, 150, 500 ms), pilih ulang nilai yang sama, konflik versi 409. Bacaan Tahap 0–2 memakai tiruan, API Tahap 3B asli | PASS |
+| Tindakan Perbaikan pada paket Diterima | Layar, tiga role, paket 49; bukti BA lewat API | 11 dari 11, dari penolakan Audit 3 sampai kasus ditutup dan penerimaan batal. Bukti BA hanya terbuka saat kasus Disetujui atau Dilaksanakan | PASS |
+| Formulir Lendutan | Layar, paket 49 | PIC membuat dan mengubah (versi 2). Empat role membaca isi yang sama di sesi baru; hanya PIC punya tombol simpan | PASS |
+| Riwayat berkas | Layar, paket 49 | Penyedia mengunggah lalu mengganti berkas. Empat role mengunduh versi lama dengan isi yang sama | PASS |
+| Bukti BA | Layar, PIC, paket 49 | Simpan, koreksi terkunci sebelum alasan diisi, versi 2 aktif, tetap ada setelah muat ulang | PASS |
+| Jatuh tempo | API, empat role | 5 dari 5, tanpa login 401 | PASS untuk API. Tidak ada layarnya |
+| r28-14 dan r28-15 | API, paket 49 | Penerimaan dengan IRI "Temuan" 409. Setelah diterima ulang, bukti BA dan formulir Lendutan baru 409, riwayat tetap | PASS |
+| Penerimaan ulang paket 49 | API | BA-UJI/49/ONLINE-R3. Layar menahannya karena isian formulir IRI paket ini dibuat lewat API dan tidak lengkap; itu perilaku yang benar | PASS lewat API |
+
+Batasan: keputusan "Diterima" lewat layar dibuktikan di server lokal dengan kode dan database yang sama (paket 52 dan 53), tidak diulang di website online. Setelah uji, paket 44, 46, 50, 51, 52, dan 53 tetap Diterima dengan nomor BA yang sama untuk empat role.
 
 ### Kondisi sebelum lima gate online dinyalakan
 
@@ -240,14 +259,14 @@ Terpasang 22 Desember malam, migrasi 20261222132422, dengan persetujuan Anin. Di
 
 ## Kesiapan sistem
 
-Diperbarui 23 Desember dini hari setelah regresi penerimaan akhir di server lokal.
+Diperbarui 23 Desember setelah penerimaan akhir online.
 
 - **Status yang diusulkan:** siap pengujian terintegrasi. Belum siap operasional terbatas.
-- **Ringkasan bukti:** PCI Manual dan PCI AI sampai "Diterima" lewat layar. Simpan cepat 3B, penahanan saat koneksi putus, CSV, bukti BA, jatuh tempo, dan Tindakan Perbaikan PASS. Masalah 1 sampai 6 selesai. Yang online masih `main` 1e75d06 (frontend f29375e), lima fitur baru menyala, dan r28-14 serta r28-15 terpasang.
-- **Masih FAIL atau BLOCKED:**
+- **Ringkasan bukti:** PCI Manual dan PCI AI sampai "Diterima" lewat layar. Simpan cepat 3B, penahanan saat koneksi putus, CSV, bukti BA, jatuh tempo, dan Tindakan Perbaikan PASS. Masalah 1 sampai 6 selesai. Yang online `main` 1931b39 (frontend 864d7a5), lima fitur baru menyala, dan r28-14 serta r28-15 terpasang.
+- **Tidak ada FAIL terbuka. Masih BLOCKED:**
   - Isolasi antar-Balai dan antarorganisasi Penyedia.
-  - Regresi akhir di website online, setelah 864d7a5 digabung ke `main`, termasuk uji layar untuk riwayat berkas, jatuh tempo, formulir Lendutan, dan bukti BA.
-- **Pemulihan:** kode dapat dikembalikan ke `main` 694b1ca. Cara mundur SQL tertulis di setiap berkasnya.
+  - Penyerahan per survei Tahap 6 di server, dan notifikasi otomatis tugas malam: menunggu mentor.
+- **Pemulihan:** kode dapat dikembalikan ke `main` 1e75d06. Cara mundur SQL tertulis di setiap berkasnya.
 
 ### Prasyarat setiap BLOCKED
 
@@ -282,6 +301,6 @@ Data simulasi tidak dipakai sebagai data resmi, dan aturan bisnis tidak ditetapk
 
 ## Rujukan masalah tersisa
 
-- **Frontend, Dirah:** tidak ada bug terbuka yang menahan. Satu catatan kecil tersisa: formulir "Buka temuan baru" tidak terjangkau dari menu.
+- **Frontend, Dirah:** tidak ada bug terbuka yang menahan. Satu catatan kecil tersisa: formulir "Buka temuan baru" tidak terjangkau dari menu. Daftar jatuh tempo server juga belum punya layar; ini opsional menurut kesepakatan.
 - **Data dan akun, Anin bersama pemilik data:** lihat "Kebutuhan data resmi".
 - **Mentor:** 17 pertanyaan pada dokumen 07 masih terbuka, ditambah pertanyaan 18: apakah penyerahan per survei di Tahap 6 (diajukan Penyedia, diperiksa Balai) wajib sebelum BA Penerimaan? Diagram 03 memuat BA Verval Pengguna Jasa dan Direktorat sebelum BA Penerimaan, tanpa penyerahan per survei di Tahap 6. Sampai dijawab, server tidak mewajibkannya.
