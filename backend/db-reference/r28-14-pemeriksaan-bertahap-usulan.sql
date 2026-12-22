@@ -11,7 +11,8 @@
 -- Batas yang sama dengan layar: setelah Tindakan Perbaikan, keputusan Sesuai lama tetap ada; yang diulang adalah
 -- validasi VALID dan audit (sudah dijaga r28-13).
 -- Cadangan: definisi lama ada utuh di r28-13-penerimaan-lengkap-applied.sql.
--- Mundur: jalankan ulang definisi r28_kurang_penerimaan dari r28-13-penerimaan-lengkap-applied.sql.
+-- Mundur: jalankan r28-14-mundur.sql.
+-- Diuji di Postgres terpisah (PGlite) 2026-12-22: 3 kasus diterima, 5 kasus ditolak, mundur, dan pasang ulang lulus.
 create or replace function app_private.r28_kurang_penerimaan(p_paket_id integer, p_data jsonb)
 returns text[] language sql stable set search_path to '' as $$
   select array_remove(array[
