@@ -1,4 +1,7 @@
 import type { SurveyType, VervalCycle } from "./model";
+export const PERIODIC_REVIEW_ACTION = 'Catat pemeriksaan Pengguna Jasa dan bukti akhir periode';
+export const PERIODIC_FINDING_ACTION = 'Buka kasus dari pemeriksaan proses verval';
+
 export function reviewSurvey(
   cycle: VervalCycle,
   type: SurveyType,
@@ -10,6 +13,7 @@ export function reviewSurvey(
   const surveyReviews = {
     ...cycle.surveyReviews,
     [type]: {
+      ...previous,
       decision: patch.userReview ?? previous?.decision ?? "Belum Diperiksa",
       note: patch.userReviewNote ?? previous?.note ?? "",
       reviewedAt: patch.userReview ? date : previous?.reviewedAt ?? "",

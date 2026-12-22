@@ -18,14 +18,25 @@ export const SURVEY_REFERENCES: Record<SurveyType, string> = {
   Drainase: 'Lampiran Checklist QA/QC Drainase tersedia untuk kalibrasi/validasi, konsistensi, verval internal/2-mingguan/bertahap, dan audit data. Detail ambang tetap mengikuti sumber QA/QC yang berlaku.',
 };
 
+export const PCI_AI_MEASUREMENTS = [
+  { key: 'segmentsWithinFive', label: 'Segmen dengan selisih ≤5 poin PCI (%)', max: 100, step: 'any' },
+  { key: 'segmentsAtLeastFifteen', label: 'Segmen dengan selisih ≥15 poin PCI (%)', max: 100, step: 'any' },
+  { key: 'sections', label: 'Jumlah seksi benchmark', max: undefined, step: 1 },
+  { key: 'repeats', label: 'Jumlah pengulangan PCI', max: undefined, step: 1 },
+  { key: 'standardDeviation', label: 'Simpangan baku pengulangan (poin PCI)', max: undefined, step: 'any' },
+  { key: 'f1Before', label: 'Skor F1 sebelum QA (0–1)', max: 1, step: 'any' },
+  { key: 'f1After', label: 'Skor F1 sesudah QA (0–1)', max: 1, step: 'any' },
+  { key: 'meanAveragePrecision', label: 'Mean Average Precision (mAP, 0–1)', max: 1, step: 'any' },
+] as const satisfies ReadonlyArray<{ key: keyof ProductionTest; label: string; max?: number; step: number | 'any' }>;
+
 export const PRODUCTION_FIELDS: Record<SurveyType, (keyof ProductionTest)[]> = {
   IRI: ['trialKm','sections','sectionLengthKm','repeats','speedTrials40','speedTrials50','speedTrialsAbove60','coefficientA','coefficientB','rSquared','coefficientVariation'],
-  PCI: ['trialKm','repeats','sections','f1Before','f1After','meanAveragePrecision','segmentsWithinFive','segmentsAtLeastFifteen','standardDeviation'],
+  PCI: ['trialKm', ...PCI_AI_MEASUREMENTS.map(field => field.key)],
   Lendutan: ['locations','fwdLoad'],
-  Jembatan: ['locations'],
+  Jembatan: [],
   Lereng: ['locations'],
   Drainase: ['trialKm'],
-  'Lalu Lintas': ['locations','trafficHours','repeats'],
+  'Lalu Lintas': ['locations','trafficHours'],
   RNI: ['trialKm'],
 };
 
@@ -45,7 +56,7 @@ export const PRODUCTION_REFERENCE_CHECKS: Record<SurveyType, string[]> = {
 };
 
 export function productionFields(type: SurveyType, test: ProductionTest) {
-  if (type === 'PCI' && test.pciManual) return PRODUCTION_FIELDS.PCI.filter(k => !['sections','f1Before','f1After','meanAveragePrecision','standardDeviation'].includes(k));
+  if (type === 'PCI' && test.pciManual !== false) return ['trialKm'] as const;
   if (type === 'Lendutan' && test.deflectionMethod === 'LWD') return ['locations','lwdCorrelationPoints','lwdRepeats','lwdDifferenceMicrons','lwdDifferencePercent'] as (keyof ProductionTest)[];
   return PRODUCTION_FIELDS[type];
 }

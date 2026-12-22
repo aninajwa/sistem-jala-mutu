@@ -1,0 +1,29 @@
+# Perbaikan frontend dari hasil integrasi
+
+Baseline pemasangan tetap branch `frontend`, commit `5fe55a4b144112033711a159c55bacb2816b52ff`. Referensi backend yang diaudit adalah `1a46e1a625295eef8d45ff50b1cd26ca3cdd74e0`. Referensi `main` adalah `694b1cab101a12328a71062c9ffc045f7912559a`. Perbandingan isi direktori `frontend` antara dua commit frontend dan main tersebut kosong. Source kumulatif, delta dan log QA diserahkan untuk diperiksa sebelum publikasi.
+
+| Temuan | Sebelum | Setelah |
+|---|---|---|
+| PCI AI · uji produksi | Angka benchmark dipakai validator tetapi tidak tersedia di rincian uji | Form AI menyediakan persentase selisih 5/15 poin, seksi benchmark, representasi kondisi, ulangan, simpangan baku, F1 dan mAP. Form Balai menampilkan nilai dengan izin baca yang sama dengan sebelumnya. |
+| PCI AI · verifikasi bertahap | Tabel 22 berada setelah judul Lampiran dan filter tampilan menghilangkannya | Tabel dengan ID jawaban asli tampil dalam bagian Dokumentasi Visual Sampling. Satu baris lengkap tetap diwajibkan. Baris cadangan kosong tetap diizinkan. Kesimpulan BA berada di panel tersendiri dan ID-nya dipertahankan. |
+| Tahap 3B · PIC Balai | Patch yang disiapkan saat klik menyimpan seluruh peta hasil dari render lama. Pengetikan catatan dapat berebut dengan pengajuan keputusan. | Satu perubahan catatan disiapkan saat keluar dari input. Keputusan yang menyusul memakai hasil GET dan versi terkini. Survei, paket dan periode diikat sejak tindakan. Antrean yang gagal atau belum dapat direkonsiliasi dilaporkan, tanpa kirim ulang otomatis. |
+| Penerimaan dan penguncian R28-13 | Syarat 3B belum ditampilkan berdasarkan status resmi semua periode. Sejumlah isian setelah diterima masih tampak dapat diedit. | Status tiap periode dibaca dari respons Tahap 3B pada paket server. Isian evaluasi mengikuti kunci penerimaan, dengan jalur penolakan audit dan pembukaan setelah tindakan perbaikan tetap tersedia. |
+
+## Sumber dan batas pengambilan keputusan
+
+- KAK TA 2026, `Update_KAK_2026_Rev_7552.docx`, §11.2.2, §11.2.4 dan pembahasan penerimaan §11.2.6. Enam seksi mewakili Baik, Rusak Ringan dan Rusak Berat. Ketentuan uji yang sudah digunakan adalah lebih dari 50% dengan selisih sampai 5 poin, paling banyak 12% dengan selisih minimal 15 poin, lima pengulangan dengan simpangan baku maksimal 8, F1 minimal 0,8 sebelum QA dan 0,9 setelah QA. mAP ditampilkan sebagai nilai 0–1. KAK menyebut 0,9 sebagai acuan model berkinerja baik. Penerapan sebagai veto tambahan terhadap pengajuan perlu dikonfirmasi karena validator yang disepakati hanya memeriksa rentang mAP.
+- KAK TA 2025 Rev2 dan variasi PCI Manual dalam Lampiran Checklist menjadi pembanding. Validasi PCI Manual tetap memerlukan panjang, dokumen/data pembanding, tinjau penilai kedua dan seluruh checklist metode yang sudah berlaku. Pemeriksaan angka benchmark AI tidak diterapkan pada Manual.
+- Word `CHECKLIST VERIFIKASI DAN VALIDASI BERTAHAP SURVEI PCI BERBASIS AI.docx`, tabel 22. Kolom Lokasi, Foto/Gambar Asli dan Hasil Deteksi AI merupakan isian baris visual. Simpan referensi foto sebagai nilai tabel dan simpan berkas melalui fasilitas Dokumen & Lampiran yang sudah tersedia. Keterangan tunduk pada kebijakan sumber. Tidak ada template Word atau kebijakan wajib yang diubah.
+- Laporan integrasi Anin 21 Desember dan SQL r28-13 menjelaskan status penerimaan resmi. Laporan Anin membuktikan PCI Manual melalui alur sistem, PCI AI melalui alur dengan sebagian data prasyarat diisikan lewat API pada kandidat lama. Bukti itu belum membuktikan PCI AI ujung ke ujung lewat layar pada database aktif.
+- Pemeriksaan tambahan atas keterjangkauan membaca semua 55 entri katalog formulir dan aturan wajib, termasuk metode PCI Manual/AI, cabang alat Lendutan dalam aturan, tiga tingkat Audit dan formulir penerimaan Lendutan. Matriks dalam ZIP QA mendata dokumen dan rute penyimpanan. Pemeriksaan struktural tersebut tidak membuktikan bahwa 55 formulir diisi dan dikirim satu per satu pada browser atau persetujuan semua metode di setiap paket. Draft PP, ERD, flowchart dan tujuh BA tetap acuan historis. Putaran ini tidak mengesahkan ulang semua butir dari dokumen tersebut.
+
+## Perubahan per file
+
+| Path di bawah `frontend` | Perubahan |
+|---|---|
+| `src/workflow/ProductionValidationChecklist.tsx`, `src/workflow/surveyStandards.ts` | Form, label, satuan dan angka PCI AI. Isian numerik yang tidak dipakai sebagai kriteria metode tidak muncul sebagai prasyarat tersembunyi pada Manual, Jembatan dan Lalu Lintas. Ketentuan uji resmi tetap diperiksa. |
+| `src/pages/serverStage2Production.ts`, `src/workflow/pciMethods.ts`, `src/workflow/stages/Stage2ProductionWorkspace.tsx` | Nilai baru yang kosong tidak menjadi nol; simpan detail melalui pembaruan terhadap survey state terkini. Pertahankan metode kalibrasi dan jalur submit R28. |
+| `src/workflow/SourceDocumentChecklist.tsx`, `src/workflow/formSections.ts` | Tabel dan isian setelah Lampiran dapat dirender. Daftar kategori bukti dan panel kesimpulan tetap memakai identitas sumber. |
+| `src/workflow/stages/Stage3PeriodicWorkspace.tsx`, `src/workflow/periodicReview.ts`, `src/hooks/usePackageStore.ts` | Penggabungan keputusan dan catatan per survei, cakupan versi dan antrean. Referensi bukti review yang sudah ada tidak terhapus. |
+| `src/workflow/acceptanceReadiness.ts`, `src/workflow/access/workflowMutationGuard.ts`, `src/workflow/stages/Stage4DataPreparationWorkspace.tsx`, `src/workflow/stages/Stage5AuditWorkspace.tsx` | Selaraskan indikator kesiapan server, baca saja dan pengecualian penolakan audit sesuai kontrak yang diperiksa. |
+| `src/workflow/integrationFollowup.test.ts`, `src/pages/serverStage3Periodic.test.ts`, `scripts/verifyIntegrationFollowupBrowser.mjs` | Regresi katalog, angka, pemetaan, versi, pergantian survei dan skenario browser yang dapat diulang. |

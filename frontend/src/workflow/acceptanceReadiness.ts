@@ -15,6 +15,13 @@ import { pendingQualityCases } from './productionReadiness';
 import { semesterTwoApplies, termReadiness } from './flowRules';
 import { workflowFormIssues } from './repository/workflowReconciliation';
 
+/** The accepted package lock mirrors the approved correction exception in r28-13.
+ * Individual attachments still use their more restrictive case scope. */
+export function acceptedStageInputsLocked(state: OperationalWorkflowState): boolean {
+  return !!state.serverAcceptance && state.acceptance.finalAcceptance &&
+    !state.corrections.some(item => item.status === 'Disetujui' || item.status === 'Dilaksanakan');
+}
+
 export function finalAcceptanceBlockers(state: OperationalWorkflowState): string[] {
   const { acceptance, audits } = state;
   const blockers = workflowFormIssues(state).map(issue => issue.message);
@@ -23,6 +30,12 @@ export function finalAcceptanceBlockers(state: OperationalWorkflowState): string
     blockers.push('Audit tingkat 1, 2, dan 3 harus lulus dan berlaku.');
   }
   if (state.submission.validationStatus !== 'VALID') blockers.push('Penyerahan data belum VALID.');
+  if (state.serverAcceptance) {
+    const periods = Object.values(state.serverVerval?.statuses ?? {});
+    if (!periods.length || periods.some(status => status !== 'DITERIMA')) {
+      blockers.push('Seluruh periode Tahap 3B harus tercatat diterima Balai.');
+    }
+  }
   if (pendingQualityCases(state).length > 0) blockers.push('Temuan mutu masih terbuka.');
   if (!ACCEPTANCE_CRITERIA.every(item => acceptance.acceptanceCriteria?.[item] === true)) {
     blockers.push('Kriteria penerimaan belum lengkap.');

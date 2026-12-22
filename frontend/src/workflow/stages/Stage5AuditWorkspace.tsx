@@ -1,3 +1,4 @@
+import { acceptedStageInputsLocked } from '../acceptanceReadiness';
 import "./stage5-redesign.css";
 import {activeClarification,clarificationRespondent,clarificationReady,requestAuditClarification,respondAuditClarification,CLARIFICATION_RESPONSE_ACTION} from "../auditClarification";
 import {sourceInspectionStatus,priorAuditFindings} from '../repository/sourceChecklistRepository';
@@ -67,7 +68,9 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
   const clarificationDraftKey=`clarification-${auditLevel}-${clarification?.id??"none"}`;
   const presentation = AUDIT_LEVEL_PRESENTATION[auditLevel];
   const requiredRole = presentation.actor as WorkflowRole;
+  const auditInputLocked = acceptedStageInputsLocked(state);
   const canEditAudit = state.role === requiredRole;
+  const canEditAuditFields = canEditAudit && !auditInputLocked;
   const ownAuditLevel = state.role === 'PIC Balai / Pengguna Jasa' ? 2 : state.role === 'Direktorat / Pusat' ? 3 : state.role === 'Penyedia Jasa / Ketua Tim' ? 1 : null;
   const isAdmin = state.role === 'Admin';
   const selectedLevelIsOwn = ownAuditLevel === auditLevel;
@@ -212,12 +215,16 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
     );
   };
   const patchSampleUnit = (unitId:string, patch:Partial<AuditSampleUnit>) => {
-    if (!canEditAudit) {setNotice(`Peran ${requiredRole} diperlukan untuk memeriksa sampel audit tingkat ${auditLevel}.`);return;}
+    if (!canEditAuditFields) {setNotice(`Peran ${requiredRole} diperlukan untuk memeriksa sampel audit tingkat ${auditLevel}.`);return;}
     commit('Periksa unit sampel audit', unitId,
       current => reviseAuditSampleUnit(current, auditLevel, unitId, patch),
       'Pemeriksaan unit sampel tersimpan.');
   };
   const patchAudit = (patch: Partial<AuditLevel>, activity: string) => {
+    if (auditInputLocked && patch.status !== 'Ditolak') {
+      setNotice('Audit terkunci setelah paket diterima. Penolakan tetap dapat dicatat dengan kasus terkait.', 'error');
+      return;
+    }
     if (!canEditAudit) {
       setNotice(
         `Peran ${requiredRole} diperlukan untuk mengubah audit tingkat ${auditLevel}.`,
@@ -479,7 +486,7 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
         legacyEvidenceIds={[`stage5-audit-${auditLevel}-evidence`,`stage5-audit-${auditLevel}-ba`]}
         surveyTypes={state.project.surveyTypes}
         role={state.role}
-        editableRoles={[
+        editableRoles={auditInputLocked ? [] : [
           AUDIT_LEVEL_PRESENTATION[auditLevel].actor as WorkflowRole,
         ]}
         title={`Checklist ${AUDIT_LEVEL_PRESENTATION[auditLevel].label}`}
@@ -646,7 +653,7 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
                 id={`button-create-samples-${auditLevel}`}
                 kind="primary"
                 onClick={makeSamples}
-                disabled={!canEditAudit || !canStart}
+                disabled={!canEditAuditFields || !canStart}
               >
                 <Plus size={13} />
                 {auditLevel === 1
@@ -677,9 +684,9 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
                   <tbody>{audit.sampleUnits.map(unit=><tr key={unit.id} data-testid={`sample-unit-${unit.id}`}>
                     <td><strong>{unit.unitKey}</strong><small>{unit.surveyType} · {unit.road} · {unit.unitType}{unit.surveyType==='Jembatan'&&unit.groupKey?` · ${unit.groupKey}`:''}{unit.lengthKm!==undefined?` · ${unit.lengthKm} km`:''}</small></td>
                     <td>{unit.sourceRecordId}<small>{unit.date||'Tanggal belum tercatat'}</small><small>{unit.sourceReference||'Referensi sumber belum dicatat'}</small></td>
-                    <td>{canEditAudit && auditLevel !== 1 ? <select aria-label={`Hasil sampel ${unit.unitKey}`} value={unit.reviewStatus??'Belum Diperiksa'} onChange={e=>patchSampleUnit(unit.id,{reviewStatus:e.target.value as AuditSampleUnit['reviewStatus']})}><option>Belum Diperiksa</option><option>Valid</option><option>Tidak Valid</option></select> : <span>{auditLevel === 1 ? "Cakupan audit internal" : unit.reviewStatus ?? "Belum diperiksa"}</span>}</td>
-                    <td>{auditLevel===1 || !canEditAudit?<span>{unit.evidenceReference||unit.sourceReference||'Belum tercatat'}</span>:<input aria-label={`Bukti sampel ${unit.unitKey}`} value={unit.evidenceReference??''} placeholder="Nomor dokumen / foto / referensi" onChange={e=>patchSampleUnit(unit.id,{evidenceReference:e.target.value})}/>}
-                      {auditLevel>1 && (canEditAudit ? <textarea aria-label={`Catatan sampel ${unit.unitKey}`} value={unit.reviewNote??''} onChange={e=>patchSampleUnit(unit.id,{reviewNote:e.target.value})}/> : unit.reviewNote&&<small>{unit.reviewNote}</small>)}</td>
+                    <td>{canEditAuditFields && auditLevel !== 1 ? <select aria-label={`Hasil sampel ${unit.unitKey}`} value={unit.reviewStatus??'Belum Diperiksa'} onChange={e=>patchSampleUnit(unit.id,{reviewStatus:e.target.value as AuditSampleUnit['reviewStatus']})}><option>Belum Diperiksa</option><option>Valid</option><option>Tidak Valid</option></select> : <span>{auditLevel === 1 ? "Cakupan audit internal" : unit.reviewStatus ?? "Belum diperiksa"}</span>}</td>
+                    <td>{auditLevel===1 || !canEditAuditFields?<span>{unit.evidenceReference||unit.sourceReference||'Belum tercatat'}</span>:<input aria-label={`Bukti sampel ${unit.unitKey}`} value={unit.evidenceReference??''} placeholder="Nomor dokumen / foto / referensi" onChange={e=>patchSampleUnit(unit.id,{evidenceReference:e.target.value})}/>}
+                      {auditLevel>1 && (canEditAuditFields ? <textarea aria-label={`Catatan sampel ${unit.unitKey}`} value={unit.reviewNote??''} onChange={e=>patchSampleUnit(unit.id,{reviewNote:e.target.value})}/> : unit.reviewNote&&<small>{unit.reviewNote}</small>)}</td>
                   </tr>)}</tbody>
                 </table>
               </div>
@@ -770,7 +777,8 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
             </div>
             {canEditAudit ? (
               <>
-                {auditChecks.map((key) => (
+                {auditInputLocked && <p role="status">Audit terkunci setelah penerimaan. Penolakan dengan kasus terkait tetap dapat dicatat.</p>}
+                {canEditAuditFields && auditChecks.map((key) => (
                   <CheckRow
                     key={key}
                     id={`audit-review-${auditLevel}-${testId(key)}`}
@@ -784,7 +792,7 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
                     }
                   />
                 ))}
-                {auditLevel === 3 && scopedTypes.includes("Jembatan") && (
+                {canEditAuditFields && auditLevel === 3 && scopedTypes.includes("Jembatan") && (
                   <Field label="Referensi Form Tingkat Kepercayaan Jembatan FRM-01">
                     <input
                       data-testid="input-audit-bridge-trust-reference"
@@ -803,12 +811,12 @@ export function Stage5AuditWorkspace(props: WorkflowStageProps) {
                     id={`select-audit-status-${auditLevel}`}
                     value={draft[`audit-status-${auditLevel}`] ?? audit.status}
                     options={[
-                      "Belum Dimulai",
-                      "Dalam Review",
-                      "Klarifikasi",
-                      "Lulus",
-                      "Ditolak",
+                      'Belum Dimulai', 'Dalam Review', 'Klarifikasi', 'Lulus', 'Ditolak',
                     ]}
+                    disabledOptions={auditInputLocked ? {
+                      'Belum Dimulai': 'Audit terkunci', 'Dalam Review': 'Audit terkunci',
+                      'Klarifikasi': 'Audit terkunci', 'Lulus': 'Audit terkunci',
+                    } : {}}
                     onChange={(v) => saveText(`audit-status-${auditLevel}`, v)}
                   />
                 </Field>
