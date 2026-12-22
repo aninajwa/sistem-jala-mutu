@@ -1,7 +1,7 @@
 import './p2CalibrationLayout.css';
 import {productionReferenceUploadAllowed} from './productionEvidencePolicy';
 import {InlineItemEvidence} from './InlineItemEvidence';
-import {PRODUCTION_REFERENCE_CHECKS} from './surveyStandards';
+import {PCI_AI_MEASUREMENTS, PRODUCTION_REFERENCE_CHECKS} from './surveyStandards';
 import { ClipboardCheck } from 'lucide-react';
 import { useState } from 'react';
 
@@ -27,7 +27,7 @@ type Props = {
   onUpdate:
     <K extends keyof ProductionTest>(
       key: K,
-      value: ProductionTest[K],
+      value: ProductionTest[K] | ((current: ProductionTest[K]) => ProductionTest[K]),
     ) => void;
 };
 
@@ -291,6 +291,7 @@ function NumberField({
   value,
   editable,
   min,
+  max,
   step,
   onChange,
 }: {
@@ -298,7 +299,8 @@ function NumberField({
   value: number | undefined;
   editable: boolean;
   min?: number;
-  step?: number;
+  max?: number;
+  step?: number | 'any';
   onChange: (
     value: number,
   ) => void;
@@ -310,13 +312,11 @@ function NumberField({
       <input
         type="number"
         min={min}
+        max={max}
         step={step}
         disabled={!editable}
         value={
-          value === undefined ||
-          Number.isNaN(value)
-            ? ''
-            : value
+          Number.isFinite(value) ? value : ''
         }
         onChange={event =>
           onChange(
@@ -430,10 +430,7 @@ export function ProductionValidationChecklist({
   ) => {
     onUpdate(
       'productionDetails',
-      {
-        ...details,
-        [key]: value,
-      },
+      current => ({ ...current, [key]: value }),
     );
   };
 
@@ -848,6 +845,17 @@ export function ProductionValidationChecklist({
                 </>
               ) : (
                 <>
+                  {PCI_AI_MEASUREMENTS.map(({ key, label, max, step }) => (
+                    <NumberField key={key} label={label} value={test[key]}
+                      editable={editable} min={0} max={max} step={step}
+                      onChange={value => onUpdate(key, value)} />
+                  ))}
+                  <TrialCheck
+                    label="Seksi benchmark mewakili kategori kondisi jalan"
+                    checked={test.pciBenchmarkBalanced === true}
+                    editable={editable}
+                    onChange={value => onUpdate('pciBenchmarkBalanced', value)}
+                  />
                   <InputField
                     field={{
                       key:
@@ -2108,7 +2116,7 @@ export function ProductionValidationChecklist({
           </>
         )}
       </div>
-    {PRODUCTION_REFERENCE_CHECKS[type].length>0&&<div className="wf-body"><h4>Konfirmasi referensi pemeriksaan</h4>{PRODUCTION_REFERENCE_CHECKS[type].map(label=>{const noteKey=`reference-note:${label}`;const saved=String(details[noteKey]??'');return <div key={label} className="p2-production-reference-row"><TrialCheck label={label} checked={test.referenceChecks?.[label]===true} editable={editable} onChange={value=>onUpdate('referenceChecks',{...test.referenceChecks,[label]:value})}/><ReferenceNote key={`${type}:${label}:${saved}`} label={label} saved={saved} editable={editable} onSave={value=>setDetail(noteKey,value)}/>{packageId&&<InlineItemEvidence scope={`${packageId}:production-${type}`} target={{id:`${type==='PCI'?(test.pciManual===false?'ai-':'manual-'):''}reference-${PRODUCTION_REFERENCE_CHECKS[type].indexOf(label)+1}`,label,category:'Bukti pendukung uji coba'}} editable={editable&&evidenceEditable} uploadAllowed={productionReferenceUploadAllowed(type,label)}/>}</div>;})}</div>}
+    {PRODUCTION_REFERENCE_CHECKS[type].length>0&&<div className="wf-body"><h4>Konfirmasi referensi pemeriksaan</h4>{PRODUCTION_REFERENCE_CHECKS[type].map(label=>{const noteKey=`reference-note:${label}`;const saved=String(details[noteKey]??'');return <div key={label} className="p2-production-reference-row"><TrialCheck label={label} checked={test.referenceChecks?.[label]===true} editable={editable} onChange={value=>onUpdate('referenceChecks',current=>({...current,[label]:value}))}/><ReferenceNote key={`${type}:${label}:${saved}`} label={label} saved={saved} editable={editable} onSave={value=>setDetail(noteKey,value)}/>{packageId&&<InlineItemEvidence scope={`${packageId}:production-${type}`} target={{id:`${type==='PCI'?(test.pciManual===false?'ai-':'manual-'):''}reference-${PRODUCTION_REFERENCE_CHECKS[type].indexOf(label)+1}`,label,category:'Bukti pendukung uji coba'}} editable={editable&&evidenceEditable} uploadAllowed={productionReferenceUploadAllowed(type,label)}/>}</div>;})}</div>}
     </section>
   );
 }

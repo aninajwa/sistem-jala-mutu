@@ -15,7 +15,7 @@ import { productionReviewBlockers } from '../reviewReadiness';
 import { canOpenProductionCorrection } from '../productionFailures';
 import { isProviderUpstreamTransition } from './providerUpstreamTransition';
 import { termReadiness } from '../flowRules';
-import { finalAcceptanceBlockers } from '../acceptanceReadiness';
+import { acceptedStageInputsLocked, finalAcceptanceBlockers } from '../acceptanceReadiness';
 import { isProviderChecklistCascade, preparationChecklistChanged } from './providerChecklistCascade';
 import type {OperationalWorkflowState,WorkflowRole} from '../model';
 import {canPerformAction} from '../workflowPermissions';
@@ -98,7 +98,12 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
  }
  if (isProviderUpstreamTransition(before, after)) return;
  if (isCorrectionClosureCascade(before,after)) return;
-  if (isAuditRejectionCascade(before,after)) return undefined;
+ if (isAuditRejectionCascade(before,after)) return undefined;
+ if (acceptedStageInputsLocked(before) &&
+     (differs(before.audits, after.audits) || differs(before.cycle, after.cycle) ||
+      differs(before.submission, after.submission))) {
+   return 'Paket sudah diterima. Isian terkunci sampai ada tindakan perbaikan yang disetujui.';
+ }
  if (isBalaiVervalCascade(before, after)||isBalaiPeriodDecision(before,after)) return;
  const periodReviewKeys = [
    'userReview', 'surveyReviews', 'certificateId', 'bridgeFieldValidation',
@@ -111,7 +116,9 @@ export function workflowMutationError(before:OperationalWorkflowState,after:Oper
  }
  // A staged Balai review may invalidate later audits, but cannot decide them.
  if (role === B && differs(before.submission.stagedReviews, after.submission.stagedReviews)) {
-   if (before.acceptance.finalAcceptance && before.submission.validationStatus==='VALID') return 'Paket sudah diterima. Tinjau pembukaan kembali melalui Tindakan Perbaikan.';
+   if (acceptedStageInputsLocked(before) || (!before.serverAcceptance && before.acceptance.finalAcceptance && before.submission.validationStatus==='VALID')) {
+     return 'Paket sudah diterima. Tinjau pembukaan kembali melalui Tindakan Perbaikan.';
+   }
    const old = before.submission.stagedReviews ?? {};
    const next = after.submission.stagedReviews ?? {};
    const keys = [...new Set([...Object.keys(old), ...Object.keys(next)])] as import('../model').SurveyType[];

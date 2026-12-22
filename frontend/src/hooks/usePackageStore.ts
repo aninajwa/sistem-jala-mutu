@@ -1,3 +1,4 @@
+import { PERIODIC_FINDING_ACTION, PERIODIC_REVIEW_ACTION } from '../workflow/periodicReview';
 import { ApiError, MutationOutcomeUnknown } from '../auth/client';
 import { retainCorrectionRevisionHistory } from "../workflow/correctionRevisionHistory";
 import {INITIAL_WORKFLOW} from '../workflow/model';
@@ -184,10 +185,15 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     return () => { clearTimeout(timer); controller.abort(); };
   // Runs only when an upload asks for it.
   }, [preparationReload]);
-  const saveToServer =(update: (current: OperationalWorkflowState) => OperationalWorkflowState) => {
+  const saveToServer = (update: (current: OperationalWorkflowState) => OperationalWorkflowState, activity?: string) => {
     const previous = shownServerPackage && authenticatedRole ? { ...shownServerPackage, role: authenticatedRole } : null;
     if (!previous) { setMutationError("Perubahan tidak disimpan. Buka paket yang tersedia dari Paket Saya."); return; }
     if (detailLoading === previous.project.id) { setMutationError("Perubahan tidak disimpan. Data paket masih dimuat dari server; coba lagi sebentar."); return; }
+    // Validate queued reviews after the preceding save and GET, including a note that a finding needs.
+    if (saving.current && (activity === PERIODIC_REVIEW_ACTION || activity === PERIODIC_FINDING_ACTION)) {
+      queued.current.push(current => current.project.id === previous.project.id && current.role === previous.role ? update(current) : current);
+      return;
+    }
     let proposed: OperationalWorkflowState;
     try { proposed = update(previous); }
     catch (error) { setMutationError(error instanceof Error ? error.message : "Perubahan tidak dapat disiapkan."); return; }
@@ -219,13 +225,18 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
     let saveError = "";
     let uncertain = false;
     let partialHold = false;
+    let discardedReviews = false;
     runServerActions(id, actions)
       .catch(error => {
         uncertain = error instanceof MutationOutcomeUnknown;
         partialHold = error instanceof PartialRecordHold;
         saveError = partialHold ? error.message : uncertain ? "Belum pasti tersimpan. Memeriksa data terbaru…" :
           "Perubahan tidak disimpan. " + (error instanceof Error ? error.message : "Server menolak permintaan.");
-        if (partialHold || uncertain || (actions.stage==='preparation' && error instanceof ApiError && error.status===409)) queued.current.length = 0;
+        if (actions.stage === 'verval' && queued.current.length) {
+          discardedReviews = true;
+          saveError += ' Perubahan Tahap 3B berikutnya belum dikirim.';
+        }
+        if (partialHold || uncertain || actions.stage === 'verval' || (actions.stage==='preparation' && error instanceof ApiError && error.status===409)) queued.current.length = 0;
         setMutationError(saveError);
       })
       // More changes waiting: re-read only what this save wrote; the last save of the queue re-reads everything.
@@ -238,11 +249,19 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
            pending.length?`${pending.length} rekaman masih Tercatat. Periksa periode dan gunakan Tahan data periode untuk melanjutkan rekaman yang belum berubah.`:
            'Periksa periode dan status penahanan yang terbaca kembali.');
         }
-        else if (uncertain) setMutationError(issues.length ? "Belum pasti tersimpan. Sebagian data belum dapat diperiksa." :
-          "Data server telah dimuat ulang. Periksa status dan isian terakhir sebelum mencoba lagi.");
-        else if (issues.length) setMutationError([saveError, partialLoadNotice(issues)].filter(Boolean).join(" "));
+        else if (uncertain) {
+          const reconciled = issues.length ? 'Belum pasti tersimpan. Sebagian data belum dapat diperiksa.' :
+            'Data server telah dimuat ulang. Periksa status dan isian terakhir sebelum mencoba lagi.';
+          setMutationError(discardedReviews ? reconciled + ' Perubahan Tahap 3B berikutnya belum dikirim.' : reconciled);
+        }
+        else if (issues.length) {
+          const pending = actions.stage === 'verval' && queued.current.length > 0;
+          if (pending) queued.current.length = 0;
+          setMutationError([saveError, partialLoadNotice(issues), pending ? 'Perubahan Tahap 3B berikutnya belum dikirim.' : ''].filter(Boolean).join(" "));
+        }
       })
       .catch(() => {
+        if (actions.stage === 'verval') queued.current.length = 0;
         setPackageStore(current => ({ ...current, packages: { ...current.packages, [id]: previous } }));
         setMutationError("Data paket belum dapat dibaca ulang dari server. Muat ulang halaman.");
       })
@@ -330,7 +349,7 @@ export function usePackageStore(authenticatedRole?: WorkflowRole) {
   ) => {
     setMutationError("");
     if (authenticatedRole) {
-      saveToServer(update);
+      saveToServer(update, _activity);
       return;
     }
     setPackageStore(current => {

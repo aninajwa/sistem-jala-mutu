@@ -243,7 +243,7 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
   const sourceModeLabel=origin.label;
   const updateField = <K extends keyof ProductionTest>(
     key: K,
-    value: ProductionTest[K],
+    value: ProductionTest[K] | ((current: ProductionTest[K]) => ProductionTest[K]),
   ) => {
     if (state.role !== "Penyedia Jasa / Ketua Tim") {
       setNotice("Penyedia Jasa mengisi uji produksi.");
@@ -275,7 +275,7 @@ export function Stage2ProductionWorkspace(props: WorkflowStageProps) {
           [prodType]: {
             ...s.productionTests[prodType],
 
-            [key]: value,
+            [key]: typeof value === 'function' ? value(s.productionTests[prodType][key]) : value,
           },
         },
       }),

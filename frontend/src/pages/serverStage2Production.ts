@@ -1,3 +1,4 @@
+import {PCI_AI_MEASUREMENTS} from '../workflow/surveyStandards';
 import {submittedPciMethod} from '../workflow/pciCalibrationMethod';
 /**
  * Server adapter for R28 Tahap 2 "Validasi produksi": production test per survey (values, test date, failed attempts),
@@ -46,15 +47,18 @@ export function applyServerStage2Production(state: OperationalWorkflowState, dat
   const productionFailures: Record<string, Failure[]> = {};
   const productionTests = Object.fromEntries(SURVEY_TYPES.map(type => {
     const row = rows.get(type);
+    const blank = blankTest(state.productionTests[type]);
+    if (type === 'PCI') {
+      for (const key of ['trialKm', ...PCI_AI_MEASUREMENTS.map(field => field.key)] as const) blank[key] = NaN;
+    }
     if (!row) {
-      const blank=blankTest(state.productionTests[type]);
       const method=type==='PCI'?submittedPciMethod(state.serverStage1Review?.submittedAnswers?.PCI):undefined;
       return [type, method?{...blank,pciManual:method==='manual'}:blank];
     }
     versions[type] = row.versi;
     if (row.tanggal_uji) productionTestDates[type] = row.tanggal_uji;
     for (const [key, list] of Object.entries(row.kegagalan)) if (failureKeyOf(key, type)) productionFailures[key] = list;
-    return [type, { ...blankTest(state.productionTests[type]), ...row.hasil }];
+    return [type, { ...blank, ...row.hasil }];
   })) as OperationalWorkflowState['productionTests'];
   const sub = data.pengajuan;
   return {

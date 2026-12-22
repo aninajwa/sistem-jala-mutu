@@ -125,3 +125,34 @@ test('Tahan data saves the 3B period (held records) before the records it holds'
   // The server trigger harian_r28_tandai_review marks 3B/4/5/6 after a daily save: read them again.
   assert.deepEqual(savedParts(actions!), ['serverDaily', 'serverWorkObjects', 'serverVerval', 'serverSubmission', 'serverAudit', 'serverAcceptance']);
 });
+
+test('rapid PIC note and decision on multiple surveys merge into the latest version without replacing a sibling review', async () => {
+  const {reviewSurvey} = await import('../workflow/periodicReview');
+  const {applyCycleEdit} = await import('../workflow/cycleEdit');
+  memory.clear();
+  let current = base('PIC Balai / Pengguna Jasa');
+  current.project.surveyTypes = ['IRI', 'PCI'];
+  let data = server({ periode: [{ periode: 1, siklus: { periodCompleted: true,
+    selectedTypes: ['IRI', 'PCI'], surveyReviews: { PCI: {
+      note: 'catatan awal', decision: 'Belum Diperiksa', reviewedAt: '', evidenceReferences: ['REF-PCI'],
+    } } }, jawaban: {}, status: 'DIAJUKAN', versi: 5 }] });
+  current = applyServerVerval(current, data);
+  const edits = [
+    ['IRI', {userReviewNote: 'catatan IRI'}],
+    ['IRI', {userReview: 'Sesuai'}],
+    ['PCI', {userReviewNote: 'catatan PCI'}],
+  ] as const;
+  for (const [index, [survey, patch]] of edits.entries()) {
+    const next = applyCycleEdit(current, reviewSurvey(current.cycle, survey, patch, current.simulationDate));
+    const [action] = vervalActions(current, next)!;
+    assert.ok(action.kind === 'period');
+    assert.equal(action.periode, 1);
+    assert.equal(action.expected_version, 5 + index);
+    data = { ...data, periode: [{ periode: 1, siklus: action.siklus, jawaban: action.jawaban, status: 'DIAJUKAN', versi: 6 + index }] };
+    current = applyServerVerval(current, data);
+  }
+  assert.equal(current.cycle.surveyReviews?.IRI?.note, 'catatan IRI');
+  assert.equal(current.cycle.surveyReviews?.IRI?.decision, 'Sesuai');
+  assert.equal(current.cycle.surveyReviews?.PCI?.note, 'catatan PCI');
+  assert.deepEqual(current.cycle.surveyReviews?.PCI?.evidenceReferences, ['REF-PCI']);
+});
