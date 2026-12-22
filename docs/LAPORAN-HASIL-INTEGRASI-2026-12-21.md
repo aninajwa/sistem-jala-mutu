@@ -10,7 +10,7 @@ Diisi menurut format 08. Semua bukti berasal dari uji nyata dengan akun uji yang
 - **Putaran kedua (22 Desember):** penahanan 3B saat koneksi putus, CSV dan bukti BA lewat layar, serta jatuh tempo koreksi dan kalibrasi PASS.
 - **Putaran ketiga (22 Desember):** tiga perbaikan frontend terbukti di backend sebenarnya. SQL r28-14 lulus di database terpisah (terpasang malam harinya). Satu bug frontend baru ditemukan (masalah 5). Frontend f29375e sudah online lewat PR 24.
 - **Persiapan penutupan (22 Desember malam):** definisi aktif r28-13 cocok dengan arsip, delapan paket Diterima memenuhi syarat tambahan r28-14, kelima gate online terbukti masih mati, dan status paket saat kasus terbuka sudah diperiksa. Saat itu belum ada perubahan di database atau server online.
-- **Penutupan backend (22 Desember malam):** SQL r28-14 terpasang dan lulus uji. Kelima fitur online menyala satu per satu, dan simpan serta baca ulang di server online PASS. Satu celah kecil baru ditemukan (masalah 6).
+- **Penutupan backend (22 Desember malam):** SQL r28-14 terpasang dan lulus uji. Kelima fitur online menyala satu per satu, dan simpan serta baca ulang di server online PASS. Satu celah kecil ditemukan (masalah 6) lalu ditutup dengan SQL r28-15 pada malam yang sama.
 
 ## Versi dan lingkungan
 
@@ -18,7 +18,7 @@ Diisi menurut format 08. Semua bukti berasal dari uji nyata dengan akun uji yang
 |---|---|
 | Waktu WIB dan penguji | 21–22 Desember 2026, Anin dengan bantuan Claude |
 | Commit frontend | f29375e0c5a205cd98bed8e53303c890fe9535fd (putaran 1 dan 2 memakai 5fe55a4) |
-| Commit backend yang dipakai | 511f028. Kode backend tidak berubah sejak 1a46e1a, dan 1e2277e hanya menambah dokumen serta SQL usulan; SQL sampai r28-14 terpasang |
+| Commit backend yang dipakai | 511f028. Kode backend tidak berubah sejak 1a46e1a, dan 1e2277e hanya menambah dokumen serta SQL usulan; SQL sampai r28-15 terpasang |
 | Commit dan branch integrasi | d5aaa4c di branch `backend` (f29375e digabung dengan backend). Digabung ke `main` lewat PR 24 |
 | Commit build/deployment dan status | Online: `main` 1e75d06, digabung 22 Desember 19.30 WIB. Vercel berhasil, server menjawab 200. Lima gate baru menyala sejak 22 Desember malam, tanpa perubahan kode |
 | Lingkungan, versi runtime dan alias proyek Supabase | Frontend dan backend lokal, Node v24.19.0, proyek Supabase uji "Jala-Mutu" (dipakai juga oleh server online) |
@@ -132,12 +132,13 @@ Tes pada penggabungan sebelumnya (5fe55a4):
 - Tahap 4: mencatat status VALID mengosongkan referensi penyerahan untuk Balai. Urutan yang benar adalah VALID dulu, lalu referensi penyerahan.
 - Audit npm frontend (dilaporkan Dirah, tidak diuji ulang di sini): dua temuan high pada dependency pengujian jsdom dan parse5, nol pada produksi. Lockfile tidak diubah.
 
-### Masalah 6: bukti BA masih dapat ditambah lewat API setelah paket Diterima (backend, terbuka)
+### Masalah 6: bukti BA masih dapat ditambah lewat API setelah paket Diterima (backend, selesai)
 
 - **Langkah:** sebagai PIC, kirim `POST /paket/49/bukti-ba` setelah paket 49 Diterima.
-- **Hasil:** 201. Layar sudah menahan ini dengan pesan "Paket telah diterima. Perubahan bukti mengikuti Tindakan Perbaikan."
+- **Hasil uji pertama:** 201. Layar sudah menahan ini dengan pesan "Paket telah diterima. Perubahan bukti mengikuti Tindakan Perbaikan."
 - **Dampak:** kecil. Histori hanya bertambah, jadi bukti lama tidak hilang atau berubah, dan hanya PIC yang dapat melakukannya.
-- **Saran:** tambahkan kunci yang sama dengan formulir Lendutan pada fungsi simpan bukti BA. Belum ada SQL yang ditulis atau dipasang.
+- **Perbaikan:** migrasi r28-15 (`backend/db-reference/r28-15-kunci-bukti-ba-applied.sql`) memakai kunci yang sama dengan isian audit. Bukti hanya terbuka lagi lewat Tindakan Perbaikan yang disetujui.
+- **Uji:** 20 dari 20 pemeriksaan di database terpisah, termasuk kasus perbaikan, mundur, dan pasang ulang. Online di paket 49, 9 dari 9: bukti baru dan koreksi oleh PIC ditolak 409, tiga peran lain 403, dan riwayat empat versi terbaca sama oleh empat peran. Di database aktif, bukti untuk paket yang belum diterima (47) lolos kunci; percobaan ini dibatalkan sehingga tidak menyimpan data. Sidik bukti dan penerimaan semua paket Diterima sama sebelum dan sesudah pemasangan.
 
 ## Migration, gate, Storage dan isolasi
 
@@ -149,6 +150,7 @@ Tes pada penggabungan sebelumnya (5fe55a4):
 | Migration 20261217142214 · trigger dan aturan catatan | Supabase Jala-Mutu | Terpasang | Tidak diubah | Uji 400 dan 200 pada I08 | PASS | Anin |
 | Migration 20261221170517 (r28-13) · syarat dan kunci penerimaan | Supabase Jala-Mutu | Belum ada | Terpasang 22 Desember | Kedua celah terbukti sebelum, dan tertutup sesudah pemasangan | PASS | Anin |
 | Migration 20261222132422 (r28-14) · pemeriksaan bertahap Tahap 4 | Supabase Jala-Mutu | Definisi r28-13 | Terpasang 22 Desember | Uji negatif, positif, dan regresi di paket 49. Rincian di bawah | PASS | Anin |
+| Migration 20261222140826 (r28-15) · kunci bukti BA setelah Diterima | Supabase Jala-Mutu | Tidak ada pemicu pada tabel bukti BA | Terpasang 22 Desember | Rincian di masalah 6 | PASS | Anin |
 | Gate Lendutan | Lokal dan online menyala | Mati, 503 | Menyala 22 Desember | Lihat "Lima gate online" | PASS | Anin |
 | Gate riwayat berkas | Lokal dan online menyala | Mati, 503 | Menyala 22 Desember | Lihat "Lima gate online" | PASS | Anin |
 | Gate jatuh tempo jika dipakai | Lokal dan online menyala | Mati, 503 | Menyala 22 Desember | Lihat "Lima gate online" | PASS | Anin |
@@ -187,7 +189,7 @@ Diambil 22 Desember malam, hanya membaca.
 | Hal | Kondisi |
 |---|---|
 | Kode online | `main` 1e75d06 |
-| Kesehatan server | Satu jawaban 502 pada permintaan pertama, lalu 200 setelah 13 detik dan 200 terus pada 11 cek berikutnya. Penyebab 502 belum dipastikan dari log Render; polanya mirip server yang baru bangun |
+| Kesehatan server | Satu jawaban 502 pada permintaan pertama, lalu 200 setelah 13 detik dan 200 terus pada 11 cek berikutnya. Penyebab 502 belum dipastikan dari log Render; polanya mirip server yang baru bangun. Pola yang sama terulang malam harinya: 502, lalu 200 setelah 17 detik, lalu normal |
 | STAGE6_R28_FORMULIR_RPC (formulir Lendutan) | Belum didefinisikan di Render, mati, 503 |
 | RIWAYAT_LAMPIRAN_R28_RPC (riwayat berkas) | Belum didefinisikan di Render, mati, 503 |
 | JATUH_TEMPO_R28_RPC (jatuh tempo) | Belum didefinisikan di Render, mati, 503 |
@@ -232,10 +234,9 @@ Terpasang 22 Desember malam, migrasi 20261222132422, dengan persetujuan Anin. Di
 Diperbarui 22 Desember malam setelah penutupan backend.
 
 - **Status yang diusulkan:** siap pengujian terintegrasi. Belum siap operasional terbatas.
-- **Ringkasan bukti:** PCI Manual dan PCI AI sampai "Diterima" lewat layar. Simpan cepat 3B, penahanan saat koneksi putus, CSV, bukti BA, jatuh tempo, dan Tindakan Perbaikan PASS. Kode terbaru online di `main` 1e75d06, lima fitur baru menyala, dan r28-14 terpasang.
+- **Ringkasan bukti:** PCI Manual dan PCI AI sampai "Diterima" lewat layar. Simpan cepat 3B, penahanan saat koneksi putus, CSV, bukti BA, jatuh tempo, dan Tindakan Perbaikan PASS. Kode terbaru online di `main` 1e75d06, lima fitur baru menyala, dan r28-14 serta r28-15 terpasang.
 - **Masih FAIL atau BLOCKED:**
   - Antrean simpan berhenti setelah satu perubahan ditolak (masalah 5, frontend).
-  - Bukti BA masih dapat ditambah lewat API setelah paket Diterima (masalah 6, backend).
   - Isolasi antar-Balai dan antarorganisasi Penyedia.
   - Regresi akhir di website online, setelah perbaikan masalah 5 tersedia.
 - **Pemulihan:** kode dapat dikembalikan ke `main` 694b1ca. Cara mundur SQL tertulis di setiap berkasnya.
@@ -274,6 +275,5 @@ Data simulasi tidak dipakai sebagai data resmi, dan aturan bisnis tidak ditetapk
 ## Rujukan masalah tersisa
 
 - **Frontend, Dirah:** masalah 5, dan dua catatan kecil Tindakan Perbaikan.
-- **Backend, Anin:** masalah 6 (kunci bukti BA setelah Diterima).
 - **Data dan akun, Anin bersama pemilik data:** lihat "Kebutuhan data resmi".
 - **Mentor:** 17 pertanyaan pada dokumen 07 masih terbuka, ditambah pertanyaan 18: apakah penyerahan per survei di Tahap 6 (diajukan Penyedia, diperiksa Balai) wajib sebelum BA Penerimaan? Diagram 03 memuat BA Verval Pengguna Jasa dan Direktorat sebelum BA Penerimaan, tanpa penyerahan per survei di Tahap 6. Sampai dijawab, server tidak mewajibkannya.

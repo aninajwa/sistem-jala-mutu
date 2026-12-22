@@ -394,7 +394,7 @@ Belum:
 - Matriks, bukti, daftar frontend, dan pertanyaan mentor: `docs/HANDOVER-INDUK-2026-12-16.md`.
 - Kode baru (online sejak PR 18): pesan galat R28 yang tepat dan route impor CSV di balik `IMPOR_CSV_R28_RPC=false`.
 - Terpasang 2026-12-16 (migrasi `20261216082021`–`20261216082303`): aturan server R28, penjaga sidik jari Tahap 1, durasi kontrak, alat/personel manual, impor CSV. Arsip di `backend/db-reference/`. Gate alat/personel manual menyala di Render; durasi kontrak dan impor CSV masih mati.
-- Malam 2026-12-22: r28-13 (`20261221170517`) dan r28-14 (`20261222132422`) terpasang; lima gate (formulir Lendutan, riwayat lampiran, jatuh tempo, impor CSV, bukti BA) menyala di Render. Bukti dan sisa pekerjaan: `docs/LAPORAN-HASIL-INTEGRASI-2026-12-21.md`.
+- Malam 2026-12-22: r28-13 (`20261221170517`), r28-14 (`20261222132422`), dan r28-15 (`20261222140826`, kunci bukti BA setelah Diterima) terpasang; lima gate (formulir Lendutan, riwayat lampiran, jatuh tempo, impor CSV, bukti BA) menyala di Render. Bukti dan sisa pekerjaan: `docs/LAPORAN-HASIL-INTEGRASI-2026-12-21.md`.
 - Terpasang kemudian pada hari yang sama: `p1-assignment-master-ids` (`20261216125544`) dan `r28-3-bukti-dan-celah` (`20261216125441`). Uji di Supabase 32 dari 32.
 - Terpasang juga: `semester-lokasi-paket` (`20261216130504`), `r28-4-checklist-terisi` (`20261216130508`), dan `r28-5-checklist-tetap-terisi` (`20261216132547`).
 - Terpasang terakhir: `p1-work-objects` (`20261216134410`), gate menyala di Render. Kegiatan harian baru wajib memakai objek dari PIC Balai. Uji online 18 dari 18.
