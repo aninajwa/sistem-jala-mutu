@@ -1,8 +1,10 @@
--- STATUS: USULAN. Belum diterapkan di Supabase Jala-Mutu. Pasang hanya setelah persetujuan Anin.
+-- STATUS: TERPASANG di Jala-Mutu 2026-12-22, migrasi 20261222132422, setelah persetujuan Anin.
 -- r28-14: penerimaan akhir juga mensyaratkan pemeriksaan bertahap Balai (Tahap 4) "Sesuai" untuk setiap survei kontrak.
--- Sumber: docs/alur-qaqc/03 (KAK SKJ 2027 11.10.8): pemeriksaan bertahap Pengguna Jasa per jenis survei -> BA Verval
--- Pengguna Jasa -> BA Verval Direktorat -> BA Penerimaan. Layar R28 sudah menahan ini (stagedReviewReady per survei);
--- server belum. Paket yang sudah diterima tidak berubah: trigger hanya menilai perubahan penerimaan berikutnya.
+-- Dasar: formulir "Verifikasi dan Validasi Bertahap" per jenis survei dan docs/alur-qaqc/02. Diagram 03 hanya memuat
+-- pemeriksaan Pengguna Jasa dan BA Verval sebelum BA Penerimaan, tanpa menyebut syarat per survei.
+-- Ini penjaga konsistensi: simpan_penyerahan_r28 sudah mewajibkan semua survei "Sesuai" sebelum VALID, tetapi PIC masih
+-- dapat mengubah keputusan setelah VALID lewat API tanpa menarik VALID. Layar R28 sudah menahan ini.
+-- Paket yang sudah diterima tidak berubah: trigger hanya menilai perubahan penerimaan berikutnya.
 -- Penyerahan per survei Tahap 6 (lampiran-tautan "<paket>:stage6-handover") TIDAK ikut: kode R28 menyebutnya
 -- prototipe di luar BA resmi, dan sumber resmi tidak memuatnya. Itu pertanyaan mentor, bukan aturan server.
 --
