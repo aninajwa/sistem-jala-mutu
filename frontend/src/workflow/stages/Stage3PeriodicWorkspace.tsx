@@ -1,3 +1,4 @@
+import { acceptedStageInputsLocked } from '../acceptanceReadiness';
 import {periodicConsistency,periodicHoldIds} from '../p3Consistency';
 import {bridgePeriodSampling,bridgePeriodValidationIssues} from '../bridgePeriodSampling';
 import { canEditPeriodicProvider, periodicCorrections, periodicCoverage, periodicHandoverTypes, submittedPeriodicRecords } from '../periodicRecords';
@@ -6,7 +7,7 @@ import { Stage3BRecordTable } from './Stage3BRecordTable';
 import { localPersistence } from '../repository/localPersistence';
 import { switchWorkflowCyclePeriod } from "../cyclePeriodTransition";
 import { PERIOD_SUBMISSION_ACTION, canSubmitPeriodicResults, periodicRecords, periodicSubmissionBlockers, submitPeriodicResults } from '../periodicSubmission';
-import {recordPeriodicBa,periodicSourceStatusReady} from '../periodicDecision';
+import {recordPeriodicBa,periodicSourceStatusReady,periodSourceReady} from '../periodicDecision';
 import {applyPeriodicFinding} from '../periodicFinding';
 import {periodicSurveyTypes} from '../reviewReadiness';
 import {evaluateStageGate} from '../workflowGate';
@@ -14,7 +15,8 @@ import {sourceInspectionStatus} from '../repository/sourceChecklistRepository';
 import {DocumentAttachments} from '../DocumentAttachments';
 import {Stage3BSourceEvidenceIndex} from '../Stage3BSourceEvidenceIndex';
 import {usePersistedDraft} from '../../hooks/usePersistedDraft';
-import { reviewSurvey } from "../periodicReview";
+import { PERIODIC_FINDING_ACTION, PERIODIC_REVIEW_ACTION, reviewSurvey } from "../periodicReview";
+import { applyCycleEdit } from '../cycleEdit';
 import {
   ClipboardCheck,
   ClipboardList,
@@ -45,6 +47,26 @@ import {
 } from "./stageSupport";
 import { useWorkflowStage } from "./useWorkflowStage";
 import "./stage3b-redesign.css";
+
+function PeriodicReviewNote({ saved, disabled, onSave }: {
+  saved: string;
+  disabled: boolean;
+  onSave: (note: string) => void;
+}) {
+  const [draft, setDraft] = useState<string>();
+  return <textarea
+    data-testid="input-cycle-user-review-note"
+    disabled={disabled}
+    rows={3}
+    value={draft ?? saved}
+    onChange={event => setDraft(event.currentTarget.value)}
+    onBlur={event => {
+      if (!disabled && draft !== undefined && event.currentTarget.value !== saved) onSave(event.currentTarget.value);
+      setDraft(undefined);
+    }}
+    placeholder="Tuliskan catatan Balai, temuan, atau alasan keputusan"
+  />;
+}
 
 export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
   const { state: packageState, onUpdate, setNotice, onNavigate } = props;
@@ -94,7 +116,7 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
   const reviewPrerequisites=evaluateStageGate(state,'Tahap 2');
   const periodScope=activeStage3BPeriod===1?state.project.id:`${state.project.id}::period-${activeStage3BPeriod}`;
   const snapshot = submittedPeriodicRecords(state);
-  const reviewLocks=[...(state.cycle.periodCompleted && !snapshot.confirmed ? ['Daftar rekaman penyerahan tidak dapat dipastikan. Periksa arsip atau lakukan penyerahan ulang jika BA belum tercatat.'] : []),...(state.cycle.providerResubmissionRequired?['Menunggu pengajuan ulang dari Penyedia.']:[]),...(!reviewPrerequisites.readyToComplete?reviewPrerequisites.blockers:[]),...(!selectedCycleTypes.length?['Lingkup jenis survei belum ditetapkan.']:[])];
+  const reviewLocks=[...(acceptedStageInputsLocked(state)?['Paket sudah diterima. Isian pemeriksaan hanya dibuka melalui tindakan perbaikan yang disetujui.']:[]),...(state.cycle.periodCompleted && !snapshot.confirmed ? ['Daftar rekaman penyerahan tidak dapat dipastikan. Periksa arsip atau lakukan penyerahan ulang jika BA belum tercatat.'] : []),...(state.cycle.providerResubmissionRequired?['Menunggu pengajuan ulang dari Penyedia.']:[]),...(!reviewPrerequisites.readyToComplete?reviewPrerequisites.blockers:[]),...(!selectedCycleTypes.length?['Lingkup jenis survei belum ditetapkan.']:[])];
   const sourceReady=(type:SurveyType,phase:string)=>{const result=sourceInspectionStatus(periodScope,type,phase,state.productionTests.PCI.pciManual!==false,{...state.project,periodStart:stage3bPeriodRange.start,periodEnd:stage3bPeriodRange.end});return periodicSourceStatusReady(result,type,phase);};
   const sourceReviewReady=sourceReady(selectedReviewType,'periodic14');
   const conformityLock=!state.cycle.periodCompleted?'Menunggu penyerahan Penyedia':!sourceReviewReady?'Lengkapi pemeriksaan bersama':'';
@@ -263,42 +285,40 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
       return;
     }
     if(!selectedCycleTypes.includes(selectedReviewType)){setNotice('Pilih jenis survei yang tersedia pada periode ini.');return;}
-    if(patch.userReview==='Sesuai'&&(!state.cycle.periodCompleted||!sourceReady(selectedReviewType,'periodic14'))){
-      setNotice('Selesaikan pemeriksaan bersama dan tunggu hasil periode Penyedia sebelum mencatat Sesuai.');return;
-    }
-    if(patch.userReview==='Temuan'&&!(surveyReview?.note??'').trim()){setNotice('Uraian temuan wajib diisi sebelum meminta perbaikan. Catatan biasa tidak otomatis membuat temuan.');return;}
-    const scopedPatch =
-      "userReview" in patch || "userReviewNote" in patch
-        ? reviewSurvey(
-            state.cycle,
-            selectedReviewType,
-            patch,
-            state.simulationDate,
-            selectedCycleTypes,
-          )
+    const type = selectedReviewType;
+    const period = activeStage3BPeriod;
+    const finding = patch.userReview === 'Temuan' && !state.corrections.some(c =>
+      c.source === 'Temuan proses verval' && c.status !== 'Ditutup' && c.surveyType === type &&
+      (c.cyclePeriod === undefined || c.cyclePeriod === period));
+    const caseId = finding ? defaultCase(state).id : undefined;
+    commit(caseId ? PERIODIC_FINDING_ACTION : PERIODIC_REVIEW_ACTION, caseId ?? state.project.packageName, current => {
+      if (acceptedStageInputsLocked(current)) {
+        setNotice('Paket sudah diterima. Pemeriksaan terkunci.', 'error');
+        return current;
+      }
+      const types = periodicSurveyTypes(current);
+      if ((current.activeCyclePeriod ?? 1) !== period || !types.includes(type)) {
+        setNotice('Periode atau lingkup survei berubah. Periksa kembali sebelum menyimpan.', 'error');
+        return current;
+      }
+      if (patch.userReview === 'Sesuai' && !periodSourceReady(current, type, 'periodic14')) {
+        setNotice('Selesaikan pemeriksaan bersama dan tunggu hasil periode Penyedia sebelum mencatat Sesuai.', 'error');
+        return current;
+      }
+      if (patch.userReview === 'Temuan' && !current.cycle.surveyReviews?.[type]?.note?.trim()) {
+        setNotice('Uraian temuan wajib diisi sebelum meminta perbaikan.', 'error');
+        return current;
+      }
+      if (caseId) {
+        const next = applyPeriodicFinding(current, type, caseId);
+        if (next === current) setNotice('Temuan belum dapat dicatat. Periksa penyerahan periode dan kasus yang sudah terbuka.', 'error');
+        return next;
+      }
+      const scopedPatch = 'userReview' in patch || 'userReviewNote' in patch
+        ? reviewSurvey(current.cycle, type, patch, current.simulationDate, types)
         : patch;
-    if (
-      patch.userReview === "Temuan" &&
-      !state.corrections.some(
-        (c) => c.source === "Temuan proses verval" && c.status !== "Ditutup" && c.surveyType===selectedReviewType && (c.cyclePeriod===undefined||c.cyclePeriod===activeStage3BPeriod),
-      )
-    ) {
-      const c = {
-        ...defaultCase(state),
-        source: "Temuan proses verval",
-        cyclePeriod:activeStage3BPeriod,
-        surveyType: selectedReviewType,
-        blockedStage: "Verval 14 hari",
-        returnStage: "Verval 14 hari",
-        rejectionReason:
-          surveyReview?.note ||
-          "Pengguna Jasa menemukan ketidaksesuaian proses/hasil verval",
-      };
-      commit("Buka kasus dari pemeriksaan proses verval", c.id,
-        (s) => applyPeriodicFinding(s, selectedReviewType, c.id));
-    } else {
-      updateCycle(scopedPatch,"Catat pemeriksaan Pengguna Jasa dan bukti akhir periode");
-    }
+      return applyCycleEdit(current, scopedPatch);
+    });
   };
 
   const providerTasks = [
@@ -638,15 +658,11 @@ export function Stage3PeriodicWorkspace(props: WorkflowStageProps) {
           <Panel title="Keputusan per jenis survei" icon={ClipboardCheck}>
             <div className="wf-fields">
               <Field label="Catatan hasil pemeriksaan" full>
-                <textarea
-                  data-testid="input-cycle-user-review-note"
-                  disabled={reviewLocks.length>0}
-                  rows={3}
-                  value={surveyReview?.note ?? ""}
-                  onChange={(e) =>
-                    reviewEvidence({ userReviewNote: e.target.value })
-                  }
-                  placeholder="Tuliskan catatan Balai, temuan, atau alasan keputusan"
+                <PeriodicReviewNote
+                  key={`${state.project.id}:${activeStage3BPeriod}:${selectedReviewType}`}
+                  disabled={reviewLocks.length > 0}
+                  saved={surveyReview?.note ?? ''}
+                  onSave={note => reviewEvidence({ userReviewNote: note })}
                 />
               </Field>
               <Field label="Keputusan Balai">

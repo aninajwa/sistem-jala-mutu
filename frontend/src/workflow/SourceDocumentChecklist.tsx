@@ -8,7 +8,7 @@ import {InlineItemEvidence} from './InlineItemEvidence';
 import {sourceParagraphSlots} from './sourceParagraphFields';
 import {legacyPeriodFileKeys} from './repository/legacyPeriodArchive';
 import {SOURCE_FORM_CHANGED} from './repository/workflowReconciliation';
-import {formSections,questionsInBlocks} from './formSections';
+import {sourceFormLayout,formSections,questionsInBlocks} from './formSections';
 import type {ChecklistProjectInfo} from './checklistProjectValues';
 import {SourceResultTables,sourceCellEditable,sourceCellKey} from './SourceResultTables';
 import {DocumentAttachments,documentAttachmentId} from './DocumentAttachments';
@@ -47,13 +47,12 @@ export function SourceDocumentChecklist({packageId,phase,surveyTypes,role,editab
  function update(id:string,value:string){const question=questions.find(item=>item.id===id);if(!question)return;if(question.multiple){try{const selected=JSON.parse(value);if(!Array.isArray(selected)||!selected.every(option=>question.options.includes(option)))return;}catch{return;}}else if(!question.options.includes(value))return;persist(id,value);}
  function updateCell(id:string,value:string){if(!document)return;const valid=document.tables.some(table=>table.rows.some((row,i)=>row.some((cell,j)=>(i>0||sourceKeyValueTable(table.rows))&&sourceCellKey(table.table,i+1,j+1)===id&&sourceCellEditable(cell))));if(valid)persist(id,value);}
  const blocks:SourceBlock[]=document?.blocks??document?.tables.map(table=>({kind:'table',table:table.table,heading:table.heading,chapter:table.chapter}))??[];
- const attachmentStart=blocks.findIndex(block=>block.kind==='heading'&&/^(?:[A-Z]\.\s*)?LAMPIRAN$/i.test(block.text??''));
- const attachmentCategories=attachmentStart<0?[]:blocks.slice(attachmentStart+1).filter(block=>block.kind==='paragraph'&&!/^\[/.test(block.text??'')).map(block=>block.text!).filter(Boolean);
+ const {formBlocks, attachmentCategories}=sourceFormLayout(blocks, questions);
  const generalCategories=[...new Set([...attachmentCategories,...additionalAttachmentCategories])];
  const rowEvidenceLabels=new Set(document&&compactPeriodic?questions.filter(q=>periodicEvidenceTarget(document,q.table,q.row,q.label)).map(q=>q.label.trim().toLowerCase()):[]);
  const generalUploadCategories=document&&compactPeriodic?periodicGeneralUploadCategories(document,generalCategories,[...rowEvidenceLabels]):generalCategories;
  const decision=document?stagedDecisionPanelQuestion(document,questions):undefined;
- const chapters=formSections(blocks);
+ const chapters=formSections(formBlocks);
  const conditionalScopes=document?sourceConditions(document):[];
  const issues=validation?.issues??[];
  const activeQuestionIds=new Set(validation?.rules.map(rule=>rule.id)??[]);
@@ -96,8 +95,7 @@ export function SourceDocumentChecklist({packageId,phase,surveyTypes,role,editab
  return <div className={`structured-checklist-item${phase==='calibration'||compactPeriodic?' p2-calibration-row':''}`} key={item.id}><div className="structured-checklist-question"><span>{item.number}</span><strong>{item.label}</strong></div><fieldset data-source-field={item.id} className="structured-checklist-options" aria-label={item.label}>{compactPeriodic&&!canEdit ? <span>{sourceQuestionSelection(item,answers[item.id]??'').join(', ')||'Belum diisi'}</span> : item.options.map(option=><label className={`structured-choice ${sourceQuestionSelection(item,answers[item.id]??'').includes(option)?'selected':''}`} key={option}><input type={item.multiple?'checkbox':'radio'} name={`${key}:${item.id}`} disabled={!canEdit} checked={sourceQuestionSelection(item,answers[item.id]??'').includes(option)} onChange={()=>{const selected=sourceQuestionSelection(item,answers[item.id]??'');update(item.id,item.multiple?JSON.stringify(selected.includes(option)?selected.filter(value=>value!==option):[...selected,option]):option);}}/>{option}</label>)}</fieldset>{/^Lainnya\s*:/i.test(answers[item.id]??'')&&<label className="wf-field p2-other-detail">Uraian lainnya<input aria-label={`Uraian lainnya ${item.label}`} disabled={!canEdit} value={answers[`detail:${item.id}`]??''} onChange={e=>persist(`detail:${item.id}`,e.target.value)}/></label>}{auditNote?<label className="wf-field"><span>Catatan pemeriksaan{activeQuestionIds.has(item.id)&&auditAnswerNeedsNote(document?.survey??survey,item.id,answers[item.id]??'',answers)?' *':''}</span><textarea rows={1} aria-label={`Catatan ${item.number||item.label}`} disabled={!canEdit} value={answers[auditNote]??''} onChange={e=>persist(auditNote,e.target.value)}/></label>:phase==='calibration'||compactPeriodic?!canEdit?<div className="p2-calibration-note p3-note-readonly"><span className="wf-note">Catatan</span><div>{answers[noteColumn>=0?sourceCellKey(item.table,item.row,noteColumn+1):`note:${item.id}`]?.trim()||'—'}</div></div>:<label className="wf-field p2-calibration-note"><span>Catatan</span><textarea rows={1} placeholder="Tulis catatan..." aria-label={`Catatan ${item.number||item.label}`} disabled={!canEdit} value={answers[noteColumn>=0?sourceCellKey(item.table,item.row,noteColumn+1):`note:${item.id}`]??''} onChange={e=>{if(noteColumn>=0)updateCell(sourceCellKey(item.table,item.row,noteColumn+1),e.target.value);else persist(`note:${item.id}`,e.target.value);}}/></label>:noteColumn>=0&&<details open={needsAttention&&!answers[sourceCellKey(item.table,item.row,noteColumn+1)]?.trim()?true:undefined}><summary>{needsAttention?'Catatan tindak lanjut':'Catatan'}</summary><textarea rows={2} aria-label={`Catatan ${item.number||item.label}`} disabled={!canEdit} value={answers[sourceCellKey(item.table,item.row,noteColumn+1)]??''} onChange={e=>updateCell(sourceCellKey(item.table,item.row,noteColumn+1),e.target.value)}/></details>}{auditEvidence&&document?<InlineItemEvidence key={auditEvidence.id} scope={`${packageId}:form-${document.id}`} target={auditEvidence} editable={canEdit} onChanged={onAnswersChanged}/>:phase==='calibration'?<div className="p2-calibration-evidence">{renderItemEvidence(item.table,item.row)}</div>:compactPeriodic?<div className="p2-calibration-evidence">{questions.find(q=>q.table===item.table&&q.row===item.row)?.id===item.id?renderItemEvidence(item.table,item.row):null}</div>:renderItemEvidence(item.table,item.row)}{document&&<LinkedChecklistEvidence scope={`${packageId}:form-${document.id}`} itemId={`${document.id}:${item.id}`}/>}</div>;
  }
  function renderBlocks(selected:SourceBlock[]){return selected.map((block,index)=>{
- if(block.kind==='heading')return null;
- if(attachmentStart>=0&&blocks.indexOf(block)>attachmentStart)return null;
+ if(block.kind==='heading'||(block.kind==='paragraph'&&decision?.paragraph!==undefined&&block.id===decision.paragraph))return null;
  if(block.kind==='paragraph'){
   const question=questions.find(item=>item.paragraph===block.id);if(question&&question.id===decision?.id)return null;if(question)return <div key={block.id}>{renderQuestion(question)}</div>;
   if(document?.phase==='staged'&&document.survey==='RNI'&&['p37','p38'].includes(block.id??'')&&questions.some(q=>q.id==='paragraph:p36'))return null;
@@ -120,7 +118,7 @@ export function SourceDocumentChecklist({packageId,phase,surveyTypes,role,editab
  {!canEdit&&!compactPeriodic&&<p className="stage-readonly-note">{phase==='audit'?`Lihat saja · Audit Tingkat ${Number(packageId.match(/::audit-(\d+)/)?.[1]??1)} dikerjakan oleh ${Number(packageId.match(/::audit-(\d+)/)?.[1]??1)===1?'Penyedia':Number(packageId.match(/::audit-(\d+)/)?.[1]??1)===2?'Balai':'Direktorat'}.`:'Formulir ini hanya dapat diubah oleh pemeriksa yang berwenang.'}</p>}
  {decision&&<section className="wf-panel" aria-label="Kesimpulan Verval bertahap"><div className="wf-panel-head"><h3>Kesimpulan Verval bertahap</h3></div><div className="wf-body"><p className="wf-note">Catat hasil untuk tahap pemeriksaan ini. Keputusan dibaca dalam analisis setelah pemeriksaan BA yang berlaku.</p>{renderQuestion(decision,true)}</div></section>}
  {!document?<p role="alert">{surveyTypes.length?'Formulir kegiatan ini belum tersedia. Kelengkapan belum dapat dinilai.':'Lingkup jenis survei paket belum ditetapkan. Tidak ada formulir yang dapat diisi.'}</p>:<>{chapters.map((chapter,index)=>{
- const groups=chapter.groups.filter(group=>group.blocks.some(block=>block.kind!=='heading'&&(attachmentStart<0||blocks.indexOf(block)<=attachmentStart)));
+ const groups=chapter.groups.filter(group=>group.blocks.some(block=>block.kind!=='heading'&&(decision?.paragraph===undefined||block.id!==decision.paragraph)));
  if(!groups.length)return null;
  const content=groups.map((group,i)=>{const body=renderBlocks(group.blocks);if(!group.label||group.label===chapter.label)return <div key={i}>{body}</div>;
  const items=questionsInBlocks(questions,group.blocks);

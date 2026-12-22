@@ -1,3 +1,4 @@
+import { acceptedStageInputsLocked } from '../acceptanceReadiness';
 import { sourceResultError } from '../submissionEdit';
 import {lrsFindingScope} from '../lrsFindingScope';
 import { auditLevelPassed, uniqueAuditLevel } from '../auditCompletion';
@@ -243,6 +244,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
     },
   ];
   const isBalaiReview = state.role === "PIC Balai / Pengguna Jasa";
+  const canEditStagedReview = isBalaiReview && !acceptedStageInputsLocked(state);
   const stage4Title = canPrepare
     ? "Penyiapan data & gerbang RNI/LRS"
     : isBalaiReview
@@ -352,7 +354,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
       {stagedSourceTypes.length>0&&<SourceAlignmentChecklist
         pciManual={pciManual} projectInfo={state.project} packageId={state.project.id}
         phase="staged" surveyTypes={stagedSourceTypes} role={state.role} defaultSurvey={sourceSurvey} onSurveyChange={setSourceSurvey}
-        editableRoles={["PIC Balai / Pengguna Jasa"]} title="Checklist Verifikasi Data"
+        editableRoles={canEditStagedReview ? ["PIC Balai / Pengguna Jasa"] : []} title="Checklist Verifikasi Data"
       />}
       {prioritizeSurvey(state.project.surveyTypes).map(type=>{
         const review=state.submission.stagedReviews?.[type]??{decision:'Belum Diperiksa' as const,note:'',reviewedAt:''};
@@ -366,7 +368,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
           {source&&<p className="stage4-feedback" data-testid={`stage4-staged-source-${testId(type)}`}>{source.complete
             ?`Checklist lengkap${source.concerns.length?` · ${source.concerns.length} butir perlu diperiksa`:''}${source.conclusion?` · Kesimpulan isian: ${source.conclusion.raw}`:''}. Kelengkapan bukan kelulusan; tetapkan hasil review setelah memeriksa checklist, hasil teknis dan bukti.`
             :`Checklist belum lengkap. ${source.reason}`}</p>}
-          {isBalaiReview ? <div className="wf-fields">
+          {canEditStagedReview ? <div className="wf-fields">
             <Field label="Hasil review"><Select id={`stage4-staged-review-${testId(type)}`} value={review.decision} options={['Belum Diperiksa','Sesuai','Temuan']} disabledOptions={blocked} onChange={decision=>updateSubmission({stagedReviews:{...(state.submission.stagedReviews??{}),[type]:{...review,decision:decision as 'Belum Diperiksa'|'Sesuai'|'Temuan',reviewedAt:decision==='Belum Diperiksa'?'':state.simulationDate}}},`Review V&V bertahap ${type}`)}/></Field>
             <Field label="Catatan review" full><textarea rows={2} value={review.note} onChange={e=>updateSubmission({stagedReviews:{...(state.submission.stagedReviews??{}),[type]:{...review,note:e.target.value}}},`Catatan V&V bertahap ${type}`)} placeholder="Isi catatan bila ada temuan atau klarifikasi"/></Field>
           </div> : <div className="stage4-summary-row"><span>{review.note||type}</span><Badge tone={review.decision==='Sesuai'?'good':review.decision==='Temuan'?'bad':'warn'}>{review.decision}</Badge></div>}
@@ -540,7 +542,7 @@ export function Stage4DataPreparationWorkspace(props: WorkflowStageProps) {
           {sourceStatus}
           {stagedResultsSummary}
           <details className="stage4-prior-evidence" open={sourceDetailsOpen} onToggle={e=>setSourceDetailsOpen(e.currentTarget.open)}><summary>Detail formulir V&V bertahap</summary>
-            {stagedSourceTypes.length > 0 && <SourceAlignmentChecklist pciManual={pciManual} projectInfo={state.project} packageId={state.project.id} phase="staged" surveyTypes={stagedSourceTypes} role={state.role} defaultSurvey={sourceSurvey} onSurveyChange={setSourceSurvey} editableRoles={["PIC Balai / Pengguna Jasa"]} title="Hasil pemeriksaan Balai" />}
+            {stagedSourceTypes.length > 0 && <SourceAlignmentChecklist pciManual={pciManual} projectInfo={state.project} packageId={state.project.id} phase="staged" surveyTypes={stagedSourceTypes} role={state.role} defaultSurvey={sourceSurvey} onSurveyChange={setSourceSurvey} editableRoles={canEditStagedReview ? ["PIC Balai / Pengguna Jasa"] : []} title="Hasil pemeriksaan Balai" />}
             {state.project.surveyTypes.map(type=><div key={type} className="stage4-summary-row"><span>{type}</span><Badge tone={stagedReviewReady(state,type)?'good':'warn'}>{state.submission.stagedReviews?.[type]?.decision??'Belum Diperiksa'}</Badge></div>)}
           </details>
           <details className="stage4-prior-evidence"><summary>Kesiapan paket dan hasil RNI/LRS</summary>
