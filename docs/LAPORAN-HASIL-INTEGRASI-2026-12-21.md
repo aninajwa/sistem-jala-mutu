@@ -46,7 +46,7 @@ Tes otomatis setelah penggabungan, semuanya tanpa kegagalan:
 | I04 kunci bukti dan isian Tahap 4 setelah Diterima | Penyedia, paket 45 dan 46, API | Ditolak | 409 untuk hapus berkas, ubah formulir Lendutan, dan ubah isian Tahap 4 | PASS | – | – | – |
 | I04 kunci isian audit setelah Diterima | Penyedia dan PIC, paket 46, API | Ditolak | Uji pertama: 200, isian masih bisa diubah (data uji sudah dikembalikan). Setelah r28-13: 409 untuk ketiga tingkat audit, juga untuk PIC di Tahap 3B dan 4 | PASS setelah perbaikan | Masalah 4 | – | – |
 | I04 pembukaan lewat Tindakan Perbaikan | PIC, Penyedia, Admin, paket 49, API | Survei terbuka sesuai kasus, lalu penerimaan batal saat kasus ditutup | Siklus lengkap, diulang setelah r28-13: revisi, setuju, perbaikan, uji ulang gagal lalu lulus, tutup. Admin 403, kasus ganda 409 | PASS | – | – | – |
-| I04 Tindakan Perbaikan pada paket yang sudah Diterima, lewat layar | PIC dan Penyedia, paket 46, layar | Survei terbuka, diperbaiki, lalu diterima ulang | Belum dijalankan | BLOCKED | – | Membuka paket 46 membatalkan penerimaan yang menjadi bukti PCI AI. Termin, laporan, dan BA harus diulang | Anin menyetujui pembukaan paket 46, atau menunjuk paket uji lain yang boleh diterima ulang |
+| I04 Tindakan Perbaikan pada paket yang sudah Diterima, lewat layar | Direktorat, Penyedia, PIC, paket 44, layar (server lokal, 22 Desember) | Kasus terbuka, diperbaiki, ditutup, lalu paket diterima ulang | Direktorat menolak Audit 3 dan kasus KOR-AUD3-1797936113233-0 terbuka. Usulan, persetujuan PIC, pelaksanaan, uji ulang Lulus, dan penutupan tersimpan. Setelah ditutup: Tahap 4 Draft, audit 1–3 perlu ditinjau ulang, T2–T4 dan penerimaan batal. Setelah VALID, audit 1–3, termin, dan laporan diulang, paket Diterima dengan BA-LAYAR/44/T6/002. Paket 46 tidak berubah | PASS | Catatan kecil | – | – |
 | I05 checklist Tahap 0 | Penyedia dan PIC, paket 46, layar dan API | Tersimpan, dapat diajukan dan direview | 7 dari 7 pemeriksaan sesuai, termasuk siklus pengajuan. PIC dapat mengunduh dokumennya | PASS | – | Butir wajib lampiran menunggu pertanyaan mentor 10 | Mentor |
 | I06 periode 3B dan Temuan | Penyedia dan PIC, paket 46, layar dan API | Alur lengkap, versi dan izin terjaga | Diterima. Setelah rekaman baru, status menjadi Perlu Perbaikan, diajukan ulang, lalu diterima dengan BA baru. Versi basi 409 | PASS | BA-LAYAR/46/T3B/002 | – | – |
 | I06 PIC menarik VALID | PIC, paket 49, API | Status kembali Draft dengan alasan | Draft dengan alasan tersimpan. Versi basi 409 | PASS | – | – | – |
@@ -108,6 +108,9 @@ Tes otomatis setelah penggabungan, semuanya tanpa kegagalan:
 
 - Pada 3B, keputusan Balai yang dipilih kurang dari sekitar 0,7 detik setelah menulis catatan, lalu langsung pindah survei, dapat tidak tersimpan tanpa pesan. Dengan kecepatan normal semuanya tersimpan. Pemilik: Dirah, prioritas rendah.
 - Paket dapat diterima dengan referensi laporan akhir tanpa berkasnya. Ini terjadi di paket 46 karena berkasnya terhapus saat uji. Apakah berkas wajib mengikuti pertanyaan mentor 10.
+- Frontend, usulan Tindakan Perbaikan (Penyedia): pesan "Perubahan tidak disimpan. Aksi ini belum tersambung ke server." muncul saat formulir diisi cepat oleh skrip uji, padahal draf tersimpan di server (versi kasus naik dan isinya terbaca ulang). Dengan jeda 3 detik antarisian, pesan tidak muncul. Pesan berasal dari `usePackageStore.ts` baris 200; pemicu pastinya belum ditemukan.
+- Frontend, formulir "Buka temuan baru" di `CorrectionWorkspace.tsx`: hanya tampil bila layar dibuka bukan dari `/actions:`, sedangkan satu-satunya rute layar itu adalah `/actions:Koreksi berbukti`. Menurut kode, formulir ini tidak terjangkau. Kasus tetap bisa dibuka dari layar tahap asal.
+- Selama kasus dari penolakan Audit 3 masih terbuka, data Tahap 6 di server tetap berisi penerimaan akhir. Penerimaan baru dibatalkan saat kasus ditutup. Ini perilaku yang sudah tercatat di kode, dan tampilan statusnya di layar selama masa itu belum diperiksa.
 
 ## Migration, gate, Storage dan isolasi
 
@@ -137,7 +140,6 @@ Diperbarui 22 Desember setelah putaran kedua.
 - **Masih FAIL atau BLOCKED:**
   - PCI AI lewat layar saja (masalah 1 dan 2).
   - Pemeriksaan bertahap Tahap 4 per survei belum dicek server (SQL r28-14 siap).
-  - Tindakan Perbaikan pada paket yang sudah Diterima, lewat layar.
   - Isolasi antar-Balai dan antarorganisasi Penyedia.
   - Lima gate online.
 - **Pemulihan:** kode dapat dikembalikan ke `main` 4fd99e5. Cara mundur SQL tertulis di setiap berkasnya.
@@ -149,7 +151,6 @@ Diperbarui 22 Desember setelah putaran kedua.
 | PCI AI lewat layar saja | Perbaikan frontend masalah 1 dan 2 | Dirah | Kirim commit perbaikan, lalu kita ulangi PCI AI tanpa API dan regresi akhir |
 | Pemeriksaan bertahap per survei di server | Persetujuan SQL r28-14 | Anin | Setujui pemasangan, lalu uji ulang penolakan dan penerimaan |
 | Penyerahan Tahap 6 per survei di server | Keputusan apakah ini aturan resmi | Mentor | Jika wajib, server ditambah aturan yang sama dengan layar |
-| Tindakan Perbaikan pada paket Diterima, lewat layar | Paket simulasi Diterima selain 46 (bukti PCI AI tetap dijaga) | Anin | Tunjuk paket simulasi lain, misalnya 44 (delapan survei) |
 | Dua ruas, dua Balai, dua organisasi Penyedia | Izin membuat data dan akun simulasi di database yang juga dipakai server online | Anin | Setujui pembuatan, atau sediakan proyek Supabase uji terpisah |
 | Lima gate online | Persetujuan menyalakan bertahap di Render | Anin | Nyalakan satu per satu, uji simpan di online, matikan lagi bila ada masalah |
 | Notifikasi dan kasus otomatis dari tugas malam | Keputusan aturan | Mentor | Tugas malam saat ini hanya menghitung yang terlambat |
@@ -180,6 +181,6 @@ Data simulasi tidak dipakai sebagai data resmi, dan aturan bisnis tidak ditetapk
 ## Rujukan masalah tersisa
 
 - **Frontend, Dirah:** masalah 1 dan 2, dan catatan kecil 3B.
-- **Backend, Anin:** SQL r28-14, Tindakan Perbaikan pada paket Diterima lewat layar, lima gate online.
+- **Backend, Anin:** SQL r28-14, lima gate online.
 - **Data dan akun, Anin bersama pemilik data:** lihat "Kebutuhan data resmi".
 - **Mentor:** 17 pertanyaan pada dokumen 07 masih terbuka, ditambah pertanyaan 18: apakah penyerahan per survei di Tahap 6 (diajukan Penyedia, diperiksa Balai) wajib sebelum BA Penerimaan? Sumber resmi (diagram 03) hanya memuat pemeriksaan bertahap Tahap 4 dan BA Verval. Sampai dijawab, server tidak mewajibkannya.
