@@ -1,4 +1,4 @@
--- STATUS: USULAN. Belum diterapkan di Supabase Jala-Mutu. Pasang hanya setelah persetujuan Anin.
+-- STATUS: TERPASANG di Jala-Mutu 2026-12-22, migrasi 20261222132422, setelah persetujuan Anin.
 -- r28-14: penerimaan akhir juga mensyaratkan pemeriksaan bertahap Balai (Tahap 4) "Sesuai" untuk setiap survei kontrak.
 -- Dasar: formulir "Verifikasi dan Validasi Bertahap" per jenis survei dan docs/alur-qaqc/02. Diagram 03 hanya memuat
 -- pemeriksaan Pengguna Jasa dan BA Verval sebelum BA Penerimaan, tanpa menyebut syarat per survei.
