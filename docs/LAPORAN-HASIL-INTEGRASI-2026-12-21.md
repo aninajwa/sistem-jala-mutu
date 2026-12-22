@@ -138,7 +138,7 @@ Tes pada penggabungan sebelumnya (5fe55a4):
 - **Hasil uji pertama:** 201. Layar sudah menahan ini dengan pesan "Paket telah diterima. Perubahan bukti mengikuti Tindakan Perbaikan."
 - **Dampak:** kecil. Histori hanya bertambah, jadi bukti lama tidak hilang atau berubah, dan hanya PIC yang dapat melakukannya.
 - **Perbaikan:** migrasi r28-15 (`backend/db-reference/r28-15-kunci-bukti-ba-applied.sql`) memakai kunci yang sama dengan isian audit. Bukti hanya terbuka lagi lewat Tindakan Perbaikan yang disetujui.
-- **Uji:** 20 dari 20 pemeriksaan di database terpisah, termasuk kasus perbaikan, mundur, dan pasang ulang. Online di paket 49, 9 dari 9: bukti baru dan koreksi oleh PIC ditolak 409, tiga peran lain 403, dan riwayat empat versi terbaca sama oleh empat peran. Di database aktif, bukti untuk paket yang belum diterima (47) lolos kunci; percobaan ini dibatalkan sehingga tidak menyimpan data. Sidik bukti dan penerimaan semua paket Diterima sama sebelum dan sesudah pemasangan.
+- **Uji:** 20 dari 20 pemeriksaan di database terpisah, termasuk kasus perbaikan, mundur, dan pasang ulang. Online di paket 49, 9 dari 9: bukti baru dan koreksi oleh PIC ditolak 409, tiga peran lain 403, dan riwayat empat versi terbaca sama oleh empat peran. Paket yang belum diterima tetap dapat diubah: online di paket 48, 8 dari 8, yaitu simpan baru dan koreksi 201, versi lama 409, Penyedia 403, dan kedua versi terbaca oleh empat peran. Pembukaan lewat Tindakan Perbaikan setelah r28-15 diuji di database terpisah, belum diulang online. Sidik bukti dan penerimaan semua paket Diterima sama sebelum dan sesudah pemasangan.
 
 ## Migration, gate, Storage dan isolasi
 
