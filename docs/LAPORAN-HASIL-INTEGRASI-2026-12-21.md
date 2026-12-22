@@ -8,7 +8,8 @@ Diisi menurut format 08. Semua bukti berasal dari uji nyata dengan akun uji yang
 - **PCI AI dan PCI Manual** (paket 50 dan 51, survei PCI saja): Tahap 0 sampai "Diterima" selesai lewat layar dengan frontend f29375e, tanpa bantuan API untuk prasyarat. Hanya wadah paket kosong yang dibuat lewat API, karena R28 tidak punya layar membuat paket.
 - **Backend** semula punya dua celah aturan pada penerimaan akhir. Keduanya ditutup dan diuji ulang pada 22 Desember.
 - **Putaran kedua (22 Desember):** penahanan 3B saat koneksi putus, CSV dan bukti BA lewat layar, serta jatuh tempo koreksi dan kalibrasi PASS.
-- **Putaran ketiga (22 Desember):** tiga perbaikan frontend terbukti di backend sebenarnya. SQL r28-14 lulus di database terpisah, tetapi masih usulan. Satu bug frontend baru ditemukan (masalah 5). Frontend f29375e belum online.
+- **Putaran ketiga (22 Desember):** tiga perbaikan frontend terbukti di backend sebenarnya. SQL r28-14 lulus di database terpisah, tetapi masih usulan. Satu bug frontend baru ditemukan (masalah 5). Frontend f29375e sudah online lewat PR 24.
+- **Persiapan penutupan (22 Desember malam):** definisi aktif r28-13 cocok dengan arsip, delapan paket Diterima memenuhi syarat tambahan r28-14, kelima gate online terbukti masih mati, dan status paket saat kasus terbuka sudah diperiksa. Belum ada perubahan di database atau server online.
 
 ## Versi dan lingkungan
 
@@ -16,9 +17,9 @@ Diisi menurut format 08. Semua bukti berasal dari uji nyata dengan akun uji yang
 |---|---|
 | Waktu WIB dan penguji | 21–22 Desember 2026, Anin dengan bantuan Claude |
 | Commit frontend | f29375e0c5a205cd98bed8e53303c890fe9535fd (putaran 1 dan 2 memakai 5fe55a4) |
-| Commit backend yang dipakai | 511f028. Kode backend tidak berubah sejak 1a46e1a; SQL sampai r28-13 terpasang |
-| Commit dan branch integrasi | d5aaa4c di branch `backend` (f29375e digabung dengan backend). Belum digabung ke `main` |
-| Commit build/deployment dan status | Online: `main` 694b1ca, yaitu frontend 5fe55a4. Tiga perbaikan f29375e belum online. Lima gate baru masih mati di online |
+| Commit backend yang dipakai | 511f028. Kode backend tidak berubah sejak 1a46e1a, dan 1e2277e hanya menambah dokumen serta SQL usulan; SQL sampai r28-13 terpasang |
+| Commit dan branch integrasi | d5aaa4c di branch `backend` (f29375e digabung dengan backend). Digabung ke `main` lewat PR 24 |
+| Commit build/deployment dan status | Online: `main` 1e75d06, digabung 22 Desember 19.30 WIB. Vercel berhasil, server menjawab 200. Lima gate baru masih mati di online |
 | Lingkungan, versi runtime dan alias proyek Supabase | Frontend dan backend lokal, Node v24.19.0, proyek Supabase uji "Jala-Mutu" (dipakai juga oleh server online) |
 | Paket uji tersamar, survei, organisasi/Balai uji | Paket 45: PCI Manual dan Lendutan. Paket 46: delapan survei, PCI AI. Paket 49: delapan survei, uji API. Paket 47: uji konflik versi. Paket 48: uji simpan cepat 3B. Paket 50: PCI AI. Paket 51: PCI Manual. Satu organisasi Penyedia, satu Balai. |
 | Role, browser/perangkat dan tipe uji | Penyedia, PIC Balai, Direktorat, Admin. Chromium otomatis di satu laptop; "perangkat lain" berarti sesi browser terpisah. |
@@ -59,7 +60,7 @@ Tes pada penggabungan sebelumnya (5fe55a4):
 | I06 PIC menarik VALID | PIC, paket 49, API | Status kembali Draft dengan alasan | Draft dengan alasan tersimpan. Versi basi 409 | PASS | – | – | – |
 | I06 penahanan sebagian saat koneksi putus | Penyedia, paket 48, kode simpan frontend dengan koneksi diputus pada rekaman kedua | Hasil parsial terbaca, lalu sisanya bisa dilanjutkan tanpa ganda | Periode tersimpan, 1 dari 2 rekaman ditahan, layar diberi pesan "1/2 rekaman telah dikonfirmasi". Baca ulang sesuai. Lanjutan menahan sisanya. Jumlah rekaman tetap 7. Kirim ulang dengan versi lama 409 | PASS | – | Diuji dengan fungsi simpan frontend dan API asli, bukan klik layar | – |
 | I07 penyerahan Tahap 6 | Penyedia dan PIC, paket 46, layar | Satu aksi, tanpa konflik palsu | Delapan penyerahan dan delapan pemeriksaan. Masing-masing satu permintaan, semuanya 200 | PASS | – | – | – |
-| I07 pemeriksaan per survei sebagai syarat penerimaan di server | PIC, API dan database terpisah | Ditolak bila belum lengkap, jika memang aturan resmi | Tahap 4: ada di sumber resmi (diagram 03), belum dicek server. SQL r28-14 lulus 15 dari 15 pemeriksaan di Postgres terpisah: 3 kasus diterima (termasuk data paket 46), 5 ditolak, aturan r28-13 tetap berlaku, mundur, dan pasang ulang. Tahap 6: tidak ada di sumber resmi | BLOCKED | `r28-14-pemeriksaan-bertahap-usulan.sql`, `r28-14-mundur.sql` | r28-14 berstatus USULAN, belum dipasang di Supabase. Uji baca: enam paket yang saat itu Diterima lolos; paket 32, 34, 41, 43, 47, 48 yang belum lengkap akan ditolak | Anin menyetujui r28-14. Mentor memutuskan penyerahan Tahap 6 |
+| I07 pemeriksaan per survei sebagai syarat penerimaan di server | PIC, API dan database terpisah | Ditolak bila belum lengkap, jika memang aturan resmi | Tahap 4: formulir resmi verifikasi dan validasi bertahap tersedia per jenis survei, kecuali Lendutan. Server sudah menolak status VALID bila ada survei yang belum "Sesuai", tetapi penerimaan akhir belum memeriksanya ulang. SQL r28-14 lulus 15 dari 15 pemeriksaan di Postgres terpisah: 3 kasus diterima (termasuk data paket 46), 5 ditolak, aturan r28-13 tetap berlaku, mundur, dan pasang ulang. Tahap 6: tidak ada di sumber resmi | BLOCKED | `r28-14-pemeriksaan-bertahap-usulan.sql`, `r28-14-mundur.sql` | r28-14 berstatus USULAN, belum dipasang di Supabase. Uji baca terbaru: delapan paket Diterima (33, 35, 42, 44, 45, 46, 50, 51) memenuhi syarat tambahan ini; paket 32, 34, 41, 43, 47, 48 yang belum lengkap akan ditolak | Anin menyetujui r28-14. Mentor memutuskan penyerahan Tahap 6 |
 | I07 konflik versi nyata | Penyedia, paket 47, API | Perubahan basi ditolak | Urutan properti berubah di server tanpa masalah. Versi basi 409 | PASS | – | Diuji pada keterangan uji, bukan dua akun di layar | – |
 | I08 catatan wajib, audit Lulus | Penyedia, paket 49, API | Hanya jawaban bermasalah tanpa catatan yang ditolak | "Tidak" tanpa catatan 400. Draf, dengan catatan, dan "Tidak relevan" 200 | PASS | – | Catatan untuk jawaban Sesuai menunggu pertanyaan mentor 15 | Mentor |
 | I08 catatan wajib, Temuan 3B dan Diterima dengan Catatan | PIC, paket 45 dan 46 | Tanpa catatan ditolak | 400 dari server. Untuk penerimaan, layar juga menahan | PASS | – | – | – |
@@ -80,7 +81,7 @@ Tes pada penggabungan sebelumnya (5fe55a4):
 | I14 dua Balai dan dua organisasi Penyedia | – | Data tidak bocor antarorganisasi | Tidak dapat diuji | BLOCKED | – | Hanya ada satu organisasi Penyedia dan satu set akun uji | Anin menyediakan akun (pertanyaan mentor 12) |
 | I15 migration dan gate | Lihat tabel berikutnya | Terpasang dan aman saat mati | Sesuai | PASS | – | – | – |
 | I16 regresi Tahap 0–6, delapan survei | Tiga role, paket 46, layar dan API | Alur lengkap sampai diterima | Audit 1, 2 dan 3 Lulus, empat termin selesai, delapan survei diterima. Dibaca ulang empat role di semua tahap | PASS dengan bantuan API pada PCI AI | – | Putaran 1, sebelum f29375e. PCI AI tanpa API sudah lulus di paket 50 | – |
-| I17 kesiapan deployment | Online, empat role | Hasil integrasi berjalan di server online | `main` 694b1ca terdeploy. Beranda, Paket, Laporan, Dokumen terbuka untuk empat role. Paket 45 dan 46 terbaca Diterima. Lima fitur baru 503 karena gate mati | PASS untuk deployment. BLOCKED untuk lima gate | – | Gate dinyalakan bertahap setelah persetujuan | Anin |
+| I17 kesiapan deployment | Online, empat role | Hasil integrasi berjalan di server online | `main` 1e75d06 online. Paket 50 dan 51 terbuka untuk empat role: Tahap 2 lengkap 16/16 dan 11/11, Tahap 6 Diterima, tanpa galat server. Hanya membaca, belum menguji simpan | PASS untuk deployment dan baca. BLOCKED untuk simpan online dan lima gate | – | Gate dinyalakan bertahap setelah persetujuan | Anin |
 
 ## Masalah yang ditemukan
 
@@ -125,7 +126,7 @@ Tes pada penggabungan sebelumnya (5fe55a4):
 - Paket dapat diterima dengan referensi laporan akhir tanpa berkasnya. Ini terjadi di paket 46 karena berkasnya terhapus saat uji. Apakah berkas wajib mengikuti pertanyaan mentor 10.
 - Frontend, usulan Tindakan Perbaikan (Penyedia): pesan "Perubahan tidak disimpan. Aksi ini belum tersambung ke server." muncul saat formulir diisi cepat oleh skrip uji, padahal draf tersimpan di server (versi kasus naik dan isinya terbaca ulang). Dengan jeda 3 detik antarisian, pesan tidak muncul. Pesan berasal dari `usePackageStore.ts` baris 206 (f29375e). Di Tahap 3B, pesan yang sama muncul saat skrip memilih ulang nilai yang sudah tersimpan, jadi tidak ada yang perlu dikirim. Kemungkinan pemicunya sama di sini, tetapi belum dibuktikan.
 - Frontend, formulir "Buka temuan baru" di `CorrectionWorkspace.tsx`: hanya tampil bila layar dibuka bukan dari `/actions:`, sedangkan satu-satunya rute layar itu adalah `/actions:Koreksi berbukti`. Menurut kode, formulir ini tidak terjangkau. Kasus tetap bisa dibuka dari layar tahap asal.
-- Selama kasus dari penolakan Audit 3 masih terbuka, data Tahap 6 di server tetap berisi penerimaan akhir. Penerimaan baru dibatalkan saat kasus ditutup. Ini perilaku yang sudah tercatat di kode, dan tampilan statusnya di layar selama masa itu belum diperiksa.
+- Selama kasus dari penolakan Audit 3 masih terbuka, data Tahap 6 di server tetap berisi penerimaan akhir. Penerimaan baru dibatalkan saat kasus ditutup, sesuai keputusan yang sudah ada. Tampilan selama masa itu diperiksa 22 Desember dengan membaca kode dan menjalankan fungsi status paket, bukan lewat layar dengan kasus terbuka: daftar paket menulis "Perlu tindak lanjut", dan dashboard tidak menghitungnya sebagai Diterima. Rincian Tahap 6 tetap menampilkan keputusan "Diterima" yang tercatat; layar Balai dan Direktorat juga menampilkan jumlah temuan terbuka, sedangkan ringkasan Penyedia dan Admin tidak. Ini bukan bug yang melanggar aturan yang kami temukan. Aturan resmi tentang label selama kasus terbuka tidak ditemukan, jadi tidak ada yang diubah.
 - Audit Tingkat 2 panjang jalan memerlukan segmen yang cukup pendek: satu rekaman 1 km ditolak dengan pesan "unit terkecil melebihi batas 5%". Setelah segmen 0,05 km ditambahkan lewat layar, sampel terbentuk. Ini aturan layar, bukan bug.
 - Tahap 4: mencatat status VALID mengosongkan referensi penyerahan untuk Balai. Urutan yang benar adalah VALID dulu, lalu referensi penyerahan.
 - Audit npm frontend (dilaporkan Dirah, tidak diuji ulang di sini): dua temuan high pada dependency pengujian jsdom dan parse5, nol pada produksi. Lockfile tidak diubah.
@@ -139,7 +140,7 @@ Tes pada penggabungan sebelumnya (5fe55a4):
 | Migration 20261217142210 · fungsi, signature dan grants | Supabase Jala-Mutu | Terpasang | Tidak diubah | Sama, ditambah hasil baca empat role | PASS | Anin |
 | Migration 20261217142214 · trigger dan aturan catatan | Supabase Jala-Mutu | Terpasang | Tidak diubah | Uji 400 dan 200 pada I08 | PASS | Anin |
 | Migration 20261221170517 (r28-13) · syarat dan kunci penerimaan | Supabase Jala-Mutu | Belum ada | Terpasang 22 Desember | Kedua celah terbukti sebelum, dan tertutup sesudah pemasangan | PASS | Anin |
-| SQL r28-14 (USULAN) · pemeriksaan bertahap Tahap 4 | Postgres terpisah (PGlite) | Definisi r28-13 | Belum dipasang di Supabase | 15 dari 15 pemeriksaan, termasuk mundur dan pasang ulang | BLOCKED, menunggu persetujuan | Anin |
+| SQL r28-14 (USULAN) · pemeriksaan bertahap Tahap 4 | Postgres terpisah (PGlite) | Definisi r28-13 | Belum dipasang di Supabase | 15 dari 15 pemeriksaan, termasuk mundur dan pasang ulang. Pemeriksaan sebelum pasang ada di bawah | BLOCKED, menunggu persetujuan | Anin |
 | Gate Lendutan | Lokal menyala, online mati | – | – | Menyala: berfungsi. Mati: 503 dengan pesan jelas | PASS lokal | Anin |
 | Gate riwayat berkas | Lokal menyala, online mati | – | – | Sama | PASS lokal | Anin |
 | Gate jatuh tempo jika dipakai | Lokal menyala, online mati | – | – | Sama | PASS lokal | Anin |
@@ -148,27 +149,59 @@ Tes pada penggabungan sebelumnya (5fe55a4):
 | RLS/izin · empat role | Supabase Jala-Mutu | – | – | Semua tabel publik memakai RLS dan tidak dapat ditulis langsung. Uji peran pada I14 | PASS | Anin |
 | RLS/izin · dua Balai dan dua organisasi | – | – | – | Akun uji belum tersedia | BLOCKED | Anin |
 
-Status gate online diperiksa ulang 22 Desember lewat API: formulir Lendutan, riwayat berkas, CSV, dan jatuh tempo menjawab 503 (mati). Gate bukti BA online belum dicek. Data paket lama (nomor di bawah 45) tidak berubah selama uji: 42 tabel dan 630 baris dengan sidik yang sama sebelum dan sesudah.
+**Cakupan klaim "data paket lama tidak berubah".** Klaim ini hanya untuk putaran pertama: sidik 42 tabel dan 630 baris milik paket bernomor di bawah 45, diambil sebelum dan sesudah uji putaran itu. Klaim ini tidak berlaku lagi untuk paket 44, karena paket itu kemudian sengaja dipakai untuk uji Tindakan Perbaikan (I04): penerimaannya batal lalu diterima ulang dengan BA-LAYAR/44/T6/002. Sidik lengkap tidak diambil ulang setelah itu. Pada pembacaan 22 Desember malam, paket 46, 50, dan 51 masih Diterima dengan nomor BA yang sama.
+
+### Kondisi sebelum lima gate online dinyalakan
+
+Diambil 22 Desember malam, hanya membaca.
+
+| Hal | Kondisi |
+|---|---|
+| Kode online | `main` 1e75d06 |
+| Kesehatan server | Satu jawaban 502 pada permintaan pertama, lalu 200 setelah 13 detik dan 200 terus pada 11 cek berikutnya. Penyebab 502 belum dipastikan dari log Render; polanya mirip server yang baru bangun |
+| STAGE6_R28_FORMULIR_RPC (formulir Lendutan) | Mati, 503 |
+| RIWAYAT_LAMPIRAN_R28_RPC (riwayat berkas) | Mati, 503 |
+| JATUH_TEMPO_R28_RPC (jatuh tempo) | Mati, 503 |
+| IMPOR_CSV_R28_RPC (CSV) | Mati, 503 |
+| BUKTI_BA_R28_RPC (bukti BA) | Mati, 503 |
+| Fitur lama (Tahap 6, lampiran) | 200 untuk Penyedia dan PIC |
+| Pemulihan | Kembalikan gate yang bermasalah ke `false` di Render, lalu tunggu server restart. Tidak perlu mengubah database |
+
+Urutan yang diusulkan: riwayat berkas, jatuh tempo, formulir Lendutan, bukti BA, CSV. Dua yang pertama hanya membaca data. Setelah setiap restart: cek kesehatan, hak akses, simpan, baca ulang, penolakan, dan fitur lama. Bila satu gagal, gate itu dimatikan dan urutan dihentikan.
+
+### Pemeriksaan sebelum pemasangan r28-14
+
+Semua hanya membaca database aktif.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Definisi aktif dibandingkan arsip r28-13 | Isi ketiga fungsi sama (sidik tanpa spasi) |
+| Berkas mundur | Isinya sama dengan definisi aktif sekarang, jadi mundur mengembalikan keadaan ini |
+| Trigger | Empat trigger penjaga aktif: periode 3B, penyerahan Tahap 4, audit, dan penerimaan |
+| Signature dan izin | Signature tidak berubah. Ketiga fungsi hanya dapat dijalankan pemilik database |
+| Identitas survei | Dicocokkan dengan kode survei kontrak, aturan yang sama dengan penyimpanan Tahap 4 |
+| Paket yang sudah Diterima | Delapan paket memenuhi syarat tambahan r28-14. Paket 33 dan 42 diterima sebelum r28-13 dan belum memenuhi sebagian syarat r28-13; keduanya tidak diubah, tetapi akan ditolak bila isi penerimaannya diubah |
+| Sumber resmi | Laporan sebelumnya menyebut diagram 03 memuat pemeriksaan bertahap per survei. Itu tidak tepat. Diagram 03 memuat pemeriksaan Pengguna Jasa dan BA Verval sebelum BA Penerimaan. Pemeriksaan bertahap per jenis survei berasal dari diagram 02 dan formulir "Checklist/BA Verifikasi dan Validasi Bertahap". Tidak ditemukan kalimat resmi yang menulis bahwa penerimaan akhir ditolak bila satu survei belum "Sesuai" |
+
+Artinya, r28-14 adalah penjaga konsistensi, bukan aturan baru dari kalimat resmi. Server sudah mewajibkan semua survei "Sesuai" sebelum status VALID, dan penerimaan mewajibkan VALID. Celah yang ditutup r28-14, menurut pembacaan fungsi server: lewat API, PIC dapat mengubah keputusan survei setelah VALID tanpa menarik status VALID.
 
 ## Kesiapan sistem
 
 Diperbarui 22 Desember setelah putaran ketiga.
 
 - **Status yang diusulkan:** siap pengujian terintegrasi. Belum siap operasional terbatas.
-- **Ringkasan bukti:** PCI Manual dan PCI AI sampai "Diterima" lewat layar. Simpan cepat 3B, penahanan saat koneksi putus, CSV, bukti BA, jatuh tempo, dan Tindakan Perbaikan PASS. Yang online masih `main` 694b1ca.
+- **Ringkasan bukti:** PCI Manual dan PCI AI sampai "Diterima" lewat layar. Simpan cepat 3B, penahanan saat koneksi putus, CSV, bukti BA, jatuh tempo, dan Tindakan Perbaikan PASS. Kode terbaru sudah online di `main` 1e75d06.
 - **Masih FAIL atau BLOCKED:**
   - Antrean simpan berhenti setelah satu perubahan ditolak (masalah 5, frontend).
-  - Pemeriksaan bertahap Tahap 4 per survei belum dicek server (SQL r28-14 sudah lulus uji terpisah, belum dipasang).
+  - Penerimaan akhir belum memeriksa ulang keputusan bertahap Tahap 4 (SQL r28-14 sudah lulus uji terpisah, belum dipasang).
   - Isolasi antar-Balai dan antarorganisasi Penyedia.
   - Lima gate online, uji simpan di aplikasi online, dan regresi akhir di sana.
-  - Frontend f29375e belum online.
-- **Pemulihan:** kode dapat dikembalikan ke `main` 4fd99e5. Cara mundur SQL tertulis di setiap berkasnya.
+- **Pemulihan:** kode dapat dikembalikan ke `main` 694b1ca. Cara mundur SQL tertulis di setiap berkasnya.
 
 ### Prasyarat setiap BLOCKED
 
 | Skenario | Prasyarat | Penanggung jawab | Tindakan agar bisa lanjut |
 |---|---|---|---|
-| Frontend f29375e online | Persetujuan menggabungkan `backend` ke `main` | Anin | Buat PR, gabungkan, lalu cek online |
 | Pemeriksaan bertahap per survei di server | Persetujuan SQL r28-14. Uji, cadangan, dan cara mundur sudah siap | Anin | Setujui pemasangan, lalu uji ulang penolakan dan penerimaan |
 | Penyerahan Tahap 6 per survei di server | Keputusan apakah ini aturan resmi | Mentor | Jika wajib, server ditambah aturan yang sama dengan layar |
 | Dua ruas, dua Balai, dua organisasi Penyedia | Proyek Supabase uji terpisah. Biayanya Rp0 per bulan menurut Supabase. Supabase lokal tidak bisa dipakai karena laptop tidak punya Docker | Anin | Setujui pembuatan proyek uji, lalu struktur database, data, dan akun simulasi disiapkan di sana |
@@ -201,6 +234,6 @@ Data simulasi tidak dipakai sebagai data resmi, dan aturan bisnis tidak ditetapk
 ## Rujukan masalah tersisa
 
 - **Frontend, Dirah:** masalah 5, dan dua catatan kecil Tindakan Perbaikan.
-- **Backend, Anin:** SQL r28-14, penggabungan ke `main`, dan lima gate online.
+- **Backend, Anin:** SQL r28-14 dan lima gate online.
 - **Data dan akun, Anin bersama pemilik data:** lihat "Kebutuhan data resmi".
-- **Mentor:** 17 pertanyaan pada dokumen 07 masih terbuka, ditambah pertanyaan 18: apakah penyerahan per survei di Tahap 6 (diajukan Penyedia, diperiksa Balai) wajib sebelum BA Penerimaan? Sumber resmi (diagram 03) hanya memuat pemeriksaan bertahap Tahap 4 dan BA Verval. Sampai dijawab, server tidak mewajibkannya.
+- **Mentor:** 17 pertanyaan pada dokumen 07 masih terbuka, ditambah pertanyaan 18: apakah penyerahan per survei di Tahap 6 (diajukan Penyedia, diperiksa Balai) wajib sebelum BA Penerimaan? Diagram 03 memuat BA Verval Pengguna Jasa dan Direktorat sebelum BA Penerimaan, tanpa penyerahan per survei di Tahap 6. Sampai dijawab, server tidak mewajibkannya.
